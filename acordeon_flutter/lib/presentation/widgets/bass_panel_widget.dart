@@ -10,6 +10,7 @@ import '../controllers/accordion_controller.dart';
 import 'accordion_button_3d.dart';
 import 'bass_rhythm_capture_dialog.dart';
 import 'bass_rhythm_pattern_library_dialog.dart';
+import 'bpm_input_control.dart';
 
 class BassPanelWidget extends ConsumerWidget {
   final int accordionNumber;
@@ -175,25 +176,36 @@ class BassPanelWidget extends ConsumerWidget {
                       Expanded(
                         child: _buildPatternQuickSelector(context, state, notifier),
                       ),
-                      const SizedBox(width: 2),
-                      // Botón de acceso directo a la biblioteca de patrones
-                      IconButton(
-                        key: ValueKey('bass_rhythm_library_btn_$accordionNumber'),
-                        tooltip: 'Biblioteca de patrones',
-                        onPressed: () => BassRhythmPatternLibraryDialog.show(
-                          context,
-                          accordionNumber: accordionNumber,
-                        ),
-                        constraints: const BoxConstraints.tightFor(
-                          width: 24,
-                          height: 24,
-                        ),
-                        padding: EdgeInsets.zero,
-                        splashRadius: 14,
-                        icon: const Icon(
-                          Icons.library_music_outlined,
-                          size: 15,
-                          color: Color(0xFF475569),
+                      const SizedBox(width: 4),
+                      // Botón homogéneo 29x29 px a la biblioteca de patrones
+                      Tooltip(
+                        message: 'Biblioteca de patrones',
+                        child: InkWell(
+                          key: ValueKey('bass_rhythm_library_btn_$accordionNumber'),
+                          onTap: () => BassRhythmPatternLibraryDialog.show(
+                            context,
+                            accordionNumber: accordionNumber,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            width: 29.0,
+                            height: 29.0,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: const Color(0xFFCBD5E1),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.library_music_outlined,
+                                size: 16,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -250,7 +262,7 @@ class BassPanelWidget extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 14.0),
+                    const SizedBox(width: 24.0),
                     AnimatedOpacity(
                       duration: const Duration(milliseconds: 150),
                       opacity: state.bassColumnFilter == BassColumnFilter.externalOnly ? 0.28 : 1.0,
@@ -273,47 +285,68 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
-            // Leyenda inferior de acompañamiento de bajos
+            // Leyenda inferior y Control de BPM en el pie del panel
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(color: Color(0xFFE2E8F0)),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: const BoxDecoration(
+                color: Color(0xFFE2E8F0),
+                border: Border(
+                  top: BorderSide(color: Color(0xFFCBD5E1), width: 0.6),
+                ),
+              ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
-                    ),
+                  // Leyenda de coincidencia armónica
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFEF4444),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Text(
+                        'Exacto',
+                        style: TextStyle(
+                          fontSize: 8.0,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF59E0B),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Text(
+                        'Cercano',
+                        style: TextStyle(
+                          fontSize: 8.0,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 3),
-                  const Text(
-                    'Exacto',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF59E0B),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  const Text(
-                    'Cercano',
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF475569),
+                  const SizedBox(width: 4),
+                  // Control numérico estándar de BPM idéntico a compás
+                  Tooltip(
+                    message: 'Tempo / BPM de acompañamiento de bajos',
+                    child: BpmInputControl(
+                      bpm: state.effectiveBassBpm.round(),
+                      textKey: ValueKey('bass_bpm_control_$accordionNumber'),
+                      onChanged: (newBpm) =>
+                          notifier.setBassBpm(newBpm.toDouble()),
                     ),
                   ),
                 ],
@@ -652,7 +685,7 @@ class BassPanelWidget extends ConsumerWidget {
     return Container(
       key: ValueKey('bass_rhythm_controls_$accordionNumber'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: const BoxDecoration(
         color: Color(0xFFE2E8F0),
         border: Border(
@@ -662,50 +695,90 @@ class BassPanelWidget extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.max,
         children: [
-          IconButton(
-            key: ValueKey('bass_rhythm_play_btn_$accordionNumber'),
-            tooltip: !hasPatterns
+          // Botón Play homogéneo 29x29 px
+          Tooltip(
+            message: !hasPatterns
                 ? 'Sin patrones para reproducir'
                 : isPatternPlaying
                     ? 'Detener patrón de bajos'
                     : 'Reproducir patrón de bajos',
-            onPressed:
-                hasPatterns ? notifier.toggleSelectedBassRhythmPlayback : null,
-            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-            padding: EdgeInsets.zero,
-            splashRadius: 14,
-            icon: Icon(
-              isPatternPlaying
-                  ? Icons.pause_circle_filled
-                  : Icons.play_circle_fill,
-              size: 20,
-              color: !hasPatterns
-                  ? const Color(0xFF94A3B8)
-                  : isPatternPlaying
-                      ? const Color(0xFF16A34A)
-                      : const Color(0xFF0284C7),
+            child: InkWell(
+              key: ValueKey('bass_rhythm_play_btn_$accordionNumber'),
+              onTap:
+                  hasPatterns ? notifier.toggleSelectedBassRhythmPlayback : null,
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 29.0,
+                height: 29.0,
+                decoration: BoxDecoration(
+                  color: isPatternPlaying
+                      ? const Color(0xFFDCFCE7)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: isPatternPlaying
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFFCBD5E1),
+                    width: 0.8,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    isPatternPlaying
+                        ? Icons.pause_circle_filled
+                        : Icons.play_circle_fill,
+                    size: 19,
+                    color: !hasPatterns
+                        ? const Color(0xFF94A3B8)
+                        : isPatternPlaying
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF0284C7),
+                  ),
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 2),
-          IconButton(
-            key: ValueKey('bass_rhythm_capture_btn_$accordionNumber'),
-            tooltip: isCapturing
+          const SizedBox(width: 4),
+          // Botón Captura homogéneo 29x29 px
+          Tooltip(
+            message: isCapturing
                 ? 'Capturando patrón… ($patternCount)'
                 : 'Capturar patrón rítmico de bajos',
-            onPressed: () => notifier.toggleBassCapturePanel(),
-            constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-            padding: EdgeInsets.zero,
-            splashRadius: 14,
-            icon: Icon(
-              isCapturing ? Icons.fiber_manual_record : Icons.grid_view_rounded,
-              size: 18,
-              color: isCapturing
-                  ? const Color(0xFFDC2626)
-                  : const Color(0xFF334155),
+            child: InkWell(
+              key: ValueKey('bass_rhythm_capture_btn_$accordionNumber'),
+              onTap: () => notifier.toggleBassCapturePanel(),
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 29.0,
+                height: 29.0,
+                decoration: BoxDecoration(
+                  color: isCapturing
+                      ? const Color(0xFFFEE2E2)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: isCapturing
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFFCBD5E1),
+                    width: 0.8,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    isCapturing
+                        ? Icons.fiber_manual_record
+                        : Icons.grid_view_rounded,
+                    size: 17,
+                    color: isCapturing
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF334155),
+                  ),
+                ),
+              ),
             ),
           ),
           if (isCapturing) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 'Capturando… ($patternCount)',
@@ -732,9 +805,6 @@ class BassPanelWidget extends ConsumerWidget {
                 color: Color(0xFFDC2626),
               ),
             ),
-          ] else ...[
-            const Spacer(),
-            _buildBpmSpeedControl(context, state, notifier),
           ],
         ],
       ),
@@ -746,12 +816,10 @@ class BassPanelWidget extends ConsumerWidget {
     String pullName,
     BellowsMode bellows,
   ) {
-    // Fuelle seleccionado: solo se muestra la nota que suena en esa
-    // dirección. El cuerpo del botón ya está teñido de azul (Abre) o
-    // rojo (Cierra), por eso el texto va en blanco.
+    // Texto de las notas de los bajos en color negro para máxima nitidez y contraste.
+    const noteTextColor = Color(0xFF0F172A);
     const labelShadows = [
-      Shadow(color: Colors.black, offset: Offset(0, 1.5), blurRadius: 2.5),
-      Shadow(color: Colors.black87, blurRadius: 2),
+      Shadow(color: Colors.white70, offset: Offset(0, 0.6), blurRadius: 1.5),
     ];
     if (bellows == BellowsMode.push) {
       return Text(
@@ -759,7 +827,7 @@ class BassPanelWidget extends ConsumerWidget {
         style: const TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
-          color: Colors.white,
+          color: noteTextColor,
           shadows: labelShadows,
         ),
       );
@@ -770,15 +838,14 @@ class BassPanelWidget extends ConsumerWidget {
         style: const TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
-          color: Colors.white,
+          color: noteTextColor,
           shadows: labelShadows,
         ),
       );
     }
 
-    // Modo Both: cada mitad del botón está teñida (azul/rojo), así que el
-    // texto de ambas notas va en blanco para mantener el contraste.
-    // Izquierda (azul) = Pull / Abre · Derecha (rojo) = Push / Cierra.
+    // Modo Both: cada mitad del botón muestra su nota respectiva.
+    // Izquierda = Pull / Abre · Derecha = Push / Cierra.
     return SizedBox(
       width: _buttonSize,
       height: _buttonSize,
@@ -790,10 +857,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pullName,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: noteTextColor,
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -802,9 +869,9 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           ),
           Container(
-            width: 2.2,
+            width: 2.0,
             height: _buttonSize * 0.5,
-            color: Colors.white54,
+            color: Colors.black26,
           ),
           Expanded(
             child: Center(
@@ -812,10 +879,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pushName,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: noteTextColor,
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -1021,98 +1088,4 @@ class BassPanelWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildBpmSpeedControl(
-    BuildContext context,
-    AccordionSimulatorState state,
-    AccordionSimulatorNotifier notifier,
-  ) {
-    final currentBpm = state.effectiveBassBpm;
-
-    return Tooltip(
-      message: 'Velocidad del patrón / Metrónomo (BPM)',
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFCBD5E1),
-          borderRadius: BorderRadius.circular(5),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            InkWell(
-              onTap: () {
-                final newBpm = (currentBpm - 5).clamp(30.0, 300.0);
-                notifier.setBassBpm(newBpm);
-              },
-              borderRadius: BorderRadius.circular(3),
-              child: const Icon(Icons.remove, size: 12, color: Color(0xFF1E293B)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: InkWell(
-                onTap: () => _showBpmInputDialog(context, currentBpm, notifier),
-                child: Text(
-                  '${currentBpm.round()} BPM',
-                  key: ValueKey('bass_bpm_control_$accordionNumber'),
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-              ),
-            ),
-            InkWell(
-              onTap: () {
-                final newBpm = (currentBpm + 5).clamp(30.0, 300.0);
-                notifier.setBassBpm(newBpm);
-              },
-              borderRadius: BorderRadius.circular(3),
-              child: const Icon(Icons.add, size: 12, color: Color(0xFF1E293B)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showBpmInputDialog(
-    BuildContext context,
-    double initialBpm,
-    AccordionSimulatorNotifier notifier,
-  ) {
-    final ctrl = TextEditingController(text: initialBpm.round().toString());
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Ajustar BPM / Tempo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Tempo (30 - 300 BPM)',
-            border: OutlineInputBorder(),
-            isDense: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final parsed = double.tryParse(ctrl.text.trim());
-              if (parsed != null && parsed >= 30 && parsed <= 300) {
-                notifier.setBassBpm(parsed);
-                Navigator.pop(dialogCtx);
-              }
-            },
-            child: const Text('Aplicar'),
-          ),
-        ],
-      ),
-    );
-  }
 }

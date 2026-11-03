@@ -9,6 +9,7 @@ import '../../core/di/providers.dart';
 import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
+import 'bpm_input_control.dart';
 import 'chord_detector_widget.dart';
 import 'tonic_notes_matrix_widget.dart';
 
@@ -402,7 +403,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       ),
                                     ),
                                     const SizedBox(width: 5),
-                                    _BpmInputControl(
+                                    BpmInputControl(
                                       bpm: bpm,
                                       compact: true,
                                       onChanged: (newVal) =>
@@ -1945,145 +1946,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     );
   }
 
-class _BpmInputControl extends StatefulWidget {
-  final int bpm;
-  final ValueChanged<int> onChanged;
-  final bool compact;
 
-  const _BpmInputControl({
-    required this.bpm,
-    required this.onChanged,
-    this.compact = false,
-  });
-
-  @override
-  State<_BpmInputControl> createState() => _BpmInputControlState();
-}
-
-class _BpmInputControlState extends State<_BpmInputControl> {
-  late TextEditingController _controller;
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.bpm.toString());
-    _focusNode.addListener(() {
-      if (!_focusNode.hasFocus) {
-        _commitValue();
-      }
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _BpmInputControl oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.bpm != widget.bpm && !_focusNode.hasFocus) {
-      _controller.text = widget.bpm.toString();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  void _commitValue() {
-    final parsed = int.tryParse(_controller.text.trim());
-    if (parsed != null && parsed >= 30 && parsed <= 300) {
-      widget.onChanged(parsed);
-    } else {
-      _controller.text = widget.bpm.toString();
-    }
-  }
-
-  void _step(int delta) {
-    final current = int.tryParse(_controller.text.trim()) ?? widget.bpm;
-    final next = (current + delta).clamp(30, 300);
-    _controller.text = next.toString();
-    widget.onChanged(next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 0.9),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!widget.compact) ...[
-            const Text(
-              'BPM',
-              style: TextStyle(
-                fontSize: 7.5,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
-              ),
-            ),
-            const SizedBox(width: 2),
-          ],
-          // Cuadro de texto editable
-          SizedBox(
-            width: 32,
-            height: 18,
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
-              ),
-              decoration: const InputDecoration(
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                border: InputBorder.none,
-              ),
-              onSubmitted: (_) => _commitValue(),
-            ),
-          ),
-          // Flechas subir / bajar
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                onTap: () => _step(1),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 1),
-                  child: FaIcon(
-                    FontAwesomeIcons.caretUp,
-                    size: 8,
-                    color: Color(0xFF475569),
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: () => _step(-1),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 1),
-                  child: FaIcon(
-                    FontAwesomeIcons.caretDown,
-                    size: 8,
-                    color: Color(0xFF475569),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Modificadores de cualidad y extensión armónica para digitación rápida
 enum _ChordModKey {
