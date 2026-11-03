@@ -46,22 +46,22 @@ enum AccordionRowTarget {
   String get label {
     switch (this) {
       case AccordionRowTarget.externalRow:
-        return 'Ext';
+        return 'Af';
       case AccordionRowTarget.middleRow:
         return 'Med';
       case AccordionRowTarget.internalRow:
-        return 'Int';
+        return 'Ad';
     }
   }
 
   String get fullName {
     switch (this) {
       case AccordionRowTarget.externalRow:
-        return 'Hilera Externa';
+        return 'Hilera Afuera (Externa)';
       case AccordionRowTarget.middleRow:
-        return 'Hilera Media';
+        return 'Hilera Medio (Media)';
       case AccordionRowTarget.internalRow:
-        return 'Hilera Interna';
+        return 'Hilera Adentro (Interna)';
     }
   }
 }

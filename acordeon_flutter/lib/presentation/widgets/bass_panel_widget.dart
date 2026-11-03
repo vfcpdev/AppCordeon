@@ -386,7 +386,7 @@ class BassPanelWidget extends ConsumerWidget {
         const SizedBox(height: 6.5),
         // 6 Botones
         ...buttons.asMap().entries.map((entry) {
-          final index = entry.key + 1;
+          final index = rhythmButtonOffset + entry.key + 1;
           final btn = entry.value;
           final isPressed = state.activeButtons.contains(btn.id);
           final pushMidi = btn.pushNotes.isNotEmpty ? btn.pushNotes.first : 0;
