@@ -720,15 +720,16 @@ class ChordCatalog {
     }
     if (rootPc == null) return const {};
 
+    final restLower = rest.toLowerCase();
     final isPowerChord = rest == '5';
-    final isDim = rest.contains('dim') || rest.contains('°');
-    final isAug = rest.contains('aug') || rest.contains('+');
-    final isSus2 = rest.contains('sus2');
-    final isSus4 = rest.contains('sus4') || (rest.contains('4') && !isSus2);
-    final isMinor =
-        (rest.contains('m') && !rest.contains('maj') && !rest.contains('dim'));
+    final isDim = restLower.contains('dim') || rest.contains('°') || restLower.contains('dism');
+    final isAug = restLower.contains('aug') || rest.contains('+') || restLower.contains('aum');
+    final isSus2 = restLower.contains('sus2');
+    final isSus4 = restLower.contains('sus4') || (rest.contains('4') && !isSus2);
+    final isMinor = (rest.contains('m') && !restLower.contains('maj') && !restLower.contains('dim')) ||
+        restLower.contains('menor');
     final has7 = rest.contains('7') || rest.contains('9');
-    final isMaj7 = rest.contains('maj7');
+    final isMaj7 = restLower.contains('maj7') || restLower.contains('mayor 7');
 
     final pcs = <int>{rootPc};
     if (isPowerChord) {

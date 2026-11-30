@@ -9,21 +9,9 @@ import 'audio_analyzer.dart';
 import 'audio_analyzer_service.dart';
 import 'web_audio_decoder.dart';
 
-/// Analizador que delega el DSP pesado en el crate Rust vía FFI.
-///
-/// Estrategia (DIP + OCP): implementa la misma interfaz [AudioAnalyzer] que
-/// [AudioAnalyzerService], de modo que el Composition Root elige la
-/// implementación Rust cuando la DLL está disponible y cae al fallback Dart
-/// cuando no (sin cambiar nada del controlador).
-///
-/// # Triplas de Hoare
-/// - `analyzeAudio` {P}: `bytes` contiene audio decodificable.
-///   {Q}: SIEMPRE retorna un [AudioAnalysisReport] válido (nunca lanza):
-///   vía Rust si la DLL produjo JSON utilizable, o vía el pipeline Dart
-///   puro como fallback garantizado ante cualquier fallo de Rust (DLL
-///   ausente, JSON con "error", muestras insuficientes, excepción FFI).
-///   La causa del fallback queda registrada en el log de depuración.
-class RustAudioAnalyzer implements AudioAnalyzer {
+/// Analizador que delega la decodificación de contenedores (`symphonia`) y el DSP
+/// multirresolución + Viterbi directamente al motor nativo en Rust vía FFI.
+class RustAudioAnalyzer implements AudioAnalyzer, BeatAlignedAudioAnalyzer {
   final AcordeonEngineFFI _engine;
   final AudioAnalyzer _dartFallback;
 
@@ -38,9 +26,29 @@ class RustAudioAnalyzer implements AudioAnalyzer {
     Uint8List bytes,
     String fileName,
   ) async {
-    // 1. Decodificación de muestras: la API Rust espera Float32 PCM mono.
-    //    Reusamos el decoder del entorno (web decodifica con AudioContext;
-    //    nativo usa el decodificador WAV/simulación).
+    // 1. Ruta primaria en Windows: decodificación nativa real en Rust (MP3, WAV 8/16/24/32-bit,
+    //    mono/estéreo, cualquier sample_rate, FLAC, OGG, M4A/AAC) sin pasar por simuladores.
+    if (_engine.encodedAnalysisAvailable && bytes.length >= 16) {
+      try {
+        final encodedJson = _engine.analyzeEncodedBytesJson(bytes);
+        if (encodedJson != null && encodedJson.isNotEmpty) {
+          final decodedMap = jsonDecode(encodedJson) as Map<String, dynamic>;
+          if (!decodedMap.containsKey('error')) {
+            debugPrint('[RustAudioAnalyzer] análisis nativo Symphonia+Viterbi listo para $fileName');
+            return AudioAnalysisReport.fromJson(decodedMap);
+          } else {
+            debugPrint(
+              '[RustAudioAnalyzer] Symphonia rechazó contenedor de $fileName: '
+              '${decodedMap['error']}. Intentando ruta PCM directa.',
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('[RustAudioAnalyzer] fallo en analyzeEncodedBytesJson para $fileName: $e');
+      }
+    }
+
+    // 2. Ruta secundaria: bytes PCM crudos sin cabecera o decodificados por el entorno.
     final Float32List samples;
     double sampleRate = 44100.0;
 
@@ -52,26 +60,19 @@ class RustAudioAnalyzer implements AudioAnalyzer {
       samples = pcmDecoderShared.decodePcmOrSimulate(bytes);
     }
 
-    // 2. Intento Rust: TODAS las muestras (el buffer de Rust crece dinámicamente;
-    //    sin límite — el análisis cubre el audio completo cargado).
     try {
       final json = _engine.analyzeAudioJson(samples, sampleRate);
       if (json != null && json.isNotEmpty) {
         final decodedJson = jsonDecode(json) as Map<String, dynamic>;
         if (decodedJson.containsKey('error')) {
           debugPrint(
-            '[RustAudioAnalyzer] Rust rechazó $fileName: '
+            '[RustAudioAnalyzer] Rust rechazó PCM de $fileName: '
             '${decodedJson['error']}',
           );
         } else {
-          debugPrint('[RustAudioAnalyzer] análisis listo para $fileName');
+          debugPrint('[RustAudioAnalyzer] análisis PCM listo para $fileName');
           return AudioAnalysisReport.fromJson(decodedJson);
         }
-      } else {
-        debugPrint(
-          '[RustAudioAnalyzer] Rust no devolvió análisis para $fileName '
-          '(¿DLL cargada? ¿muestras ≥ 4096?). Usando fallback Dart.',
-        );
       }
     } catch (rustError) {
       debugPrint(
@@ -84,12 +85,41 @@ class RustAudioAnalyzer implements AudioAnalyzer {
     return _dartFallback.analyzeAudio(bytes, fileName);
   }
 
-  /// Detección de acorde puntual desde notas MIDI (uso directo por el
-  /// detector de acordes del diapasón cuando Rust esté disponible).
+  @override
+  List<BeatChordAnalysisModel>? detectBeatChordsCached({
+    required double bpm,
+    required double startOffset,
+    int beatsPerBar = 4,
+  }) {
+    final json = _engine.detectBeatChordsCachedJson(
+      bpm: bpm,
+      startOffset: startOffset,
+      beatsPerBar: beatsPerBar,
+    );
+    if (json == null || json.isEmpty) return null;
+
+    try {
+      final decoded = jsonDecode(json) as Map<String, dynamic>;
+      if (decoded.containsKey('error')) {
+        debugPrint('[RustAudioAnalyzer] detectBeatChordsCached rechazado: ${decoded['error']}');
+        return null;
+      }
+      final list = decoded['beatChords'] as List<dynamic>?;
+      if (list == null || list.isEmpty) return null;
+      return list
+          .map((e) => BeatChordAnalysisModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      debugPrint('[RustAudioAnalyzer] error parseando detectBeatChordsCached: $e');
+      return null;
+    }
+  }
+
+  /// Detección de acorde puntual desde notas MIDI.
   String? detectChordJson(List<int> midiNotes) =>
       _engine.detectChordJson(midiNotes);
 
-  /// Acordes sincronizados por compás (BPM + offset conocidos).
+  /// Acordes sincronizados por compás (BPM + offset conocidos) desde muestras explícitas.
   String? detectBeatChordsJson(
     Float32List samples,
     double sampleRate, {
@@ -104,6 +134,5 @@ class RustAudioAnalyzer implements AudioAnalyzer {
       );
 }
 
-/// Instancia compartida del decodificador PCM de respaldo (SRP: una sola
-/// fuente de síntesis de emergencia para Rust y para el pipeline Dart).
+/// Instancia compartida del decodificador PCM de respaldo.
 const StandardPcmDecoder pcmDecoderShared = StandardPcmDecoder();

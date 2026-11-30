@@ -34,7 +34,9 @@ pub struct AudioAnalysisReport {
     pub bpm: i32,
     pub main_key: KeyDetectionResult,
     pub chords: Vec<DetectedChordSegment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chromagram: Vec<[f32; 12]>,
+    pub engine: String,
 }
 
 /// Representa el acorde detectado en un tiempo/compás específico sincronizado al compás de audio.
@@ -59,6 +61,7 @@ pub struct BeatChordAnalysis {
 pub struct BeatAlignedChordsReport {
     pub bpm: f32,
     pub start_offset: f32,
+    pub beats_per_bar: usize,
     pub total_changes: usize,
     pub beat_chords: Vec<BeatChordAnalysis>,
 }

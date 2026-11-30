@@ -860,7 +860,10 @@ class ApplyMeasureChordsFromAudioCommand
         final secs = ((beatTime % 60).toInt()).toString().padLeft(2, '0');
 
         final chordSegment = _findSegmentForTime(chords, midBeatTime);
-        final chordText = chordSegment != null
+        final isSilentSegment = chordSegment == null ||
+            chordSegment.quality == 'nc' ||
+            chordSegment.chordSymbol == 'N.C.';
+        final chordText = !isSilentSegment
             ? (notation == NotationMode.alemana
                   ? chordSegment.chordSymbol
                   : (chordSegment.chordName.isNotEmpty

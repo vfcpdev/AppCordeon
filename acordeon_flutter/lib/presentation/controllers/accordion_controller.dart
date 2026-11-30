@@ -1716,11 +1716,92 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Aplica los cambios de acordes detectados en el archivo de audio a la cuadrícula de compases,
-  /// marcando automáticamente cada beat donde ocurre un cambio armónico con precisión algorítmica.
+  /// usando evaluación nativa por compás en caché de Rust (Viterbi por pulso) si está disponible,
+  /// o el mapeo de segmentos de `ApplyMeasureChordsFromAudioCommand` como respaldo.
   ApplyMeasureChordsResult? applyDetectedChordChangesToGrid() {
     final report = state.audioReport;
     if (report == null || report.chords.isEmpty || state.measures.isEmpty) {
       return null;
+    }
+
+    final analyzer = _analyzer;
+    if (analyzer is BeatAlignedAudioAnalyzer && report.bpm > 0 && state.audioStartOffset >= 0.0) {
+      final beatChords = analyzer.detectBeatChordsCached(
+        bpm: report.bpm.toDouble(),
+        startOffset: state.audioStartOffset,
+        beatsPerBar: 4,
+      );
+      if (beatChords != null && beatChords.isNotEmpty) {
+        _gridHistory.saveSnapshot(
+          measures: state.measures,
+          markedBeats: state.markedBeats,
+          yellowDecisionBeats: state.yellowDecisionBeats,
+        );
+
+        final secondsPerBeat = 60.0 / report.bpm.toDouble();
+        final updatedMeasures = <MeasureRow>[];
+        final updatedMarkedBeats = <int>{};
+        var totalChanges = 0;
+        var previousChord = '';
+
+        for (var barIdx = 0; barIdx < state.measures.length; barIdx++) {
+          final oldRow = state.measures[barIdx];
+          final newBeats = <MeasureBeat>[];
+
+          for (var beatIdx = 0; beatIdx < 4; beatIdx++) {
+            final flatIdx = barIdx * 4 + beatIdx;
+            final beatTime = state.audioStartOffset + flatIdx * secondsPerBeat;
+            final mins = (beatTime ~/ 60).toString().padLeft(2, '0');
+            final secs = ((beatTime % 60).toInt()).toString().padLeft(2, '0');
+
+            String chordText = '';
+            if (flatIdx < beatChords.length) {
+              final bc = beatChords[flatIdx];
+              if (bc.quality != 'nc' && bc.chordSymbol != 'N.C.') {
+                chordText = state.notation == NotationMode.alemana
+                    ? bc.chordSymbol
+                    : (bc.chordName.isNotEmpty ? bc.chordName : bc.chordSymbol);
+              }
+            }
+
+            final isChange = chordText.isNotEmpty &&
+                (chordText != previousChord || updatedMarkedBeats.isEmpty);
+            if (isChange) {
+              updatedMarkedBeats.add(flatIdx);
+              previousChord = chordText;
+              totalChanges++;
+            } else if (chordText.isEmpty) {
+              previousChord = '';
+            }
+
+            newBeats.add(
+              MeasureBeat(
+                barIndex: barIdx,
+                beatIndex: beatIdx,
+                chord: chordText,
+                timeText: '$mins:$secs',
+                isContinue: !isChange && chordText.isNotEmpty,
+              ),
+            );
+          }
+
+          updatedMeasures.add(
+            MeasureRow(barNumber: oldRow.barNumber, beats: newBeats),
+          );
+        }
+
+        final nativeResult = ApplyMeasureChordsResult(
+          updatedMeasures: updatedMeasures,
+          updatedMarkedBeats: updatedMarkedBeats,
+          totalChordChanges: totalChanges,
+        );
+
+        state = state.copyWith(
+          measures: nativeResult.updatedMeasures,
+          markedBeats: nativeResult.updatedMarkedBeats,
+        );
+        return nativeResult;
+      }
     }
 
     final command = ApplyMeasureChordsFromAudioCommand(

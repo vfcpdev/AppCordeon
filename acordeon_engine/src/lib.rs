@@ -14,6 +14,21 @@ use synth::{DspRenderer, MidiReceiver};
 
 static DRIVER: OnceLock<Mutex<AudioDriver>> = OnceLock::new();
 
+fn json_c_string_or_error(res: Result<String, String>) -> *mut c_char {
+    match res {
+        Ok(json_str) => CString::new(json_str)
+            .unwrap_or_else(|_| CString::new("{\"error\":\"NUL interno en JSON\"}").unwrap())
+            .into_raw(),
+        Err(err) => {
+            let safe_msg = err.replace('\\', "\\\\").replace('"', "\\\"");
+            let err_json = format!("{{\"error\":\"{}\"}}", safe_msg);
+            CString::new(err_json)
+                .unwrap_or_else(|_| CString::new("{\"error\":\"Fallo en análisis\"}").unwrap())
+                .into_raw()
+        }
+    }
+}
+
 /// Inicializa el motor DSP nativo.
 ///
 /// # Tripla de Hoare:
@@ -23,7 +38,11 @@ static DRIVER: OnceLock<Mutex<AudioDriver>> = OnceLock::new();
 #[no_mangle]
 pub extern "C" fn acordeon_engine_init(sample_rate: f32) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
-        let rate = if sample_rate <= 0.0 { 44100.0 } else { sample_rate };
+        let rate = if !sample_rate.is_finite() || sample_rate <= 0.0 {
+            44100.0
+        } else {
+            sample_rate
+        };
         DRIVER.get_or_init(|| Mutex::new(AudioDriver::new(rate)));
     }));
 }
@@ -81,11 +100,6 @@ pub extern "C" fn acordeon_engine_set_volume(vol: f32) {
 }
 
 /// Rellena un buffer PCM monoaural en memoria compartida.
-///
-/// # Tripla de Hoare:
-/// - {P}: `!buffer.is_null() && length > 0 && buffer alineado para f32`.
-/// - {Q}: El buffer se completa con valores en `[-1.0, 1.0]`.
-/// - {I}: Ningún pánico se propaga hacia el llamador C ABI.
 #[no_mangle]
 pub extern "C" fn acordeon_engine_process(buffer: *mut f32, length: usize) {
     if buffer.is_null() || length == 0 || (buffer as usize % std::mem::align_of::<f32>() != 0) {
@@ -105,11 +119,6 @@ pub extern "C" fn acordeon_engine_process(buffer: *mut f32, length: usize) {
 }
 
 /// Detecta el acorde a partir de notas MIDI y devuelve un puntero CString con JSON serializado.
-///
-/// # Tripla de Hoare:
-/// - {P}: `!notes_ptr.is_null() && count > 0`.
-/// - {Q}: Retorna un puntero de cadena C válido (formato JSON seguro) o `{}`.
-///        La memoria retornada debe ser liberada con `acordeon_free_string`.
 #[no_mangle]
 pub extern "C" fn acordeon_detect_chord_ffi(notes_ptr: *const u8, count: usize) -> *mut c_char {
     let fallback = || CString::new("{}").unwrap().into_raw();
@@ -122,7 +131,7 @@ pub extern "C" fn acordeon_detect_chord_ffi(notes_ptr: *const u8, count: usize) 
         let notes = unsafe { std::slice::from_raw_parts(notes_ptr, count) };
         if let Some(detected) = chord_detector::detect_chord_from_notes(notes) {
             match serde_json::to_string(&detected) {
-                Ok(json_str) => CString::new(json_str).unwrap().into_raw(),
+                Ok(json_str) => CString::new(json_str).unwrap_or_else(|_| CString::new("{}").unwrap()).into_raw(),
                 Err(_) => fallback(),
             }
         } else {
@@ -133,44 +142,88 @@ pub extern "C" fn acordeon_detect_chord_ffi(notes_ptr: *const u8, count: usize) 
     result.unwrap_or_else(|_| fallback())
 }
 
-/// Analiza un archivo o buffer de audio Float32 y devuelve el reporte completo en JSON.
+/// Decodifica y analiza directamente los bytes de un archivo de audio (MP3, WAV, FLAC, OGG, M4A/AAC)
+/// usando `symphonia` en Rust nativo, evitando cualquier decodificación simulada en el cliente.
 ///
 /// # Tripla de Hoare:
-/// - {P}: `!channel_data_ptr.is_null() && length >= 4096 && sample_rate > 0.0`.
-/// - {Q}: Retorna un JSON válido con la estructura `AudioAnalysisReport` o `{"error":"..."}`.
+/// - {P}: `!bytes_ptr.is_null() && length >= 16`.
+/// - {Q}: Retorna un JSON válido con `AudioAnalysisReport` o `{"error":"..."}` liberable con `acordeon_free_string`.
+#[no_mangle]
+pub extern "C" fn acordeon_analyze_encoded_bytes_ffi(
+    bytes_ptr: *const u8,
+    length: usize,
+) -> *mut c_char {
+    if bytes_ptr.is_null() || length < 16 {
+        return json_c_string_or_error(Err(
+            "Puntero nulo o archivo de audio demasiado pequeño (< 16 bytes)".to_string(),
+        ));
+    }
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let slice = unsafe { std::slice::from_raw_parts(bytes_ptr, length) };
+        json_c_string_or_error(audio_analysis::analyze_encoded_audio(slice))
+    }));
+
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada decodificando/analizando archivo de audio".to_string(),
+        ))
+    })
+}
+
+/// Analiza un buffer de audio Float32 ya decodificado y devuelve el reporte completo en JSON.
 #[no_mangle]
 pub extern "C" fn acordeon_analyze_audio_ffi(
     channel_data_ptr: *const f32,
     length: usize,
     sample_rate: f32,
 ) -> *mut c_char {
-    let fallback_err = |msg: &str| {
-        let err_json = format!("{{\"error\":\"{}\"}}", msg);
-        CString::new(err_json).unwrap().into_raw()
-    };
-
-    if channel_data_ptr.is_null() || length < 4096 || (channel_data_ptr as usize % std::mem::align_of::<f32>() != 0) {
-        return fallback_err("Puntero nulo, desalineado o datos insuficientes (<4096 muestras)");
+    if channel_data_ptr.is_null()
+        || length < 4096
+        || (channel_data_ptr as usize % std::mem::align_of::<f32>() != 0)
+        || !sample_rate.is_finite()
+        || sample_rate <= 0.0
+    {
+        return json_c_string_or_error(Err(
+            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)".to_string(),
+        ));
     }
 
     let result = catch_unwind(AssertUnwindSafe(|| {
         let slice = unsafe { std::slice::from_raw_parts(channel_data_ptr, length) };
-        match audio_analysis::analyze_audio(slice, sample_rate) {
-            Ok(json_str) => CString::new(json_str).unwrap().into_raw(),
-            Err(err) => fallback_err(&err),
-        }
+        json_c_string_or_error(audio_analysis::analyze_audio(slice, sample_rate))
     }));
 
-    result.unwrap_or_else(|_| fallback_err("Excepción interna capturada durante el análisis de audio"))
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada durante el análisis de audio".to_string(),
+        ))
+    })
+}
+
+/// Analiza los acordes sincronizados con compases y pulsos a partir del cromagrama en caché del último archivo cargado.
+#[no_mangle]
+pub extern "C" fn acordeon_detect_beat_chords_cached_ffi(
+    bpm: f32,
+    start_offset: f32,
+    beats_per_bar: usize,
+) -> *mut c_char {
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        json_c_string_or_error(audio_analysis::analyze_beat_chords_cached(
+            bpm,
+            start_offset,
+            beats_per_bar,
+        ))
+    }));
+
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada durante el recálculo en caché por compás".to_string(),
+        ))
+    })
 }
 
 /// Analiza los acordes sincronizados con compases y pulsos a partir de Float32 PCM.
-///
-/// # Tripla de Hoare:
-/// - {P}: `!channel_data_ptr.is_null() && length >= 4096 && sample_rate > 0.0 && bpm >= 30.0`.
-/// - {Q}: Retorna un JSON válido con la estructura `BeatAlignedChordsReport` o `{"error":"..."}`.
-///        La memoria retornada debe liberarse con `acordeon_free_string`.
-/// - {I}: No lanza pánicos a través del límite FFI C ABI (`catch_unwind`).
 #[no_mangle]
 pub extern "C" fn acordeon_detect_beat_chords_ffi(
     channel_data_ptr: *const f32,
@@ -179,31 +232,35 @@ pub extern "C" fn acordeon_detect_beat_chords_ffi(
     bpm: f32,
     start_offset: f32,
 ) -> *mut c_char {
-    let fallback_err = |msg: &str| {
-        let err_json = format!("{{\"error\":\"{}\"}}", msg);
-        CString::new(err_json).unwrap().into_raw()
-    };
-
-    if channel_data_ptr.is_null() || length < 4096 || (channel_data_ptr as usize % std::mem::align_of::<f32>() != 0) {
-        return fallback_err("Puntero nulo, desalineado o datos insuficientes (<4096 muestras)");
+    if channel_data_ptr.is_null()
+        || length < 4096
+        || (channel_data_ptr as usize % std::mem::align_of::<f32>() != 0)
+        || !sample_rate.is_finite()
+        || sample_rate <= 0.0
+    {
+        return json_c_string_or_error(Err(
+            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)".to_string(),
+        ));
     }
 
     let result = catch_unwind(AssertUnwindSafe(|| {
         let slice = unsafe { std::slice::from_raw_parts(channel_data_ptr, length) };
-        match audio_analysis::analyze_beat_chords(slice, sample_rate, bpm, start_offset) {
-            Ok(json_str) => CString::new(json_str).unwrap().into_raw(),
-            Err(err) => fallback_err(&err),
-        }
+        json_c_string_or_error(audio_analysis::analyze_beat_chords(
+            slice,
+            sample_rate,
+            bpm,
+            start_offset,
+        ))
     }));
 
-    result.unwrap_or_else(|_| fallback_err("Excepción interna capturada durante la detección de acordes por compás"))
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada durante la detección de acordes por compás".to_string(),
+        ))
+    })
 }
 
 /// Libera la memoria de una cadena asignada por Rust para C ABI.
-///
-/// # Tripla de Hoare:
-/// - {P}: `ptr` es nulo o apunta a un CString previamente retornado por una función FFI de esta biblioteca.
-/// - {Q}: La memoria heap de Rust correspondiente se libera sin fugas ni doble liberación.
 #[no_mangle]
 pub extern "C" fn acordeon_free_string(ptr: *mut c_char) {
     if ptr.is_null() {
@@ -214,15 +271,7 @@ pub extern "C" fn acordeon_free_string(ptr: *mut c_char) {
     }));
 }
 
-/// Reserva un buffer de floats gestionado por RUST (allocator del sistema,
-/// sin el bug del heap-allocator de Dart SDK 3.12 que crashea con
-/// allocations > 16 KB — ver sonda 4096 OK / 4097 crash).
-///
-/// # Tripla de Hoare:
-/// - {P}: `len > 0`.
-/// - {Q}: retorna puntero válido alineado para `f32` con capacidad `len`, o
-///        null si `len == 0`. La memoria debe liberarse con
-///        [`acordeon_free_buffer`] — NUNCA con `free` de Dart.
+/// Reserva un buffer de floats gestionado por el allocator de Rust.
 #[no_mangle]
 pub extern "C" fn acordeon_alloc_buffer(len: usize) -> *mut f32 {
     if len == 0 {
@@ -235,13 +284,7 @@ pub extern "C" fn acordeon_alloc_buffer(len: usize) -> *mut f32 {
     unsafe { std::alloc::alloc(layout) as *mut f32 }
 }
 
-/// Libera un buffer reservado por [`acordeon_alloc_buffer`].
-///
-/// # Tripla de Hoare:
-/// - {P}: `ptr` es nulo o fue retornado por `acordeon_alloc_buffer` con el
-///        mismo `len` usado en la reserva.
-/// - {Q}: memoria liberada sin fugas ni doble liberación; llamada con null
-///        es no-op segura.
+/// Libera un buffer de floats reservado por [`acordeon_alloc_buffer`].
 #[no_mangle]
 pub extern "C" fn acordeon_free_buffer(ptr: *mut f32, len: usize) {
     if ptr.is_null() || len == 0 {
@@ -253,5 +296,33 @@ pub extern "C" fn acordeon_free_buffer(ptr: *mut f32, len: usize) {
     };
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
         std::alloc::dealloc(ptr as *mut u8, layout);
+    }));
+}
+
+/// Reserva un buffer de bytes (`u8`) gestionado por el allocator de Rust (seguro frente al bug de heap de Dart SDK 3.12).
+#[no_mangle]
+pub extern "C" fn acordeon_alloc_byte_buffer(len: usize) -> *mut u8 {
+    if len == 0 {
+        return std::ptr::null_mut();
+    }
+    let layout = match std::alloc::Layout::array::<u8>(len) {
+        Ok(l) => l,
+        Err(_) => return std::ptr::null_mut(),
+    };
+    unsafe { std::alloc::alloc(layout) }
+}
+
+/// Libera un buffer de bytes reservado por [`acordeon_alloc_byte_buffer`].
+#[no_mangle]
+pub extern "C" fn acordeon_free_byte_buffer(ptr: *mut u8, len: usize) {
+    if ptr.is_null() || len == 0 {
+        return;
+    }
+    let layout = match std::alloc::Layout::array::<u8>(len) {
+        Ok(l) => l,
+        Err(_) => return,
+    };
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        std::alloc::dealloc(ptr, layout);
     }));
 }

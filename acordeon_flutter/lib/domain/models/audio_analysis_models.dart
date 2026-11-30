@@ -206,3 +206,45 @@ class AudioAnalysisReport {
     );
   }
 }
+
+/// Acorde detectado por pulso/compás devuelto por el analizador rítmico-armónico de Rust.
+class BeatChordAnalysisModel {
+  final int barIndex;
+  final int beatIndex;
+  final double startTime;
+  final double endTime;
+  final int rootMod;
+  final String quality;
+  final String chordName;
+  final String chordSymbol;
+  final bool isChordChange;
+  final double confidence;
+
+  const BeatChordAnalysisModel({
+    required this.barIndex,
+    required this.beatIndex,
+    required this.startTime,
+    required this.endTime,
+    required this.rootMod,
+    required this.quality,
+    required this.chordName,
+    required this.chordSymbol,
+    required this.isChordChange,
+    required this.confidence,
+  });
+
+  factory BeatChordAnalysisModel.fromJson(Map<String, dynamic> json) {
+    return BeatChordAnalysisModel(
+      barIndex: json['barIndex'] as int? ?? 0,
+      beatIndex: json['beatIndex'] as int? ?? 0,
+      startTime: (json['startTime'] as num?)?.toDouble() ?? 0.0,
+      endTime: (json['endTime'] as num?)?.toDouble() ?? 0.0,
+      rootMod: json['rootMod'] as int? ?? 0,
+      quality: json['quality'] as String? ?? 'maj',
+      chordName: json['chordName'] as String? ?? '',
+      chordSymbol: json['chordSymbol'] as String? ?? '',
+      isChordChange: json['isChordChange'] as bool? ?? false,
+      confidence: (json['confidence'] as num?)?.toDouble() ?? 0.85,
+    );
+  }
+}

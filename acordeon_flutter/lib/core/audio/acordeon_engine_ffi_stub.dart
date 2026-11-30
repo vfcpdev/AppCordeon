@@ -3,11 +3,7 @@ import 'dart:typed_data';
 /// Stub del motor Rust para plataformas sin `dart:ffi` (web).
 ///
 /// Mantiene exactamente la API pública de la implementación nativa para que
-/// el resto de la aplicación no necesite ramas por plataforma. Todas las
-/// operaciones son no-op y `analysisAvailable` es `false`, lo que hace que
-/// `RustAudioAnalyzer` delegue siempre en el pipeline Dart.
-///
-/// {I}: nunca expone tipos de `dart:ffi`, por lo que el árbol web compila.
+/// el resto de la aplicación no necesite ramas por plataforma.
 class AcordeonEngineFFI {
   static AcordeonEngineFFI? _instance;
   static AcordeonEngineFFI get instance =>
@@ -18,6 +14,8 @@ class AcordeonEngineFFI {
   bool get isAvailable => false;
 
   bool get analysisAvailable => false;
+
+  bool get encodedAnalysisAvailable => false;
 
   void init({double sampleRate = 44100.0}) {}
 
@@ -31,7 +29,16 @@ class AcordeonEngineFFI {
 
   String? detectChordJson(List<int> midiNotes) => null;
 
+  String? analyzeEncodedBytesJson(Uint8List bytes) => null;
+
   String? analyzeAudioJson(Float32List samples, double sampleRate) => null;
+
+  String? detectBeatChordsCachedJson({
+    required double bpm,
+    required double startOffset,
+    int beatsPerBar = 4,
+  }) =>
+      null;
 
   String? detectBeatChordsJson(
     Float32List samples,

@@ -83,10 +83,19 @@ pub fn detect_chord_from_notes(notes: &[u8]) -> Option<DetectedChord> {
     }
 
     let bass_midi = notes.iter().min().copied().unwrap_or(0);
-    let bass_name = note_name(bass_midi % 12).to_string();
+    let bass_pc = bass_midi % 12;
+    let bass_name = note_name(bass_pc).to_string();
 
-    // Evaluar cada tónica candidata
-    for &root_pc in &pitch_classes {
+    // Evaluar primero la nota del bajo real (prioriza estado fundamental en acordes ambiguos como Am7 vs C6)
+    let mut candidate_roots = Vec::with_capacity(pitch_classes.len());
+    candidate_roots.push(bass_pc);
+    for &pc in &pitch_classes {
+        if pc != bass_pc {
+            candidate_roots.push(pc);
+        }
+    }
+
+    for root_pc in candidate_roots {
         let mut intervals: Vec<u8> = pitch_classes
             .iter()
             .map(|&pc| (pc + 12 - root_pc) % 12)
