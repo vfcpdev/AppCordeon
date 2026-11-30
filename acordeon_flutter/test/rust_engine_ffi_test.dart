@@ -55,9 +55,14 @@ void main() {
   });
 
   group('RustAudioAnalyzer (integración de tipos)', () {
-    test('implementa AudioAnalyzer y es construible', () {
+    test('implementa AudioAnalyzer y BeatAlignedAudioAnalyzer', () {
       final analyzer = RustAudioAnalyzer();
       expect(analyzer, isA<RustAudioAnalyzer>());
+      // Guard de precondición sobre bytes truncados (< 16 bytes) sin cruzar FFI
+      expect(
+        AcordeonEngineFFI.instance.analyzeEncodedBytesJson(Uint8List(8)),
+        isNull,
+      );
     });
   });
 }

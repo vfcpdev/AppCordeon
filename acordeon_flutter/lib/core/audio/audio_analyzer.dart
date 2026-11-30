@@ -8,7 +8,7 @@ abstract class AudioAnalyzer {
 }
 
 /// Extensión segregada (ISP) para analizadores con evaluación armónica nativa alineada a pulsos/compases.
-abstract interface class BeatAlignedAudioAnalyzer {
+abstract interface class BeatAlignedAudioAnalyzer implements AudioAnalyzer {
   List<BeatChordAnalysisModel>? detectBeatChordsCached({
     required double bpm,
     required double startOffset,
