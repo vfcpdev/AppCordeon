@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
 import 'edit_audio_key_bpm_dialog.dart';
+import 'score_viewer_dialog.dart';
 
 class AudioAnalysisDialog extends ConsumerWidget {
   final AudioAnalysisReport report;
@@ -278,9 +279,23 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   ),
                 ),
                 TextButton.icon(
+                  key: const ValueKey('dialog_view_score_btn'),
+                  icon: const FaIcon(FontAwesomeIcons.eye, size: 11),
+                  label: const Text('Ver Partitura', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF0369A1),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => const ScoreViewerDialog(),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                TextButton.icon(
                   key: const ValueKey('dialog_export_musicxml_btn'),
-                  icon: const FaIcon(FontAwesomeIcons.music, size: 11),
-                  label: const Text('Exportar .musicxml', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  icon: const FaIcon(FontAwesomeIcons.download, size: 11),
+                  label: const Text('.musicxml', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF0284C7),
                     visualDensity: VisualDensity.compact,

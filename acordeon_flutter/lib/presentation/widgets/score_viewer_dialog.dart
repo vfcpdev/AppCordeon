@@ -171,8 +171,10 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
         spacing: 10,
         runSpacing: 8,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 6,
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
@@ -219,8 +221,10 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
               ),
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 6,
             children: [
               if (hasAudioReport && !_isExternalFile) ...[
                 _ModeChipButton(
@@ -497,7 +501,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
 
 class _ModeChipButton extends StatelessWidget {
   final Key? buttonKey;
-  final IconData icon;
+  final FaIconData icon;
   final String label;
   final bool active;
   final VoidCallback onTap;

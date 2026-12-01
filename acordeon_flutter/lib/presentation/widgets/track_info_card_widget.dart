@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
 import 'edit_audio_key_bpm_dialog.dart';
+import 'score_viewer_dialog.dart';
 
 /// Barra de transporte disponible desde que se carga una pista.
 ///
@@ -284,52 +285,15 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   _GroupedOptionBadge(
                     key: const ValueKey('track_export_musicxml_btn'),
                     icon: FontAwesomeIcons.music,
-                    label: 'Partitura',
-                    tooltip: 'Extraer melodía del acordeón y exportar a .musicxml',
+                    label: 'Ver Partitura',
+                    tooltip: 'Visualizar partitura, tablatura de acordeón y exportar a .musicxml',
                     background: const Color(0xFFF0F9FF),
                     border: const Color(0xFF7DD3FC),
                     foreground: const Color(0xFF0369A1),
-                    onTap: () async {
-                      final mode = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Extraer Melodía de Acordeón (.musicxml)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                          content: const Text(
-                            'Selecciona el modo de aislamiento espectral en Rust:',
-                            style: TextStyle(fontSize: 12.5),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              child: const Text('Cancelar'),
-                            ),
-                            OutlinedButton.icon(
-                              icon: const FaIcon(FontAwesomeIcons.sliders, size: 12),
-                              label: const Text('Solista / Instrumental'),
-                              onPressed: () => Navigator.of(ctx).pop(false),
-                            ),
-                            ElevatedButton.icon(
-                              icon: const FaIcon(FontAwesomeIcons.microphoneSlash, size: 12),
-                              label: const Text('Canción con Voz'),
-                              onPressed: () => Navigator.of(ctx).pop(true),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (mode == null || !context.mounted) return;
-                      final xml = await notifier.exportAudioMelodyMusicXml(vocalSuppression: mode);
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            xml != null
-                                ? 'Partitura MusicXML generada (${mode ? "con filtro anti-voz" : "modo instrumental"}).'
-                                : 'No fue posible generar la partitura MusicXML.',
-                          ),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
-                    },
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => const ScoreViewerDialog(),
+                    ),
                   ),
                 ],
               ],
