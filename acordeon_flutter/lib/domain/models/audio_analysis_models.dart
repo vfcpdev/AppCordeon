@@ -143,17 +143,22 @@ class KeyDetectionResult {
 class AudioAnalysisReport {
   final double duration;
   final int bpm;
+  final double? bpmExact;
+  final double firstBeatOffset;
   final KeyDetectionResult mainKey;
   final List<DetectedChordSegment> chords;
   final String engine;
 
   KeyDetectionResult get keyResult => mainKey;
+  double get effectiveBpm => (bpmExact != null && bpmExact! > 0) ? bpmExact! : bpm.toDouble();
 
   const AudioAnalysisReport({
     required this.duration,
     required this.bpm,
     required this.mainKey,
     required this.chords,
+    this.bpmExact,
+    this.firstBeatOffset = 0.0,
     this.engine = 'Rust (WebAssembly / Native DSP)',
   });
 
@@ -180,6 +185,8 @@ class AudioAnalysisReport {
   AudioAnalysisReport copyWith({
     double? duration,
     int? bpm,
+    double? bpmExact,
+    double? firstBeatOffset,
     KeyDetectionResult? mainKey,
     List<DetectedChordSegment>? chords,
     String? engine,
@@ -187,6 +194,8 @@ class AudioAnalysisReport {
     return AudioAnalysisReport(
       duration: duration ?? this.duration,
       bpm: bpm ?? this.bpm,
+      bpmExact: bpmExact ?? (bpm != null ? bpm.toDouble() : this.bpmExact),
+      firstBeatOffset: firstBeatOffset ?? this.firstBeatOffset,
       mainKey: mainKey ?? this.mainKey,
       chords: chords ?? this.chords,
       engine: engine ?? this.engine,
@@ -194,9 +203,12 @@ class AudioAnalysisReport {
   }
 
   factory AudioAnalysisReport.fromJson(Map<String, dynamic> json) {
+    final parsedBpm = json['bpm'] as int? ?? 120;
     return AudioAnalysisReport(
       duration: (json['duration'] as num).toDouble(),
-      bpm: json['bpm'] as int? ?? 120,
+      bpm: parsedBpm,
+      bpmExact: (json['bpmExact'] as num?)?.toDouble(),
+      firstBeatOffset: (json['firstBeatOffset'] as num?)?.toDouble() ?? 0.0,
       mainKey: KeyDetectionResult.fromJson(json['mainKey'] as Map<String, dynamic>),
       chords: (json['chords'] as List<dynamic>?)
               ?.map((e) => DetectedChordSegment.fromJson(e as Map<String, dynamic>))

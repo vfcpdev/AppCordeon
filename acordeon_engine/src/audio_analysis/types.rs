@@ -32,6 +32,10 @@ pub struct KeyDetectionResult {
 pub struct AudioAnalysisReport {
     pub duration: f32,
     pub bpm: i32,
+    #[serde(default)]
+    pub bpm_exact: f32,
+    #[serde(default)]
+    pub first_beat_offset: f32,
     pub main_key: KeyDetectionResult,
     pub chords: Vec<DetectedChordSegment>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

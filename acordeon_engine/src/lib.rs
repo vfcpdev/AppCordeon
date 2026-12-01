@@ -326,3 +326,87 @@ pub extern "C" fn acordeon_free_byte_buffer(ptr: *mut u8, len: usize) {
         std::alloc::dealloc(ptr, layout);
     }));
 }
+
+fn read_optional_c_str(ptr: *const c_char) -> String {
+    if ptr.is_null() {
+        return String::new();
+    }
+    unsafe { std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned() }
+}
+
+/// Exporta a **MusicXML 4.0** la melodía del acordeón y los acordes en el beat del archivo actualmente en caché.
+/// - `tuning_offset`: desplazamiento en semitonos respecto a Cinco Letras (`i32::MIN` usa el recomendado automáticamente).
+/// - `vocal_suppression`: `0` = Instrumental/Solista (HPSS), `1` = Canción con Voz (HPSS + Mid/Side + bloqueo de lengüeta).
+/// Retorna el XML crudo (comienza con `<?xml`) o `{"error":"..."}` ante fallo; liberar con `acordeon_free_string`.
+#[no_mangle]
+pub extern "C" fn acordeon_export_cached_musicxml_ffi(
+    bpm: f32,
+    start_offset: f32,
+    tuning_offset: i32,
+    vocal_suppression: u8,
+    title_ptr: *const c_char,
+) -> *mut c_char {
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let title = read_optional_c_str(title_ptr);
+        let opt_tuning = if tuning_offset == i32::MIN || tuning_offset < -24 || tuning_offset > 24 {
+            None
+        } else {
+            Some(tuning_offset)
+        };
+        json_c_string_or_error(audio_analysis::export_cached_musicxml(
+            bpm,
+            start_offset,
+            opt_tuning,
+            vocal_suppression != 0,
+            &title,
+        ))
+    }));
+
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada al generar partitura MusicXML desde caché".to_string(),
+        ))
+    })
+}
+
+/// Decodifica directamente un contenedor de audio y genera su partitura **MusicXML 4.0** completa en un solo llamado FFI.
+#[no_mangle]
+pub extern "C" fn acordeon_transcribe_encoded_musicxml_ffi(
+    bytes_ptr: *const u8,
+    length: usize,
+    bpm: f32,
+    start_offset: f32,
+    tuning_offset: i32,
+    vocal_suppression: u8,
+    title_ptr: *const c_char,
+) -> *mut c_char {
+    if bytes_ptr.is_null() || length < 16 {
+        return json_c_string_or_error(Err(
+            "Puntero nulo o archivo de audio demasiado pequeño (< 16 bytes)".to_string(),
+        ));
+    }
+
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let slice = unsafe { std::slice::from_raw_parts(bytes_ptr, length) };
+        let title = read_optional_c_str(title_ptr);
+        let opt_tuning = if tuning_offset == i32::MIN || tuning_offset < -24 || tuning_offset > 24 {
+            None
+        } else {
+            Some(tuning_offset)
+        };
+        json_c_string_or_error(audio_analysis::transcribe_encoded_to_musicxml(
+            slice,
+            bpm,
+            start_offset,
+            opt_tuning,
+            vocal_suppression != 0,
+            &title,
+        ))
+    }));
+
+    result.unwrap_or_else(|_| {
+        json_c_string_or_error(Err(
+            "Excepción interna capturada al transcribir archivo a MusicXML".to_string(),
+        ))
+    })
+}

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:acordeon_flutter/core/di/providers.dart';
+import 'package:acordeon_flutter/core/storage/file_storage_interface.dart';
 import 'package:acordeon_flutter/domain/models/audio_analysis_models.dart';
 import 'package:acordeon_flutter/domain/theory/chord_catalog.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
@@ -117,6 +119,85 @@ void main() {
       // 3. Cuadrícula de compases recalculada efectivamente con el nuevo acorde
       expect(state.measures[0].beats[0].chord, equals('Cm'));
     });
+
+    test('applyChordsToMeasures deja beats sostenidos en blanco y exporta MusicXML en ambos modos', () async {
+      final savedFiles = <String, String>{};
+      final container = ProviderContainer(
+        overrides: [
+          fileStorageProvider.overrideWithValue(_FakeMusicXmlStorage(savedFiles)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      const longChords = [
+        DetectedChordSegment(
+          startTime: 0.0,
+          endTime: 2.0,
+          rootMod: 7,
+          quality: 'maj',
+          chordName: 'Sol',
+          chordSymbol: 'G',
+          noteMods: [7, 11, 2],
+          playbackMidis: [55, 59, 62],
+          confidence: 0.95,
+        ),
+        DetectedChordSegment(
+          startTime: 2.0,
+          endTime: 4.0,
+          rootMod: 0,
+          quality: 'maj',
+          chordName: 'Do',
+          chordSymbol: 'C',
+          noteMods: [0, 4, 7],
+          playbackMidis: [48, 52, 55],
+          confidence: 0.95,
+        ),
+      ];
+      const report = AudioAnalysisReport(
+        duration: 4.0,
+        bpm: 120,
+        mainKey: KeyDetectionResult(
+          rootMod: 7,
+          mode: 'major',
+          keyNameLat: 'Sol Mayor',
+          keyNameAle: 'G Major',
+          recommendedTuning: 'Rey Vallenato (G - C - F)',
+          recommendedOffset: -3,
+          recommendedRow: 'row1',
+          correlation: 0.92,
+        ),
+        chords: longChords,
+      );
+
+      notifier.replaceState(
+        container.read(accordionSimulatorProvider).copyWith(
+              audioReport: report,
+              loadedAudioFileName: 'paseo_demo.mp3',
+            ),
+      );
+      notifier.applyChordsToMeasures(longChords);
+
+      final st = container.read(accordionSimulatorProvider);
+      // Compás 0 (0.0..2.0s): solo Beat 0 lleva 'G', Beats 1..3 quedan en blanco
+      expect(st.measures[0].beats[0].chord, equals('G'));
+      expect(st.measures[0].beats[1].chord, isEmpty);
+      expect(st.measures[0].beats[2].chord, isEmpty);
+      expect(st.measures[0].beats[3].chord, isEmpty);
+      // Compás 1 (2.0..4.0s): solo Beat 0 lleva 'C', Beats 1..3 quedan en blanco
+      expect(st.measures[1].beats[0].chord, equals('C'));
+      expect(st.measures[1].beats[1].chord, isEmpty);
+      expect(st.measures[1].beats[2].chord, isEmpty);
+      expect(st.measures[1].beats[3].chord, isEmpty);
+
+      final xmlInst = await notifier.exportAudioMelodyMusicXml(vocalSuppression: false);
+      final xmlVocal = await notifier.exportAudioMelodyMusicXml(vocalSuppression: true);
+      expect(xmlInst, isNotNull);
+      expect(xmlVocal, isNotNull);
+      expect(savedFiles.containsKey('paseo_demo_instrumental.musicxml'), isTrue);
+      expect(savedFiles.containsKey('paseo_demo_voz_filtrada.musicxml'), isTrue);
+      expect(savedFiles['paseo_demo_instrumental.musicxml'], contains('<score-partwise version="4.0">'));
+    });
   });
 
   group('Pruebas de Interfaz del Modal de Análisis y Corregir Tono/BPM', () {
@@ -231,5 +312,18 @@ void main() {
       expect(st.measures[0].beats[0].chord, equals('Cm'));
     });
   });
+}
+
+class _FakeMusicXmlStorage implements FileStorageService {
+  final Map<String, String> saved;
+  const _FakeMusicXmlStorage(this.saved);
+
+  @override
+  Future<void> saveFile({required String fileName, required String content}) async {
+    saved[fileName] = content;
+  }
+
+  @override
+  Future<String?> pickTextFile({List<String>? allowedExtensions}) async => null;
 }
 

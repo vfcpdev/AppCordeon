@@ -7,22 +7,22 @@ use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
 
-/// Audio PCM monoaural decodificado junto con su frecuencia de muestreo real.
+/// Audio PCM decodificado con mezcla mono y canales estéreo opcionales (para separación Mid/Side anti-voz).
 #[derive(Debug, Clone)]
-pub struct DecodedMonoAudio {
-    pub samples: Vec<f32>,
+pub struct DecodedAudio {
+    pub mono: Vec<f32>,
+    pub stereo_left: Option<Vec<f32>>,
+    pub stereo_right: Option<Vec<f32>>,
     pub sample_rate: f32,
     pub channels: usize,
 }
 
+/// Compatibilidad con alias previo.
+pub type DecodedMonoAudio = DecodedAudio;
+
 /// Decodifica bytes de un contenedor de audio (MP3, WAV 8/16/24/32-bit, FLAC, OGG/Vorbis, M4A/AAC)
-/// a PCM Float32 monoaural limpio y con su `sample_rate` exacto.
-///
-/// # Tripla de Hoare:
-/// - {P}: `encoded_bytes` no vacío y corresponde a un flujo de audio válido.
-/// - {Q}: Retorna `Ok(DecodedMonoAudio)` con `samples` finitos en mono y `sample_rate > 0.0`,
-///        o `Err(mensaje)` descriptivo sin pánicos.
-pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedMonoAudio, String> {
+/// preservando tanto la mezcla mono limpia como los canales estéreo cuando existen (`channels >= 2`).
+pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedAudio, String> {
     if encoded_bytes.len() < 16 {
         return Err("El archivo de audio está vacío o truncado (< 16 bytes).".to_string());
     }
@@ -64,6 +64,9 @@ pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedMonoAudio, Stri
         .map_err(|e| format!("Códec de audio no soportado: {}", e))?;
 
     let mut mono_samples: Vec<f32> = Vec::new();
+    let mut left_samples: Vec<f32> = Vec::new();
+    let mut right_samples: Vec<f32> = Vec::new();
+    let mut has_stereo = false;
     let mut sample_buf: Option<SampleBuffer<f32>> = None;
 
     loop {
@@ -113,10 +116,19 @@ pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedMonoAudio, Stri
                             mono_samples.push(if s.is_finite() { s } else { 0.0 });
                         }
                     } else {
+                        has_stereo = true;
                         let frames = interleaved.len() / ch_count;
                         let inv_ch = 1.0 / (ch_count as f32);
                         mono_samples.reserve(frames);
+                        left_samples.reserve(frames);
+                        right_samples.reserve(frames);
+
                         for frame in interleaved.chunks_exact(ch_count) {
+                            let l = if frame[0].is_finite() { frame[0] } else { 0.0 };
+                            let r = if frame[1].is_finite() { frame[1] } else { 0.0 };
+                            left_samples.push(l);
+                            right_samples.push(r);
+
                             let mut sum = 0.0f32;
                             for &s in frame {
                                 if s.is_finite() {
@@ -128,10 +140,7 @@ pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedMonoAudio, Stri
                     }
                 }
             }
-            Err(SymphoniaError::DecodeError(_)) => {
-                // Ignorar tramas corruptas aisladas (p. ej. tags basura en MP3)
-                continue;
-            }
+            Err(SymphoniaError::DecodeError(_)) => continue,
             Err(SymphoniaError::ResetRequired) => {
                 decoder.reset();
                 continue;
@@ -151,8 +160,16 @@ pub fn decode_audio_bytes(encoded_bytes: &[u8]) -> Result<DecodedMonoAudio, Stri
         ));
     }
 
-    Ok(DecodedMonoAudio {
-        samples: mono_samples,
+    let (stereo_left, stereo_right) = if has_stereo && left_samples.len() == mono_samples.len() {
+        (Some(left_samples), Some(right_samples))
+    } else {
+        (None, None)
+    };
+
+    Ok(DecodedAudio {
+        mono: mono_samples,
+        stereo_left,
+        stereo_right,
         sample_rate,
         channels: detected_channels,
     })

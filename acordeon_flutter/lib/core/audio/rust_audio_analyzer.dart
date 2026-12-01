@@ -11,7 +11,8 @@ import 'web_audio_decoder.dart';
 
 /// Analizador que delega la decodificación de contenedores (`symphonia`) y el DSP
 /// multirresolución + Viterbi directamente al motor nativo en Rust vía FFI.
-class RustAudioAnalyzer implements AudioAnalyzer, BeatAlignedAudioAnalyzer {
+class RustAudioAnalyzer
+    implements AudioAnalyzer, BeatAlignedAudioAnalyzer, ScoreTranscriberAudioAnalyzer {
   final AcordeonEngineFFI _engine;
   final AudioAnalyzer _dartFallback;
 
@@ -113,6 +114,42 @@ class RustAudioAnalyzer implements AudioAnalyzer, BeatAlignedAudioAnalyzer {
       debugPrint('[RustAudioAnalyzer] error parseando detectBeatChordsCached: $e');
       return null;
     }
+  }
+
+  @override
+  String? exportMelodyMusicXml({
+    Uint8List? encodedBytes,
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
+  }) {
+    final cachedXml = _engine.exportCachedMusicXml(
+      bpm: bpm,
+      startOffset: startOffset,
+      tuningOffset: tuningOffset,
+      vocalSuppression: vocalSuppression,
+      title: title,
+    );
+    if (cachedXml != null && cachedXml.trimLeft().startsWith('<?xml')) {
+      return cachedXml;
+    }
+
+    if (encodedBytes != null && encodedBytes.length >= 16) {
+      final directXml = _engine.transcribeEncodedMusicXml(
+        encodedBytes,
+        bpm: bpm,
+        startOffset: startOffset,
+        tuningOffset: tuningOffset,
+        vocalSuppression: vocalSuppression,
+        title: title,
+      );
+      if (directXml != null && directXml.trimLeft().startsWith('<?xml')) {
+        return directXml;
+      }
+    }
+    return null;
   }
 
   /// Detección de acorde puntual desde notas MIDI.

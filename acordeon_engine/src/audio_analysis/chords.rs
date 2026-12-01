@@ -897,6 +897,13 @@ pub fn detect_beat_aligned_chords_with_mask(
             last_chord_symbol.clear();
         }
 
+        // Regla estricta: en el reporte por pulso solo se emite el texto del acorde en el beat exacto donde cambia
+        let (emitted_name, emitted_symbol) = if is_change {
+            (chord_name, chord_symbol)
+        } else {
+            (String::new(), String::new())
+        };
+
         beat_results.push(BeatChordAnalysis {
             bar_index,
             beat_index,
@@ -904,14 +911,190 @@ pub fn detect_beat_aligned_chords_with_mask(
             end_time: (t_end * 100.0).round() / 100.0,
             root_mod: root,
             quality,
-            chord_name,
-            chord_symbol,
+            chord_name: emitted_name,
+            chord_symbol: emitted_symbol,
             is_chord_change: is_change,
             confidence: beat_confs[k],
         });
     }
 
     beat_results
+}
+
+/// Genera segmentos `DetectedChordSegment` cuantizados estrictamente sobre la rejilla de beats (`first_beat_offset + k * spb`).
+/// Si el audio es más corto que 2 pulsos, cae de forma segura a `segment_chords_with_mask`.
+pub fn segment_chords_on_beats(
+    chromagram: &[[f32; 12]],
+    bass_chromagram: &[[f32; 12]],
+    harmony_chromagram: &[[f32; 12]],
+    active_mask: &[bool],
+    hop_size: usize,
+    sample_rate: f32,
+    bpm_exact: f32,
+    first_beat_offset: f32,
+    main_key: &KeyDetectionResult,
+    total_audio_duration: f32,
+) -> Vec<DetectedChordSegment> {
+    let spb = 60.0 / bpm_exact.clamp(30.0, 300.0);
+    if total_audio_duration < spb * 1.75 || chromagram.is_empty() {
+        return segment_chords_with_mask(
+            chromagram,
+            bass_chromagram,
+            harmony_chromagram,
+            active_mask,
+            hop_size,
+            sample_rate,
+            main_key,
+            Some(total_audio_duration),
+        );
+    }
+
+    let beat_analyses = detect_beat_aligned_chords_with_mask(
+        chromagram,
+        bass_chromagram,
+        harmony_chromagram,
+        active_mask,
+        hop_size,
+        sample_rate,
+        bpm_exact,
+        first_beat_offset,
+        4,
+        main_key,
+    );
+
+    if beat_analyses.is_empty() {
+        return segment_chords_with_mask(
+            chromagram,
+            bass_chromagram,
+            harmony_chromagram,
+            active_mask,
+            hop_size,
+            sample_rate,
+            main_key,
+            Some(total_audio_duration),
+        );
+    }
+
+    let prefer_flats = key_prefers_flats(main_key);
+    let frame_duration = (hop_size as f32) / sample_rate;
+    let mut segments = Vec::new();
+
+    // Si existe tramo previo a `first_beat_offset` (> 60 ms), verificar si es realmente silencio (`nc`)
+    // o si el primer acorde ya estaba sonando desde 0.0s (evitando insertar un falso N.C. sobre música activa).
+    let mut merge_intro_into_first_beat = false;
+    if first_beat_offset >= 0.06 {
+        let intro_end_f = ((first_beat_offset / frame_duration).ceil() as usize).clamp(1, chromagram.len());
+        let intro_active = active_mask[0..intro_end_f].iter().filter(|&&a| a).count();
+        if intro_active * 3 < intro_end_f {
+            segments.push(DetectedChordSegment {
+                start_time: 0.0,
+                end_time: (first_beat_offset * 100.0).round() / 100.0,
+                root_mod: 0,
+                quality: "nc".to_string(),
+                chord_name: "Sin Acorde".to_string(),
+                chord_symbol: "N.C.".to_string(),
+                note_mods: Vec::new(),
+                playback_midis: Vec::new(),
+                confidence: 0.90,
+            });
+        } else {
+            merge_intro_into_first_beat = true;
+        }
+    }
+
+    // Agrupar beats consecutivos pertenecientes al mismo acorde (un nuevo grupo nace solo cuando `is_chord_change` o pasa a `nc`)
+    let mut grp_start_idx = 0usize;
+    for k in 1..=beat_analyses.len() {
+        let boundary = if k == beat_analyses.len() {
+            true
+        } else {
+            let prev_nc = beat_analyses[k - 1].quality == "nc";
+            let curr_nc = beat_analyses[k].quality == "nc";
+            beat_analyses[k].is_chord_change || (prev_nc != curr_nc)
+        };
+
+        if boundary {
+            let first_b = &beat_analyses[grp_start_idx];
+            let last_b = &beat_analyses[k - 1];
+            let seg_start = if grp_start_idx == 0 && merge_intro_into_first_beat {
+                0.0
+            } else {
+                first_b.start_time
+            };
+            let seg_end = if k == beat_analyses.len() {
+                ((total_audio_duration.max(last_b.end_time)) * 100.0).round() / 100.0
+            } else {
+                last_b.end_time
+            };
+
+            let avg_conf = (beat_analyses[grp_start_idx..k]
+                .iter()
+                .map(|b| b.confidence)
+                .sum::<f32>()
+                / ((k - grp_start_idx) as f32)
+                * 100.0)
+                .round()
+                / 100.0;
+
+            if first_b.quality == "nc" {
+                segments.push(DetectedChordSegment {
+                    start_time: seg_start,
+                    end_time: seg_end,
+                    root_mod: 0,
+                    quality: "nc".to_string(),
+                    chord_name: "Sin Acorde".to_string(),
+                    chord_symbol: "N.C.".to_string(),
+                    note_mods: Vec::new(),
+                    playback_midis: Vec::new(),
+                    confidence: avg_conf,
+                });
+            } else {
+                let root = first_b.root_mod;
+                let prof = CHORD_PROFILES
+                    .iter()
+                    .find(|p| p.profile_type == first_b.quality)
+                    .unwrap_or(&CHORD_PROFILES[0]);
+
+                let f_start = ((seg_start / frame_duration).floor() as usize).min(chromagram.len() - 1);
+                let f_end = ((seg_end / frame_duration).ceil() as usize).clamp(f_start + 1, chromagram.len());
+                let mut avg_bass = [0.0f32; 12];
+                let mut cnt = 0.0f32;
+                for f in f_start..f_end {
+                    if active_mask[f] {
+                        for p in 0..12 {
+                            avg_bass[p] += bass_chromagram[f][p];
+                        }
+                        cnt += 1.0;
+                    }
+                }
+                if cnt > 0.0 {
+                    for p in 0..12 {
+                        avg_bass[p] /= cnt;
+                    }
+                }
+
+                let slash = detect_slash_bass(&avg_bass, root, prof);
+                let (c_name, c_sym) = format_chord_labels(root, prof, slash, prefer_flats);
+                let (note_mods, playback_midis) = build_note_lists(root, prof, slash);
+
+                segments.push(DetectedChordSegment {
+                    start_time: seg_start,
+                    end_time: seg_end,
+                    root_mod: root,
+                    quality: prof.profile_type.to_string(),
+                    chord_name: c_name,
+                    chord_symbol: c_sym,
+                    note_mods,
+                    playback_midis,
+                    confidence: avg_conf,
+                });
+            }
+
+            grp_start_idx = k;
+        }
+    }
+
+    segments
 }
 
 /// Firma pública compatible retroactivamente (asume 4 tiempos por compás).

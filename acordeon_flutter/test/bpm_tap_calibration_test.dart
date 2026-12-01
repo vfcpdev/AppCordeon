@@ -164,21 +164,21 @@ void main() {
         // Beat 0 (mid: 0.25s): Sol Mayor (Cambio inicial)
         expect(result.updatedMeasures[0].beats[0].chord, 'Sol Mayor');
         expect(result.updatedMeasures[0].beats[0].isContinue, isFalse);
-        // Beat 1 (mid: 0.75s): Sol Mayor (Continuación)
-        expect(result.updatedMeasures[0].beats[1].chord, 'Sol Mayor');
-        expect(result.updatedMeasures[0].beats[1].isContinue, isTrue);
-        // Beat 2 (mid: 1.25s): Sol Mayor (Continuación)
-        expect(result.updatedMeasures[0].beats[2].chord, 'Sol Mayor');
-        expect(result.updatedMeasures[0].beats[2].isContinue, isTrue);
-        // Beat 3 (mid: 1.75s): Do Mayor (Transición)
+        // Beat 1 (mid: 0.75s): en blanco (se mantiene sonando Sol Mayor)
+        expect(result.updatedMeasures[0].beats[1].chord, '');
+        expect(result.updatedMeasures[0].beats[1].isContinue, isFalse);
+        // Beat 2 (mid: 1.25s): en blanco (se mantiene sonando Sol Mayor)
+        expect(result.updatedMeasures[0].beats[2].chord, '');
+        expect(result.updatedMeasures[0].beats[2].isContinue, isFalse);
+        // Beat 3 (mid: 1.75s): Do Mayor (Transición exacta)
         expect(result.updatedMeasures[0].beats[3].chord, 'Do Mayor');
         expect(result.updatedMeasures[0].beats[3].isContinue, isFalse);
 
         // Compás 1:
-        // Beat 0 (mid: 2.25s): Do Mayor (Continuación)
-        expect(result.updatedMeasures[1].beats[0].chord, 'Do Mayor');
-        expect(result.updatedMeasures[1].beats[0].isContinue, isTrue);
-        // Beat 2 (mid: 3.25s): Re Mayor (Transición)
+        // Beat 0 (mid: 2.25s): en blanco (se mantiene sonando Do Mayor)
+        expect(result.updatedMeasures[1].beats[0].chord, '');
+        expect(result.updatedMeasures[1].beats[0].isContinue, isFalse);
+        // Beat 2 (mid: 3.25s): Re Mayor (Transición exacta)
         expect(result.updatedMeasures[1].beats[2].chord, 'Re Mayor');
         expect(result.updatedMeasures[1].beats[2].isContinue, isFalse);
 

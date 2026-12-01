@@ -850,8 +850,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _demoGenerator = ref.read(demoTrackGeneratorProvider);
     _freeChordCoordinator = FreeChordPlaybackCoordinator(
       () => state,
-      (s) => state = s,
-      () => ref.read(audioEngineProvider),
+      (s) {
+        if (!_disposed) state = s;
+      },
+      () => _audioBridge,
     );
     _transportController = AccordionTransportController();
     _bassRhythmController = AccordionBassRhythmController();
@@ -1215,10 +1217,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           : report.duration;
       final effectiveReport = report.copyWith(duration: effectiveDuration);
 
+      final initialOffset = state.audioStartOffset > 0.0
+          ? state.audioStartOffset
+          : effectiveReport.firstBeatOffset;
+
       state = state.copyWith(
         isAnalyzingAudio: false,
         audioReport: effectiveReport,
         totalAudioDuration: effectiveDuration,
+        audioStartOffset: initialOffset,
         currentAudioTime: 0.0,
         currentCompasTime: 0.0,
       );
@@ -1227,6 +1234,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       generateMeasuresForAudio(
         durationSeconds: effectiveDuration,
         bpm: report.bpm,
+        startOffset: initialOffset,
       );
 
       return AudioAnalysisSuccess(report, fileName);
@@ -1619,14 +1627,28 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final List<MeasureRow> newMeasures;
     if (hasLoadedChords && chords.isNotEmpty) {
-      newMeasures = List.generate(
-        totalBars,
-        (barIdx) => buildMeasureRow(
+      var prevChord = '';
+      newMeasures = List.generate(totalBars, (barIdx) {
+        final rawRow = buildMeasureRow(
           barIndex: barIdx,
           secondsPerBeat: secondsPerBeat,
           chords: chords,
-        ),
-      );
+          chordProbeBias: secondsPerBeat * 0.5,
+        );
+        final sparseBeats = rawRow.beats.map((b) {
+          final ch = b.chord.trim();
+          if (ch.isEmpty || ch == 'N.C.') {
+            prevChord = '';
+            return b.copyWith(chord: '', isContinue: false);
+          }
+          if (ch != prevChord) {
+            prevChord = ch;
+            return b.copyWith(chord: ch, isContinue: false);
+          }
+          return b.copyWith(chord: '', isContinue: false);
+        }).toList();
+        return MeasureRow(barNumber: rawRow.barNumber, beats: sparseBeats);
+      });
     } else if (bpmChanged) {
       newMeasures = List.generate(
         totalBars,
@@ -1755,32 +1777,32 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             final secs = ((beatTime % 60).toInt()).toString().padLeft(2, '0');
 
             String chordText = '';
+            bool isChange = false;
             if (flatIdx < beatChords.length) {
               final bc = beatChords[flatIdx];
-              if (bc.quality != 'nc' && bc.chordSymbol != 'N.C.') {
-                chordText = state.notation == NotationMode.alemana
+              if (bc.isChordChange && bc.quality != 'nc' && bc.chordSymbol != 'N.C.') {
+                final candidate = state.notation == NotationMode.alemana
                     ? bc.chordSymbol
                     : (bc.chordName.isNotEmpty ? bc.chordName : bc.chordSymbol);
+                if (candidate.isNotEmpty && candidate != previousChord) {
+                  chordText = candidate;
+                  isChange = true;
+                  previousChord = candidate;
+                  updatedMarkedBeats.add(flatIdx);
+                  totalChanges++;
+                }
+              } else if (bc.quality == 'nc') {
+                previousChord = '';
               }
-            }
-
-            final isChange = chordText.isNotEmpty &&
-                (chordText != previousChord || updatedMarkedBeats.isEmpty);
-            if (isChange) {
-              updatedMarkedBeats.add(flatIdx);
-              previousChord = chordText;
-              totalChanges++;
-            } else if (chordText.isEmpty) {
-              previousChord = '';
             }
 
             newBeats.add(
               MeasureBeat(
                 barIndex: barIdx,
                 beatIndex: beatIdx,
-                chord: chordText,
+                chord: isChange ? chordText : '',
                 timeText: '$mins:$secs',
-                isContinue: !isChange && chordText.isNotEmpty,
+                isContinue: false,
               ),
             );
           }
@@ -1830,7 +1852,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return result;
   }
 
-  /// Aplica los acordes detectados a los compases existentes posicionándolos en el tiempo exacto.
+  /// Aplica los acordes detectados escribiéndolos únicamente en el beat exacto donde cambia el acorde,
+  /// dejando en blanco los beats posteriores donde se mantiene sonando.
   void applyChordsToMeasures(List<DetectedChordSegment> chords) {
     if (chords.isEmpty) return;
 
@@ -1844,19 +1867,180 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final totalBeats = (effectiveDuration / secondsPerBeat).ceil();
     final totalBars = ((totalBeats + 3) ~/ 4).clamp(8, 500);
 
-    final updatedMeasures = List.generate(
-      totalBars,
-      (barIdx) => buildMeasureRow(
+    // Si existe caché nativo de compases en Rust, usar la evaluación exacta de Viterbi por beat
+    final analyzer = _analyzer;
+    if (analyzer is BeatAlignedAudioAnalyzer && report != null) {
+      final beatChords = analyzer.detectBeatChordsCached(
+        bpm: report.effectiveBpm,
+        startOffset: offset,
+        beatsPerBar: 4,
+      );
+      if (beatChords != null && beatChords.isNotEmpty) {
+        _gridHistory.saveSnapshot(
+          measures: state.measures,
+          markedBeats: state.markedBeats,
+          yellowDecisionBeats: state.yellowDecisionBeats,
+        );
+        final newMarked = <int>{};
+        var prevSym = '';
+        final updatedMeasures = List.generate(totalBars, (barIdx) {
+          final beats = List.generate(4, (beatIdx) {
+            final flatIdx = barIdx * 4 + beatIdx;
+            final beatTime = offset + flatIdx * secondsPerBeat;
+            var cellChord = '';
+            if (flatIdx < beatChords.length) {
+              final bc = beatChords[flatIdx];
+              if (bc.isChordChange && bc.quality != 'nc' && bc.chordSymbol != 'N.C.' && bc.chordSymbol.isNotEmpty) {
+                if (bc.chordSymbol != prevSym) {
+                  cellChord = bc.chordSymbol;
+                  prevSym = bc.chordSymbol;
+                  newMarked.add(flatIdx);
+                }
+              } else if (bc.quality == 'nc') {
+                prevSym = '';
+              }
+            }
+            return MeasureBeat(
+              barIndex: barIdx,
+              beatIndex: beatIdx,
+              chord: cellChord,
+              timeText: formatBeatTime(beatTime),
+              isContinue: false,
+            );
+          });
+          return MeasureRow(barNumber: barIdx + 1, beats: beats);
+        });
+
+        state = state.copyWith(
+          measures: updatedMeasures,
+          markedBeats: newMarked,
+        );
+        return;
+      }
+    }
+
+    _gridHistory.saveSnapshot(
+      measures: state.measures,
+      markedBeats: state.markedBeats,
+      yellowDecisionBeats: state.yellowDecisionBeats,
+    );
+
+    final newMarked = <int>{};
+    var prevChord = '';
+    final updatedMeasures = List.generate(totalBars, (barIdx) {
+      final rawRow = buildMeasureRow(
         barIndex: barIdx,
         secondsPerBeat: secondsPerBeat,
         startOffset: offset,
         chords: chords,
         chordProbeBias: secondsPerBeat * 0.5,
         isContinue: false,
-      ),
+      );
+      final sparseBeats = rawRow.beats.map((b) {
+        final flatIdx = barIdx * 4 + b.beatIndex;
+        final ch = b.chord.trim();
+        if (ch.isEmpty || ch == 'N.C.') {
+          prevChord = '';
+          return b.copyWith(chord: '', isContinue: false);
+        }
+        if (ch != prevChord) {
+          prevChord = ch;
+          newMarked.add(flatIdx);
+          return b.copyWith(chord: ch, isContinue: false);
+        }
+        return b.copyWith(chord: '', isContinue: false);
+      }).toList();
+      return MeasureRow(barNumber: rawRow.barNumber, beats: sparseBeats);
+    });
+
+    state = state.copyWith(
+      measures: updatedMeasures,
+      markedBeats: newMarked,
+    );
+  }
+
+  /// Extrae la melodía del acordeón y los acordes en el beat hacia un archivo estándar `.musicxml`
+  /// empleando el motor Rust (`vocalSuppression == false` para instrumental/solista, `true` para canción con voz).
+  Future<String?> exportAudioMelodyMusicXml({
+    required bool vocalSuppression,
+  }) async {
+    final report = state.audioReport;
+    if (report == null) return null;
+
+    final rawName = state.loadedAudioFileName ?? 'acordeon_transcripcion';
+    final dotIdx = rawName.lastIndexOf('.');
+    final baseTitle = dotIdx > 0 ? rawName.substring(0, dotIdx) : rawName;
+    final modeSuffix = vocalSuppression ? 'voz_filtrada' : 'instrumental';
+    final outFileName = '${baseTitle}_$modeSuffix.musicxml';
+
+    String? xmlContent;
+    final analyzer = _analyzer;
+    if (analyzer is ScoreTranscriberAudioAnalyzer) {
+      xmlContent = analyzer.exportMelodyMusicXml(
+        encodedBytes: _loadedAudioBytes,
+        bpm: report.effectiveBpm,
+        startOffset: state.audioStartOffset,
+        tuningOffset: state.tuning1.offset,
+        vocalSuppression: vocalSuppression,
+        title: baseTitle,
+      );
+    }
+
+    // Respaldo estructural MusicXML (compases + cifrado en el beat) si se invoca en entorno sin DLL nativa
+    xmlContent ??= _buildFallbackChordSheetMusicXml(
+      title: baseTitle,
+      report: report,
+      startOffset: state.audioStartOffset,
     );
 
-    state = state.copyWith(measures: updatedMeasures);
+    await ref.read(fileStorageProvider).saveFile(
+          fileName: outFileName,
+          content: xmlContent,
+        );
+    return xmlContent;
+  }
+
+  String _buildFallbackChordSheetMusicXml({
+    required String title,
+    required AudioAnalysisReport report,
+    required double startOffset,
+  }) {
+    final safeTitle = title
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    final spb = 60.0 / report.effectiveBpm.clamp(30.0, 300.0);
+    final totalBeats = ((report.duration - startOffset).clamp(2.0, 3600.0) / spb).ceil();
+    final totalBars = ((totalBeats + 3) ~/ 4).clamp(1, 500);
+
+    final buf = StringBuffer()
+      ..writeln('<?xml version="1.0" encoding="UTF-8" standalone="no"?>')
+      ..writeln('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">')
+      ..writeln('<score-partwise version="4.0">')
+      ..writeln('  <work><work-title>$safeTitle</work-title></work>')
+      ..writeln('  <part-list><score-part id="P1"><part-name>Acordeón</part-name></score-part></part-list>')
+      ..writeln('  <part id="P1">');
+
+    var prevSym = '';
+    for (var bar = 0; bar < totalBars; bar++) {
+      buf.writeln('    <measure number="${bar + 1}">');
+      if (bar == 0) {
+        buf.writeln('      <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>');
+      }
+      for (var beat = 0; beat < 4; beat++) {
+        final t = startOffset + (bar * 4 + beat) * spb + spb * 0.5;
+        final ch = grid_metrics.findChordForTime(report.chords, t);
+        if (ch.isNotEmpty && ch != 'N.C.' && ch != prevSym) {
+          prevSym = ch;
+          final rootStep = ch[0].toUpperCase();
+          buf.writeln('      <harmony><root><root-step>$rootStep</root-step></root><kind>major</kind></harmony>');
+        }
+        buf.writeln('      <note><rest/><duration>4</duration><voice>1</voice><type>quarter</type></note>');
+      }
+      buf.writeln('    </measure>');
+    }
+    buf.writeln('  </part>\n</score-partwise>');
+    return buf.toString();
   }
 
   // Controles Diapasón 1

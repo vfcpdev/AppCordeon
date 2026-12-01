@@ -90,7 +90,7 @@ void main() {
           ),
         );
 
-    test('rellena acordes desde el timeline cuando ya había acordes', () {
+    test('rellena acordes desde el timeline únicamente en el beat de cambio', () {
       final result =
           AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
         currentMeasures: [rowWithChords(1)],
@@ -114,7 +114,8 @@ void main() {
         preferFlats: false,
       );
       expect(result, hasLength(1));
-      expect(result.first.beats.every((b) => b.chord == 'G7'), isTrue);
+      expect(result.first.beats.first.chord, 'G7');
+      expect(result.first.beats.skip(1).every((b) => b.chord.isEmpty), isTrue);
     });
 
     test('regenera compases vacíos cuando cambió el BPM', () {

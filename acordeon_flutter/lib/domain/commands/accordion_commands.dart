@@ -878,15 +878,18 @@ class ApplyMeasureChordsFromAudioCommand
           updatedMarkedBeats.add(barIdx * 4 + beatIdx);
           previousChord = chordText;
           totalChanges++;
+        } else if (chordText.isEmpty) {
+          previousChord = '';
         }
 
+        // Regla estricta: solo escribir el acorde en el beat exacto donde cambia, dejando en blanco la prolongación
         newBeats.add(
           MeasureBeat(
             barIndex: barIdx,
             beatIndex: beatIdx,
-            chord: chordText,
+            chord: isChange ? chordText : '',
             timeText: '$mins:$secs',
-            isContinue: !isChange && chordText.isNotEmpty,
+            isContinue: false,
           ),
         );
       }

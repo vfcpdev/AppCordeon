@@ -266,7 +266,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   _GroupedOptionBadge(
                     icon: FontAwesomeIcons.tableCells,
                     label: 'Cargar Acordes',
-                    tooltip: 'Cargar acordes analizados a los compases',
+                    tooltip: 'Cargar acordes únicamente en los beats donde cambian',
                     background: const Color(0xFFF8FAFC),
                     border: const Color(0xFFCBD5E1),
                     foreground: const Color(0xFF334155),
@@ -274,8 +274,59 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       notifier.applyChordsToMeasures(report.chords);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Acordes detectados cargados en la cuadrícula de compases.'),
+                          content: Text('Acordes cargados únicamente en cada beat de cambio.'),
                           duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _GroupedOptionBadge(
+                    key: const ValueKey('track_export_musicxml_btn'),
+                    icon: FontAwesomeIcons.music,
+                    label: 'Partitura',
+                    tooltip: 'Extraer melodía del acordeón y exportar a .musicxml',
+                    background: const Color(0xFFF0F9FF),
+                    border: const Color(0xFF7DD3FC),
+                    foreground: const Color(0xFF0369A1),
+                    onTap: () async {
+                      final mode = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Extraer Melodía de Acordeón (.musicxml)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          content: const Text(
+                            'Selecciona el modo de aislamiento espectral en Rust:',
+                            style: TextStyle(fontSize: 12.5),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Cancelar'),
+                            ),
+                            OutlinedButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.sliders, size: 12),
+                              label: const Text('Solista / Instrumental'),
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                            ),
+                            ElevatedButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.microphoneSlash, size: 12),
+                              label: const Text('Canción con Voz'),
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (mode == null || !context.mounted) return;
+                      final xml = await notifier.exportAudioMelodyMusicXml(vocalSuppression: mode);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            xml != null
+                                ? 'Partitura MusicXML generada (${mode ? "con filtro anti-voz" : "modo instrumental"}).'
+                                : 'No fue posible generar la partitura MusicXML.',
+                          ),
+                          duration: const Duration(seconds: 3),
                         ),
                       );
                     },

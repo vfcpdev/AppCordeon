@@ -278,6 +278,59 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   ),
                 ),
                 TextButton.icon(
+                  key: const ValueKey('dialog_export_musicxml_btn'),
+                  icon: const FaIcon(FontAwesomeIcons.music, size: 11),
+                  label: const Text('Exportar .musicxml', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF0284C7),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: () async {
+                    final mode = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Extraer Melodía de Acordeón (.musicxml)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                        content: const Text(
+                          'Selecciona el modo de extracción en Rust según el tipo de archivo cargado:',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Cancelar'),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('export_musicxml_instrumental_btn'),
+                            icon: const FaIcon(FontAwesomeIcons.sliders, size: 12),
+                            label: const Text('Solista / Instrumental'),
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                          ),
+                          ElevatedButton.icon(
+                            key: const ValueKey('export_musicxml_vocal_suppression_btn'),
+                            icon: const FaIcon(FontAwesomeIcons.microphoneSlash, size: 12),
+                            label: const Text('Canción con Voz'),
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (mode == null || !context.mounted) return;
+                    final xml = await notifier.exportAudioMelodyMusicXml(vocalSuppression: mode);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          xml != null
+                              ? 'Partitura MusicXML generada (${mode ? "con filtro anti-voz" : "modo instrumental"}).'
+                              : 'No fue posible generar la partitura MusicXML.',
+                        ),
+                        duration: const Duration(seconds: 3),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
+                TextButton.icon(
                   icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
                   label: const Text('Cargar en Compases', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
@@ -289,7 +342,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Acordes cargados exitosamente en la cuadrícula de compases.'),
+                        content: Text('Acordes cargados únicamente en cada beat de cambio.'),
                         duration: Duration(seconds: 2),
                       ),
                     );

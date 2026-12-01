@@ -69,6 +69,42 @@ typedef AcordeonAllocByteBufferDart = Pointer<Uint8> Function(int len);
 typedef AcordeonFreeByteBufferNative = Void Function(Pointer<Uint8> ptr, UintPtr len);
 typedef AcordeonFreeByteBufferDart = void Function(Pointer<Uint8> ptr, int len);
 
+/// Exporta MusicXML 4.0 desde el caché nativo de Rust.
+typedef AcordeonExportCachedMusicXmlNative = Pointer<Utf8> Function(
+  Float bpm,
+  Float startOffset,
+  Int32 tuningOffset,
+  Uint8 vocalSuppression,
+  Pointer<Utf8> title,
+);
+typedef AcordeonExportCachedMusicXmlDart = Pointer<Utf8> Function(
+  double bpm,
+  double startOffset,
+  int tuningOffset,
+  int vocalSuppression,
+  Pointer<Utf8> title,
+);
+
+/// Transcribe bytes codificados directamente a MusicXML 4.0 en Rust.
+typedef AcordeonTranscribeEncodedMusicXmlNative = Pointer<Utf8> Function(
+  Pointer<Uint8> bytes,
+  UintPtr length,
+  Float bpm,
+  Float startOffset,
+  Int32 tuningOffset,
+  Uint8 vocalSuppression,
+  Pointer<Utf8> title,
+);
+typedef AcordeonTranscribeEncodedMusicXmlDart = Pointer<Utf8> Function(
+  Pointer<Uint8> bytes,
+  int length,
+  double bpm,
+  double startOffset,
+  int tuningOffset,
+  int vocalSuppression,
+  Pointer<Utf8> title,
+);
+
 /// Puente FFI con la librería dinámica en Rust `acordeon_engine.dll`.
 class AcordeonEngineFFI {
   static AcordeonEngineFFI? _instance;
@@ -90,6 +126,8 @@ class AcordeonEngineFFI {
   AcordeonFreeBufferDart? _freeBufferFn;
   AcordeonAllocByteBufferDart? _allocByteBufferFn;
   AcordeonFreeByteBufferDart? _freeByteBufferFn;
+  AcordeonExportCachedMusicXmlDart? _exportCachedMusicXmlFn;
+  AcordeonTranscribeEncodedMusicXmlDart? _transcribeEncodedMusicXmlFn;
   bool _isAvailable = false;
 
   bool get isAvailable => _isAvailable;
@@ -148,6 +186,12 @@ class AcordeonEngineFFI {
           );
           _freeByteBufferFn = _lib!.lookupFunction<AcordeonFreeByteBufferNative, AcordeonFreeByteBufferDart>(
             'acordeon_free_byte_buffer',
+          );
+          _exportCachedMusicXmlFn = _lib!.lookupFunction<AcordeonExportCachedMusicXmlNative, AcordeonExportCachedMusicXmlDart>(
+            'acordeon_export_cached_musicxml_ffi',
+          );
+          _transcribeEncodedMusicXmlFn = _lib!.lookupFunction<AcordeonTranscribeEncodedMusicXmlNative, AcordeonTranscribeEncodedMusicXmlDart>(
+            'acordeon_transcribe_encoded_musicxml_ffi',
           );
         } catch (extErr) {
           debugPrint('[AcordeonEngineFFI] Símbolos Symphonia opcionales no presentes en esta DLL: $extErr');
@@ -357,6 +401,122 @@ class AcordeonEngineFFI {
     } catch (e) {
       debugPrint('[AcordeonEngineFFI] detectBeatChordsJson falló: $e');
       return null;
+    }
+  }
+
+  /// Indica si la exportación nativa a MusicXML 4.0 está disponible en la DLL.
+  bool get musicXmlAvailable => _isAvailable && _exportCachedMusicXmlFn != null;
+
+  Pointer<Utf8> _allocRustCString(String text, void Function(Pointer<Uint8>, int) registerCleanup) {
+    if (_allocByteBufferFn == null || _freeByteBufferFn == null || text.isEmpty) {
+      return nullptr;
+    }
+    final utf8Bytes = text.codeUnits; // ASCII/UTF-8 vía encode seguro
+    final encoded = Uint8List.fromList([..._encodeUtf8(text), 0]);
+    final ptr = _allocByteBufferFn!(encoded.length);
+    if (ptr == nullptr) return nullptr;
+    _copyToByteBuffer(ptr, encoded);
+    registerCleanup(ptr, encoded.length);
+    // ignore: unused_local_variable
+    final _ = utf8Bytes;
+    return ptr.cast<Utf8>();
+  }
+
+  List<int> _encodeUtf8(String s) {
+    final out = <int>[];
+    for (final rune in s.runes) {
+      if (rune <= 0x7F) {
+        out.add(rune);
+      } else if (rune <= 0x7FF) {
+        out.add(0xC0 | (rune >> 6));
+        out.add(0x80 | (rune & 0x3F));
+      } else if (rune <= 0xFFFF) {
+        out.add(0xE0 | (rune >> 12));
+        out.add(0x80 | ((rune >> 6) & 0x3F));
+        out.add(0x80 | (rune & 0x3F));
+      } else {
+        out.add(0xF0 | (rune >> 18));
+        out.add(0x80 | ((rune >> 12) & 0x3F));
+        out.add(0x80 | ((rune >> 6) & 0x3F));
+        out.add(0x80 | (rune & 0x3F));
+      }
+    }
+    return out;
+  }
+
+  /// Genera la partitura MusicXML 4.0 a partir del archivo ya analizado en caché de Rust.
+  String? exportCachedMusicXml({
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
+  }) {
+    if (!musicXmlAvailable || bpm <= 0 || !bpm.isFinite) return null;
+    Pointer<Uint8>? titleBuf;
+    int titleLen = 0;
+    try {
+      final titlePtr = _allocRustCString(title, (p, l) {
+        titleBuf = p;
+        titleLen = l;
+      });
+      final res = _exportCachedMusicXmlFn!(
+        bpm,
+        startOffset,
+        tuningOffset,
+        vocalSuppression ? 1 : 0,
+        titlePtr,
+      );
+      return _takeCString(res);
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] exportCachedMusicXml falló: $e');
+      return null;
+    } finally {
+      if (titleBuf != null && titleBuf != nullptr && titleLen > 0) {
+        _freeByteBufferFn?.call(titleBuf!, titleLen);
+      }
+    }
+  }
+
+  /// Decodifica y transcribe bytes de audio directamente a MusicXML 4.0 en Rust.
+  String? transcribeEncodedMusicXml(
+    Uint8List bytes, {
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
+  }) {
+    if (!_isAvailable || _transcribeEncodedMusicXmlFn == null || bytes.length < 16) {
+      return null;
+    }
+    Pointer<Uint8>? titleBuf;
+    int titleLen = 0;
+    try {
+      final audioBuf = _ensureUint8Buffer(bytes.length);
+      if (audioBuf == nullptr) return null;
+      _copyToByteBuffer(audioBuf, bytes);
+      final titlePtr = _allocRustCString(title, (p, l) {
+        titleBuf = p;
+        titleLen = l;
+      });
+      final res = _transcribeEncodedMusicXmlFn!(
+        audioBuf,
+        bytes.length,
+        bpm,
+        startOffset,
+        tuningOffset,
+        vocalSuppression ? 1 : 0,
+        titlePtr,
+      );
+      return _takeCString(res);
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] transcribeEncodedMusicXml falló: $e');
+      return null;
+    } finally {
+      if (titleBuf != null && titleBuf != nullptr && titleLen > 0) {
+        _freeByteBufferFn?.call(titleBuf!, titleLen);
+      }
     }
   }
 }

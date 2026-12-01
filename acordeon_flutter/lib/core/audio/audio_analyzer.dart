@@ -15,3 +15,15 @@ abstract interface class BeatAlignedAudioAnalyzer implements AudioAnalyzer {
     int beatsPerBar = 4,
   });
 }
+
+/// Extensión segregada (ISP) para transcripción melódica del acordeón y exportación a MusicXML 4.0 en Rust.
+abstract interface class ScoreTranscriberAudioAnalyzer implements AudioAnalyzer {
+  String? exportMelodyMusicXml({
+    Uint8List? encodedBytes,
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
+  });
+}

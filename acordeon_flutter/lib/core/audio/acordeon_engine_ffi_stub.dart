@@ -1,9 +1,6 @@
 import 'dart:typed_data';
 
 /// Stub del motor Rust para plataformas sin `dart:ffi` (web).
-///
-/// Mantiene exactamente la API pública de la implementación nativa para que
-/// el resto de la aplicación no necesite ramas por plataforma.
 class AcordeonEngineFFI {
   static AcordeonEngineFFI? _instance;
   static AcordeonEngineFFI get instance =>
@@ -16,6 +13,8 @@ class AcordeonEngineFFI {
   bool get analysisAvailable => false;
 
   bool get encodedAnalysisAvailable => false;
+
+  bool get musicXmlAvailable => false;
 
   void init({double sampleRate = 44100.0}) {}
 
@@ -45,6 +44,25 @@ class AcordeonEngineFFI {
     double sampleRate, {
     required double bpm,
     required double startOffset,
+  }) =>
+      null;
+
+  String? exportCachedMusicXml({
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
+  }) =>
+      null;
+
+  String? transcribeEncodedMusicXml(
+    Uint8List bytes, {
+    required double bpm,
+    required double startOffset,
+    required int tuningOffset,
+    required bool vocalSuppression,
+    required String title,
   }) =>
       null;
 }
