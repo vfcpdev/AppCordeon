@@ -1959,19 +1959,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  /// Extrae la melodía del acordeón y los acordes en el beat hacia un archivo estándar `.musicxml`
-  /// empleando el motor Rust (`vocalSuppression == false` para instrumental/solista, `true` para canción con voz).
-  Future<String?> exportAudioMelodyMusicXml({
+  /// Genera en memoria la partitura `MusicXML 4.0` (melodía de acordeón + acordes en el beat)
+  /// sin abrir diálogo de guardado, lista para renderizar en el visor de partituras.
+  String? generateAudioMelodyMusicXml({
     required bool vocalSuppression,
-  }) async {
+  }) {
     final report = state.audioReport;
     if (report == null) return null;
 
     final rawName = state.loadedAudioFileName ?? 'acordeon_transcripcion';
     final dotIdx = rawName.lastIndexOf('.');
     final baseTitle = dotIdx > 0 ? rawName.substring(0, dotIdx) : rawName;
-    final modeSuffix = vocalSuppression ? 'voz_filtrada' : 'instrumental';
-    final outFileName = '${baseTitle}_$modeSuffix.musicxml';
 
     String? xmlContent;
     final analyzer = _analyzer;
@@ -1986,12 +1984,39 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
 
-    // Respaldo estructural MusicXML (compases + cifrado en el beat) si se invoca en entorno sin DLL nativa
-    xmlContent ??= _buildFallbackChordSheetMusicXml(
-      title: baseTitle,
-      report: report,
-      startOffset: state.audioStartOffset,
-    );
+    return xmlContent ??
+        _buildFallbackChordSheetMusicXml(
+          title: baseTitle,
+          report: report,
+          startOffset: state.audioStartOffset,
+        );
+  }
+
+  /// Abre un archivo `.musicxml` o `.xml` externo desde disco para visualizarlo en el visor de partituras.
+  Future<String?> pickExternalMusicXmlFile() {
+    return ref
+        .read(fileStorageProvider)
+        .pickTextFile(allowedExtensions: const ['musicxml', 'xml']);
+  }
+
+  /// Extrae la melodía del acordeón y los acordes en el beat hacia un archivo estándar `.musicxml`
+  /// empleando el motor Rust (`vocalSuppression == false` para instrumental/solista, `true` para canción con voz).
+  Future<String?> exportAudioMelodyMusicXml({
+    required bool vocalSuppression,
+    String? precomputedXml,
+  }) async {
+    final report = state.audioReport;
+    if (report == null && precomputedXml == null) return null;
+
+    final rawName = state.loadedAudioFileName ?? 'acordeon_transcripcion';
+    final dotIdx = rawName.lastIndexOf('.');
+    final baseTitle = dotIdx > 0 ? rawName.substring(0, dotIdx) : rawName;
+    final modeSuffix = vocalSuppression ? 'voz_filtrada' : 'instrumental';
+    final outFileName = '${baseTitle}_$modeSuffix.musicxml';
+
+    final xmlContent =
+        precomputedXml ?? generateAudioMelodyMusicXml(vocalSuppression: vocalSuppression);
+    if (xmlContent == null) return null;
 
     await ref.read(fileStorageProvider).saveFile(
           fileName: outFileName,
