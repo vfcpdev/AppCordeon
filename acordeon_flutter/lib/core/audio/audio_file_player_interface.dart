@@ -15,6 +15,19 @@ abstract class AudioFilePlayer {
   void seek(double seconds);
   void setVolume(double volume);
 
+  /// Ajusta la velocidad de reproducción preservando el tono cuando la
+  /// plataforma lo soporta.
+  ///
+  /// {P}: [rate] finito en `[minPlaybackRate, maxPlaybackRate]`.
+  /// {Q}: la reproducción continúa sin distorsión de tono a la nueva tasa.
+  void setPlaybackRate(double rate);
+
+  /// Ajusta el desplazamiento tonal en semitonos.
+  ///
+  /// {P}: [semitones] en `[minPitchSemitones, maxPitchSemitones]`.
+  /// {Q}: el tono de salida se ajusta según [semitones] si la plataforma lo soporta.
+  void setPitchSemitones(int semitones);
+
   /// `true` cuando hay un archivo cargado y listo para reproducir.
   bool get isLoaded;
 

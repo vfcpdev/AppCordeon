@@ -38,4 +38,10 @@ class AudioFilePlayerStub implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+
+  @override
+  void setPlaybackRate(double rate) {}
+
+  @override
+  void setPitchSemitones(int semitones) {}
 }

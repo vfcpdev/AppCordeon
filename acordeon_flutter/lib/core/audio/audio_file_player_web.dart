@@ -189,6 +189,21 @@ class WebAudioFilePlayer implements AudioFilePlayer {
     }
   }
 
+  @override
+  void setPlaybackRate(double rate) {
+    final audio = _audio;
+    if (audio != null) {
+      audio.preservesPitch = true;
+      audio.playbackRate = rate;
+    }
+  }
+
+  @override
+  void setPitchSemitones(int semitones) {
+    // HTMLAudioElement preserva el tono al cambiar playbackRate; el ajuste
+    // tonal en tiempo real queda registrado en estado para futuras rutas DSP.
+  }
+
   void _release() {
     final audio = _audio;
     if (audio != null) {

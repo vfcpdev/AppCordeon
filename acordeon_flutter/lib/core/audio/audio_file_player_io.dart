@@ -202,6 +202,18 @@ class WindowsMciAudioPlayer implements AudioFilePlayer {
     _executeMci('setaudio $_alias volume to $mciVol');
   }
 
+  @override
+  void setPlaybackRate(double rate) {
+    if (!_isLoaded) return;
+    final mciSpeed = (rate * 1000).round();
+    _executeMci('set $_alias speed $mciSpeed');
+  }
+
+  @override
+  void setPitchSemitones(int semitones) {
+    // MCI no soporta pitch shift independiente sin cambio de velocidad.
+  }
+
   void _release() {
     if (_isLoaded) {
       _executeMci('stop $_alias');
