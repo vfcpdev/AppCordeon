@@ -127,7 +127,12 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
       if (!_isExternalFile &&
           prev != null &&
           (prev.tuning1 != next.tuning1 ||
-              prev.audioPitchSemitones != next.audioPitchSemitones)) {
+              prev.audioPitchSemitones != next.audioPitchSemitones ||
+              prev.audioReport?.keyResult.rootMod !=
+                  next.audioReport?.keyResult.rootMod ||
+              prev.audioReport?.keyResult.mode !=
+                  next.audioReport?.keyResult.mode ||
+              prev.audioReport?.bpm != next.audioReport?.bpm)) {
         _regenerateFromAudio();
       }
     });

@@ -2032,12 +2032,56 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
 
-    return xmlContent ??
+    final rawXml =
+        xmlContent ??
         _buildFallbackChordSheetMusicXml(
           title: baseTitle,
           report: report,
           startOffset: state.audioStartOffset,
         );
+    return _applySelectedKeyAndTuningToMusicXml(rawXml, report: report);
+  }
+
+  /// Actualiza `<part-name>` y `<key>` (`fifths`/`mode`) en el MusicXML generado
+  /// para reflejar siempre la tonalidad efectiva actual y la afinación seleccionada.
+  String _applySelectedKeyAndTuningToMusicXml(
+    String xml, {
+    required AudioAnalysisReport report,
+  }) {
+    const majorFifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
+    const latRoots = [
+      'Do',
+      'Do♯',
+      'Re',
+      'Mi♭',
+      'Mi',
+      'Fa',
+      'Fa♯',
+      'Sol',
+      'La♭',
+      'La',
+      'Si♭',
+      'Si',
+    ];
+    final effectiveRootMod =
+        ((report.keyResult.rootMod + state.audioPitchSemitones) % 12 + 12) % 12;
+    final mode = report.keyResult.mode == 'minor' ? 'minor' : 'major';
+    final fifths = mode == 'minor'
+        ? majorFifths[(effectiveRootMod + 3) % 12]
+        : majorFifths[effectiveRootMod];
+    final keyLabel =
+        '${latRoots[effectiveRootMod]} ${mode == 'minor' ? 'Menor' : 'Mayor'}';
+    final partLabel = 'Acordeón · $keyLabel · ${state.tuning1.name}';
+
+    var updated = xml.replaceAll(
+      RegExp(r'<part-name>[\s\S]*?</part-name>'),
+      '<part-name>$partLabel</part-name>',
+    );
+    updated = updated.replaceAll(
+      RegExp(r'<key>[\s\S]*?</key>'),
+      '<key><fifths>$fifths</fifths><mode>$mode</mode></key>',
+    );
+    return updated;
   }
 
   /// Abre un archivo `.musicxml` o `.xml` externo desde disco para visualizarlo en el visor de partituras.
