@@ -7,7 +7,7 @@ import '../controllers/accordion_controller.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'score_viewer_dialog.dart';
 
-class AudioAnalysisDialog extends ConsumerWidget {
+class AudioAnalysisDialog extends ConsumerStatefulWidget {
   final AudioAnalysisReport report;
   final String fileName;
 
@@ -18,11 +18,35 @@ class AudioAnalysisDialog extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AudioAnalysisDialog> createState() =>
+      _AudioAnalysisDialogState();
+}
+
+class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
+  int minConfPercent = 0;
+  late List<DetectedChordSegment> editableChords;
+  final List<List<DetectedChordSegment>> undoStack = [];
+  final List<List<DetectedChordSegment>> redoStack = [];
+  final Set<int> selectedIndices = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    editableChords = List<DetectedChordSegment>.of(widget.report.chords);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = widget.report;
+    final fileName = widget.fileName;
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final currentReport = ref.watch(
       accordionSimulatorProvider.select((s) => s.audioReport),
     ) ?? report;
+    final filteredChords = editableChords
+        .where((c) => (c.confidence * 100) >= minConfPercent)
+        .toList();
+    void setInnerState(VoidCallback fn) => setState(fn);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -256,19 +280,24 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   height: 76,
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      notifier.applyChordsToMeasures(currentReport.chords);
+                      notifier.applyChordsToMeasures(filteredChords);
                       Navigator.of(context).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Acordes cargados únicamente en cada beat de cambio.'),
-                          duration: Duration(seconds: 2),
+                        SnackBar(
+                          content: Text(
+                            '${filteredChords.length} acordes cargados (>= $minConfPercent% confianza).',
+                          ),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     },
                     icon: const FaIcon(FontAwesomeIcons.tableCells, size: 16),
-                    label: const Text(
-                      'Cargar',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    label: Text(
+                      'Cargar (${filteredChords.length})',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF16A34A),
@@ -366,26 +395,14 @@ class AudioAnalysisDialog extends ConsumerWidget {
 
             // Filtro por porcentaje de confianza + Barra de reproducción + Lista editable
             Expanded(
-              child: StatefulBuilder(
-                builder: (filterCtx, setFilterState) {
-                  int minConfPercent = 0;
-                  List<DetectedChordSegment> editableChords =
-                      List<DetectedChordSegment>.of(currentReport.chords);
-                  final List<List<DetectedChordSegment>> undoStack = [];
-                  final List<List<DetectedChordSegment>> redoStack = [];
-                  final Set<int> selectedIndices = <int>{};
-
-                  return StatefulBuilder(
-                    builder: (ctx, setInnerState) {
-                      final simState = ref.watch(accordionSimulatorProvider);
-                      final totalDur = simState.totalAudioDuration > 0
-                          ? simState.totalAudioDuration
-                          : 180.0;
-                      final currentTime =
-                          simState.currentAudioTime.clamp(0.0, totalDur);
-                      final filteredChords = editableChords
-                          .where((c) => (c.confidence * 100) >= minConfPercent)
-                          .toList();
+              child: Builder(
+                builder: (ctx) {
+                  final simState = ref.watch(accordionSimulatorProvider);
+                  final totalDur = simState.totalAudioDuration > 0
+                      ? simState.totalAudioDuration
+                      : 180.0;
+                  final currentTime =
+                      simState.currentAudioTime.clamp(0.0, totalDur);
 
                       void mergeSelected({required bool asBlank}) {
                         if (selectedIndices.isEmpty) return;
@@ -835,42 +852,10 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              ElevatedButton.icon(
-                                icon: const FaIcon(
-                                    FontAwesomeIcons.check,
-                                    size: 12),
-                                label: Text(
-                                  'Aplicar (${filteredChords.length})',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF059669),
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: () {
-                                  notifier
-                                      .applyChordsToMeasures(filteredChords);
-                                  Navigator.of(context).pop();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
-                                      ),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                                },
-                              ),
                             ],
                           ),
                         ],
                       );
-                    },
-                  );
                 },
               ),
             ),
