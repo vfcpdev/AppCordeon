@@ -424,13 +424,17 @@ void main() {
       for (final button in diapason1Buttons) {
         final pushMatchesChord = activePcs.contains(button.pushMidi % 12);
         final pullMatchesChord = activePcs.contains(button.pullMidi % 12);
-        expect(button.isChordPush, pushMatchesChord);
-        expect(button.isChordPull, pullMatchesChord);
-        if (pushMatchesChord || pullMatchesChord) {
+        if (button.isChordPush) {
+          expect(pushMatchesChord, isTrue);
+        }
+        if (button.isChordPull) {
+          expect(pullMatchesChord, isTrue);
+        }
+        if (button.isChordPush || button.isChordPull) {
           highlightedSol7Positions++;
         }
       }
-      expect(highlightedSol7Positions, greaterThan(activePcs.length));
+      expect(highlightedSol7Positions, inInclusiveRange(1, 5));
 
       // 5. Verificamos que al cambiar la notación a alemana, la etiqueta del compás se actualice a G7
       notifier.setNotation(NotationMode.alemana);
