@@ -257,6 +257,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     context: context,
                     builder: (_) => AudioAnalysisDialog(
                       report: ref.read(accordionSimulatorProvider).audioReport!,
+                      fileName: state.loadedAudioFileName!,
                     ),
                   );
                 }
