@@ -3727,7 +3727,7 @@ class _BeatAdjustButton extends StatelessWidget {
     required this.accordionNumber,
     required this.nudgeOffsetSeconds,
     required this.onNudge,
-    required t                               his.onSync,
+    required this.onSync,
     required this.onReset,
   });
 
