@@ -30,6 +30,7 @@ import '../../domain/services/hoare_contract.dart';
 import '../../domain/services/musicxml_rhythm_importer.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/chord_detector_engine.dart';
+import '../../domain/theory/chord_voicing_finder.dart';
 import '../../domain/models/compas_grid_state.dart';
 import '../../domain/models/grid_selection_model.dart';
 import 'free_chord_playback_coordinator.dart';
@@ -201,6 +202,12 @@ class AccordionSimulatorState {
 
   /// Notas MIDI que están sonando en el compás actual (para el diapasón).
   final Set<int> playingChordNotes;
+  /// Si es `true`, el acorde del compás queda sonando hasta el siguiente acorde; si es `false` (por defecto), solo ejecuta el ataque inicial y se silencia manteniendo la visualización.
+  final bool sustainCompasChord;
+  /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás.
+  final int compasVoicingIndex;
+  /// Acorde que permanece visualizado en el diapasón durante beats vacíos de prolongación hasta el siguiente cambio.
+  final String sustainedVisualChord;
   final bool sequenceMode;
   final int visibleGridRows;
   final List<MeasureRow> measures;
