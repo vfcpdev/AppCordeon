@@ -512,6 +512,47 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 4),
+                                _SelectAllBeatsButton(
+                                  key: const ValueKey('select_all_beats_btn'),
+                                  allMarked: allMarked,
+                                  onTap: notifier.toggleAllBeatMarks,
+                                ),
+                                const SizedBox(width: 3),
+                                _ClearMarksButton(
+                                  isEnabled: hasMarks,
+                                  onTap: hasMarks ? notifier.clearBeatMarks : () {},
+                                ),
+                                const SizedBox(width: 4),
+                                Tooltip(
+                                  message: 'Limpiar todo el cuadro de compás',
+                                  child: InkWell(
+                                    key: const ValueKey('clear_all_measures_btn'),
+                                    onTap: notifier.clearAllMeasures,
+                                    borderRadius: BorderRadius.circular(5),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFEF2F2),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: const Color(0xFFFECACA),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Limpiar Todo',
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFFDC2626),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
