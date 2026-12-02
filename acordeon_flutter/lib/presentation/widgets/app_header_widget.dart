@@ -69,24 +69,7 @@ class AppHeaderWidget extends ConsumerWidget {
                   border: Border.all(color: const Color(0xFFCBD5E1)),
                 ),
                 padding: const EdgeInsets.all(2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildToggleBtn(
-                      title: 'A1',
-                      icon: FontAwesomeIcons.star,
-                      isActive: state.showDiapason1,
-                      onTap: notifier.toggleDiapason1,
-                    ),
-                    const SizedBox(width: 4),
-                    _buildToggleBtn(
-                      title: 'A2',
-                      icon: FontAwesomeIcons.clone,
-                      isActive: state.showDiapason2,
-                      onTap: notifier.toggleDiapason2,
-                    ),
-                  ],
-                ),
+                child: const SizedBox.shrink(),
               ),
             ],
           ),

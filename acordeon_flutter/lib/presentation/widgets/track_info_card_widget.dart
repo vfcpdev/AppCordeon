@@ -70,6 +70,28 @@ class TrackInfoCardWidget extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+          // ─── Botones A1 (Verde) y A2 (Azul) a la izquierda de Subir Audio ─
+          _AccordionToggleSquareBtn(
+            key: const ValueKey('track_toggle_a1_btn'),
+            label: 'A1',
+            isActive: state.showDiapason1,
+            activeBg: const Color(0xFFDCFCE7),
+            activeBorder: const Color(0xFF16A34A),
+            activeText: const Color(0xFF15803D),
+            onTap: notifier.toggleDiapason1,
+          ),
+          const SizedBox(width: 6),
+          _AccordionToggleSquareBtn(
+            key: const ValueKey('track_toggle_a2_btn'),
+            label: 'A2',
+            isActive: state.showDiapason2,
+            activeBg: const Color(0xFFE0F2FE),
+            activeBorder: const Color(0xFF0284C7),
+            activeText: const Color(0xFF0369A1),
+            onTap: notifier.toggleDiapason2,
+          ),
+          const SizedBox(width: 8),
+
           // ─── Botón Cargar Audio cuadrado (altura completa, solo nube) ────
           Tooltip(
             message: 'Seleccionar y cargar archivo MP3 o WAV local de tu equipo',
@@ -916,6 +938,73 @@ class _SquareIconMatrixBtn extends StatelessWidget {
             color: isActive
                 ? const Color(0xFF0369A1)
                 : const Color(0xFF64748B),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado (68x68) con ícono de acordeón para alternar A1 (Verde) y A2 (Azul).
+class _AccordionToggleSquareBtn extends StatelessWidget {
+  final String label;
+  final bool isActive;
+  final Color activeBg;
+  final Color activeBorder;
+  final Color activeText;
+  final VoidCallback onTap;
+
+  const _AccordionToggleSquareBtn({
+    super.key,
+    required this.label,
+    required this.isActive,
+    required this.activeBg,
+    required this.activeBorder,
+    required this.activeText,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Mostrar / ocultar Acordeón $label',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: AudioTransportConstants.loadAudioButtonSize,
+          height: AudioTransportConstants.loadAudioButtonSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isActive ? activeBg : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isActive ? activeBorder : const Color(0xFFCBD5E1),
+              width: 1.2,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: Image.asset(
+                  'assets/accordion_icon.jpg',
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: isActive ? activeText : const Color(0xFF64748B),
+                ),
+              ),
+            ],
           ),
         ),
       ),
