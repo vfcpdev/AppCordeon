@@ -432,6 +432,8 @@ class AccordionSimulatorState {
   Offset get compas2Position => dock.compas2Position;
   bool get isSongBarUndocked => dock.isSongBarUndocked;
   Offset get songBarPosition => dock.songBarPosition;
+  double get audioPlaybackRate => transport.playbackRate;
+  int get audioPitchSemitones => transport.pitchSemitones;
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 
@@ -3354,6 +3356,58 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///
   /// # Tripla de Hoare:
   /// - {P}: `time.isFinite`.
+  /// Ajusta la velocidad de reproducción del audio.
+  ///
+  /// - {P}: [rate] finito.
+  /// - {Q}: `AudioTransportConstants.isValidPlaybackRate(state.audioPlaybackRate)`.
+  void setAudioPlaybackRate(double rate) {
+    final clamped = AudioTransportConstants.clampPlaybackRate(rate);
+    _audioPlayer.setPlaybackRate(clamped);
+    state = state.copyWith(
+      transport: state.transport.copyWith(playbackRate: clamped),
+    );
+  }
+
+  /// Avanza o retrocede la velocidad de reproducción entre los pasos predefinidos
+  /// (`playbackRatePresets`), garantizando límites sin hardcodear.
+  ///
+  /// - {P}: `delta != 0`.
+  /// - {Q}: `AudioTransportConstants.isValidPlaybackRate(state.audioPlaybackRate)`.
+  void stepAudioPlaybackRate(int delta) {
+    if (delta == 0) return;
+    const presets = AudioTransportConstants.playbackRatePresets;
+    final current = state.audioPlaybackRate;
+    if (delta > 0) {
+      for (final p in presets) {
+        if (p > current + 0.001) {
+          setAudioPlaybackRate(p);
+          return;
+        }
+      }
+      setAudioPlaybackRate(presets.last);
+    } else {
+      for (int i = presets.length - 1; i >= 0; i--) {
+        if (presets[i] < current - 0.001) {
+          setAudioPlaybackRate(presets[i]);
+          return;
+        }
+      }
+      setAudioPlaybackRate(presets.first);
+    }
+  }
+
+  /// Ajusta el desplazamiento tonal del audio en semitonos.
+  ///
+  /// - {P}: [semitones] entero.
+  /// - {Q}: `AudioTransportConstants.isValidPitchSemitones(state.audioPitchSemitones)`.
+  void setAudioPitchSemitones(int semitones) {
+    final clamped = AudioTransportConstants.clampPitchSemitones(semitones);
+    _audioPlayer.setPitchSemitones(clamped);
+    state = state.copyWith(
+      transport: state.transport.copyWith(pitchSemitones: clamped),
+    );
+  }
+
   /// - {Q}: `0.0 <= state.currentAudioTime <= totalDur && 0 <= state.selectedBarIndex < measures.length && 0 <= state.selectedBeatIndex < 4`.
   /// - {I}: `_lastPlaybackDetectedChord == null` (garantiza re-detección limpia del acorde tras el salto temporal).
   void seekAudio(double time, {bool audition = false}) {

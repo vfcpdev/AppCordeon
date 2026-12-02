@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_load_feedback.dart';
 import 'edit_audio_key_bpm_dialog.dart';
-import 'score_viewer_dialog.dart';
 
 /// Barra de transporte disponible desde que se carga una pista.
 ///
@@ -69,7 +69,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-          // ─── Botón Cargar Audio en el extremo izquierdo ─────────────────
+          // ─── Botón Cargar Audio cuadrado (altura completa, solo nube) ────
           Tooltip(
             message: 'Seleccionar y cargar archivo MP3 o WAV local de tu equipo',
             child: InkWell(
@@ -80,55 +80,35 @@ class TrackInfoCardWidget extends ConsumerWidget {
               },
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: state.isAnalyzingAudio
                       ? const Color(0xFFFEF3C7)
-                      : const Color(0xFFF8FAFC),
+                      : const Color(0xFFF0F9FF),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: state.isAnalyzingAudio
                         ? const Color(0xFFF59E0B)
-                        : const Color(0xFFCBD5E1),
-                    width: 1.0,
+                        : const Color(0xFF7DD3FC),
+                    width: 1.2,
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (state.isAnalyzingAudio) ...[
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
+                child: state.isAnalyzingAudio
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
                         child: CircularProgressIndicator(
-                          strokeWidth: 2,
+                          strokeWidth: 2.2,
                           color: Color(0xFFD97706),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      const Text(
-                        'Analizando...',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFB45309),
-                        ),
-                      ),
-                    ] else ...[
-                      const FaIcon(
+                      )
+                    : const FaIcon(
                         FontAwesomeIcons.cloudArrowUp,
-                        size: 13,
+                        size: 22,
                         color: Color(0xFF0284C7),
                       ),
-                      const SizedBox(width: 5),
-                      const FaIcon(
-                        FontAwesomeIcons.music,
-                        size: 11,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ],
-                  ],
-                ),
               ),
             ),
           ),
@@ -221,9 +201,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Tooltip(
-                      message: 'Tiempo transcurrido (${_formatTime(state.compasTime)} compás) / Duración total',
+                      message:
+                          'Tiempo transcurrido (${AudioTransportConstants.formatDurationMs(state.compasTime)} compás) / Duración total',
                       child: Text(
-                        '${_formatTime(state.currentAudioTime)} / ${_formatTime(totalDur)}',
+                        '${AudioTransportConstants.formatDurationMs(state.currentAudioTime)} / ${AudioTransportConstants.formatDurationMs(totalDur)}',
                         key: const ValueKey('track_info_time_display'),
                         style: const TextStyle(
                           fontSize: 9.0,
@@ -240,145 +221,172 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 10),
 
-          if (report == null)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                'Sin analizar',
-                key: ValueKey('audio_not_analyzed_status'),
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          // Las opciones de tono y BPM están siempre disponibles: si la pista
-          // aún no se analizó, el diálogo parte de un reporte de reserva.
+          // ─── Control de Velocidad (0.25x - 3.0x) y Tono (Pitch) ─────────
           Container(
-            key: const ValueKey('audio_key_bpm_options'),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2.5),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: Row(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _GroupedOptionBadge(
-                  key: const ValueKey('audio_key_option'),
-                  icon: FontAwesomeIcons.key,
-                  label: report == null
-                      ? 'Tono'
-                      : 'Tono: ${report.keyResult.keyNameLat}',
-                  tooltip: 'Cambiar tono / tonalidad (clic para editar o corregir)',
-                  background: const Color(0xFFF8FAFC),
-                  border: const Color(0xFFCBD5E1),
-                  foreground: const Color(0xFF334155),
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => EditAudioKeyBpmDialog(
-                      report: report ??
-                          AudioAnalysisReport.placeholder(120),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_speed_dec_btn'),
+                      icon: FontAwesomeIcons.minus,
+                      tooltip: 'Disminuir velocidad (0.25x–3.0x)',
+                      onTap: () => notifier.stepAudioPlaybackRate(-1),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                _GroupedOptionBadge(
-                  key: const ValueKey('audio_bpm_option'),
-                  icon: FontAwesomeIcons.gaugeHigh,
-                  label: report == null ? 'BPM' : 'BPM: ${report.bpm}',
-                  tooltip: 'Cambiar BPM / tempo (clic para editar o corregir)',
-                  background: const Color(0xFFF8FAFC),
-                  border: const Color(0xFFCBD5E1),
-                  foreground: const Color(0xFF334155),
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => EditAudioKeyBpmDialog(
-                      report: report ??
-                          AudioAnalysisReport.placeholder(120),
-                    ),
-                  ),
-                ),
-                if (report != null) ...[
-                  const SizedBox(width: 4),
-                  _GroupedOptionBadge(
-                    icon: FontAwesomeIcons.tableCells,
-                    label: 'Cargar Acordes',
-                    tooltip: 'Cargar acordes únicamente en los beats donde cambian',
-                    background: const Color(0xFFF8FAFC),
-                    border: const Color(0xFFCBD5E1),
-                    foreground: const Color(0xFF334155),
-                    onTap: () {
-                      notifier.applyChordsToMeasures(report.chords);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Acordes cargados únicamente en cada beat de cambio.'),
-                          duration: Duration(seconds: 2),
+                    SizedBox(
+                      width: 88,
+                      height: 16,
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 3,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 4),
-                  _GroupedOptionBadge(
-                    key: const ValueKey('track_export_musicxml_btn'),
-                    icon: FontAwesomeIcons.music,
-                    label: 'Ver Partitura',
-                    tooltip: 'Visualizar partitura, tablatura de acordeón y exportar a .musicxml',
-                    background: const Color(0xFFF0F9FF),
-                    border: const Color(0xFF7DD3FC),
-                    foreground: const Color(0xFF0369A1),
-                    onTap: () => showDialog(
-                      context: context,
-                      builder: (_) => const ScoreViewerDialog(),
+                        child: Slider(
+                          key: const ValueKey('audio_speed_slider'),
+                          value: state.audioPlaybackRate,
+                          min: AudioTransportConstants.minPlaybackRate,
+                          max: AudioTransportConstants.maxPlaybackRate,
+                          activeColor: const Color(0xFF0284C7),
+                          inactiveColor: const Color(0xFFE2E8F0),
+                          onChanged: notifier.setAudioPlaybackRate,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_speed_inc_btn'),
+                      icon: FontAwesomeIcons.plus,
+                      tooltip: 'Aumentar velocidad (hasta 3.0x)',
+                      onTap: () => notifier.stepAudioPlaybackRate(1),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${state.audioPlaybackRate.toStringAsFixed(2)}x',
+                      key: const ValueKey('audio_speed_label'),
+                      style: const TextStyle(
+                        fontSize: 9.0,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'monospace',
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_pitch_dec_btn'),
+                      icon: FontAwesomeIcons.minus,
+                      tooltip: 'Bajar tono (-1 semitono)',
+                      onTap: () => notifier.setAudioPitchSemitones(
+                        state.audioPitchSemitones - 1,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        'Tono ${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones} st',
+                        key: const ValueKey('audio_pitch_label'),
+                        style: TextStyle(
+                          fontSize: 9.0,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'monospace',
+                          color: state.audioPitchSemitones == 0
+                              ? const Color(0xFF475569)
+                              : const Color(0xFF0284C7),
+                        ),
+                      ),
+                    ),
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_pitch_inc_btn'),
+                      icon: FontAwesomeIcons.plus,
+                      tooltip: 'Subir tono (+1 semitono)',
+                      onTap: () => notifier.setAudioPitchSemitones(
+                        state.audioPitchSemitones + 1,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 4),
-          _GroupedOptionBadge(
-            key: const ValueKey('toggle_sustain_compas_chord_btn'),
-            icon: state.sustainCompasChord
-                ? FontAwesomeIcons.infinity
-                : FontAwesomeIcons.bolt,
-            label: state.sustainCompasChord ? 'Sostenido' : '1 Vez',
-            tooltip: state.sustainCompasChord
-                ? 'El acorde del compás queda sonando hasta el siguiente cambio. Clic para ejecutar 1 vez.'
-                : 'El acorde del compás suena 1 sola vez y mantiene su visualización. Clic para sostener.',
-            background: state.sustainCompasChord
-                ? const Color(0xFFFEF3C7)
-                : const Color(0xFFF8FAFC),
-            border: state.sustainCompasChord
-                ? const Color(0xFFF59E0B)
-                : const Color(0xFFCBD5E1),
-            foreground: state.sustainCompasChord
-                ? const Color(0xFF92400E)
-                : const Color(0xFF334155),
-            onTap: notifier.toggleSustainCompasChord,
-          ),
-          const SizedBox(width: 4),
-          _GroupedOptionBadge(
-            icon: state.isAudioCoupled
-                ? FontAwesomeIcons.link
-                : FontAwesomeIcons.linkSlash,
-            label: state.isAudioCoupled ? 'Sincronizado' : 'Independiente',
-            tooltip: state.isAudioCoupled
-                ? 'Audio sincronizado con el Compás. Clic para reproducirlos independientemente.'
-                : 'Audio y Compás independientes. Clic para sincronizarlos.',
-            background: state.isAudioCoupled
-                ? const Color(0xFFE0F2FE)
-                : const Color(0xFFF8FAFC),
-            border: state.isAudioCoupled
-                ? const Color(0xFF7DD3FC)
-                : const Color(0xFFCBD5E1),
-            foreground: state.isAudioCoupled
-                ? const Color(0xFF0369A1)
-                : const Color(0xFF475569),
-            onTap: notifier.toggleAudioCoupling,
-            key: const ValueKey('audio_compas_sync_toggle'),
+          const SizedBox(width: 8),
+
+          // ─── Matriz 2x2 de botones cuadrados (solo ícono, resaltados si activos) ─
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SquareIconMatrixBtn(
+                    key: const ValueKey('audio_analyze_btn'),
+                    icon: FontAwesomeIcons.wandMagicSparkles,
+                    tooltip: report == null
+                        ? 'Sin analizar (clic para analizar audio)'
+                        : 'Audio analizado (clic para re-analizar)',
+                    isActive: report != null || state.isAnalyzingAudio,
+                    onTap: () {
+                      if (state.loadedAudioFileName != null) {
+                        notifier.analyzeLoadedAudio();
+                      }
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _SquareIconMatrixBtn(
+                    key: const ValueKey('audio_key_bpm_options'),
+                    icon: FontAwesomeIcons.sliders,
+                    tooltip: report == null
+                        ? 'Configurar Tono y BPM'
+                        : 'Tono: ${report.keyResult.keyNameLat} · BPM: ${report.bpm}',
+                    isActive: report != null,
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => EditAudioKeyBpmDialog(
+                        report: report ?? AudioAnalysisReport.placeholder(120),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SquareIconMatrixBtn(
+                    key: const ValueKey('toggle_sustain_compas_chord_btn'),
+                    icon: state.sustainCompasChord
+                        ? FontAwesomeIcons.infinity
+                        : FontAwesomeIcons.bolt,
+                    tooltip: state.sustainCompasChord
+                        ? 'Sostenido activo (clic para 1 vez)'
+                        : '1 Vez (clic para sostener)',
+                    isActive: state.sustainCompasChord,
+                    onTap: notifier.toggleSustainCompasChord,
+                  ),
+                  const SizedBox(width: 4),
+                  _SquareIconMatrixBtn(
+                    key: const ValueKey('audio_compas_sync_toggle'),
+                    icon: FontAwesomeIcons.link,
+                    tooltip: state.isAudioCoupled
+                        ? 'Sincronización con compases activa'
+                        : 'Sincronización con compases desactivada',
+                    isActive: state.isAudioCoupled,
+                    onTap: notifier.toggleAudioCoupling,
+                  ),
+                ],
+              ),
+            ],
           ),
           const SizedBox(width: 8),
 
@@ -416,28 +424,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 4),
-
-          // ─── Botón de Cerrar Pista ──────────────────────────────────────
-          Tooltip(
-            message: 'Cerrar pista',
-            child: InkWell(
-              onTap: notifier.clearAudioReport,
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
-                ),
-                child: const FaIcon(
-                  FontAwesomeIcons.xmark,
-                  size: 9.5,
-                  color: Color(0xFF94A3B8),
-                ),
-              ),
-            ),
-          ),
         ],
         ),
       ),
@@ -548,6 +534,7 @@ class _PlaybackMiniBtn extends StatelessWidget {
   final bool isPlaying;
 
   const _PlaybackMiniBtn({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,
@@ -647,6 +634,57 @@ class _GroupedOptionBadge extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado de solo ícono para la matriz 2x2 de acciones de audio.
+class _SquareIconMatrixBtn extends StatelessWidget {
+  final FaIconData icon;
+  final String tooltip;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _SquareIconMatrixBtn({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: AudioTransportConstants.matrixButtonSize,
+          height: AudioTransportConstants.matrixButtonSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isActive
+                ? const Color(0xFFE0F2FE)
+                : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isActive
+                  ? const Color(0xFF0284C7)
+                  : const Color(0xFFCBD5E1),
+              width: isActive ? 1.4 : 1.0,
+            ),
+          ),
+          child: FaIcon(
+            icon,
+            size: 13,
+            color: isActive
+                ? const Color(0xFF0369A1)
+                : const Color(0xFF64748B),
           ),
         ),
       ),

@@ -162,7 +162,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(TrackInfoCardWidget), findsOneWidget);
-      expect(find.byKey(const ValueKey('audio_not_analyzed_status')), findsOneWidget);
+      expect(find.byKey(const ValueKey('audio_analyze_btn')), findsOneWidget);
       expect(analyzer.calls, 0);
 
       // Desacoplar: el estado cambia y la versión flotante sigue operativa.
@@ -271,6 +271,8 @@ class _TestAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+  void setPlaybackRate(double rate) {}
+  void setPitchSemitones(int semitones) {}
 
   @override
   void stop() {

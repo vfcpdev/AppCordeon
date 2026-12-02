@@ -339,9 +339,9 @@ void main() {
         findsOneWidget,
       );
 
-      // Opciones agrupadas (Tono y Cargar Acordes, BPM removido a favor de la barra de Compás)
-      expect(find.textContaining('Tono:'), findsOneWidget);
-      expect(find.text('Cargar Acordes'), findsOneWidget);
+      // Matriz 2x2 de botones cuadrados (solo íconos)
+      expect(find.byKey(const ValueKey('audio_key_bpm_options')), findsOneWidget);
+      expect(find.byKey(const ValueKey('audio_analyze_btn')), findsOneWidget);
 
       // Desacoplar la barra de la canción
       notifier.toggleUndockSongBar();

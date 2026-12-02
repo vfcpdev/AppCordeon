@@ -27,6 +27,8 @@ class FakeAudioEngine implements AudioEngine {
   void allNotesOff() => calls.add('allOff');
   @override
   void setVolume(double volume) => calls.add('vol:$volume');
+  void setPlaybackRate(double rate) => calls.add('rate:$rate');
+  void setPitchSemitones(int semitones) => calls.add('pitch:$semitones');
   @override
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) =>
       calls.add('click:$isDownbeat:$volume');
@@ -92,6 +94,8 @@ class FakeAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) => calls.add('vol:$volume');
+  void setPlaybackRate(double rate) => calls.add('rate:$rate');
+  void setPitchSemitones(int semitones) => calls.add('pitch:$semitones');
 }
 
 void main() {

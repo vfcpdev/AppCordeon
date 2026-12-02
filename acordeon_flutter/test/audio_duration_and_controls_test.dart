@@ -29,6 +29,8 @@ class _SilentAudioEngine implements AudioEngine {
 
   @override
   void setVolume(double volume) {}
+  void setPlaybackRate(double rate) {}
+  void setPitchSemitones(int semitones) {}
 
   @override
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) {}
@@ -100,6 +102,8 @@ class _HydratingAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+  void setPlaybackRate(double rate) {}
+  void setPitchSemitones(int semitones) {}
 }
 
 /// Reproductor que nunca publica metadatos: el archivo no es decodificable.
@@ -137,6 +141,8 @@ class _UndecodableAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+  void setPlaybackRate(double rate) {}
+  void setPitchSemitones(int semitones) {}
 }
 
 /// Selector de archivos fijo para pruebas del flujo completo de carga.
@@ -218,7 +224,7 @@ void main() {  late ProviderContainer container;
       expect(slider.min, 0.0);
       expect(slider.max, closeTo(95.4, 0.001));
       expect(slider.value, closeTo(12.0, 0.001));
-      expect(find.text('00:12 / 01:35'), findsOneWidget);
+      expect(find.text('00:12.000 / 01:35.400'), findsOneWidget);
     });
 
     test('cerrar la pista invalida la hidratación pendiente', () async {
@@ -280,7 +286,7 @@ void main() {  late ProviderContainer container;
       await tester.pump();
 
       expect(
-        find.byKey(const ValueKey('audio_not_analyzed_status')),
+        find.byKey(const ValueKey('audio_analyze_btn')),
         findsOneWidget,
       );
       expect(
@@ -288,8 +294,8 @@ void main() {  late ProviderContainer container;
         findsOneWidget,
       );
 
-      // Abrir el editor desde la opción de BPM.
-      final bpmOption = find.byKey(const ValueKey('audio_bpm_option'));
+      // Abrir el editor desde la opción de Tono y BPM.
+      final bpmOption = find.byKey(const ValueKey('audio_key_bpm_options'));
       await tester.ensureVisible(bpmOption);
       await tester.pump();
       await tester.tap(bpmOption);
@@ -308,7 +314,6 @@ void main() {  late ProviderContainer container;
       final state = container.read(accordionSimulatorProvider);
       expect(state.audioReport, isNotNull);
       expect(state.audioReport!.bpm, 140);
-      expect(find.text('BPM: 140'), findsOneWidget);
     });
 
     testWidgets('el tono se puede cambiar y los acordes se transponen',
@@ -349,7 +354,7 @@ void main() {  late ProviderContainer container;
       );
       await tester.pump();
 
-      final keyOption = find.byKey(const ValueKey('audio_key_option'));
+      final keyOption = find.byKey(const ValueKey('audio_key_bpm_options'));
       await tester.ensureVisible(keyOption);
       await tester.pump();
       await tester.tap(keyOption);
