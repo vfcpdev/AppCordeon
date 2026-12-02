@@ -2026,7 +2026,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         encodedBytes: _loadedAudioBytes,
         bpm: report.effectiveBpm,
         startOffset: state.audioStartOffset,
-        tuningOffset: state.tuning1.offset,
+        tuningOffset: state.tuning1.offset + state.audioPitchSemitones,
         vocalSuppression: vocalSuppression,
         title: baseTitle,
       );

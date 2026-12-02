@@ -453,6 +453,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
         return Scrollbar(
           thumbVisibility: true,
           child: SingleChildScrollView(
+            primary: true,
             padding: const EdgeInsets.all(16),
             child: Center(
               child: Container(
