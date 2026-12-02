@@ -35,10 +35,6 @@ class WebAudioSynthStub implements WebAudioSynth {
 
   @override
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) {
-    final midi = isDownbeat ? 84 : 76;
-    _engine.noteOn(midi);
-    Future.delayed(const Duration(milliseconds: 15), () {
-      _engine.noteOff(midi);
-    });
+    _engine.playClick(isDownbeat: isDownbeat, volume: volume);
   }
 }

@@ -21,6 +21,12 @@ pub struct AccordionSynth {
     pub sample_rate: f32,
     pub master_volume: f32,
     voices: Vec<AccordionVoice>,
+    click_samples_left: usize,
+    click_total_samples: usize,
+    click_gain: f32,
+    click_seed: u32,
+    click_phase: f32,
+    click_freq: f32,
 }
 
 impl AccordionSynth {
@@ -34,7 +40,24 @@ impl AccordionSynth {
             sample_rate: safe_sr,
             master_volume: 0.85,
             voices,
+            click_samples_left: 0,
+            click_total_samples: 1,
+            click_gain: 0.0,
+            click_seed: 1337,
+            click_phase: 0.0,
+            click_freq: 2200.0,
         }
+    }
+
+    /// Dispara un chasquido seco de metrónomo (18 ms) en el mezclador Rust.
+    pub fn play_click(&mut self, is_downbeat: bool, volume: f32) {
+        let total = (0.018 * self.sample_rate).round().max(64.0) as usize;
+        self.click_total_samples = total;
+        self.click_samples_left = total;
+        self.click_gain = volume.clamp(0.0, 1.0) * if is_downbeat { 1.4 } else { 1.1 };
+        self.click_freq = if is_downbeat { 2200.0 } else { 1850.0 };
+        self.click_phase = 0.0;
+        self.click_seed = if is_downbeat { 1337 } else { 7331 };
     }
 
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
@@ -119,6 +142,18 @@ impl DspRenderer for AccordionSynth {
                 if v.is_active {
                     sum += v.next_sample();
                 }
+            }
+
+            if self.click_samples_left > 0 {
+                let elapsed = (self.click_total_samples - self.click_samples_left) as f32;
+                let progress = elapsed / self.click_total_samples as f32;
+                let env = (-progress * 6.5).exp();
+                self.click_seed = self.click_seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let noise = ((self.click_seed >> 16) as f32 / 32768.0) - 1.0;
+                self.click_phase += 2.0 * std::f32::consts::PI * self.click_freq / self.sample_rate;
+                let snap = (noise * 0.65 + self.click_phase.sin() * 0.35) * env * self.click_gain;
+                sum += snap;
+                self.click_samples_left -= 1;
             }
 
             // Saturación armónica suave (soft-clipping) simulando la resonancia de la caja acústica:

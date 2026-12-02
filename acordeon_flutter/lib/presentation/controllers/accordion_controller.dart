@@ -141,6 +141,7 @@ class AudioTransportState {
   final double compasVolume;
   final double playbackRate;
   final int pitchSemitones;
+  final bool isBassBpmSyncedWithCompas;
 
   const AudioTransportState({
     this.isPlayingAudio = false,
@@ -151,6 +152,7 @@ class AudioTransportState {
     this.compasVolume = 0.8,
     this.playbackRate = AudioTransportConstants.defaultPlaybackRate,
     this.pitchSemitones = AudioTransportConstants.defaultPitchSemitones,
+    this.isBassBpmSyncedWithCompas = false,
   });
 
   AudioTransportState copyWith({
@@ -162,6 +164,7 @@ class AudioTransportState {
     double? compasVolume,
     double? playbackRate,
     int? pitchSemitones,
+    bool? isBassBpmSyncedWithCompas,
   }) {
     return AudioTransportState(
       isPlayingAudio: isPlayingAudio ?? this.isPlayingAudio,
@@ -172,6 +175,8 @@ class AudioTransportState {
       compasVolume: compasVolume ?? this.compasVolume,
       playbackRate: playbackRate ?? this.playbackRate,
       pitchSemitones: pitchSemitones ?? this.pitchSemitones,
+      isBassBpmSyncedWithCompas:
+          isBassBpmSyncedWithCompas ?? this.isBassBpmSyncedWithCompas,
     );
   }
 }
@@ -303,6 +308,9 @@ class AccordionSimulatorState {
   /// Retorna el tempo efectivo para los bajos, priorizando la influencia del BPM
   /// configurado para los bajos y manteniendo coherencia con el patrón y el compás.
   double get effectiveBassBpm {
+    if (transport.isBassBpmSyncedWithCompas) {
+      return (audioReport?.bpm ?? 120).toDouble();
+    }
     if (bassBpm != null && bassBpm! > 0) return bassBpm!;
     final pattern = selectedBassRhythmPattern;
     if (pattern?.quarterNotesPerMinute != null && pattern!.quarterNotesPerMinute! > 0) {
@@ -434,6 +442,7 @@ class AccordionSimulatorState {
   Offset get songBarPosition => dock.songBarPosition;
   double get audioPlaybackRate => transport.playbackRate;
   int get audioPitchSemitones => transport.pitchSemitones;
+  bool get isBassBpmSyncedWithCompas => transport.isBassBpmSyncedWithCompas;
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 
@@ -2830,6 +2839,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///
   /// {P}: `bpm` en el rango musical [30.0, 300.0].
   /// {Q}: `state.effectiveBassBpm == bpm`. Si hay un patrón activo, su tempo se sincroniza.
+  /// Alterna la sincronización entre el BPM de Bajos y el BPM del Compás.
+  void toggleBassBpmSyncWithCompas() {
+    final next = !state.isBassBpmSyncedWithCompas;
+    state = state.copyWith(
+      transport: state.transport.copyWith(isBassBpmSyncedWithCompas: next),
+      bassBpm: next ? (state.audioReport?.bpm ?? 120).toDouble() : state.bassBpm,
+    );
+    _syncStandaloneMetronome();
+  }
+
   void setBassBpm(double bpm) {
     require(
       'setBassBpm',
@@ -3270,9 +3289,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       durationQuarterBeats: pattern?.durationQuarterBeats ?? beatsPerMeasure.toDouble(),
     );
 
-    if (pattern == null) {
+    if (state.isMetronomeActive || pattern == null) {
       playMetronomeTick(_standaloneBeat, beatsPerMeasure: beatsPerMeasure);
-    } else {
+    }
+    if (pattern != null) {
       _playBassRhythmHitsBetween(0, 0, pattern, includeStart: true);
     }
 

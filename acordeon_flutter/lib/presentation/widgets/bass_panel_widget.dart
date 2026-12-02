@@ -343,6 +343,40 @@ class BassPanelWidget extends ConsumerWidget {
                           notifier.setBassBpm(newBpm.toDouble()),
                     ),
                   ),
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: state.isBassBpmSyncedWithCompas
+                        ? 'BPM de Bajos sincronizado con Compás (clic para independizar)'
+                        : 'BPM de Bajos independiente (clic para sincronizar con Compás)',
+                    child: InkWell(
+                      key: ValueKey('bass_bpm_sync_toggle_$accordionNumber'),
+                      onTap: notifier.toggleBassBpmSyncWithCompas,
+                      borderRadius: BorderRadius.circular(5),
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: state.isBassBpmSyncedWithCompas
+                              ? const Color(0xFFE0F2FE)
+                              : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: state.isBassBpmSyncedWithCompas
+                                ? const Color(0xFF0284C7)
+                                : const Color(0xFFCBD5E1),
+                          ),
+                        ),
+                        child: FaIcon(
+                          state.isBassBpmSyncedWithCompas
+                              ? FontAwesomeIcons.link
+                              : FontAwesomeIcons.linkSlash,
+                          size: 11,
+                          color: state.isBassBpmSyncedWithCompas
+                              ? const Color(0xFF0369A1)
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

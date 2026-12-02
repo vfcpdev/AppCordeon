@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
+typedef AcordeonPlayClickNative = Void Function(Bool, Float);
+typedef AcordeonPlayClickDart = void Function(bool, double);
 typedef AcordeonInitNative = Void Function(Float sampleRate);
 typedef AcordeonInitDart = void Function(double sampleRate);
 
@@ -116,6 +118,7 @@ class AcordeonEngineFFI {
   AcordeonNoteDart? _noteOffFn;
   AcordeonVoidDart? _allNotesOffFn;
   AcordeonVolumeDart? _setVolumeFn;
+  AcordeonPlayClickDart? _playClickFn;
   AcordeonDetectChordDart? _detectChordFn;
   AcordeonAnalyzeEncodedDart? _analyzeEncodedFn;
   AcordeonAnalyzeDart? _analyzeFn;
@@ -166,6 +169,7 @@ class AcordeonEngineFFI {
         _noteOffFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>('acordeon_engine_note_off');
         _allNotesOffFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_engine_all_notes_off');
         _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
+        _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
         _detectChordFn = _lib!.lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>('acordeon_detect_chord_ffi');
         _analyzeFn = _lib!.lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>('acordeon_analyze_audio_ffi');
         _beatChordsFn = _lib!.lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>('acordeon_detect_beat_chords_ffi');
@@ -215,6 +219,12 @@ class AcordeonEngineFFI {
   void noteOn(int midiNote) {
     if (_isAvailable && _noteOnFn != null) {
       _noteOnFn!(midiNote);
+    }
+  }
+
+  void playClick({required bool isDownbeat, required double volume}) {
+    if (_isAvailable && _playClickFn != null) {
+      _playClickFn!(isDownbeat, volume);
     }
   }
 

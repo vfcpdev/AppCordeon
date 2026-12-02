@@ -178,27 +178,35 @@ class WebAudioSynthImpl implements WebAudioSynth {
       final clickGain = context.createGain();
       clickGain.gain.setValueAtTime(0.0001, now);
       clickGain.gain.linearRampToValueAtTime(
-        effectiveVolume * (isDownbeat ? 1.0 : 0.78),
+        effectiveVolume * (isDownbeat ? 1.0 : 0.82),
         now + 0.001,
       );
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
 
-      // Síntesis de clave (palitos de madera): tono resonante fijo + filtro bandpass.
-      final osc = context.createOscillator();
-      osc.type = 'sine';
-      final claveFreq = isDownbeat ? 2520.0 : 2150.0;
-      osc.frequency.setValueAtTime(claveFreq, now);
+      // Síntesis de chasquido seco: ráfaga corta de ruido blanco filtrada (16 ms).
+      final sampleRate = context.sampleRate.toInt();
+      final frameCount = (sampleRate * 0.018).round().clamp(128, 4096);
+      final noiseBuffer = context.createBuffer(1, frameCount, context.sampleRate);
+      final channelData = noiseBuffer.getChannelData(0).toDart;
+      var seed = isDownbeat ? 1337 : 7331;
+      for (var i = 0; i < frameCount; i++) {
+        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+        channelData[i] = (seed / 0x3fffffff) - 1.0;
+      }
+
+      final noise = context.createBufferSource();
+      noise.buffer = noiseBuffer;
 
       final filter = context.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(claveFreq, now);
-      filter.Q.setValueAtTime(12.0, now);
+      filter.frequency.setValueAtTime(isDownbeat ? 2200.0 : 1850.0, now);
+      filter.Q.setValueAtTime(3.5, now);
 
-      osc.connect(clickGain);
-      clickGain.connect(filter);
-      filter.connect(master);
-      osc.start(now);
-      osc.stop(now + 0.032);
+      noise.connect(filter);
+      filter.connect(clickGain);
+      clickGain.connect(master);
+      noise.start(now);
+      noise.stop(now + 0.018);
     } catch (error, stackTrace) {
       debugPrint('WebAudioSynth no pudo reproducir el click: $error');
       debugPrintStack(stackTrace: stackTrace);
