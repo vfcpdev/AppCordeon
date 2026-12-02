@@ -779,6 +779,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          ),
                           const SizedBox(height: 8),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.end,
