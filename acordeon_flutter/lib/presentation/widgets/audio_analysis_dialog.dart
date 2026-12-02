@@ -535,6 +535,37 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                       notifier.stepAudioPlaybackRate(1),
                                 ),
                                 IconButton(
+                                  icon: const FaIcon(FontAwesomeIcons.minus,
+                                      size: 10),
+                                  tooltip: 'Bajar tono (-1 semitono)',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      notifier.setAudioPitchSemitones(
+                                    simState.audioPitchSemitones - 1,
+                                  ),
+                                ),
+                                Text(
+                                  '${simState.audioPitchSemitones >= 0 ? '+' : ''}${simState.audioPitchSemitones} st',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'monospace',
+                                    color: simState.audioPitchSemitones == 0
+                                        ? const Color(0xFF475569)
+                                        : const Color(0xFF0284C7),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const FaIcon(FontAwesomeIcons.plus,
+                                      size: 10),
+                                  tooltip: 'Subir tono (+1 semitono)',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      notifier.setAudioPitchSemitones(
+                                    simState.audioPitchSemitones + 1,
+                                  ),
+                                ),
+                                IconButton(
                                   icon: const Icon(Icons.undo, size: 15),
                                   tooltip: 'Deshacer',
                                   visualDensity: VisualDensity.compact,
