@@ -487,7 +487,70 @@ class TrackInfoCardWidget extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 8),
+
+          // ─── Control de BPM del Compás (Slider + valor grande) ──────────
+          Container(
+            height: AudioTransportConstants.loadAudioButtonSize,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFCBD5E1)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'BPM COMPÁS',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 105,
+                      height: 20,
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 3.5,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                        ),
+                        child: Slider(
+                          key: const ValueKey('compas_bpm_slider'),
+                          value: (report?.bpm ?? 120).toDouble().clamp(40.0, 240.0),
+                          min: 40.0,
+                          max: 240.0,
+                          activeColor: const Color(0xFF0284C7),
+                          inactiveColor: const Color(0xFFE2E8F0),
+                          onChanged: (v) => notifier.updateAudioBpm(v.round()),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '${report?.bpm ?? 120}',
+                  key: const ValueKey('compas_bpm_large_value'),
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    height: 1.0,
+                    color: Color(0xFF0F172A),
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
         ),
       ),
