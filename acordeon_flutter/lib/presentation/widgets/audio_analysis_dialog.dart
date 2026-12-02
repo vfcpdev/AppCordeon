@@ -225,18 +225,40 @@ class AudioAnalysisDialog extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'AFINACIÓN VALLENATA ÓPTIMA',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFFB45309),
-                                letterSpacing: 0.5,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'AFINACIÓN VALLENATA ÓPTIMA',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFFB45309),
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                if (ref.watch(accordionSimulatorProvider).tuning1.name !=
+                                    currentReport.mainKey.recommendedTuning)
+                                  Tooltip(
+                                    message: 'Restablecer afinación recomendada',
+                                    child: InkWell(
+                                      key: const ValueKey('reset_recommended_tuning_btn'),
+                                      onTap: () => notifier.applyDetectedTuning(
+                                        currentReport.mainKey,
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: const Icon(
+                                        Icons.refresh,
+                                        size: 14,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              currentReport.mainKey.recommendedTuning,
+                              ref.watch(accordionSimulatorProvider).tuning1.name,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
