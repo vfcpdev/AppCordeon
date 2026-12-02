@@ -78,18 +78,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                   'Duración: ${currentReport.duration}s  •  Tempo: ${currentReport.bpm} BPM',
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFECFDF5),
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: const Color(0xFFA7F3D0)),
-                                  ),
-                                  child: Text(
-                                    currentReport.engine,
-                                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF065F46)),
-                                  ),
-                                ),
                               ],
                             ),
                           ],
@@ -646,7 +634,40 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                           currentTime < ch.endTime;
                                   final isSelected =
                                       selectedIndices.contains(idx);
-                                  return InkWell(
+                                  return GestureDetector(
+                                    onSecondaryTapDown: (details) async {
+                                      if (!selectedIndices.contains(idx)) {
+                                        setInnerState(() {
+                                          selectedIndices.add(idx);
+                                        });
+                                      }
+                                      final pos = details.globalPosition;
+                                      final action = await showMenu<String>(
+                                        context: context,
+                                        position: RelativeRect.fromLTRB(
+                                          pos.dx,
+                                          pos.dy,
+                                          pos.dx + 1,
+                                          pos.dy + 1,
+                                        ),
+                                        items: const [
+                                          PopupMenuItem(
+                                            value: 'merge',
+                                            child: Text('Combinar acorde'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'blank',
+                                            child: Text('Borrar / Espacio en blanco (N.C.)'),
+                                          ),
+                                        ],
+                                      );
+                                      if (action == 'merge') {
+                                        mergeSelected(asBlank: false);
+                                      } else if (action == 'blank') {
+                                        mergeSelected(asBlank: true);
+                                      }
+                                    },
+                                    child: InkWell(
                                     onTap: () {
                                       setInnerState(() {
                                         if (isSelected) {
@@ -741,6 +762,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                         ],
                                       ),
                                     ),
+                                  ),
                                   );
                                 },
                               ),
