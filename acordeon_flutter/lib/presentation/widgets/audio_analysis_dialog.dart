@@ -369,6 +369,8 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   int minConfPercent = 0;
                   List<DetectedChordSegment> editableChords =
                       List<DetectedChordSegment>.of(currentReport.chords);
+                  final List<List<DetectedChordSegment>> undoStack = [];
+                  final List<List<DetectedChordSegment>> redoStack = [];
                   final Set<int> selectedIndices = <int>{};
 
                   return StatefulBuilder(
@@ -409,6 +411,10 @@ class AudioAnalysisDialog extends ConsumerWidget {
                         if (startInEditable >= 0 &&
                             endInEditable >= startInEditable) {
                           setInnerState(() {
+                            undoStack.add(
+                              List<DetectedChordSegment>.of(editableChords),
+                            );
+                            redoStack.clear();
                             editableChords.replaceRange(
                               startInEditable,
                               endInEditable + 1,
@@ -502,6 +508,68 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                   tooltip: 'Detener',
                                   visualDensity: VisualDensity.compact,
                                   onPressed: notifier.stopAudio,
+                                ),
+                                IconButton(
+                                  icon: const FaIcon(FontAwesomeIcons.minus,
+                                      size: 10),
+                                  tooltip: 'Disminuir velocidad',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      notifier.stepAudioPlaybackRate(-1),
+                                ),
+                                Text(
+                                  '${simState.audioPlaybackRate.toStringAsFixed(2)}x',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const FaIcon(FontAwesomeIcons.plus,
+                                      size: 10),
+                                  tooltip: 'Aumentar velocidad',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () =>
+                                      notifier.stepAudioPlaybackRate(1),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.undo, size: 15),
+                                  tooltip: 'Deshacer',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: undoStack.isEmpty
+                                      ? null
+                                      : () {
+                                          setInnerState(() {
+                                            redoStack.add(
+                                              List<DetectedChordSegment>.of(
+                                                editableChords,
+                                              ),
+                                            );
+                                            editableChords =
+                                                undoStack.removeLast();
+                                            selectedIndices.clear();
+                                          });
+                                        },
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.redo, size: 15),
+                                  tooltip: 'Rehacer',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: redoStack.isEmpty
+                                      ? null
+                                      : () {
+                                          setInnerState(() {
+                                            undoStack.add(
+                                              List<DetectedChordSegment>.of(
+                                                editableChords,
+                                              ),
+                                            );
+                                            editableChords =
+                                                redoStack.removeLast();
+                                            selectedIndices.clear();
+                                          });
+                                        },
                                 ),
                                 Expanded(
                                   child: SliderTheme(
