@@ -234,41 +234,41 @@
 
   <script>
     (function () {
-      const CONTROLS = [
-        { id: 1, x: 8.5, y: 3.3, section: "Barra Superior", name: "Título de la Aplicación", desc: "Identifica el simulador Acordeón Diatónico Pro en la barra superior." },
-        { id: 2, x: 18.5, y: 3.3, section: "Barra Superior", name: "Botón Cargar Pista / Audio", desc: "Abre el selector de archivos (.mp3, .wav, .flac, .ogg, .m4a) o pista demo para analizar y reproducir." },
-        { id: 3, x: 22.3, y: 3.3, section: "Barra Superior", name: "Botón Mostrar/Ocultar Acordeón 2", desc: "Activa o desactiva el segundo diapasón comparativo a la derecha." },
-        { id: 4, x: 27.2, y: 3.3, section: "Barra Superior", name: "Selector de Notación (Lat / Ale)", desc: "Alterna los nombres de acordes y notas entre notación Latina (Do, Re, Mi) y Alemana (C, D, E)." },
-        { id: 5, x: 35.0, y: 3.3, section: "Barra Superior", name: "Selector de Modo de Teoría / Vista", desc: "Cambia entre modos de visualización y acceso rápido a herramientas armónicas." },
-        { id: 6, x: 47.5, y: 3.3, section: "Barra Superior", name: "Barra de Herramientas / Ayuda", desc: "Acceso a funciones globales de configuración y referencia teórica." },
+            const CONTROLS = [
+        { id: 1, x: 8.5, y: 3.3, section: "Barra Superior", name: "Título de la Aplicación", code: "HomeScreenAppBar / AcordeonApp", desc: "Identifica el simulador Acordeón Diatónico Pro en la barra superior." },
+        { id: 2, x: 18.5, y: 3.3, section: "Barra Superior", name: "Botón Cargar Pista / Audio", code: "AudioLoaderDialog / pickAndLoadAudio()", desc: "Abre el selector de archivos (.mp3, .wav, .flac, .ogg, .m4a) o pista demo para analizar y reproducir." },
+        { id: 3, x: 22.3, y: 3.3, section: "Barra Superior", name: "Botón Mostrar/Ocultar Acordeón 2", code: "toggleShowDiapason2() / showDiapason2", desc: "Activa o desactiva el segundo diapasón comparativo a la derecha." },
+        { id: 4, x: 27.2, y: 3.3, section: "Barra Superior", name: "Selector de Notación (Lat / Ale)", code: "setNotation(NotationMode) / NotationMode.latina | alemana", desc: "Alterna los nombres de acordes y notas entre notación Latina (Do, Re, Mi) y Alemana (C, D, E)." },
+        { id: 5, x: 35.0, y: 3.3, section: "Barra Superior", name: "Selector de Modo de Teoría / Vista", code: "TheoryModal / MusicTheoryTopics", desc: "Cambia entre modos de visualización y acceso rápido a herramientas armónicas." },
+        { id: 6, x: 47.5, y: 3.3, section: "Barra Superior", name: "Barra de Herramientas / Ayuda", code: "HomeScreen / AppBarActions", desc: "Acceso a funciones globales de configuración y referencia teórica." },
 
-        { id: 7, x: 4.5, y: 12.0, section: "Panel de Bajos", name: "Cabecera Bajos y Colapsar (×)", desc: "Muestra el título del panel de bajos y permite plegarlo como pestaña vertical." },
-        { id: 8, x: 2.8, y: 16.5, section: "Panel de Bajos", name: "Botón Play / Pausa de Bajos", desc: "Inicia o detiene el loop del patrón rítmico de bajos seleccionado (p. ej. Paseo Vallenato)." },
-        { id: 9, x: 5.0, y: 16.5, section: "Panel de Bajos", name: "Botón Matriz / Captura de Bajos", desc: "Abre el panel de captura en vivo o edición de golpes rítmicos de bajos." },
-        { id: 10, x: 1.0, y: 29.0, section: "Panel de Bajos", name: "Checkboxes de Hilera (Ext / Med / Int)", desc: "Tres checkboxes fuera del tablero, alineados a los pares de la columna Exterior, para elegir la hilera objetivo del ritmo de bajos." },
-        { id: 11, x: 4.5, y: 21.5, section: "Panel de Bajos", name: "Toggle Columna Exterior", desc: "Botón sobre la columna Exterior (1–6): enciende o apaga el resaltado y la interacción de esa columna." },
-        { id: 12, x: 9.8, y: 21.5, section: "Panel de Bajos", name: "Toggle Columna Interior", desc: "Botón sobre la columna Interior (7–12): enciende o apaga el resaltado y la interacción de esa columna." },
-        { id: 13, x: 7.2, y: 38.0, section: "Panel de Bajos", name: "Tablero de 12 Botones de Bajos", desc: "Botones físicos de bajos y acordes acompañantes; se colorean en rojo (cierra), verde (abre), azul (exacto) o ámbar (cercano)." },
-        { id: 14, x: 5.5, y: 64.0, section: "Panel de Bajos", name: "Selector de Ritmo y Biblioteca", desc: "Permite elegir el patrón rítmico de bajos y abrir la biblioteca de patrones / importador MusicXML." },
-        { id: 15, x: 7.5, y: 68.5, section: "Panel de Bajos", name: "Leyenda y Control BPM de Bajos", desc: "Muestra la leyenda Exacto/Cercano y ajusta el tempo (BPM) independiente del acompañamiento de bajos." },
+        { id: 7, x: 4.5, y: 12.0, section: "Panel de Bajos", name: "Cabecera Bajos y Colapsar (×)", code: "BassPanelWidget / bass_panel_collapse_btn_1", desc: "Muestra el título del panel de bajos y permite plegarlo como pestaña vertical." },
+        { id: 8, x: 2.8, y: 16.5, section: "Panel de Bajos", name: "Botón Play / Pausa de Bajos", code: "bass_rhythm_play_btn_1 / toggleSelectedBassRhythmPlayback()", desc: "Inicia o detiene el loop del patrón rítmico de bajos seleccionado (p. ej. Paseo Vallenato)." },
+        { id: 9, x: 5.0, y: 16.5, section: "Panel de Bajos", name: "Botón Matriz / Captura de Bajos", code: "bass_rhythm_capture_btn_1 / BassRhythmCapturePanel", desc: "Abre el panel de captura en vivo o edición de golpes rítmicos de bajos." },
+        { id: 10, x: 1.0, y: 29.0, section: "Panel de Bajos", name: "Checkboxes de Hilera (Ext / Med / Int)", code: "_buildExteriorRowCheckboxes / bass_row_target_*_1", desc: "Tres checkboxes fuera del tablero, alineados a los pares de la columna Exterior, para elegir la hilera objetivo del ritmo de bajos." },
+        { id: 11, x: 4.5, y: 21.5, section: "Panel de Bajos", name: "Toggle Columna Exterior", code: "bass_column_toggle_exterior_1 / selectBassColumnFilter()", desc: "Botón sobre la columna Exterior (1–6): enciende o apaga el resaltado y la interacción de esa columna." },
+        { id: 12, x: 9.8, y: 21.5, section: "Panel de Bajos", name: "Toggle Columna Interior", code: "bass_column_toggle_interior_1 / selectBassColumnFilter()", desc: "Botón sobre la columna Interior (7–12): enciende o apaga el resaltado y la interacción de esa columna." },
+        { id: 13, x: 7.2, y: 38.0, section: "Panel de Bajos", name: "Tablero de 12 Botones de Bajos", code: "bass_panel_board_1 / AccordionButton3D", desc: "Botones físicos de bajos y acordes acompañantes; se colorean en rojo (cierra), verde (abre), azul (exacto) o ámbar (cercano)." },
+        { id: 14, x: 5.5, y: 64.0, section: "Panel de Bajos", name: "Selector de Ritmo y Biblioteca", code: "_buildPatternQuickSelector / BassRhythmPatternLibraryDialog", desc: "Permite elegir el patrón rítmico de bajos y abrir la biblioteca de patrones / importador MusicXML." },
+        { id: 15, x: 7.5, y: 68.5, section: "Panel de Bajos", name: "Leyenda y Control BPM de Bajos", code: "BpmInputControl / setBassBpm()", desc: "Muestra la leyenda Exacto/Cercano y ajusta el tempo (BPM) independiente del acompañamiento de bajos." },
 
-        { id: 16, x: 23.0, y: 10.0, section: "Diapasón 1", name: "Barra Superior de Diapasón 1", desc: "Muestra la afinación activa (p. ej. Cinco Letras), selector de fuelle (Abre/Cierra/Ambos) y botón espejo." },
-        { id: 17, x: 18.2, y: 13.8, section: "Diapasón 1", name: "Banner de Acorde Activo y Siguientes Botones", desc: "Muestra el acorde vigente y las flechas ◀ 1/N ▶ para alternar entre las digitaciones posibles de 4–5 botones." },
-        { id: 18, x: 24.5, y: 50.0, section: "Diapasón 1", name: "Botones Melódicos (31 botones)", desc: "Diapasón de 3 hileras; resalta máximo 4–5 botones ergonómicos en rojo (cerrando) o verde (abriendo) según el fuelle." },
-        { id: 19, x: 30.8, y: 30.5, section: "Diapasón 1", name: "Control de Volumen Diapasón 1", desc: "Deslizador vertical de volumen del sintetizador melódico." },
+        { id: 16, x: 23.0, y: 10.0, section: "Diapasón 1", name: "Barra Superior de Diapasón 1", code: "DiapasonWidget / TuningRegistry / BellowsMode", desc: "Muestra la afinación activa (p. ej. Cinco Letras), selector de fuelle (Abre/Cierra/Ambos) y botón espejo." },
+        { id: 17, x: 18.2, y: 13.8, section: "Diapasón 1", name: "Banner de Acorde Activo y Siguientes Botones", code: "ActiveChordBannerWidget / next_voicing_btn_1 / ChordVoicingFinder", desc: "Muestra el acorde vigente y las flechas ◀ 1/N ▶ para alternar entre las digitaciones posibles de 4–5 botones." },
+        { id: 18, x: 24.5, y: 50.0, section: "Diapasón 1", name: "Botones Melódicos (31 botones)", code: "DiapasonButtonWidget / activeCompasVoicingProvider(1)", desc: "Diapasón de 3 hileras; resalta máximo 4–5 botones ergonómicos en rojo (cerrando) o verde (abriendo) según el fuelle." },
+        { id: 19, x: 30.8, y: 30.5, section: "Diapasón 1", name: "Control de Volumen Diapasón 1", code: "setVolume1(double) / Slider", desc: "Deslizador vertical de volumen del sintetizador melódico." },
 
-        { id: 20, x: 40.5, y: 10.0, section: "Cuadro de Compás", name: "Cabecera de Compás y Desacople", desc: "Controles de sincronización, desacople de ventana flotante, volumen de compás y ayuda." },
-        { id: 21, x: 44.5, y: 13.8, section: "Cuadro de Compás", name: "Transporte de Compás y Metrónomo", desc: "Botones de Play/Stop, retroceso/avance de compás, BPM y metrónomo visual." },
-        { id: 22, x: 44.5, y: 21.5, section: "Cuadro de Compás", name: "Barra de Tónica y Asignación Múltiple", desc: "Botones rápidos de grados armónicos (I, IV, V, vi, etc.) y modo de asignación múltiple por patrón." },
-        { id: 23, x: 45.0, y: 42.0, section: "Cuadro de Compás", name: "Cuadrícula de Compases (4 Beats)", desc: "Muestra cada compás y sus 4 tiempos; al cargar desde audio escribe el acorde únicamente en el beat exacto donde cambia." },
-        { id: 24, x: 45.0, y: 64.5, section: "Cuadro de Compás", name: "Deslizador de Tiempo / Progreso", desc: "Permite navegar por la línea de tiempo del compás o pista de audio cargada." },
+        { id: 20, x: 40.5, y: 10.0, section: "Cuadro de Compás", name: "Cabecera de Compás y Desacople", code: "MeasureGridWidget / TrackInfoCardWidget / toggle_sustain_compas_chord_btn", desc: "Controles de sincronización, modo 1 Vez/Sostenido, desacople de ventana flotante, Ver Partitura y volumen de compás." },
+        { id: 21, x: 44.5, y: 13.8, section: "Cuadro de Compás", name: "Transporte de Compás y Metrónomo", code: "togglePlayAudio() / stopAudio() / nextBar() / prevBar()", desc: "Botones de Play/Stop, retroceso/avance de compás, BPM y metrónomo visual." },
+        { id: 22, x: 44.5, y: 21.5, section: "Cuadro de Compás", name: "Barra de Tónica y Asignación Múltiple", code: "TonicBarWidget / MultiBeatChordDialog / ApplyMultiBeatChordCommand", desc: "Botones rápidos de grados armónicos (I, IV, V, vi, etc.) y modo de asignación múltiple por patrón." },
+        { id: 23, x: 45.0, y: 42.0, section: "Cuadro de Compás", name: "Cuadrícula de Compases (4 Beats)", code: "MeasureRow / MeasureBeat / ApplyMeasureChordsFromAudioCommand", desc: "Muestra cada compás y sus 4 tiempos; al cargar desde audio escribe el acorde únicamente en el beat exacto donde cambia." },
+        { id: 24, x: 45.0, y: 64.5, section: "Cuadro de Compás", name: "Deslizador de Tiempo / Progreso", code: "seekAudio(double) / currentAudioTime", desc: "Permite navegar por la línea de tiempo del compás o pista de audio cargada." },
 
-        { id: 25, x: 66.5, y: 14.0, section: "Constructor Libre", name: "Botón Reproducir y Agregar Acorde", desc: "Audiciona el acorde armado manualmente y lo inserta en la casilla seleccionada del compás." },
-        { id: 26, x: 66.5, y: 27.0, section: "Constructor Libre", name: "Selectores de Tónica, Cualidad y Extensión", desc: "Permite construir acordes mayores, menores, 7, Maj7, m7, sus2, sus4, dim, aug, 6, m6 y add9." },
+        { id: 25, x: 66.5, y: 14.0, section: "Constructor Libre", name: "Botón Reproducir y Agregar Acorde", code: "playFreeChord() / insert_chord_to_compas_btn", desc: "Audiciona el acorde armado manualmente y lo inserta en la casilla seleccionada del compás." },
+        { id: 26, x: 66.5, y: 27.0, section: "Constructor Libre", name: "Selectores de Tónica, Cualidad y Extensión", code: "FreeChordState / setFreeChordRoot() / setFreeChordType()", desc: "Permite construir acordes mayores, menores, 7, Maj7, m7, sus2, sus4, dim, aug, 6, m6 y add9." },
 
-        { id: 27, x: 47.0, y: 72.0, section: "Detector y Teoría", name: "Panel Inferior de Detector / Teoría", desc: "Identifica el acorde al seleccionar botones manualmente en el diapasón y muestra su fórmula e inversión." },
+        { id: 27, x: 47.0, y: 72.0, section: "Detector y Teoría", name: "Panel Inferior de Detector / Teoría", code: "ChordDetectorWidget / ChordDetectorEngine", desc: "Identifica el acorde al seleccionar botones manualmente en el diapasón y muestra su fórmula e inversión." },
 
-        { id: 28, x: 81.5, y: 50.0, section: "Diapasón 2", name: "Diapasón 2 (Comparativo)", desc: "Segundo acordeón independiente para comparar digitaciones o afinaciones en paralelo." }
+        { id: 28, x: 81.5, y: 50.0, section: "Diapasón 2", name: "Diapasón 2 (Comparativo)", code: "DiapasonWidget(accordionNumber: 2) / tuning2", desc: "Segundo acordeón independiente para comparar digitaciones o afinaciones en paralelo." }
       ];
 
       const shotWrapper = document.getElementById('shotWrapper');
@@ -287,7 +287,7 @@
 
         detailBadge.textContent = 'Control #' + ctrl.id + ' · ' + ctrl.section;
         detailTitle.textContent = ctrl.name;
-        detailDesc.textContent = ctrl.desc;
+        detailDesc.innerHTML = ctrl.desc + '<br><br><code style="background:#1e293b;padding:3px 7px;border-radius:5px;color:#38bdf8;font-size:12px;">' + ctrl.code + '</code>';
 
         document.querySelectorAll('.marker').forEach(el => {
           el.classList.toggle('active', Number(el.dataset.id) === id);
