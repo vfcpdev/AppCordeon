@@ -632,7 +632,8 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                 border:
                                     Border.all(color: const Color(0xFFE2E8F0)),
                               ),
-                              child: ListView.separated(
+                              child: ExcludeSemantics(
+                                child: ListView.separated(
                                 padding: const EdgeInsets.all(8),
                                 itemCount: filteredChords.length,
                                 separatorBuilder: (context, _) => const Divider(
