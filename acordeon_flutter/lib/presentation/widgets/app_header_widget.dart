@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import '../../core/constants/enums.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_load_feedback.dart';
 import 'music_theory_dialog.dart';
@@ -92,54 +91,6 @@ class AppHeaderWidget extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Dropzone de audio (ícono nube + nota)
-              Tooltip(
-                message: 'Seleccionar y cargar archivo MP3 o WAV local de tu equipo',
-                child: InkWell(
-                  onTap: () async {
-                    final r = await notifier.pickAndLoadAudio();
-                    if (context.mounted) presentAudioLoadResult(context, r);
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: state.isAnalyzingAudio
-                          ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: state.isAnalyzingAudio
-                            ? const Color(0xFFF59E0B)
-                            : const Color(0xFFCBD5E1),
-                        style: BorderStyle.solid,
-                        width: 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (state.isAnalyzingAudio) ...[
-                          const SizedBox(
-                            width: 12,
-                            height: 12,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706)),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'Analizando...',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
-                          ),
-                        ] else ...[
-                          const FaIcon(FontAwesomeIcons.cloudArrowUp, size: 13, color: Color(0xFF0284C7)),
-                          const SizedBox(width: 5),
-                          const FaIcon(FontAwesomeIcons.music, size: 11, color: Color(0xFF0F172A)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               if (state.loadedAudioFileName != null) ...[
                 const SizedBox(width: 6),
                 Tooltip(
@@ -178,29 +129,7 @@ class AppHeaderWidget extends ConsumerWidget {
                   ),
                 ),
               ],
-              const SizedBox(width: 12),
-
-              // Toggle Notación
-              ToggleButtons(
-                isSelected: [
-                  state.notation == NotationMode.latina,
-                  state.notation == NotationMode.alemana,
-                ],
-                onPressed: (idx) {
-                  notifier.setNotation(
-                    idx == 0 ? NotationMode.latina : NotationMode.alemana,
-                  );
-                },
-                borderRadius: BorderRadius.circular(8),
-                selectedColor: Colors.white,
-                fillColor: const Color(0xFF0284C7),
-                constraints: const BoxConstraints(minHeight: 28, minWidth: 60),
-                children: const [
-                  Text('Latina', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                  Text('Alemana', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ],
-              ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
 
               // Botón Modal de Teoría Musical
               Tooltip(

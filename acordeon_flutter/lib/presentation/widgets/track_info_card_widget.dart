@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
+import 'audio_load_feedback.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'score_viewer_dialog.dart';
 
@@ -36,11 +37,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final AudioAnalysisReport? report = state.audioReport;
 
-    if (state.loadedAudioFileName == null) return const SizedBox.shrink();
-
     // Oculto cuando desacoplada: la versión flotante es LA barra activa.
     if (state.isSongBarUndocked != isFloating) return const SizedBox.shrink();
 
+    final hasAudio = state.loadedAudioFileName != null;
     final isPlaying = state.isPlayingAudio;
     final totalDur = state.totalAudioDuration > 0
         ? state.totalAudioDuration
@@ -69,99 +69,110 @@ class TrackInfoCardWidget extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-          // ─── Ícono musical indicador ─────────────────────────────────────
-          Container(
-            padding: const EdgeInsets.all(5.5),
-            decoration: BoxDecoration(
-              color: isPlaying ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isPlaying ? const Color(0xFF38BDF8) : const Color(0xFFE2E8F0),
-                width: 0.8,
-              ),
-            ),
-            child: FaIcon(
-              isPlaying ? FontAwesomeIcons.music : FontAwesomeIcons.compactDisc,
-              size: 11,
-              color: isPlaying ? const Color(0xFF0284C7) : const Color(0xFF64748B),
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          // ─── Título de la pista con Marquesina ──────────────────────────
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 100, maxWidth: 220),
-              child: SizedBox(
-                height: 20,
-                child: _MarqueeText(
-                  text: state.loadedAudioFileName ?? 'Canción Analizada',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.2,
+          // ─── Botón Cargar Audio en el extremo izquierdo ─────────────────
+          Tooltip(
+            message: 'Seleccionar y cargar archivo MP3 o WAV local de tu equipo',
+            child: InkWell(
+              key: const ValueKey('track_load_audio_btn'),
+              onTap: () async {
+                final r = await notifier.pickAndLoadAudio();
+                if (context.mounted) presentAudioLoadResult(context, r);
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: state.isAnalyzingAudio
+                      ? const Color(0xFFFEF3C7)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: state.isAnalyzingAudio
+                        ? const Color(0xFFF59E0B)
+                        : const Color(0xFFCBD5E1),
+                    width: 1.0,
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (state.isAnalyzingAudio) ...[
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFFD97706),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Text(
+                        'Analizando...',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ] else ...[
+                      const FaIcon(
+                        FontAwesomeIcons.cloudArrowUp,
+                        size: 13,
+                        color: Color(0xFF0284C7),
+                      ),
+                      const SizedBox(width: 5),
+                      const FaIcon(
+                        FontAwesomeIcons.music,
+                        size: 11,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(width: 10),
 
-          // ─── Botones de reproducción horizontales y reducidos ───────────
+          // ─── Nombre del audio + Slider debajo + Botones debajo del slider ─
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Botón Atrás (compás anterior)
-                _PlaybackMiniBtn(
-                  icon: FontAwesomeIcons.backwardStep,
-                  tooltip: 'Compás Anterior',
-                  onTap: notifier.previousBar,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 140, maxWidth: 220),
+                  child: SizedBox(
+                    height: 18,
+                    child: _MarqueeText(
+                      text: hasAudio
+                          ? state.loadedAudioFileName!
+                          : 'Cargar Audio',
+                      style: TextStyle(
+                        fontSize: 11.0,
+                        fontWeight: FontWeight.w900,
+                        color: hasAudio
+                            ? const Color(0xFF0F172A)
+                            : const Color(0xFF64748B),
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 4),
-
-                // Botón Play / Pausa (reducido y destacado)
-                _PlaybackMiniBtn(
-                  icon: isPlaying ? FontAwesomeIcons.pause : FontAwesomeIcons.play,
-                  tooltip: isPlaying ? 'Pausar' : 'Reproducir',
-                  isPrimary: true,
-                  isPlaying: isPlaying,
-                  onTap: notifier.togglePlayAudio,
-                ),
-                const SizedBox(width: 4),
-
-                // Botón Adelante (siguiente compás)
-                _PlaybackMiniBtn(
-                  icon: FontAwesomeIcons.forwardStep,
-                  tooltip: 'Siguiente Compás',
-                  onTap: notifier.nextBar,
-                ),
-                const SizedBox(width: 4),
-
-                // Botón Detener
-                _PlaybackMiniBtn(
-                  icon: FontAwesomeIcons.stop,
-                  tooltip: 'Detener',
-                  onTap: notifier.stopAudio,
-                ),
-                const SizedBox(width: 6),
-
-                // Slider de tiempo de reproducción (ampliado para precisión en pistas largas)
                 SizedBox(
-                  width: 130,
-                  height: 18,
+                  width: 210,
+                  height: 16,
                   child: SliderTheme(
                     data: SliderTheme.of(context).copyWith(
                       trackHeight: 3.0,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.8),
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 8.0),
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 7.5),
                       activeTrackColor: const Color(0xFF0284C7),
                       inactiveTrackColor: const Color(0xFFCBD5E1),
                       thumbColor: const Color(0xFF0284C7),
@@ -180,21 +191,49 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
-
-                // Contador de Tiempo actual / total (Sincronizado con Compás)
-                Tooltip(
-                  message: 'Tiempo transcurrido (${_formatTime(state.compasTime)} compás) / Duración total',
-                  child: Text(
-                    '${_formatTime(state.currentAudioTime)} / ${_formatTime(totalDur)}',
-                    key: const ValueKey('track_info_time_display'),
-                    style: const TextStyle(
-                      fontSize: 9.0,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'monospace',
-                      color: Color(0xFF0284C7),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PlaybackMiniBtn(
+                      icon: FontAwesomeIcons.backwardStep,
+                      tooltip: 'Compás Anterior',
+                      onTap: notifier.previousBar,
                     ),
-                  ),
+                    const SizedBox(width: 4),
+                    _PlaybackMiniBtn(
+                      icon: isPlaying ? FontAwesomeIcons.pause : FontAwesomeIcons.play,
+                      tooltip: isPlaying ? 'Pausar' : 'Reproducir',
+                      isPrimary: true,
+                      isPlaying: isPlaying,
+                      onTap: notifier.togglePlayAudio,
+                    ),
+                    const SizedBox(width: 4),
+                    _PlaybackMiniBtn(
+                      icon: FontAwesomeIcons.forwardStep,
+                      tooltip: 'Siguiente Compás',
+                      onTap: notifier.nextBar,
+                    ),
+                    const SizedBox(width: 4),
+                    _PlaybackMiniBtn(
+                      icon: FontAwesomeIcons.stop,
+                      tooltip: 'Detener',
+                      onTap: notifier.stopAudio,
+                    ),
+                    const SizedBox(width: 8),
+                    Tooltip(
+                      message: 'Tiempo transcurrido (${_formatTime(state.compasTime)} compás) / Duración total',
+                      child: Text(
+                        '${_formatTime(state.currentAudioTime)} / ${_formatTime(totalDur)}',
+                        key: const ValueKey('track_info_time_display'),
+                        style: const TextStyle(
+                          fontSize: 9.0,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'monospace',
+                          color: Color(0xFF0284C7),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

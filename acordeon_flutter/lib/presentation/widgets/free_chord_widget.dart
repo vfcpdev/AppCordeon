@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/enums.dart';
 import '../controllers/accordion_controller.dart';
 
 class FreeChordWidget extends ConsumerWidget {
@@ -43,6 +44,26 @@ class FreeChordWidget extends ConsumerWidget {
                   fontWeight: FontWeight.w900,
                   color: Color(0xFF059669),
                 ),
+              ),
+              ToggleButtons(
+                key: const ValueKey('free_chord_notation_toggle'),
+                isSelected: [
+                  state.notation == NotationMode.latina,
+                  state.notation == NotationMode.alemana,
+                ],
+                onPressed: (idx) {
+                  notifier.setNotation(
+                    idx == 0 ? NotationMode.latina : NotationMode.alemana,
+                  );
+                },
+                borderRadius: BorderRadius.circular(7),
+                selectedColor: Colors.white,
+                fillColor: const Color(0xFF0284C7),
+                constraints: const BoxConstraints(minHeight: 24, minWidth: 50),
+                children: const [
+                  Text('Latina', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  Text('Alemana', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                ],
               ),
 
               // Botones de acción: Play Acorde (+50%), Play Arpegio (+50%) y Checkbox Fijo
