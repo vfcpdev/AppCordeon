@@ -512,47 +512,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                _SelectAllBeatsButton(
-                                  key: const ValueKey('select_all_beats_btn'),
-                                  allMarked: allMarked,
-                                  onTap: notifier.toggleAllBeatMarks,
-                                ),
-                                const SizedBox(width: 3),
-                                _ClearMarksButton(
-                                  isEnabled: hasMarks,
-                                  onTap: hasMarks ? notifier.clearBeatMarks : () {},
-                                ),
-                                const SizedBox(width: 4),
-                                Tooltip(
-                                  message: 'Limpiar todo el cuadro de compás',
-                                  child: InkWell(
-                                    key: const ValueKey('clear_all_measures_btn'),
-                                    onTap: notifier.clearAllMeasures,
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFEF2F2),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: const Color(0xFFFECACA),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'Limpiar Todo',
-                                        style: TextStyle(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFFDC2626),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -591,16 +550,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 4. Beat Adjust / Sync (cuadrado 22x22 en la misma fila)
-                                _BeatAdjustButton(
-                                  accordionNumber: widget.accordionNumber,
-                                  nudgeOffsetSeconds: state.beatNudgeOffset,
-                                  onNudge: notifier.adjustBeatOffset,
-                                  onSync: notifier.syncBeatToCurrentAudioTime,
-                                  onReset: notifier.resetBeatOffset,
-                                ),
-                                const SizedBox(width: 3),
-
                                 // 5. Acordes Completos por Fuelle (cuadrado 22x22 en la misma fila)
                                 _CompleteChordsButton(
                                   accordionNumber: widget.accordionNumber,
@@ -608,85 +557,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       state.yellowDecisionBeats.isNotEmpty,
                                   yellowDecisionsCount:
                                       state.yellowDecisionBeats.length,
-                                ),
-                                const SizedBox(width: 3),
-
-                                // 6. Editar asignación múltiple
-                                Tooltip(
-                                  message: isEditActive
-                                      ? 'Editar asignación múltiple de $chordToEdit'
-                                      : 'Selecciona un acorde en el compás para editarlo',
-                                  child: InkWell(
-                                    key: const ValueKey(
-                                      'edit_multi_beat_chord_btn',
-                                    ),
-                                    onTap: isEditActive
-                                        ? () {
-                                            final targetChord = chordToEdit;
-                                            if (targetChord == null ||
-                                                targetChord.isEmpty) {
-                                              return;
-                                            }
-                                            final positions = <String>[];
-                                            for (
-                                              var m = 0;
-                                              m < state.measures.length;
-                                              m++
-                                            ) {
-                                              for (
-                                                var b = 0;
-                                                b <
-                                                    state
-                                                        .measures[m]
-                                                        .beats
-                                                        .length;
-                                                b++
-                                              ) {
-                                                if (state
-                                                        .measures[m]
-                                                        .beats[b]
-                                                        .chord
-                                                        .trim() ==
-                                                    targetChord) {
-                                                  positions.add(
-                                                    '${m + 1}.${b + 1}',
-                                                  );
-                                                }
-                                              }
-                                            }
-                                            notifier.openMultiBeatModalForChord(
-                                              targetChord,
-                                              pattern: positions.join(', '),
-                                            );
-                                          }
-                                        : null,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      width: 29.0,
-                                      height: 29.0,
-                                      decoration: BoxDecoration(
-                                        color: isEditActive
-                                            ? const Color(0xFF8B5CF6)
-                                            : const Color(0xFFF1F5F9),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: isEditActive
-                                              ? const Color(0xFF7C3AED)
-                                              : const Color(0xFFCBD5E1),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.penToSquare,
-                                          size: 14.0,
-                                          color: isEditActive
-                                              ? Colors.white
-                                              : const Color(0xFF94A3B8),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                 ),
                                 const SizedBox(width: 3),
 
@@ -727,43 +597,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   ? Colors.white
                                                   : const Color(0xFF7C3AED))
                                               : const Color(0xFF94A3B8),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-
-                                // Botón Toggle Cascada: Icono cuadrado homogéneo 29x29 px
-                                Tooltip(
-                                  message: state.isCascadeBellowsActive
-                                      ? 'Fuelle en Cascada ACTIVO: Aplica fuelle a todos los compases con este mismo acorde'
-                                      : 'Fuelle en Cascada INACTIVO: Pulsa para activar asignación en cascada (o usa Ctrl+Clic)',
-                                  child: GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: notifier.toggleCascadeBellows,
-                                    child: Container(
-                                      width: 29.0,
-                                      height: 29.0,
-                                      decoration: BoxDecoration(
-                                        color: state.isCascadeBellowsActive
-                                            ? const Color(0xFF2563EB)
-                                            : const Color(0xFFF1F5F9),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: state.isCascadeBellowsActive
-                                              ? const Color(0xFF1D4ED8)
-                                              : const Color(0xFFCBD5E1),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.layerGroup,
-                                          size: 13.0,
-                                          color: state.isCascadeBellowsActive
-                                              ? Colors.white
-                                              : const Color(0xFF64748B),
                                         ),
                                       ),
                                     ),
