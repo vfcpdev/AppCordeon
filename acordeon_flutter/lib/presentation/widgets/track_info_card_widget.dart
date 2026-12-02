@@ -537,15 +537,33 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  '${report?.bpm ?? 120}',
-                  key: const ValueKey('compas_bpm_large_value'),
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                    color: Color(0xFF0F172A),
-                    fontFamily: 'monospace',
+                SizedBox(
+                  width: 72,
+                  child: TextFormField(
+                    key: ValueKey('compas_bpm_large_value_${report?.bpm ?? 120}'),
+                    initialValue: '${report?.bpm ?? 120}',
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                      color: Color(0xFF0F172A),
+                      fontFamily: 'monospace',
+                    ),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                    ),
+                    onFieldSubmitted: (value) {
+                      final parsed = int.tryParse(value.trim());
+                      if (parsed != null) {
+                        notifier.updateAudioBpm(parsed.clamp(40, 240));
+                      }
+                    },
                   ),
                 ),
               ],

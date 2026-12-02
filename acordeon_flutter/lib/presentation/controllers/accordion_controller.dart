@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/audio/acordeon_engine_ffi.dart';
 import '../../core/audio/analysis/tuning_recommender.dart';
 import '../../core/audio/audio_analyzer.dart';
 import '../../core/audio/audio_engine_bridge.dart';
@@ -2331,7 +2332,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _lastPlaybackRhythmPosition = 0;
     final startingPattern = state.selectedBassRhythmPattern;
     if (startingPattern != null &&
-        (state.isMetronomeActive || state.isBassMetronomeActive)) {
+        state.isBassBpmSyncedWithCompas &&
+        state.isBassMetronomeActive) {
       _playBassRhythmHitsBetween(0, 0, startingPattern, includeStart: true);
     }
 
@@ -2439,17 +2441,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         _lastPlayedBar = currentBar;
         _lastPlayedBeat = currentBeat;
         _playBeatChord(currentBar, currentBeat);
-        if (state.selectedBassRhythmPattern == null &&
-            (state.isMetronomeActive || state.isBassMetronomeActive)) {
-          final pattern = state.selectedBassRhythmPattern;
-          playMetronomeTick(
-            pattern == null ? currentBeat : totalBeats,
-            beatsPerMeasure: pattern?.beatsPerMeasureInQuarterNotes ?? 4,
-          );
+        if (state.isMetronomeActive && !AcordeonEngineFFI.instance.isAvailable) {
+          playMetronomeTick(currentBeat, beatsPerMeasure: 4);
         }
       }
       if (state.selectedBassRhythmPattern != null &&
-          (state.isMetronomeActive || state.isBassMetronomeActive)) {
+          state.isBassBpmSyncedWithCompas &&
+          state.isBassMetronomeActive) {
         final pattern = state.selectedBassRhythmPattern!;
         final currentRhythmPosition = effectiveTime * bpm / 60.0;
         final previousRhythmPosition =
@@ -3277,6 +3275,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   int _mainMetronomeBeat = 0;
 
   void _syncMainMetronome() {
+    if (AcordeonEngineFFI.instance.isAvailable) {
+      AcordeonEngineFFI.instance.setMetronome(
+        active: state.isMetronomeActive,
+        bpm: _standaloneMetronomeBpm,
+        volume: state.metronomeVolume,
+      );
+    }
     if (state.isPlayingAudio || !state.isMetronomeActive) {
       _stopMainMetronome();
       return;
@@ -3289,7 +3294,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _mainMetronomeBeat = 0;
     final bpm = _standaloneMetronomeBpm;
     final beatsPerMeasure = _standaloneMetronomeBeatsPerMeasure;
-    playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+    if (state.loadedAudioFileName == null) {
+      state = state.copyWith(
+        selectedBarIndex: 0,
+        selectedBeatIndex: _mainMetronomeBeat,
+        isManualBeatSelection: false,
+      );
+    }
+    if (!AcordeonEngineFFI.instance.isAvailable) {
+      playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+    }
 
     final intervalMs = (60000.0 / bpm).round().clamp(100, 5000);
     _mainMetronomeTimer = Timer.periodic(
@@ -3300,7 +3314,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           return;
         }
         _mainMetronomeBeat = (_mainMetronomeBeat + 1) % beatsPerMeasure;
-        playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+        if (state.loadedAudioFileName == null) {
+          state = state.copyWith(
+            selectedBarIndex: 0,
+            selectedBeatIndex: _mainMetronomeBeat,
+            isManualBeatSelection: false,
+          );
+        }
+        if (!AcordeonEngineFFI.instance.isAvailable) {
+      playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+    }
       },
     );
   }

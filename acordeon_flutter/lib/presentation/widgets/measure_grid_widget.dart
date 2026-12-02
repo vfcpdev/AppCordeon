@@ -402,13 +402,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         color: Color(0xFF059669),
                                       ),
                                     ),
-                                    const SizedBox(width: 5),
-                                    BpmInputControl(
-                                      bpm: bpm,
-                                      compact: true,
-                                      onChanged: (newVal) =>
-                                          notifier.updateAudioBpm(newVal),
-                                    ),
                                     const SizedBox(width: 3),
                                     _MetronomeButton(
                                       accordionNumber: widget.accordionNumber,

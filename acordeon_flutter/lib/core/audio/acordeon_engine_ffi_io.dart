@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 
 typedef AcordeonPlayClickNative = Void Function(Bool, Float);
 typedef AcordeonPlayClickDart = void Function(bool, double);
+typedef AcordeonSetMetronomeNative = Void Function(Bool, Float, Float);
+typedef AcordeonSetMetronomeDart = void Function(bool, double, double);
 typedef AcordeonInitNative = Void Function(Float sampleRate);
 typedef AcordeonInitDart = void Function(double sampleRate);
 
@@ -119,6 +121,7 @@ class AcordeonEngineFFI {
   AcordeonVoidDart? _allNotesOffFn;
   AcordeonVolumeDart? _setVolumeFn;
   AcordeonPlayClickDart? _playClickFn;
+  AcordeonSetMetronomeDart? _setMetronomeFn;
   AcordeonDetectChordDart? _detectChordFn;
   AcordeonAnalyzeEncodedDart? _analyzeEncodedFn;
   AcordeonAnalyzeDart? _analyzeFn;
@@ -170,6 +173,7 @@ class AcordeonEngineFFI {
         _allNotesOffFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_engine_all_notes_off');
         _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
         _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
+        _setMetronomeFn = _lib!.lookupFunction<AcordeonSetMetronomeNative, AcordeonSetMetronomeDart>('acordeon_engine_set_metronome');
         _detectChordFn = _lib!.lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>('acordeon_detect_chord_ffi');
         _analyzeFn = _lib!.lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>('acordeon_analyze_audio_ffi');
         _beatChordsFn = _lib!.lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>('acordeon_detect_beat_chords_ffi');
@@ -225,6 +229,16 @@ class AcordeonEngineFFI {
   void playClick({required bool isDownbeat, required double volume}) {
     if (_isAvailable && _playClickFn != null) {
       _playClickFn!(isDownbeat, volume);
+    }
+  }
+
+  void setMetronome({
+    required bool active,
+    required double bpm,
+    required double volume,
+  }) {
+    if (_isAvailable && _setMetronomeFn != null) {
+      _setMetronomeFn!(active, bpm, volume);
     }
   }
 

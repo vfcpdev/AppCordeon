@@ -27,6 +27,11 @@ pub struct AccordionSynth {
     click_seed: u32,
     click_phase: f32,
     click_freq: f32,
+    metronome_active: bool,
+    metronome_bpm: f32,
+    metronome_volume: f32,
+    metronome_sample_pos: f64,
+    metronome_beat: u8,
 }
 
 impl AccordionSynth {
@@ -46,6 +51,24 @@ impl AccordionSynth {
             click_seed: 1337,
             click_phase: 0.0,
             click_freq: 2200.0,
+            metronome_active: false,
+            metronome_bpm: 120.0,
+            metronome_volume: 0.85,
+            metronome_sample_pos: 0.0,
+            metronome_beat: 0,
+        }
+    }
+
+    /// Configura el reloj del metrónomo con precisión de muestra (sample-accurate) en Rust.
+    pub fn set_metronome(&mut self, active: bool, bpm: f32, volume: f32) {
+        let was_active = self.metronome_active;
+        self.metronome_active = active;
+        self.metronome_bpm = if bpm.is_finite() && bpm >= 20.0 { bpm } else { 120.0 };
+        self.metronome_volume = volume.clamp(0.0, 1.0);
+        if active && !was_active {
+            self.metronome_sample_pos = 0.0;
+            self.metronome_beat = 0;
+            self.play_click(true, self.metronome_volume);
         }
     }
 
@@ -136,7 +159,20 @@ impl DspRenderer for AccordionSynth {
         }
 
         let num_frames = out_buffer.len() / channels;
+        let samples_per_beat = if self.metronome_active && self.metronome_bpm > 0.0 {
+            (self.sample_rate as f64) * 60.0 / (self.metronome_bpm as f64)
+        } else {
+            0.0
+        };
         for frame in 0..num_frames {
+            if self.metronome_active && samples_per_beat > 0.0 {
+                self.metronome_sample_pos += 1.0;
+                if self.metronome_sample_pos >= samples_per_beat {
+                    self.metronome_sample_pos -= samples_per_beat;
+                    self.metronome_beat = (self.metronome_beat + 1) % 4;
+                    self.play_click(self.metronome_beat == 0, self.metronome_volume);
+                }
+            }
             let mut sum = 0.0f32;
             for v in &mut self.voices {
                 if v.is_active {

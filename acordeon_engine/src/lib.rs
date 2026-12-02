@@ -74,6 +74,19 @@ pub extern "C" fn acordeon_engine_play_click(is_downbeat: bool, volume: f32) {
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_engine_set_metronome(active: bool, bpm: f32, volume: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.set_metronome(active, bpm, volume);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_note_off(midi_note: u8) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {
