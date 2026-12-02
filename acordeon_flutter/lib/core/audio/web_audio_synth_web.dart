@@ -178,28 +178,27 @@ class WebAudioSynthImpl implements WebAudioSynth {
       final clickGain = context.createGain();
       clickGain.gain.setValueAtTime(0.0001, now);
       clickGain.gain.linearRampToValueAtTime(
-        effectiveVolume * (isDownbeat ? 0.95 : 0.72),
-        now + 0.002,
+        effectiveVolume * (isDownbeat ? 1.0 : 0.78),
+        now + 0.001,
       );
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
 
+      // Síntesis de clave (palitos de madera): tono resonante fijo + filtro bandpass.
       final osc = context.createOscillator();
-      osc.type = isDownbeat ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(isDownbeat ? 1900 : 1350, now);
-      osc.frequency.exponentialRampToValueAtTime(
-        isDownbeat ? 520 : 380,
-        now + 0.035,
-      );
+      osc.type = 'sine';
+      final claveFreq = isDownbeat ? 2520.0 : 2150.0;
+      osc.frequency.setValueAtTime(claveFreq, now);
 
       final filter = context.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(isDownbeat ? 350 : 450, now);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(claveFreq, now);
+      filter.Q.setValueAtTime(12.0, now);
 
       osc.connect(clickGain);
       clickGain.connect(filter);
       filter.connect(master);
       osc.start(now);
-      osc.stop(now + 0.05);
+      osc.stop(now + 0.032);
     } catch (error, stackTrace) {
       debugPrint('WebAudioSynth no pudo reproducir el click: $error');
       debugPrintStack(stackTrace: stackTrace);
