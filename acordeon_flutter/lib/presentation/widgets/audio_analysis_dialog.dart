@@ -40,6 +40,12 @@ class AudioAnalysisDialog extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Cabecera del Análisis
+            // Filtro por porcentaje de confianza
+            StatefulBuilder(
+              builder: (filterCtx, setFilterState) {
+                return const SizedBox.shrink();
+              },
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -107,6 +113,12 @@ class AudioAnalysisDialog extends ConsumerWidget {
             const Divider(height: 24, color: Color(0xFFE2E8F0)),
 
             // Fila de Tonalidad y Afinación Recomendada
+            // Filtro por porcentaje de confianza
+            StatefulBuilder(
+              builder: (filterCtx, setFilterState) {
+                return const SizedBox.shrink();
+              },
+            ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -122,7 +134,13 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        // Filtro por porcentaje de confianza
+            StatefulBuilder(
+              builder: (filterCtx, setFilterState) {
+                return const SizedBox.shrink();
+              },
+            ),
+            Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Flexible(
@@ -240,6 +258,12 @@ class AudioAnalysisDialog extends ConsumerWidget {
             const SizedBox(height: 14),
 
             // Título de Acordes Detectados en la Línea de Tiempo
+            // Filtro por porcentaje de confianza
+            StatefulBuilder(
+              builder: (filterCtx, setFilterState) {
+                return const SizedBox.shrink();
+              },
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -369,7 +393,13 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
+                        // Filtro por porcentaje de confianza
+            StatefulBuilder(
+              builder: (filterCtx, setFilterState) {
+                return const SizedBox.shrink();
+              },
+            ),
+            Row(
                           children: [
                             Container(
                               width: 60,
