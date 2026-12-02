@@ -144,9 +144,6 @@ class BassPanelWidget extends ConsumerWidget {
                           color: Color(0xFF059669),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      // Selector compacto de Hilera objetivo (Ext | Med | Int)
-                      _buildRowTargetSelector(state, notifier),
                       const Spacer(),
                       IconButton(
                         key: ValueKey('bass_panel_collapse_btn_$accordionNumber'),
@@ -166,50 +163,6 @@ class BassPanelWidget extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 3),
-                  // Selector de Columnas: [Todos | Externos | Internos]
-                  _buildColumnFilterSelector(state, notifier),
-                  Row(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      // Combobox / Selector rápido de patrón
-                      Expanded(
-                        child: _buildPatternQuickSelector(context, state, notifier),
-                      ),
-                      const SizedBox(width: 4),
-                      // Botón homogéneo 29x29 px a la biblioteca de patrones
-                      Tooltip(
-                        message: 'Biblioteca de patrones',
-                        child: InkWell(
-                          key: ValueKey('bass_rhythm_library_btn_$accordionNumber'),
-                          onTap: () => BassRhythmPatternLibraryDialog.show(
-                            context,
-                            accordionNumber: accordionNumber,
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            width: 29.0,
-                            height: 29.0,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: const Color(0xFFCBD5E1),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.library_music_outlined,
-                                size: 16,
-                                color: Color(0xFF475569),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -225,32 +178,33 @@ class BassPanelWidget extends ConsumerWidget {
                 onClose: notifier.toggleBassCapturePanel,
               ),
 
-            // Cuerpo: Tablero de bajos - Ancho estrictamente ajustado a los botones sin espacio vacío lateral
+            // Cuerpo: Checkboxes de hilera fuera del contenedor + Tablero de bajos
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
-              child: Container(
-                key: ValueKey('bass_panel_board_$accordionNumber'),
-                padding: const EdgeInsets.only(left: 14.0, right: 8.0, top: 8.0, bottom: 8.0),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.35),
-                      blurRadius: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildExteriorRowCheckboxes(state, notifier),
+                  const SizedBox(width: 4),
+                  Container(
+                    key: ValueKey('bass_panel_board_$accordionNumber'),
+                    padding: const EdgeInsets.only(left: 14.0, right: 8.0, top: 8.0, bottom: 8.0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 150),
-                      opacity: state.bassColumnFilter == BassColumnFilter.internalOnly ? 0.28 : 1.0,
-                      child: IgnorePointer(
-                        ignoring: state.bassColumnFilter == BassColumnFilter.internalOnly,
-                        child: _buildBassColumn(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _buildBassColumn(
                           title: 'Exterior',
                           buttons: exteriorButtons,
                           state: state,
@@ -259,16 +213,10 @@ class BassPanelWidget extends ConsumerWidget {
                           rhythmHits: rhythmHits,
                           rhythmButtonIndexes: rhythmButtonIndexes,
                           rhythmButtonOffset: 0,
+                          isColumnEnabled: state.bassColumnFilter != BassColumnFilter.internalOnly,
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 24.0),
-                    AnimatedOpacity(
-                      duration: const Duration(milliseconds: 150),
-                      opacity: state.bassColumnFilter == BassColumnFilter.externalOnly ? 0.28 : 1.0,
-                      child: IgnorePointer(
-                        ignoring: state.bassColumnFilter == BassColumnFilter.externalOnly,
-                        child: _buildBassColumn(
+                        const SizedBox(width: 24.0),
+                        _buildBassColumn(
                           title: 'Interior',
                           buttons: interiorButtons,
                           state: state,
@@ -277,11 +225,56 @@ class BassPanelWidget extends ConsumerWidget {
                           rhythmHits: rhythmHits,
                           rhythmButtonIndexes: rhythmButtonIndexes,
                           rhythmButtonOffset: 6,
+                          isColumnEnabled: state.bassColumnFilter != BassColumnFilter.externalOnly,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Selector de Ritmo y Biblioteca en la parte inferior del contenedor de bajos
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
+              child: Row(
+                mainAxisSize: MainAxisSize.max,
+                children: [
+                  Expanded(
+                    child: _buildPatternQuickSelector(context, state, notifier),
+                  ),
+                  const SizedBox(width: 4),
+                  Tooltip(
+                    message: 'Biblioteca de patrones',
+                    child: InkWell(
+                      key: ValueKey('bass_rhythm_library_btn_$accordionNumber'),
+                      onTap: () => BassRhythmPatternLibraryDialog.show(
+                        context,
+                        accordionNumber: accordionNumber,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        width: 29.0,
+                        height: 29.0,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: const Color(0xFFCBD5E1),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.library_music_outlined,
+                            size: 16,
+                            color: Color(0xFF475569),
+                          ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
 
@@ -376,6 +369,7 @@ class BassPanelWidget extends ConsumerWidget {
     required Map<int, BassRhythmHit> rhythmHits,
     required Set<int> rhythmButtonIndexes,
     required int rhythmButtonOffset,
+    bool isColumnEnabled = true,
   }) {
     final isPrimary = accordionNumber == 1;
     final currentTuning = isPrimary ? state.tuning1 : state.tuning2;
@@ -393,32 +387,75 @@ class BassPanelWidget extends ConsumerWidget {
       activeChordRoot = state.freeChordRoot;
     }
 
+    final isExterior = rhythmButtonOffset == 0;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Cabecera de columna
-        Container(
-          width: _buttonSize,
-          height: 25.4,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
+        // Botón toggle de columna (Exterior / Interior)
+        Tooltip(
+          message: isColumnEnabled
+              ? 'Clic para apagar columna $title'
+              : 'Clic para encender columna $title',
+          child: InkWell(
+            key: ValueKey(
+              'bass_column_toggle_${isExterior ? "exterior" : "interior"}_$accordionNumber',
+            ),
+            onTap: () {
+              final curr = state.bassColumnFilter;
+              final BassColumnFilter next;
+              if (isExterior) {
+                next = curr == BassColumnFilter.internalOnly
+                    ? BassColumnFilter.all
+                    : BassColumnFilter.internalOnly;
+              } else {
+                next = curr == BassColumnFilter.externalOnly
+                    ? BassColumnFilter.all
+                    : BassColumnFilter.externalOnly;
+              }
+              notifier.selectBassColumnFilter(next);
+            },
             borderRadius: BorderRadius.circular(5.4),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Center(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF38BDF8),
+            child: Container(
+              width: _buttonSize,
+              height: 25.4,
+              decoration: BoxDecoration(
+                color: isColumnEnabled
+                    ? const Color(0xFF0F172A)
+                    : const Color(0xFF1E293B),
+                borderRadius: BorderRadius.circular(5.4),
+                border: Border.all(
+                  color: isColumnEnabled
+                      ? const Color(0xFF38BDF8).withValues(alpha: 0.55)
+                      : Colors.white12,
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: isColumnEnabled
+                        ? const Color(0xFF38BDF8)
+                        : const Color(0xFF64748B),
+                  ),
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: 6.5),
-        // 6 Botones
-        ...buttons.asMap().entries.map((entry) {
+        // 6 Botones (atenuados cuando la columna está apagada)
+        AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: isColumnEnabled ? 1.0 : 0.28,
+          child: IgnorePointer(
+            ignoring: !isColumnEnabled,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...buttons.asMap().entries.map((entry) {
           final index = rhythmButtonOffset + entry.key + 1;
           final btn = entry.value;
           final isPressed = state.activeButtons.contains(btn.id);
@@ -663,6 +700,10 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           );
         }),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -895,87 +936,49 @@ class BassPanelWidget extends ConsumerWidget {
     );
   }
 
-  Widget _buildColumnFilterSelector(
+  Widget _buildExteriorRowCheckboxes(
     AccordionSimulatorState state,
     AccordionSimulatorNotifier notifier,
   ) {
-    return Container(
-      height: 22,
-      margin: const EdgeInsets.only(bottom: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFCBD5E1),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      padding: const EdgeInsets.all(1.5),
-      child: Row(
-        children: BassColumnFilter.values.map((filter) {
-          final isSelected = state.bassColumnFilter == filter;
-          return Expanded(
-            child: InkWell(
-              key: ValueKey('bass_column_filter_${filter.name}_$accordionNumber'),
-              onTap: () => notifier.selectBassColumnFilter(filter),
-              borderRadius: BorderRadius.circular(4),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 2,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Text(
-                  filter.label,
-                  style: TextStyle(
-                    fontSize: 9.0,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF475569),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildRowTargetSelector(
-    AccordionSimulatorState state,
-    AccordionSimulatorNotifier notifier,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFCBD5E1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      padding: const EdgeInsets.all(1.5),
-      child: Row(
+    // Altura de cada par de botones (2 botones + sus 2 separadores de 6.5 px)
+    final pairHeight = (_buttonSize + 6.5) * 2;
+    return Padding(
+      // Alinear debajo del padding superior del tablero (8) + etiqueta Exterior (~20) + gap (6.5)
+      padding: const EdgeInsets.only(top: 34.5),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: AccordionRowTarget.values.map((target) {
-          final isSelected = state.selectedBassRowTarget == target;
-          return InkWell(
-            key: ValueKey('bass_row_target_${target.name}_$accordionNumber'),
-            onTap: () => notifier.selectBassRowTarget(target),
-            borderRadius: BorderRadius.circular(4),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFF059669) : Colors.transparent,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                target.label,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  color: isSelected ? Colors.white : const Color(0xFF334155),
+          final isRowSelected = state.selectedBassRowTarget == target;
+          return SizedBox(
+            height: pairHeight,
+            child: Center(
+              child: Tooltip(
+                message: 'Hilera ${target.label}',
+                child: InkWell(
+                  key: ValueKey('bass_row_target_${target.name}_$accordionNumber'),
+                  onTap: () => notifier.selectBassRowTarget(target),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: isRowSelected ? const Color(0xFF059669) : Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: isRowSelected
+                            ? const Color(0xFF047857)
+                            : const Color(0xFF94A3B8),
+                        width: 1.3,
+                      ),
+                    ),
+                    child: isRowSelected
+                        ? const Icon(
+                            Icons.check,
+                            size: 11.5,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
                 ),
               ),
             ),

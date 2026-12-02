@@ -159,26 +159,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final allBtnFinder = find.byKey(const ValueKey('bass_column_filter_all_1'));
-      final extBtnFinder = find.byKey(const ValueKey('bass_column_filter_externalOnly_1'));
-      final intBtnFinder = find.byKey(const ValueKey('bass_column_filter_internalOnly_1'));
+      final extToggleFinder = find.byKey(const ValueKey('bass_column_toggle_exterior_1'));
+      final intToggleFinder = find.byKey(const ValueKey('bass_column_toggle_interior_1'));
 
-      expect(allBtnFinder, findsOneWidget);
-      expect(extBtnFinder, findsOneWidget);
-      expect(intBtnFinder, findsOneWidget);
+      expect(extToggleFinder, findsOneWidget);
+      expect(intToggleFinder, findsOneWidget);
+      expect(find.byKey(ValueKey('bass_row_target_${AccordionRowTarget.values[0].name}_1')), findsOneWidget);
+      expect(find.byKey(ValueKey('bass_row_target_${AccordionRowTarget.values[1].name}_1')), findsOneWidget);
+      expect(find.byKey(ValueKey('bass_row_target_${AccordionRowTarget.values[2].name}_1')), findsOneWidget);
 
-      // Clic en 'Ext'
-      await tester.tap(extBtnFinder);
+      // Apagar Interior -> queda solo Exterior
+      await tester.tap(intToggleFinder);
       await tester.pumpAndSettle();
       expect(container.read(accordionSimulatorProvider).bassColumnFilter, BassColumnFilter.externalOnly);
 
-      // Clic en 'Int'
-      await tester.tap(intBtnFinder);
+      // Encender Interior -> vuelven a mostrarse ambas columnas
+      await tester.tap(intToggleFinder);
+      await tester.pumpAndSettle();
+      expect(container.read(accordionSimulatorProvider).bassColumnFilter, BassColumnFilter.all);
+
+      // Apagar Exterior -> queda solo Interior
+      await tester.tap(extToggleFinder);
       await tester.pumpAndSettle();
       expect(container.read(accordionSimulatorProvider).bassColumnFilter, BassColumnFilter.internalOnly);
 
-      // Clic en 'Todos'
-      await tester.tap(allBtnFinder);
+      // Encender Exterior -> vuelven ambas
+      await tester.tap(extToggleFinder);
       await tester.pumpAndSettle();
       expect(container.read(accordionSimulatorProvider).bassColumnFilter, BassColumnFilter.all);
     });
