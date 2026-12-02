@@ -44,14 +44,12 @@ class HomeScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // El transporte está disponible desde la carga;
-                            // analizar es opcional.
-                            if (state.loadedAudioFileName != null)
-                              const Padding(
-                                padding:
-                                    EdgeInsets.symmetric(horizontal: 8),
-                                child: TrackInfoCardWidget(),
-                              ),
+                            // El transporte y el botón de carga de audio están
+                            // siempre visibles debajo de la cabecera.
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 8),
+                              child: TrackInfoCardWidget(),
+                            ),
 
                             // ============ FILA SUPERIOR: DIAPASONES ============
                             Align(
