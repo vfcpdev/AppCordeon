@@ -3079,7 +3079,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Alterna el estado del metrónomo (click rítmico de compás).
   void toggleMetronome() {
     state = state.copyWith(isMetronomeActive: !state.isMetronomeActive);
-    _syncStandaloneMetronome();
+    _syncMainMetronome();
   }
 
 
@@ -3273,9 +3273,45 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         .toDouble();
   }
 
+  Timer? _mainMetronomeTimer;
+  int _mainMetronomeBeat = 0;
+
+  void _syncMainMetronome() {
+    if (state.isPlayingAudio || !state.isMetronomeActive) {
+      _stopMainMetronome();
+      return;
+    }
+    _startMainMetronome();
+  }
+
+  void _startMainMetronome() {
+    _mainMetronomeTimer?.cancel();
+    _mainMetronomeBeat = 0;
+    final bpm = _standaloneMetronomeBpm;
+    final beatsPerMeasure = _standaloneMetronomeBeatsPerMeasure;
+    playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+
+    final intervalMs = (60000.0 / bpm).round().clamp(100, 5000);
+    _mainMetronomeTimer = Timer.periodic(
+      Duration(milliseconds: intervalMs),
+      (timer) {
+        if (!state.isMetronomeActive || state.isPlayingAudio) {
+          timer.cancel();
+          return;
+        }
+        _mainMetronomeBeat = (_mainMetronomeBeat + 1) % beatsPerMeasure;
+        playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+      },
+    );
+  }
+
+  void _stopMainMetronome() {
+    _mainMetronomeTimer?.cancel();
+    _mainMetronomeTimer = null;
+  }
+
   void _syncStandaloneMetronome() {
-    if (state.isPlayingAudio ||
-        (!state.isMetronomeActive && !state.isBassMetronomeActive)) {
+    if (state.isPlayingAudio || !state.isBassMetronomeActive) {
       _stopStandaloneMetronome();
       return;
     }
@@ -3301,9 +3337,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       durationQuarterBeats: pattern?.durationQuarterBeats ?? beatsPerMeasure.toDouble(),
     );
 
-    if (state.isMetronomeActive || pattern == null) {
-      playMetronomeTick(_standaloneBeat, beatsPerMeasure: beatsPerMeasure);
-    }
     if (pattern != null) {
       _playBassRhythmHitsBetween(0, 0, pattern, includeStart: true);
     }
