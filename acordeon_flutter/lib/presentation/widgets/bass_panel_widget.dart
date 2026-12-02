@@ -623,12 +623,12 @@ class BassPanelWidget extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: currentBellows == BellowsMode.push
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF2563EB),
+                              : const Color(0xFF059669),
                           borderRadius: BorderRadius.circular(9999),
                           border: Border.all(
                             color: currentBellows == BellowsMode.push
                                 ? const Color(0xFFFCA5A5)
-                                : const Color(0xFF93C5FD),
+                                : const Color(0xFF6EE7B7),
                             width: 1.1,
                           ),
                           boxShadow: [
@@ -638,7 +638,7 @@ class BassPanelWidget extends ConsumerWidget {
                                       0xFFDC2626,
                                     ).withValues(alpha: 0.80)
                                   : const Color(
-                                      0xFF2563EB,
+                                      0xFF059669,
                                     ).withValues(alpha: 0.80),
                               blurRadius: 14.5,
                               spreadRadius: 1,
