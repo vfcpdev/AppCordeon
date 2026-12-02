@@ -399,7 +399,22 @@ class FreeChordWidget extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
+      children: [
+        ...rows,
+        const SizedBox(height: 6),
+        Consumer(
+          builder: (ctx, cRef, _) {
+            final st = cRef.watch(accordionSimulatorProvider);
+            final current = '${st.freeChordRoot}${st.freeChordType}';
+            return _ChordPlaylistBar(
+              currentChord: current,
+              onSelectChord: (_) => cRef
+                  .read(accordionSimulatorProvider.notifier)
+                  .playFreeChord(),
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -443,6 +458,122 @@ class FreeChordWidget extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Barra compacta de Playlist de Acordes ubicada debajo del control de Acordes libres.
+class _ChordPlaylistBar extends StatefulWidget {
+  final String currentChord;
+  final ValueChanged<String> onSelectChord;
+
+  const _ChordPlaylistBar({
+    required this.currentChord,
+    required this.onSelectChord,
+  });
+
+  @override
+  State<_ChordPlaylistBar> createState() => _ChordPlaylistBarState();
+}
+
+class _ChordPlaylistBarState extends State<_ChordPlaylistBar> {
+  final List<String> _playlist = <String>[];
+
+  @override
+  Widget build(BuildContext context) {
+    final canSave =
+        widget.currentChord.isNotEmpty && widget.currentChord != 'N.C.';
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Playlist',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              InkWell(
+                key: const ValueKey('save_chord_to_playlist_btn'),
+                onTap: canSave
+                    ? () {
+                        setState(() {
+                          if (!_playlist.contains(widget.currentChord)) {
+                            _playlist.add(widget.currentChord);
+                          }
+                        });
+                      }
+                    : null,
+                borderRadius: BorderRadius.circular(4),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: canSave
+                        ? const Color(0xFFDCFCE7)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: canSave
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFFCBD5E1),
+                    ),
+                  ),
+                  child: Text(
+                    '+ Guardar',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.bold,
+                      color: canSave
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_playlist.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final chord in _playlist)
+                  InputChip(
+                    label: Text(
+                      chord,
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
+                    onPressed: () => widget.onSelectChord(chord),
+                    onDeleted: () {
+                      setState(() {
+                        _playlist.remove(chord);
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
