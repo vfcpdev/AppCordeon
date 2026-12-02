@@ -46,13 +46,14 @@ class AudioAnalysisDialog extends ConsumerWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE0F2FE),
-                          borderRadius: BorderRadius.circular(10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.asset(
+                          'assets/accordion_icon.jpg',
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.cover,
                         ),
-                        child: const FaIcon(FontAwesomeIcons.compactDisc, size: 20, color: Color(0xFF0284C7)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -236,33 +237,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-
-            // Botón de Aplicar Afinación
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                icon: const FaIcon(FontAwesomeIcons.sliders, size: 12),
-                label: Text(
-                  'Sintonizar Acordeón 1 a ${currentReport.mainKey.recommendedTuning}',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                onPressed: () {
-                  notifier.applyDetectedTuning(currentReport.mainKey);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Acordeón 1 sintonizado a ${currentReport.mainKey.recommendedTuning}'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-              ),
-            ),
             const SizedBox(height: 14),
 
             // Título de Acordes Detectados en la Línea de Tiempo
