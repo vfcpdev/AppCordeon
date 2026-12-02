@@ -121,158 +121,151 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
             ),
             const SizedBox(height: 18),
 
-            // Selector de Tónica (Nota)
-            const Text(
-              'NOTA PRINCIPAL (TÓNICA):',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF64748B),
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: _selectedRootMod,
-                  isExpanded: true,
-                  items: List.generate(12, (index) {
-                    return DropdownMenuItem<int>(
-                      value: index,
-                      child: Text(
-                        noteNames[index],
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
+            // Selector de Tónica (Nota) y Tempo (BPM) en la misma línea
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NOTA PRINCIPAL (TÓNICA):',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF64748B),
+                          letterSpacing: 0.5,
                         ),
                       ),
-                    );
-                  }),
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedRootMod = val);
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Modalidad (Mayor / Menor)
-            const Text(
-              'MODALIDAD:',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF64748B),
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Center(
-                      child: Text(
-                        'Mayor',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                      const SizedBox(height: 6),
+                      Container(
+                        height: 46,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int>(
+                            value: _selectedRootMod,
+                            isExpanded: true,
+                            items: List.generate(12, (index) {
+                              return DropdownMenuItem<int>(
+                                value: index,
+                                child: Text(
+                                  noteNames[index],
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
+                              );
+                            }),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() => _selectedRootMod = val);
+                              }
+                            },
+                          ),
+                        ),
                       ),
-                    ),
-                    selected: _selectedMode == 'major',
-                    selectedColor: const Color(0xFF0284C7),
-                    labelStyle: TextStyle(
-                      color: _selectedMode == 'major' ? Colors.white : const Color(0xFF334155),
-                    ),
-                    onSelected: (selected) {
-                      if (selected) setState(() => _selectedMode = 'major');
-                    },
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: ChoiceChip(
-                    label: const Center(
-                      child: Text(
-                        'Menor',
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'TEMPO (BPM):',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF64748B),
+                          letterSpacing: 0.5,
+                        ),
                       ),
-                    ),
-                    selected: _selectedMode == 'minor',
-                    selectedColor: const Color(0xFF7C3AED),
-                    labelStyle: TextStyle(
-                      color: _selectedMode == 'minor' ? Colors.white : const Color(0xFF334155),
-                    ),
-                    onSelected: (selected) {
-                      if (selected) setState(() => _selectedMode = 'minor');
-                    },
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _bpmController,
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                              decoration: InputDecoration(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFCBD5E1),
+                                  ),
+                                ),
+                                hintText: 'Ej. 128',
+                                suffixText: 'BPM',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: 'Disminuir BPM (-5)',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            icon: const Icon(
+                              Icons.remove_circle_outline,
+                              color: Color(0xFF64748B),
+                            ),
+                            onPressed: () {
+                              final current =
+                                  int.tryParse(_bpmController.text) ??
+                                  widget.report.bpm;
+                              final next = (current - 5).clamp(30, 300);
+                              _bpmController.text = next.toString();
+                            },
+                          ),
+                          IconButton(
+                            tooltip: 'Aumentar BPM (+5)',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            icon: const Icon(
+                              Icons.add_circle_outline,
+                              color: Color(0xFF64748B),
+                            ),
+                            onPressed: () {
+                              final current =
+                                  int.tryParse(_bpmController.text) ??
+                                  widget.report.bpm;
+                              final next = (current + 5).clamp(30, 300);
+                              _bpmController.text = next.toString();
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Tempo (BPM)
-            const Text(
-              'TEMPO (BPM):',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF64748B),
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _bpmController,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
-                    ),
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-                      ),
-                      hintText: 'Ej. 128',
-                      suffixText: 'BPM',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: 'Disminuir BPM (-5)',
-                  icon: const Icon(Icons.remove_circle_outline, color: Color(0xFF64748B)),
-                  onPressed: () {
-                    final current = int.tryParse(_bpmController.text) ?? widget.report.bpm;
-                    final next = (current - 5).clamp(30, 300);
-                    _bpmController.text = next.toString();
-                  },
-                ),
-                IconButton(
-                  tooltip: 'Aumentar BPM (+5)',
-                  icon: const Icon(Icons.add_circle_outline, color: Color(0xFF64748B)),
-                  onPressed: () {
-                    final current = int.tryParse(_bpmController.text) ?? widget.report.bpm;
-                    final next = (current + 5).clamp(30, 300);
-                    _bpmController.text = next.toString();
-                  },
                 ),
               ],
             ),
@@ -297,7 +290,7 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                   ElevatedButton.icon(
                     icon: const Icon(Icons.check, size: 16),
                     label: const Text(
-                      'Guardar y Aplicar',
+                      'Guardar',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                     style: ElevatedButton.styleFrom(
