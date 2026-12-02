@@ -87,6 +87,150 @@ pub extern "C" fn acordeon_engine_set_metronome(active: bool, bpm: f32, volume: 
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_track_load_pcm(
+    samples_ptr: *const f32,
+    len: usize,
+    sample_rate: f32,
+) -> f64 {
+    if samples_ptr.is_null() || len == 0 {
+        return 0.0;
+    }
+    catch_unwind(AssertUnwindSafe(|| {
+        let slice = unsafe { std::slice::from_raw_parts(samples_ptr, len) };
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    return synth.track_load_pcm(slice.to_vec(), sample_rate);
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_play() {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_play();
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_pause() {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_pause();
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_stop() {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_stop();
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_seek(seconds: f64) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_seek(seconds);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_set_volume(volume: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_set_volume(volume);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_set_rate(rate: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_set_rate(rate);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_set_pitch(semitones: i32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_set_pitch(semitones);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_position() -> f64 {
+    catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(s) = drv.synth().lock() {
+                    return s.track_position();
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_duration() -> f64 {
+    catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(s) = drv.synth().lock() {
+                    return s.track_duration();
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_note_off(midi_note: u8) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {

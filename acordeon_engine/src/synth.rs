@@ -32,6 +32,14 @@ pub struct AccordionSynth {
     metronome_volume: f32,
     metronome_sample_pos: f64,
     metronome_beat: u8,
+    track_samples: Vec<f32>,
+    track_sample_rate: f32,
+    track_playing: bool,
+    track_pos: f64,
+    track_volume: f32,
+    track_rate: f32,
+    track_pitch_semitones: i32,
+    track_grain_phase: f32,
 }
 
 impl AccordionSynth {
@@ -56,7 +64,91 @@ impl AccordionSynth {
             metronome_volume: 0.85,
             metronome_sample_pos: 0.0,
             metronome_beat: 0,
+            track_samples: Vec::new(),
+            track_sample_rate: 44100.0,
+            track_playing: false,
+            track_pos: 0.0,
+            track_volume: 0.8,
+            track_rate: 1.0,
+            track_pitch_semitones: 0,
+            track_grain_phase: 0.0,
         }
+    }
+
+    pub fn track_load_pcm(&mut self, samples: Vec<f32>, sample_rate: f32) -> f64 {
+        self.track_samples = samples;
+        self.track_sample_rate = if sample_rate > 0.0 { sample_rate } else { 44100.0 };
+        self.track_pos = 0.0;
+        self.track_playing = false;
+        self.track_grain_phase = 0.0;
+        self.track_duration()
+    }
+
+    pub fn track_play(&mut self) {
+        if !self.track_samples.is_empty() {
+            self.track_playing = true;
+        }
+    }
+
+    pub fn track_pause(&mut self) {
+        self.track_playing = false;
+    }
+
+    pub fn track_stop(&mut self) {
+        self.track_playing = false;
+        self.track_pos = 0.0;
+        self.track_grain_phase = 0.0;
+    }
+
+    pub fn track_seek(&mut self, seconds: f64) {
+        if self.track_samples.is_empty() {
+            return;
+        }
+        let target = (seconds.max(0.0) * (self.track_sample_rate as f64))
+            .min((self.track_samples.len() - 1) as f64);
+        self.track_pos = target;
+    }
+
+    pub fn track_set_volume(&mut self, volume: f32) {
+        self.track_volume = volume.clamp(0.0, 1.0);
+    }
+
+    pub fn track_set_rate(&mut self, rate: f32) {
+        self.track_rate = if rate.is_finite() { rate.clamp(0.25, 3.0) } else { 1.0 };
+    }
+
+    pub fn track_set_pitch(&mut self, semitones: i32) {
+        self.track_pitch_semitones = semitones.clamp(-12, 12);
+    }
+
+    pub fn track_position(&self) -> f64 {
+        if self.track_sample_rate <= 0.0 {
+            return 0.0;
+        }
+        self.track_pos / (self.track_sample_rate as f64)
+    }
+
+    pub fn track_duration(&self) -> f64 {
+        if self.track_samples.is_empty() || self.track_sample_rate <= 0.0 {
+            return 0.0;
+        }
+        (self.track_samples.len() as f64) / (self.track_sample_rate as f64)
+    }
+
+    #[inline]
+    fn sample_track_at(&self, pos: f64) -> f32 {
+        let len = self.track_samples.len();
+        if len == 0 || pos < 0.0 {
+            return 0.0;
+        }
+        let idx = pos as usize;
+        if idx >= len {
+            return 0.0;
+        }
+        let frac = (pos - idx as f64) as f32;
+        let s0 = self.track_samples[idx];
+        let s1 = if idx + 1 < len { self.track_samples[idx + 1] } else { s0 };
+        s0 + (s1 - s0) * frac
     }
 
     /// Configura el reloj del metrónomo con precisión de muestra (sample-accurate) en Rust.
@@ -190,6 +282,31 @@ impl DspRenderer for AccordionSynth {
                 let snap = (noise * 0.65 + self.click_phase.sin() * 0.35) * env * self.click_gain;
                 sum += snap;
                 self.click_samples_left -= 1;
+            }
+
+            if self.track_playing && !self.track_samples.is_empty() {
+                let step = (self.track_rate as f64) * (self.track_sample_rate as f64) / (self.sample_rate as f64);
+                let sample = if self.track_pitch_semitones == 0 {
+                    self.sample_track_at(self.track_pos)
+                } else {
+                    const GRAIN_SIZE: f64 = 2048.0;
+                    let pitch_factor = 2.0_f64.powf((self.track_pitch_semitones as f64) / 12.0);
+                    let phase_step = ((pitch_factor - 1.0) * step / GRAIN_SIZE) as f32;
+                    self.track_grain_phase = (self.track_grain_phase + phase_step).rem_euclid(1.0);
+                    let p1 = self.track_grain_phase;
+                    let p2 = (p1 + 0.5).rem_euclid(1.0);
+                    let w1 = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * p1).cos());
+                    let w2 = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * p2).cos());
+                    let s1 = self.sample_track_at(self.track_pos + (p1 as f64) * GRAIN_SIZE);
+                    let s2 = self.sample_track_at(self.track_pos + (p2 as f64) * GRAIN_SIZE);
+                    s1 * w1 + s2 * w2
+                };
+                sum += sample * self.track_volume * 1.8;
+                self.track_pos += step;
+                if self.track_pos >= (self.track_samples.len() as f64) {
+                    self.track_playing = false;
+                    self.track_pos = 0.0;
+                }
             }
 
             // Saturación armónica suave (soft-clipping) simulando la resonancia de la caja acústica:
