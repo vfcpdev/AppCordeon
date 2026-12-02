@@ -190,8 +190,10 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   child: InkWell(
                     onTap: () => showTuningPickerDialog(
                       context: context,
-                      currentTuning: state.currentTuning,
-                      onTuningChanged: notifier.setTuning,
+                      currentTuning: ref.read(accordionSimulatorProvider).tuning1,
+                      onTuningChanged: (t) {
+                        if (t != null) notifier.setTuning1(t);
+                      },
                     ),
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
