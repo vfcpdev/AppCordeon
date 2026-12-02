@@ -7,6 +7,12 @@ typedef AcordeonPlayClickNative = Void Function(Bool, Float);
 typedef AcordeonPlayClickDart = void Function(bool, double);
 typedef AcordeonSetMetronomeNative = Void Function(Bool, Float, Float);
 typedef AcordeonSetMetronomeDart = void Function(bool, double, double);
+typedef AcordeonTrackSeekNative = Void Function(Double);
+typedef AcordeonTrackSeekDart = void Function(double);
+typedef AcordeonTrackPitchNative = Void Function(Int32);
+typedef AcordeonTrackPitchDart = void Function(int);
+typedef AcordeonTrackDoubleNative = Double Function();
+typedef AcordeonTrackDoubleDart = double Function();
 typedef AcordeonInitNative = Void Function(Float sampleRate);
 typedef AcordeonInitDart = void Function(double sampleRate);
 
@@ -122,6 +128,15 @@ class AcordeonEngineFFI {
   AcordeonVolumeDart? _setVolumeFn;
   AcordeonPlayClickDart? _playClickFn;
   AcordeonSetMetronomeDart? _setMetronomeFn;
+  AcordeonVoidDart? _trackPlayFn;
+  AcordeonVoidDart? _trackPauseFn;
+  AcordeonVoidDart? _trackStopFn;
+  AcordeonTrackSeekDart? _trackSeekFn;
+  AcordeonVolumeDart? _trackSetVolumeFn;
+  AcordeonVolumeDart? _trackSetRateFn;
+  AcordeonTrackPitchDart? _trackSetPitchFn;
+  AcordeonTrackDoubleDart? _trackPositionFn;
+  AcordeonTrackDoubleDart? _trackDurationFn;
   AcordeonDetectChordDart? _detectChordFn;
   AcordeonAnalyzeEncodedDart? _analyzeEncodedFn;
   AcordeonAnalyzeDart? _analyzeFn;
@@ -174,6 +189,15 @@ class AcordeonEngineFFI {
         _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
         _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
         _setMetronomeFn = _lib!.lookupFunction<AcordeonSetMetronomeNative, AcordeonSetMetronomeDart>('acordeon_engine_set_metronome');
+        _trackPlayFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_play');
+        _trackPauseFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_pause');
+        _trackStopFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_stop');
+        _trackSeekFn = _lib!.lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>('acordeon_track_seek');
+        _trackSetVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_track_set_volume');
+        _trackSetRateFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_track_set_rate');
+        _trackSetPitchFn = _lib!.lookupFunction<AcordeonTrackPitchNative, AcordeonTrackPitchDart>('acordeon_track_set_pitch');
+        _trackPositionFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_position');
+        _trackDurationFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_duration');
         _detectChordFn = _lib!.lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>('acordeon_detect_chord_ffi');
         _analyzeFn = _lib!.lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>('acordeon_analyze_audio_ffi');
         _beatChordsFn = _lib!.lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>('acordeon_detect_beat_chords_ffi');
@@ -241,6 +265,16 @@ class AcordeonEngineFFI {
       _setMetronomeFn!(active, bpm, volume);
     }
   }
+
+  void trackPlay() => _trackPlayFn?.call();
+  void trackPause() => _trackPauseFn?.call();
+  void trackStop() => _trackStopFn?.call();
+  void trackSeek(double seconds) => _trackSeekFn?.call(seconds);
+  void trackSetVolume(double volume) => _trackSetVolumeFn?.call(volume);
+  void trackSetRate(double rate) => _trackSetRateFn?.call(rate);
+  void trackSetPitch(int semitones) => _trackSetPitchFn?.call(semitones);
+  double get trackPosition => _trackPositionFn?.call() ?? 0.0;
+  double get trackDuration => _trackDurationFn?.call() ?? 0.0;
 
   void noteOff(int midiNote) {
     if (_isAvailable && _noteOffFn != null) {

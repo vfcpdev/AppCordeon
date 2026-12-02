@@ -204,6 +204,7 @@ class WindowsMciAudioPlayer implements AudioFilePlayer {
 
   @override
   void setPlaybackRate(double rate) {
+    AcordeonEngineFFI.instance.trackSetRate(rate);
     if (!_isLoaded) return;
     final mciSpeed = (rate * 1000).round();
     _executeMci('set $_alias speed $mciSpeed');
@@ -211,7 +212,7 @@ class WindowsMciAudioPlayer implements AudioFilePlayer {
 
   @override
   void setPitchSemitones(int semitones) {
-    // MCI no soporta pitch shift independiente sin cambio de velocidad.
+    AcordeonEngineFFI.instance.trackSetPitch(semitones);
   }
 
   void _release() {
