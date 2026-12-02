@@ -374,218 +374,366 @@ class AudioAnalysisDialog extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
 
-            // Filtro por porcentaje de confianza + Barra de reproducción (una sola vez)
-            StatefulBuilder(
-              builder: (filterCtx, setFilterState) {
-                int minConfPercent = 0;
-                return StatefulBuilder(
-                  builder: (ctx, setInnerState) {
-                    final simState = ref.watch(accordionSimulatorProvider);
-                    final totalDur = simState.totalAudioDuration > 0
-                        ? simState.totalAudioDuration
-                        : 180.0;
-                    final currentTime =
-                        simState.currentAudioTime.clamp(0.0, totalDur);
-                    final filteredChords = currentReport.chords
-                        .where((c) => (c.confidence * 100) >= minConfPercent)
-                        .toList();
+            // Filtro por porcentaje de confianza + Barra de reproducción + Lista editable
+            Expanded(
+              child: StatefulBuilder(
+                builder: (filterCtx, setFilterState) {
+                  int minConfPercent = 0;
+                  List<DetectedChordSegment> editableChords =
+                      List<DetectedChordSegment>.of(currentReport.chords);
+                  final Set<int> selectedIndices = <int>{};
 
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
+                  return StatefulBuilder(
+                    builder: (ctx, setInnerState) {
+                      final simState = ref.watch(accordionSimulatorProvider);
+                      final totalDur = simState.totalAudioDuration > 0
+                          ? simState.totalAudioDuration
+                          : 180.0;
+                      final currentTime =
+                          simState.currentAudioTime.clamp(0.0, totalDur);
+                      final filteredChords = editableChords
+                          .where((c) => (c.confidence * 100) >= minConfPercent)
+                          .toList();
+
+                      void mergeSelected({required bool asBlank}) {
+                        if (selectedIndices.isEmpty) return;
+                        final sorted = selectedIndices.toList()..sort();
+                        final firstIdx = sorted.first;
+                        final lastIdx = sorted.last;
+                        final firstSeg = filteredChords[firstIdx];
+                        final lastSeg = filteredChords[lastIdx];
+
+                        final merged = DetectedChordSegment(
+                          startTime: firstSeg.startTime,
+                          endTime: lastSeg.endTime,
+                          rootMod: asBlank ? 0 : firstSeg.rootMod,
+                          quality: asBlank ? 'nc' : firstSeg.quality,
+                          chordName: asBlank ? 'Sin Acorde' : firstSeg.chordName,
+                          chordSymbol: asBlank ? 'N.C.' : firstSeg.chordSymbol,
+                          noteMods: asBlank ? const [] : firstSeg.noteMods,
+                          playbackMidis:
+                              asBlank ? const [] : firstSeg.playbackMidis,
+                          confidence: firstSeg.confidence,
+                        );
+
+                        final startInEditable = editableChords.indexOf(firstSeg);
+                        final endInEditable = editableChords.indexOf(lastSeg);
+                        if (startInEditable >= 0 &&
+                            endInEditable >= startInEditable) {
+                          setInnerState(() {
+                            editableChords.replaceRange(
+                              startInEditable,
+                              endInEditable + 1,
+                              [merged],
+                            );
+                            selectedIndices.clear();
+                          });
+                        }
+                      }
+
+                      return Column(
                         children: [
-                          const Text(
-                            'Confianza mín. (%):',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          SizedBox(
-                            width: 52,
-                            child: TextFormField(
-                              key: const ValueKey('dialog_confidence_filter_input'),
-                              initialValue: '$minConfPercent',
-                              keyboardType: TextInputType.number,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              decoration: const InputDecoration(
-                                isDense: true,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 5,
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                const Text(
+                                  'Confianza mín. (%):',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF475569),
+                                  ),
                                 ),
-                                border: OutlineInputBorder(),
-                              ),
-                              onChanged: (val) {
-                                final parsed = int.tryParse(val.trim());
-                                if (parsed != null) {
-                                  setInnerState(() {
-                                    minConfPercent = parsed.clamp(0, 100);
-                                  });
-                                }
-                              },
+                                const SizedBox(width: 6),
+                                SizedBox(
+                                  width: 52,
+                                  child: TextFormField(
+                                    key: const ValueKey(
+                                        'dialog_confidence_filter_input'),
+                                    initialValue: '$minConfPercent',
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 5,
+                                      ),
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    onChanged: (val) {
+                                      final parsed = int.tryParse(val.trim());
+                                      if (parsed != null) {
+                                        setInnerState(() {
+                                          minConfPercent = parsed.clamp(0, 100);
+                                          selectedIndices.clear();
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                IconButton(
+                                  icon: const FaIcon(
+                                      FontAwesomeIcons.backwardStep,
+                                      size: 12),
+                                  tooltip: 'Atrás',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: notifier.previousBar,
+                                ),
+                                IconButton(
+                                  icon: FaIcon(
+                                    simState.isPlayingAudio
+                                        ? FontAwesomeIcons.pause
+                                        : FontAwesomeIcons.play,
+                                    size: 12,
+                                    color: const Color(0xFF0284C7),
+                                  ),
+                                  tooltip: simState.isPlayingAudio
+                                      ? 'Pausar'
+                                      : 'Reproducir',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: notifier.togglePlayAudio,
+                                ),
+                                IconButton(
+                                  icon: const FaIcon(
+                                      FontAwesomeIcons.forwardStep,
+                                      size: 12),
+                                  tooltip: 'Adelante',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: notifier.nextBar,
+                                ),
+                                IconButton(
+                                  icon: const FaIcon(FontAwesomeIcons.stop,
+                                      size: 12),
+                                  tooltip: 'Detener',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: notifier.stopAudio,
+                                ),
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 3,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 5,
+                                      ),
+                                    ),
+                                    child: Slider(
+                                      value: currentTime,
+                                      min: 0.0,
+                                      max: totalDur,
+                                      onChanged: (v) => notifier.seekAudio(v),
+                                    ),
+                                  ),
+                                ),
+                                if (selectedIndices.isNotEmpty) ...[
+                                  TextButton(
+                                    onPressed: () =>
+                                        mergeSelected(asBlank: false),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: const Color(0xFF0284C7),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: const Text(
+                                      'Combinar',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        mergeSelected(asBlank: true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: const Color(0xFFDC2626),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: const Text(
+                                      'Espacio (N.C.)',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).pop(),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFF64748B),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  child: const Text(
+                                    'Cancelar',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  icon: const FaIcon(
+                                      FontAwesomeIcons.tableCells,
+                                      size: 11),
+                                  label: Text(
+                                    'Aplicar (${filteredChords.length})',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: const Color(0xFF059669),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () {
+                                    notifier
+                                        .applyChordsToMeasures(filteredChords);
+                                    Navigator.of(context).pop();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                        ),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
-                            tooltip: 'Atrás',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: notifier.previousBar,
-                          ),
-                          IconButton(
-                            icon: FaIcon(
-                              simState.isPlayingAudio
-                                  ? FontAwesomeIcons.pause
-                                  : FontAwesomeIcons.play,
-                              size: 12,
-                              color: const Color(0xFF0284C7),
-                            ),
-                            tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: notifier.togglePlayAudio,
-                          ),
-                          IconButton(
-                            icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
-                            tooltip: 'Adelante',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: notifier.nextBar,
-                          ),
-                          IconButton(
-                            icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
-                            tooltip: 'Detener',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: notifier.stopAudio,
                           ),
                           Expanded(
-                            child: SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                trackHeight: 3,
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 5,
-                                ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
                               ),
-                              child: Slider(
-                                value: currentTime,
-                                min: 0.0,
-                                max: totalDur,
-                                onChanged: (v) => notifier.seekAudio(v),
+                              child: ListView.separated(
+                                padding: const EdgeInsets.all(8),
+                                itemCount: filteredChords.length,
+                                separatorBuilder: (context, _) => const Divider(
+                                    height: 8, color: Color(0xFFE2E8F0)),
+                                itemBuilder: (context, idx) {
+                                  final ch = filteredChords[idx];
+                                  final isPlayingNow =
+                                      currentTime >= ch.startTime &&
+                                          currentTime < ch.endTime;
+                                  final isSelected =
+                                      selectedIndices.contains(idx);
+                                  return InkWell(
+                                    onTap: () {
+                                      setInnerState(() {
+                                        if (isSelected) {
+                                          selectedIndices.remove(idx);
+                                        } else {
+                                          selectedIndices.add(idx);
+                                        }
+                                      });
+                                    },
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: isPlayingNow
+                                            ? const Color(0xFFFEF9C3)
+                                            : isSelected
+                                                ? const Color(0xFFE0F2FE)
+                                                : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                width: 60,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFF0284C7)
+                                                      .withValues(alpha: 0.1),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    '${ch.startTime}s - ${ch.endTime}s',
+                                                    style: const TextStyle(
+                                                      fontSize: 9,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Color(0xFF0284C7),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                ch.chordSymbol,
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                '(${ch.chordName})',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFF64748B),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              border: Border.all(
+                                                  color:
+                                                      const Color(0xFFCBD5E1)),
+                                            ),
+                                            child: Text(
+                                              '${(ch.confidence * 100).toInt()}% conf.',
+                                              style: const TextStyle(
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF475569),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
-                          ),
-                          TextButton.icon(
-                            icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
-                            label: Text(
-                              'Aplicar (${filteredChords.length})',
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF059669),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            onPressed: () {
-                              notifier.applyChordsToMeasures(filteredChords);
-                              Navigator.of(context).pop();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
                           ),
                         ],
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-
-            // Lista de acordes detectados
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(8),
-                  itemCount: currentReport.chords.length,
-                  separatorBuilder: (context, _) => const Divider(height: 8, color: Color(0xFFE2E8F0)),
-                  itemBuilder: (context, idx) {
-                    final ch = currentReport.chords[idx];
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 60,
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0284C7).withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '${ch.startTime}s - ${ch.endTime}s',
-                                  style: const TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0284C7),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              ch.chordSymbol,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '(${ch.chordName})',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFCBD5E1)),
-                          ),
-                          child: Text(
-                            '${(ch.confidence * 100).toInt()}% conf.',
-                            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
           ],
