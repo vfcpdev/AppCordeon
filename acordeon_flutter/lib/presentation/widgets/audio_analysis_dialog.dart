@@ -165,7 +165,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          'Cifrado: ${currentReport.mainKey.keyNameAle}  (Confianza ${(currentReport.mainKey.correlation * 100).toInt()}%)',
+                          currentReport.mainKey.keyNameAle,
                           style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -200,7 +200,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               children: [
                                 const Flexible(
                                   child: Text(
-                                    'AFINACIÓN VALLENATA ÓPTIMA',
+                                    'Afinación Recomendada',
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 9.5,
@@ -239,7 +239,11 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              'Hilera recomendada: ${currentReport.mainKey.recommendedRow.replaceAll("row", "Hilera ")}',
+                              currentReport.mainKey.recommendedRow == 'row1'
+                                  ? 'Hilera Afuera'
+                                  : currentReport.mainKey.recommendedRow == 'row2'
+                                      ? 'Hilera Medio'
+                                      : 'Hilera Adentro',
                               style: const TextStyle(fontSize: 10, color: Color(0xFF92400E), fontWeight: FontWeight.bold),
                             ),
                           ],
