@@ -143,6 +143,7 @@ class AudioTransportState {
   final double playbackRate;
   final int pitchSemitones;
   final bool isBassBpmSyncedWithCompas;
+  final bool areChordsApplied;
 
   const AudioTransportState({
     this.isPlayingAudio = false,
@@ -154,6 +155,7 @@ class AudioTransportState {
     this.playbackRate = AudioTransportConstants.defaultPlaybackRate,
     this.pitchSemitones = AudioTransportConstants.defaultPitchSemitones,
     this.isBassBpmSyncedWithCompas = false,
+    this.areChordsApplied = false,
   });
 
   AudioTransportState copyWith({
@@ -166,6 +168,7 @@ class AudioTransportState {
     double? playbackRate,
     int? pitchSemitones,
     bool? isBassBpmSyncedWithCompas,
+    bool? areChordsApplied,
   }) {
     return AudioTransportState(
       isPlayingAudio: isPlayingAudio ?? this.isPlayingAudio,
@@ -178,6 +181,7 @@ class AudioTransportState {
       pitchSemitones: pitchSemitones ?? this.pitchSemitones,
       isBassBpmSyncedWithCompas:
           isBassBpmSyncedWithCompas ?? this.isBassBpmSyncedWithCompas,
+      areChordsApplied: areChordsApplied ?? this.areChordsApplied,
     );
   }
 }
@@ -444,6 +448,7 @@ class AccordionSimulatorState {
   double get audioPlaybackRate => transport.playbackRate;
   int get audioPitchSemitones => transport.pitchSemitones;
   bool get isBassBpmSyncedWithCompas => transport.isBassBpmSyncedWithCompas;
+  bool get areChordsApplied => transport.areChordsApplied;
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 

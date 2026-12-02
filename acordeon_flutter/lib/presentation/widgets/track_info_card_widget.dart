@@ -269,14 +269,14 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 padding: const EdgeInsets.all(4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: report != null
+                  color: state.areChordsApplied
                       ? const Color(0xFFDCFCE7)
                       : state.isAnalyzingAudio
                           ? const Color(0xFFFEF3C7)
                           : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: report != null
+                    color: state.areChordsApplied
                         ? const Color(0xFF16A34A)
                         : state.isAnalyzingAudio
                             ? const Color(0xFFF59E0B)
@@ -290,7 +290,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     FaIcon(
                       FontAwesomeIcons.magnifyingGlassChart,
                       size: 18,
-                      color: report != null
+                      color: state.areChordsApplied
                           ? const Color(0xFF15803D)
                           : state.isAnalyzingAudio
                               ? const Color(0xFFD97706)
@@ -300,13 +300,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     Text(
                       state.isAnalyzingAudio
                           ? 'ANALIZANDO'
-                          : report != null
-                              ? 'ANALIZADO'
+                          : state.areChordsApplied
+                              ? 'APLICADO'
                               : 'ANALIZAR',
                       style: TextStyle(
                         fontSize: 8.0,
                         fontWeight: FontWeight.w800,
-                        color: report != null
+                        color: state.areChordsApplied
                             ? const Color(0xFF15803D)
                             : state.isAnalyzingAudio
                                 ? const Color(0xFFB45309)

@@ -429,7 +429,10 @@ class AudioAnalysisDialog extends ConsumerWidget {
                         children: [
                           Padding(
                             padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
+                            child: Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 const Text(
                                   'Confianza mín. (%):',
@@ -571,7 +574,8 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                           });
                                         },
                                 ),
-                                Expanded(
+                                SizedBox(
+                                  width: 90,
                                   child: SliderTheme(
                                     data: SliderTheme.of(context).copyWith(
                                       trackHeight: 3,
