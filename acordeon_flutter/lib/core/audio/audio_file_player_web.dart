@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:js_interop';
 
 import 'package:flutter/foundation.dart';
@@ -189,19 +190,32 @@ class WebAudioFilePlayer implements AudioFilePlayer {
     }
   }
 
+  double _playbackRate = 1.0;
+  int _pitchSemitones = 0;
+
   @override
   void setPlaybackRate(double rate) {
-    final audio = _audio;
-    if (audio != null) {
-      audio.preservesPitch = true;
-      audio.playbackRate = rate;
-    }
+    _playbackRate = rate;
+    _applyRateAndPitch();
   }
 
   @override
   void setPitchSemitones(int semitones) {
-    // HTMLAudioElement preserva el tono al cambiar playbackRate; el ajuste
-    // tonal en tiempo real queda registrado en estado para futuras rutas DSP.
+    _pitchSemitones = semitones;
+    _applyRateAndPitch();
+  }
+
+  void _applyRateAndPitch() {
+    final audio = _audio;
+    if (audio == null) return;
+    if (_pitchSemitones == 0) {
+      audio.preservesPitch = true;
+      audio.playbackRate = _playbackRate;
+    } else {
+      audio.preservesPitch = false;
+      final pitchFactor = math.pow(2.0, _pitchSemitones / 12.0).toDouble();
+      audio.playbackRate = (_playbackRate * pitchFactor).clamp(0.25, 4.0);
+    }
   }
 
   void _release() {

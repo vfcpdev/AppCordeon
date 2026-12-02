@@ -221,6 +221,70 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 10),
 
+          // ─── Etiqueta grande del tono actual (izquierda de sliders) ─────
+          Tooltip(
+            message: 'Tono principal de la canción (clic para cambiar tono y acordeón)',
+            child: InkWell(
+              key: const ValueKey('track_current_key_badge'),
+              onTap: () => showDialog(
+                context: context,
+                builder: (_) => EditAudioKeyBpmDialog(
+                  report: report ?? AudioAnalysisReport.placeholder(120),
+                ),
+              ),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                padding: const EdgeInsets.all(4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: report != null
+                      ? const Color(0xFFF0FDF4)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: report != null
+                        ? const Color(0xFF22C55E)
+                        : const Color(0xFFCBD5E1),
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'TONO',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B),
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      report == null
+                          ? '--'
+                          : report.keyResult.keyNameLat,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                        color: report != null
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF475569),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
           // ─── Control de Velocidad (0.25x - 3.0x) y Tono (Pitch) ─────────
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
