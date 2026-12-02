@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'acordeon_engine_ffi.dart';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
