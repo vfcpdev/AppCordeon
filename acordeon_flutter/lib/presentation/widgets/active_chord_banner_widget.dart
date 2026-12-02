@@ -135,40 +135,51 @@ class ActiveChordBannerWidget extends ConsumerWidget {
           ),
           if (showVoicingSwitcher) ...[
             const SizedBox(width: 4),
-            InkWell(
-              key: ValueKey('prev_voicing_btn_$accordionNumber'),
-              onTap: () => ref
-                  .read(accordionSimulatorProvider.notifier)
-                  .previousCompasVoicing(voicings.length),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 2),
-                child: FaIcon(
-                  FontAwesomeIcons.chevronLeft,
-                  size: 9,
-                  color: Color(0xFF0369A1),
-                ),
-              ),
-            ),
-            Text(
-              '$currentVoicingPos/${voicings.length}',
-              key: ValueKey('voicing_counter_$accordionNumber'),
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0369A1),
-              ),
-            ),
-            InkWell(
-              key: ValueKey('next_voicing_btn_$accordionNumber'),
-              onTap: () => ref
-                  .read(accordionSimulatorProvider.notifier)
-                  .nextCompasVoicing(voicings.length),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 2),
-                child: FaIcon(
-                  FontAwesomeIcons.chevronRight,
-                  size: 9,
-                  color: Color(0xFF0369A1),
+            Flexible(
+              fit: FlexFit.loose,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      key: ValueKey('prev_voicing_btn_$accordionNumber'),
+                      onTap: () => ref
+                          .read(accordionSimulatorProvider.notifier)
+                          .previousCompasVoicing(voicings.length),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2),
+                        child: FaIcon(
+                          FontAwesomeIcons.chevronLeft,
+                          size: 9,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$currentVoicingPos/${voicings.length}',
+                      key: ValueKey('voicing_counter_$accordionNumber'),
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0369A1),
+                      ),
+                    ),
+                    InkWell(
+                      key: ValueKey('next_voicing_btn_$accordionNumber'),
+                      onTap: () => ref
+                          .read(accordionSimulatorProvider.notifier)
+                          .nextCompasVoicing(voicings.length),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 2),
+                        child: FaIcon(
+                          FontAwesomeIcons.chevronRight,
+                          size: 9,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
