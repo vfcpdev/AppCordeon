@@ -738,6 +738,31 @@ class BassPanelWidget extends ConsumerWidget {
         children: [
           // Botón Play homogéneo 29x29 px
           Tooltip(
+            message: 'Retroceder',
+            child: InkWell(
+              key: ValueKey('bass_rhythm_prev_btn_$accordionNumber'),
+              onTap: notifier.previousBar,
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 29.0,
+                height: 29.0,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                ),
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.backwardStep,
+                    size: 13,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
             message: !hasPatterns
                 ? 'Sin patrones para reproducir'
                 : isPatternPlaying
@@ -774,6 +799,58 @@ class BassPanelWidget extends ConsumerWidget {
                         : isPatternPlaying
                             ? const Color(0xFF16A34A)
                             : const Color(0xFF0284C7),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
+            message: 'Adelantar',
+            child: InkWell(
+              key: ValueKey('bass_rhythm_next_btn_$accordionNumber'),
+              onTap: notifier.nextBar,
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 29.0,
+                height: 29.0,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                ),
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.forwardStep,
+                    size: 13,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Tooltip(
+            message: 'Detener',
+            child: InkWell(
+              key: ValueKey('bass_rhythm_stop_btn_$accordionNumber'),
+              onTap: isPatternPlaying
+                  ? notifier.toggleSelectedBassRhythmPlayback
+                  : notifier.stopAudio,
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 29.0,
+                height: 29.0,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                ),
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.stop,
+                    size: 13,
+                    color: Color(0xFF475569),
                   ),
                 ),
               ),
