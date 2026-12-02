@@ -338,9 +338,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 padding: const EdgeInsets.all(4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: report != null
-                      ? const Color(0xFFF0FDF4)
-                      : const Color(0xFFF8FAFC),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: report != null
@@ -357,7 +355,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 8.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF64748B),
+                        color: Colors.black,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -369,12 +367,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w900,
-                        color: report != null
-                            ? const Color(0xFF15803D)
-                            : const Color(0xFF475569),
+                        color: Colors.black,
                       ),
                     ),
                   ],
