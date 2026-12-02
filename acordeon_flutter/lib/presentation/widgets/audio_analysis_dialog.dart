@@ -40,10 +40,144 @@ class AudioAnalysisDialog extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Cabecera del Análisis
-            // Filtro por porcentaje de confianza
+            // Filtro por porcentaje de confianza + Barra de reproducción
             StatefulBuilder(
               builder: (filterCtx, setFilterState) {
-                return const SizedBox.shrink();
+                int minConfPercent = 0;
+                return StatefulBuilder(
+                  builder: (ctx, setInnerState) {
+                    final simState = ref.watch(accordionSimulatorProvider);
+                    final totalDur = simState.totalAudioDuration > 0
+                        ? simState.totalAudioDuration
+                        : 180.0;
+                    final currentTime =
+                        simState.currentAudioTime.clamp(0.0, totalDur);
+                    final filteredChords = currentReport.chords
+                        .where((c) => (c.confidence * 100) >= minConfPercent)
+                        .toList();
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text(
+                              'Confianza mín. (%):',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 52,
+                              child: TextFormField(
+                                key: const ValueKey('dialog_confidence_filter_input'),
+                                initialValue: '$minConfPercent',
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 5,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) {
+                                  final parsed = int.tryParse(val.trim());
+                                  if (parsed != null) {
+                                    setInnerState(() {
+                                      minConfPercent = parsed.clamp(0, 100);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
+                              tooltip: 'Atrás',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.previousBar,
+                            ),
+                            IconButton(
+                              icon: FaIcon(
+                                simState.isPlayingAudio
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: const Color(0xFF0284C7),
+                              ),
+                              tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.toggleAudioPlayback,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
+                              tooltip: 'Adelante',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.nextBar,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
+                              tooltip: 'Detener',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.stopAudio,
+                            ),
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: currentTime,
+                                  min: 0.0,
+                                  max: totalDur,
+                                  onChanged: (v) => notifier.seekAudio(v),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
+                              label: Text(
+                                'Aplicar (${filteredChords.length})',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF059669),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
+                                notifier.applyChordsToMeasures(filteredChords);
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
               },
             ),
             Row(
@@ -113,10 +247,144 @@ class AudioAnalysisDialog extends ConsumerWidget {
             const Divider(height: 24, color: Color(0xFFE2E8F0)),
 
             // Fila de Tonalidad y Afinación Recomendada
-            // Filtro por porcentaje de confianza
+            // Filtro por porcentaje de confianza + Barra de reproducción
             StatefulBuilder(
               builder: (filterCtx, setFilterState) {
-                return const SizedBox.shrink();
+                int minConfPercent = 0;
+                return StatefulBuilder(
+                  builder: (ctx, setInnerState) {
+                    final simState = ref.watch(accordionSimulatorProvider);
+                    final totalDur = simState.totalAudioDuration > 0
+                        ? simState.totalAudioDuration
+                        : 180.0;
+                    final currentTime =
+                        simState.currentAudioTime.clamp(0.0, totalDur);
+                    final filteredChords = currentReport.chords
+                        .where((c) => (c.confidence * 100) >= minConfPercent)
+                        .toList();
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text(
+                              'Confianza mín. (%):',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 52,
+                              child: TextFormField(
+                                key: const ValueKey('dialog_confidence_filter_input'),
+                                initialValue: '$minConfPercent',
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 5,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) {
+                                  final parsed = int.tryParse(val.trim());
+                                  if (parsed != null) {
+                                    setInnerState(() {
+                                      minConfPercent = parsed.clamp(0, 100);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
+                              tooltip: 'Atrás',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.previousBar,
+                            ),
+                            IconButton(
+                              icon: FaIcon(
+                                simState.isPlayingAudio
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: const Color(0xFF0284C7),
+                              ),
+                              tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.toggleAudioPlayback,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
+                              tooltip: 'Adelante',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.nextBar,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
+                              tooltip: 'Detener',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.stopAudio,
+                            ),
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: currentTime,
+                                  min: 0.0,
+                                  max: totalDur,
+                                  onChanged: (v) => notifier.seekAudio(v),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
+                              label: Text(
+                                'Aplicar (${filteredChords.length})',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF059669),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
+                                notifier.applyChordsToMeasures(filteredChords);
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
               },
             ),
             Row(
@@ -134,10 +402,144 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Filtro por porcentaje de confianza
+                        // Filtro por porcentaje de confianza + Barra de reproducción
             StatefulBuilder(
               builder: (filterCtx, setFilterState) {
-                return const SizedBox.shrink();
+                int minConfPercent = 0;
+                return StatefulBuilder(
+                  builder: (ctx, setInnerState) {
+                    final simState = ref.watch(accordionSimulatorProvider);
+                    final totalDur = simState.totalAudioDuration > 0
+                        ? simState.totalAudioDuration
+                        : 180.0;
+                    final currentTime =
+                        simState.currentAudioTime.clamp(0.0, totalDur);
+                    final filteredChords = currentReport.chords
+                        .where((c) => (c.confidence * 100) >= minConfPercent)
+                        .toList();
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text(
+                              'Confianza mín. (%):',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 52,
+                              child: TextFormField(
+                                key: const ValueKey('dialog_confidence_filter_input'),
+                                initialValue: '$minConfPercent',
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 5,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) {
+                                  final parsed = int.tryParse(val.trim());
+                                  if (parsed != null) {
+                                    setInnerState(() {
+                                      minConfPercent = parsed.clamp(0, 100);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
+                              tooltip: 'Atrás',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.previousBar,
+                            ),
+                            IconButton(
+                              icon: FaIcon(
+                                simState.isPlayingAudio
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: const Color(0xFF0284C7),
+                              ),
+                              tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.toggleAudioPlayback,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
+                              tooltip: 'Adelante',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.nextBar,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
+                              tooltip: 'Detener',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.stopAudio,
+                            ),
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: currentTime,
+                                  min: 0.0,
+                                  max: totalDur,
+                                  onChanged: (v) => notifier.seekAudio(v),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
+                              label: Text(
+                                'Aplicar (${filteredChords.length})',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF059669),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
+                                notifier.applyChordsToMeasures(filteredChords);
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
               },
             ),
             Row(
@@ -280,10 +682,144 @@ class AudioAnalysisDialog extends ConsumerWidget {
             const SizedBox(height: 14),
 
             // Título de Acordes Detectados en la Línea de Tiempo
-            // Filtro por porcentaje de confianza
+            // Filtro por porcentaje de confianza + Barra de reproducción
             StatefulBuilder(
               builder: (filterCtx, setFilterState) {
-                return const SizedBox.shrink();
+                int minConfPercent = 0;
+                return StatefulBuilder(
+                  builder: (ctx, setInnerState) {
+                    final simState = ref.watch(accordionSimulatorProvider);
+                    final totalDur = simState.totalAudioDuration > 0
+                        ? simState.totalAudioDuration
+                        : 180.0;
+                    final currentTime =
+                        simState.currentAudioTime.clamp(0.0, totalDur);
+                    final filteredChords = currentReport.chords
+                        .where((c) => (c.confidence * 100) >= minConfPercent)
+                        .toList();
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text(
+                              'Confianza mín. (%):',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 52,
+                              child: TextFormField(
+                                key: const ValueKey('dialog_confidence_filter_input'),
+                                initialValue: '$minConfPercent',
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 5,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) {
+                                  final parsed = int.tryParse(val.trim());
+                                  if (parsed != null) {
+                                    setInnerState(() {
+                                      minConfPercent = parsed.clamp(0, 100);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
+                              tooltip: 'Atrás',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.previousBar,
+                            ),
+                            IconButton(
+                              icon: FaIcon(
+                                simState.isPlayingAudio
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: const Color(0xFF0284C7),
+                              ),
+                              tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.toggleAudioPlayback,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
+                              tooltip: 'Adelante',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.nextBar,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
+                              tooltip: 'Detener',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.stopAudio,
+                            ),
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: currentTime,
+                                  min: 0.0,
+                                  max: totalDur,
+                                  onChanged: (v) => notifier.seekAudio(v),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
+                              label: Text(
+                                'Aplicar (${filteredChords.length})',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF059669),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
+                                notifier.applyChordsToMeasures(filteredChords);
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
               },
             ),
             Row(
@@ -415,10 +951,144 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     return Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Filtro por porcentaje de confianza
+                        // Filtro por porcentaje de confianza + Barra de reproducción
             StatefulBuilder(
               builder: (filterCtx, setFilterState) {
-                return const SizedBox.shrink();
+                int minConfPercent = 0;
+                return StatefulBuilder(
+                  builder: (ctx, setInnerState) {
+                    final simState = ref.watch(accordionSimulatorProvider);
+                    final totalDur = simState.totalAudioDuration > 0
+                        ? simState.totalAudioDuration
+                        : 180.0;
+                    final currentTime =
+                        simState.currentAudioTime.clamp(0.0, totalDur);
+                    final filteredChords = currentReport.chords
+                        .where((c) => (c.confidence * 100) >= minConfPercent)
+                        .toList();
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            const Text(
+                              'Confianza mín. (%):',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            SizedBox(
+                              width: 52,
+                              child: TextFormField(
+                                key: const ValueKey('dialog_confidence_filter_input'),
+                                initialValue: '$minConfPercent',
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 5,
+                                  ),
+                                  border: OutlineInputBorder(),
+                                ),
+                                onChanged: (val) {
+                                  final parsed = int.tryParse(val.trim());
+                                  if (parsed != null) {
+                                    setInnerState(() {
+                                      minConfPercent = parsed.clamp(0, 100);
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.backwardStep, size: 12),
+                              tooltip: 'Atrás',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.previousBar,
+                            ),
+                            IconButton(
+                              icon: FaIcon(
+                                simState.isPlayingAudio
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: const Color(0xFF0284C7),
+                              ),
+                              tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.toggleAudioPlayback,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
+                              tooltip: 'Adelante',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.nextBar,
+                            ),
+                            IconButton(
+                              icon: const FaIcon(FontAwesomeIcons.stop, size: 12),
+                              tooltip: 'Detener',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: notifier.stopAudio,
+                            ),
+                            Expanded(
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                ),
+                                child: Slider(
+                                  value: currentTime,
+                                  min: 0.0,
+                                  max: totalDur,
+                                  onChanged: (v) => notifier.seekAudio(v),
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
+                              label: Text(
+                                'Aplicar (${filteredChords.length})',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF059669),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
+                                notifier.applyChordsToMeasures(filteredChords);
+                                Navigator.of(context).pop();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                );
               },
             ),
             Row(
