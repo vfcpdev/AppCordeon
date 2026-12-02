@@ -2484,6 +2484,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
+
   Timer? _standaloneMetronomeTimer;
   int _standaloneBeat = 0;
   double? _lastPlaybackRhythmPosition;
@@ -2529,6 +2530,85 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
+  /// Selecciona un archivo de audio (MP3/WAV) y lo carga como base rítmica de
+  /// bajos, detectando su BPM y asociándolo a los bajos de la hilera.
+  Future<void> pickAndLoadBassRhythmAudio() async {
+    final picked = await ref.read(audioFileLoaderProvider).pickAudioFile();
+    if (picked == null) return;
+    await loadBassRhythmFromAudioBytes(picked.name, picked.bytes);
+  }
+
+  /// Carga una base rítmica de bajos desde bytes de audio, detecta su BPM
+  /// y la asocia como patrón activo de la hilera.
+  Future<void> loadBassRhythmFromAudioBytes(
+    String fileName,
+    Uint8List bytes,
+  ) async {
+    if (bytes.isEmpty) return;
+    int detectedBpm = 100;
+    try {
+      final report = await ref.read(audioAnalyzerProvider).analyzeAudio(bytes, fileName);
+      if (report.bpm > 0) {
+        detectedBpm = report.bpm;
+      }
+    } catch (_) {
+      // Si el decodificador nativo no está disponible, se conserva el BPM base.
+    }
+
+    final baseName = fileName.replaceAll(RegExp(r'\.[^.]+$'), '');
+    final patternId = 'audio:$fileName';
+    final pattern = BassRhythmPattern(
+      id: patternId,
+      name: baseName,
+      partName: 'Bajos',
+      measureNumber: 1,
+      beatsPerMeasure: 4,
+      beatType: 4,
+      durationQuarterBeats: 4.0,
+      quarterNotesPerMinute: detectedBpm.toDouble(),
+      hits: const [
+        BassRhythmHit(
+          buttonIndex: 0,
+          onsetQuarterBeats: 0.0,
+          durationQuarterBeats: 0.75,
+          buttonType: BassRhythmButtonType.fundamental,
+        ),
+        BassRhythmHit(
+          buttonIndex: 1,
+          onsetQuarterBeats: 1.0,
+          durationQuarterBeats: 0.75,
+          buttonType: BassRhythmButtonType.chord,
+        ),
+        BassRhythmHit(
+          buttonIndex: 0,
+          onsetQuarterBeats: 2.0,
+          durationQuarterBeats: 0.75,
+          buttonType: BassRhythmButtonType.fundamental,
+        ),
+        BassRhythmHit(
+          buttonIndex: 1,
+          onsetQuarterBeats: 3.0,
+          durationQuarterBeats: 0.75,
+          buttonType: BassRhythmButtonType.chord,
+        ),
+      ],
+    );
+
+    final updatedPatterns = [
+      ...state.bassRhythmPatterns.where((p) => p.id != patternId),
+      pattern,
+    ];
+    state = state.copyWith(
+      bassRhythmPatterns: updatedPatterns,
+      selectedBassRhythmPatternId: patternId,
+      bassBpm: detectedBpm.toDouble(),
+      bassRhythmElapsedSeconds: 0,
+    );
+    _syncStandaloneMetronome();
+  }
+
+
+
   /// Selecciona la hilera melódica objetivo (Externa, Media, Interna) para el patrón de bajos.
   ///
   /// {P}: `target` no nulo.
@@ -2564,6 +2644,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
+
+
   /// Detiene la ejecución del ritmo de bajos sin borrar el patrón elegido.
   void stopBassRhythm() {
     _stopActiveBassNotes();
@@ -2574,6 +2656,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     _syncStandaloneMetronome();
   }
+
+
 
   /// Alterna la reproducción del patrón indicado: si ya suena, lo detiene;
   /// si no, lo selecciona y arranca el metrónomo de bajos.
@@ -2811,10 +2895,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
+
   void toggleBassMetronome() {
     state = state.copyWith(isBassMetronomeActive: !state.isBassMetronomeActive);
     _syncStandaloneMetronome();
   }
+
 
   /// Inicia la captura de un patrón rítmico tocado sobre la matriz 2×2
   /// (bajos 7, 8, 4 y 5).
@@ -2976,6 +3062,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(isMetronomeActive: !state.isMetronomeActive);
     _syncStandaloneMetronome();
   }
+
 
   /// Ajusta el volumen del click del metrónomo [0.0, 1.0].
   void setMetronomeVolume(double vol) {

@@ -1006,12 +1006,31 @@ class BassPanelWidget extends ConsumerWidget {
             context,
             accordionNumber: accordionNumber,
           );
+        } else if (val == '__load_audio_base__') {
+          notifier.pickAndLoadBassRhythmAudio();
         } else {
           notifier.selectBassRhythmPattern(val);
         }
       },
       itemBuilder: (context) {
         return [
+          const PopupMenuItem<String>(
+            value: '__load_audio_base__',
+            height: 32,
+            child: Row(
+              children: [
+                Icon(Icons.audio_file, size: 14, color: Color(0xFF0284C7)),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Cargar base rítmica (MP3/WAV)…',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(height: 4),
           ...patterns.map((p) {
             final isCurrent = p.id == state.selectedBassRhythmPatternId;
             return PopupMenuItem<String>(
