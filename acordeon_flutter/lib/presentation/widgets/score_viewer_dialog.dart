@@ -123,6 +123,15 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AccordionSimulatorState>(accordionSimulatorProvider, (prev, next) {
+      if (!_isExternalFile &&
+          prev != null &&
+          (prev.tuning1 != next.tuning1 ||
+              prev.audioPitchSemitones != next.audioPitchSemitones)) {
+        _regenerateFromAudio();
+      }
+    });
+
     final simState = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final hasAudioReport = simState.audioReport != null;
@@ -207,8 +216,8 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                     ),
                     Text(
                       doc != null
-                          ? '${doc.partName} · ${doc.bpm.round()} BPM · ${doc.beatsPerBar}/${doc.beatType} · ${doc.totalNoteCount} notas'
-                          : 'MusicXML 4.0 · Acordeón Diatónico',
+                          ? '${doc.partName}${!_isExternalFile && !doc.partName.contains(simState.tuning1.name) ? ' (${simState.tuning1.name})' : ''} · ${doc.bpm.round()} BPM · ${doc.beatsPerBar}/${doc.beatType} · ${doc.totalNoteCount} notas'
+                          : 'MusicXML 4.0 · Acordeón Diatónico (${simState.tuning1.name})',
                       style: const TextStyle(
                         color: Color(0xFF94A3B8),
                         fontSize: 11,
@@ -488,6 +497,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                       currentAudioTime: simState.currentAudioTime,
                       isPlaying: simState.isPlayingAudio,
                       showTablature: _showTablature,
+                      tuningName: _isExternalFile ? null : simState.tuning1.name,
                     ),
                   ),
                 ),
@@ -637,6 +647,7 @@ class _SheetMusicPainter extends CustomPainter {
   final double currentAudioTime;
   final bool isPlaying;
   final bool showTablature;
+  final String? tuningName;
 
   const _SheetMusicPainter({
     required this.doc,
@@ -644,6 +655,7 @@ class _SheetMusicPainter extends CustomPainter {
     required this.currentAudioTime,
     required this.isPlaying,
     required this.showTablature,
+    this.tuningName,
   });
 
   @override
@@ -662,7 +674,7 @@ class _SheetMusicPainter extends CustomPainter {
     );
     _drawText(
       canvas,
-      '${doc.partName}   ·   ♩ = ${doc.bpm.round()} BPM',
+      '${doc.partName}${tuningName != null && !doc.partName.contains(tuningName!) ? ' ($tuningName)' : ''}   ·   ♩ = ${doc.bpm.round()} BPM',
       Offset(size.width / 2, 39 * z),
       fontSize: 11 * z,
       fontWeight: FontWeight.w600,
@@ -1275,6 +1287,7 @@ class _SheetMusicPainter extends CustomPainter {
         oldDelegate.geometry.zoom != geometry.zoom ||
         oldDelegate.geometry.pageWidth != geometry.pageWidth ||
         oldDelegate.showTablature != showTablature ||
+        oldDelegate.tuningName != tuningName ||
         oldDelegate.isPlaying != isPlaying ||
         (oldDelegate.currentAudioTime - currentAudioTime).abs() > 0.015;
   }

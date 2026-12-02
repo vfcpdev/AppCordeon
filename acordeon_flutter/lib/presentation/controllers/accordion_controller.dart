@@ -2091,7 +2091,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       ..writeln('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">')
       ..writeln('<score-partwise version="4.0">')
       ..writeln('  <work><work-title>$safeTitle</work-title></work>')
-      ..writeln('  <part-list><score-part id="P1"><part-name>Acordeón</part-name></score-part></part-list>')
+      ..writeln('  <part-list><score-part id="P1"><part-name>Acordeón (${state.tuning1.name})</part-name></score-part></part-list>')
       ..writeln('  <part id="P1">');
 
     var prevSym = '';
