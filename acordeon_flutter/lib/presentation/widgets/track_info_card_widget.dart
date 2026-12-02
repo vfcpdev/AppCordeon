@@ -626,7 +626,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 SizedBox(
                   width: 72,
                   child: TextFormField(
-                    key: ValueKey('compas_bpm_large_value_${report?.bpm ?? 120}'),
+                    key: const ValueKey('compas_bpm_large_value'),
                     initialValue: '${report?.bpm ?? 120}',
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,

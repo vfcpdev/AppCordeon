@@ -114,13 +114,13 @@ void main() {
         UncontrolledProviderScope(
           container: widgetContainer,
           child: const MaterialApp(
-            home: Scaffold(body: AppHeaderWidget()),
+            home: Scaffold(body: TrackInfoCardWidget()),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      final analyzeButton = find.byKey(const ValueKey('analyze_loaded_audio_btn'));
+      final analyzeButton = find.byKey(const ValueKey('audio_analyze_btn'));
       expect(analyzeButton, findsOneWidget);
       await tester.tap(analyzeButton);
       await tester.pumpAndSettle();

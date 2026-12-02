@@ -302,7 +302,10 @@ void main() {  late ProviderContainer container;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      final bpmField = find.byType(TextField);
+      final bpmField = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      );
       expect(bpmField, findsOneWidget);
       await tester.enterText(bpmField, '140');
       await tester.pump();

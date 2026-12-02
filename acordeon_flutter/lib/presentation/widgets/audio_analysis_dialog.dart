@@ -198,13 +198,16 @@ class AudioAnalysisDialog extends ConsumerWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'AFINACIÓN VALLENATA ÓPTIMA',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFFB45309),
-                                    letterSpacing: 0.5,
+                                const Flexible(
+                                  child: Text(
+                                    'AFINACIÓN VALLENATA ÓPTIMA',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFFB45309),
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
                                 ),
                                 if (ref.watch(accordionSimulatorProvider).tuning1.name !=
@@ -378,6 +381,9 @@ class AudioAnalysisDialog extends ConsumerWidget {
                         final sorted = selectedIndices.toList()..sort();
                         final firstIdx = sorted.first;
                         final lastIdx = sorted.last;
+                        if (firstIdx < 0 || lastIdx >= filteredChords.length) {
+                          return;
+                        }
                         final firstSeg = filteredChords[firstIdx];
                         final lastSeg = filteredChords[lastIdx];
 
