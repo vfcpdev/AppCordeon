@@ -249,7 +249,12 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   return;
                 }
                 if (report == null && !state.isAnalyzingAudio) {
-                  await notifier.analyzeLoadedAudio();
+                  final result = await notifier.analyzeLoadedAudio();
+                  if (context.mounted &&
+                      ref.read(accordionSimulatorProvider).audioReport == null) {
+                    presentAudioLoadResult(context, result);
+                    return;
+                  }
                 }
                 if (context.mounted &&
                     ref.read(accordionSimulatorProvider).audioReport != null) {
