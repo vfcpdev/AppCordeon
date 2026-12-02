@@ -3237,11 +3237,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  /// Tempo del metrónomo del Compás, completamente desvinculado del patrón de bajos
-  /// y escalado por `audioPlaybackRate` (por defecto 120 BPM).
-  double get _standaloneMetronomeBpm =>
-      (state.audioReport?.bpm ?? 120).toDouble() * state.audioPlaybackRate;
+  /// Tempo del metrónomo principal del Compás.
+  ///
+  /// - {P}: `state.audioPlaybackRate > 0`.
+  /// - {Q}: retorna `(state.audioReport?.bpm ?? 120).toDouble() * state.audioPlaybackRate`
+  ///        (120 BPM nominal por defecto, independiente de `effectiveBassBpm` y del patrón de bajos).
+  /// - {I}: nunca depende de `state.selectedBassRhythmPattern` ni de `state.bassBpm`.
+  double get _standaloneMetronomeBpm {
+    final baseBpm = (state.audioReport?.bpm ?? 120).toDouble();
+    final rate = state.audioPlaybackRate;
+    assert(baseBpm > 0 && rate > 0, 'Precondición Hoare: baseBpm y rate > 0');
+    return baseBpm * rate;
+  }
 
+  /// Pulsos por compás del metrónomo principal.
+  ///
+  /// - {Q}: retorna `4` (compás estándar 4/4 independiente del patrón de bajos).
   int get _standaloneMetronomeBeatsPerMeasure => 4;
 
   double _rhythmClockStep(BassRhythmPattern? pattern) {
