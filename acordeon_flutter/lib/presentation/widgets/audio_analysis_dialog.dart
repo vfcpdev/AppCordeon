@@ -360,25 +360,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     );
                   },
                 ),
-                const SizedBox(width: 4),
-                TextButton.icon(
-                  icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
-                  label: const Text('Cargar', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF059669),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  onPressed: () {
-                    notifier.applyChordsToMeasures(currentReport.chords);
-                    Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Acordes cargados únicamente en cada beat de cambio.'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -459,7 +440,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 const Text(
-                                  'Confianza mín. (%):',
+                                  'Confianza (%):',
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -629,23 +610,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                           });
                                         },
                                 ),
-                                SizedBox(
-                                  width: 90,
-                                  child: SliderTheme(
-                                    data: SliderTheme.of(context).copyWith(
-                                      trackHeight: 3,
-                                      thumbShape: const RoundSliderThumbShape(
-                                        enabledThumbRadius: 5,
-                                      ),
-                                    ),
-                                    child: Slider(
-                                      value: currentTime,
-                                      min: 0.0,
-                                      max: totalDur,
-                                      onChanged: (v) => notifier.seekAudio(v),
-                                    ),
-                                  ),
-                                ),
                                 if (selectedIndices.isNotEmpty) ...[
                                   TextButton(
                                     onPressed: () =>
@@ -679,6 +643,23 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                   ),
                                 ],
                               ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: double.infinity,
+                            child: SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                trackHeight: 3,
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 5,
+                                ),
+                              ),
+                              child: Slider(
+                                value: currentTime,
+                                min: 0.0,
+                                max: totalDur,
+                                onChanged: (v) => notifier.seekAudio(v),
+                              ),
                             ),
                           ),
                           Expanded(
