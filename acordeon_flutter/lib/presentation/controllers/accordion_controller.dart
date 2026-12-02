@@ -3938,6 +3938,28 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     multiBeatAssignmentTargets: const {},
   );
 
+  /// Limpia todo el cuadro de compás (acordes, marcas y selección).
+  void clearAllMeasures() {
+    _stopMainMetronome();
+    final cleared = [
+      for (final m in state.measures)
+        MeasureRow(
+          barNumber: m.barNumber,
+          beats: List.generate(
+            4,
+            (i) => MeasureBeat(barIndex: m.barNumber - 1, beatIndex: i),
+          ),
+        ),
+    ];
+    state = state.copyWith(
+      measures: cleared,
+      markedBeats: const {},
+      multiBeatAssignmentTargets: const {},
+      selectedBarIndex: 0,
+      selectedBeatIndex: 0,
+    );
+  }
+
   /// Activa el modo de selección de destinos desde las cajas de texto.
   /// Al salir del modo, limpia los destinos sin modificar los checkbox.
   void toggleMultiBeatAssignmentMode() {
