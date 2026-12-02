@@ -40,10 +40,14 @@ class AppHeaderWidget extends ConsumerWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const FaIcon(
-                FontAwesomeIcons.compactDisc,
-                size: 22,
-                color: Color(0xFF0284C7),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.asset(
+                  'assets/accordion_icon.jpg',
+                  width: 24,
+                  height: 24,
+                  fit: BoxFit.cover,
+                ),
               ),
               const SizedBox(width: 10),
               const Text(
