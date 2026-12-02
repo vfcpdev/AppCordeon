@@ -435,8 +435,10 @@ class AccordionSimulatorState {
       if (beatIndex >= 0 && beatIndex < beats.length) {
         final chord = beats[beatIndex].chord.trim();
         if (chord.isNotEmpty || isManualBeatSelection) return chord;
+        if (sustainedVisualChord.isNotEmpty) return sustainedVisualChord;
       }
     }
+    if (sustainedVisualChord.isNotEmpty) return sustainedVisualChord;
     if (!transport.isAudioCoupled) return '';
     return _findChordForTime(
       audioReport?.chords ?? const [],
@@ -465,6 +467,9 @@ class AccordionSimulatorState {
     this.transport = const AudioTransportState(),
     required this.syncDiapason,
     required this.playingChordNotes,
+    this.sustainCompasChord = false,
+    this.compasVoicingIndex = 0,
+    this.sustainedVisualChord = '',
     required this.sequenceMode,
     required this.visibleGridRows,
     required this.measures,
@@ -551,6 +556,9 @@ class AccordionSimulatorState {
     bool? isAudioCoupled,
     double? compasVolume,
     Set<int>? playingChordNotes,
+    bool? sustainCompasChord,
+    int? compasVoicingIndex,
+    String? sustainedVisualChord,
     bool? sequenceMode,
     int? visibleGridRows,
     List<MeasureRow>? measures,
@@ -681,6 +689,9 @@ class AccordionSimulatorState {
       transport: mergedTransport,
       syncDiapason: syncDiapason ?? this.syncDiapason,
       playingChordNotes: playingChordNotes ?? this.playingChordNotes,
+      sustainCompasChord: sustainCompasChord ?? this.sustainCompasChord,
+      compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
+      sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
       sequenceMode: sequenceMode ?? this.sequenceMode,
       visibleGridRows: visibleGridRows ?? this.visibleGridRows,
       measures: measures ?? this.measures,
@@ -870,6 +881,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _disposed = true;
       _transportController.dispose();
       _playbackTimer?.cancel();
+      _beatChordReleaseTimer?.cancel();
       _standaloneMetronomeTimer?.cancel();
       _bassCaptureTimer?.cancel();
       _stopActiveBassNotes();
@@ -2155,42 +2167,84 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   List<int> _currentBeatNotes = [];
+  Timer? _beatChordReleaseTimer;
+
+  void toggleSustainCompasChord() {
+    final next = !state.sustainCompasChord;
+    if (!next) {
+      _beatChordReleaseTimer?.cancel();
+      for (final n in _currentBeatNotes) {
+        _audioBridge.noteOff(n);
+      }
+      _currentBeatNotes = [];
+    }
+    state = state.copyWith(sustainCompasChord: next);
+  }
+
+  void nextCompasVoicing(int totalVoicings) {
+    if (totalVoicings <= 1) return;
+    final nextIdx = (state.compasVoicingIndex + 1) % totalVoicings;
+    state = state.copyWith(compasVoicingIndex: nextIdx);
+  }
+
+  void previousCompasVoicing(int totalVoicings) {
+    if (totalVoicings <= 1) return;
+    final prevIdx = (state.compasVoicingIndex - 1 + totalVoicings) % totalVoicings;
+    state = state.copyWith(compasVoicingIndex: prevIdx);
+  }
 
   void _playBeatChord(int barIndex, int beatIndex) {
-    // Apagar notas del beat anterior
+    _beatChordReleaseTimer?.cancel();
+    // Apagar notas sonoras del beat anterior
     for (final n in _currentBeatNotes) {
       _audioBridge.noteOff(n);
     }
     _currentBeatNotes = [];
 
     if (barIndex < 0 || barIndex >= state.measures.length) {
-      state = state.copyWith(playingChordNotes: const {});
+      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
     final row = state.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) {
-      state = state.copyWith(playingChordNotes: const {});
-      return;
-    }
-
-    // Si hay tiempos marcados, solo esos acordes se ejecutan.
-    if (state.markedBeats.isNotEmpty &&
-        !state.markedBeats.contains(beatKey(barIndex, beatIndex))) {
-      state = state.copyWith(playingChordNotes: const {});
+      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
 
     final beat = row.beats[beatIndex];
-    final chord = beat.chord.trim().isNotEmpty
-        ? beat.chord.trim()
-        : state.isAudioCoupled
+    final isMarkedGate = state.markedBeats.isNotEmpty &&
+        !state.markedBeats.contains(beatKey(barIndex, beatIndex));
+
+    final explicitChord = beat.chord.trim();
+    final coupledChord = (explicitChord.isEmpty && state.isAudioCoupled && !isMarkedGate)
         ? _findChordForTime(
             state.audioReport?.chords ?? const [],
             state.currentAudioTime,
           )
         : '';
+
+    final chord = explicitChord.isNotEmpty ? explicitChord : coupledChord;
+
+    // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
+    // sin volver a disparar audio hasta que aparezca un nuevo acorde.
     if (chord.isEmpty) {
-      state = state.copyWith(playingChordNotes: const {});
+      if (state.sustainedVisualChord.isNotEmpty) {
+        return;
+      }
+      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+      return;
+    }
+
+    if (chord == 'N.C.') {
+      state = state.copyWith(
+        playingChordNotes: const {},
+        sustainedVisualChord: '',
+        compasVoicingIndex: 0,
+      );
+      return;
+    }
+
+    if (isMarkedGate && explicitChord.isNotEmpty) {
       return;
     }
 
@@ -2200,10 +2254,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _audioBridge.noteOn(n, velocity: velocity);
     }
     _currentBeatNotes = notes;
+
+    final isNewChord = chord != state.sustainedVisualChord;
     state = state.copyWith(
       playingChordNotes: notes.toSet(),
+      sustainedVisualChord: chord,
+      compasVoicingIndex: isNewChord ? 0 : state.compasVoicingIndex,
       bellows1: beat.bellows,
     );
+
+    if (!state.sustainCompasChord && notes.isNotEmpty) {
+      _beatChordReleaseTimer = Timer(const Duration(milliseconds: 280), () {
+        if (_disposed) return;
+        for (final n in _currentBeatNotes) {
+          _audioBridge.noteOff(n);
+        }
+        _currentBeatNotes = [];
+      });
+    }
   }
 
   /// Inicia o pausa el archivo aunque no exista análisis armónico.
@@ -5059,6 +5127,43 @@ final isDiapasonCleanProvider = Provider<bool>((ref) {
   }
   if (detectorMode) return detectorButtons.isEmpty;
   return true;
+});
+
+/// Lista de digitaciones ergonómicas (máximo 4–5 botones) para el acorde activo del Compás.
+final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, accordionNumber) {
+  final compasChord = ref.watch(
+    accordionSimulatorProvider.select((s) => s.activeCompasChord),
+  );
+  if (compasChord.isEmpty) return const [];
+
+  final isPrimary = accordionNumber == 1;
+  final trebleData = ref.watch(
+    accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
+  );
+  final bellows = ref.watch(
+    accordionSimulatorProvider.select((s) => isPrimary ? s.bellows1 : s.bellows2),
+  );
+
+  final pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+  if (pcs.isEmpty) return const [];
+
+  return ChordVoicingFinder.findVoicings(
+    pitchClasses: pcs,
+    trebleData: trebleData,
+    bellows: bellows,
+    maxButtons: 5,
+  );
+});
+
+/// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
+final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
+  final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
+  if (voicings.isEmpty) return null;
+
+  final idx = ref.watch(
+    accordionSimulatorProvider.select((s) => s.compasVoicingIndex),
+  );
+  return voicings[idx % voicings.length];
 });
 
 /// Selector atómico memoizado de la dirección del fuelle de un acordeón específico (ISP).
