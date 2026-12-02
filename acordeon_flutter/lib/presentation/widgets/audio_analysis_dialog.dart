@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'tuning_picker_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
@@ -187,37 +188,48 @@ class AudioAnalysisDialog extends ConsumerWidget {
                 // Tarjeta Afinación de Acordeón Sugerida
                 Expanded(
                   child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEFCE8),
+                    child: InkWell(
+                      onTap: () => showTuningPickerDialog(
+                        context: context,
+                        accordionNumber: 1,
+                      ),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFDE047)),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEFCE8),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFDE047)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'AFINACIÓN VALLENATA ÓPTIMA',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFFB45309),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              currentReport.mainKey.recommendedTuning,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF78350F),
+                              ),
+                            ),
+                            Text(
+                              'Hilera recomendada: ${currentReport.mainKey.recommendedRow.replaceAll("row", "Hilera ")}',
+                              style: const TextStyle(fontSize: 10, color: Color(0xFF92400E), fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'AFINACIÓN VALLENATA ÓPTIMA',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFFB45309),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          currentReport.mainKey.recommendedTuning,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF78350F),
-                          ),
-                        ),
-                        Text(
-                          'Hilera recomendada: ${currentReport.mainKey.recommendedRow.replaceAll("row", "Hilera ")}',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF92400E), fontWeight: FontWeight.bold),
-                        ),
                       ],
                     ),
                   ),

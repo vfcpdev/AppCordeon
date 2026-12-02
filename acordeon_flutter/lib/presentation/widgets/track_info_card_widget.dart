@@ -221,6 +221,68 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 10),
 
+          // ─── Botón grande de Analizar Audio (izquierda de Tono) ─────────
+          Tooltip(
+            message: report == null
+                ? 'Sin analizar (clic para analizar audio)'
+                : 'Audio analizado (clic para re-analizar)',
+            child: InkWell(
+              key: const ValueKey('audio_analyze_btn'),
+              onTap: () {
+                if (state.loadedAudioFileName != null) {
+                  notifier.analyzeLoadedAudio();
+                }
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                padding: const EdgeInsets.all(4),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: (report != null || state.isAnalyzingAudio)
+                      ? const Color(0xFFE0F2FE)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: (report != null || state.isAnalyzingAudio)
+                        ? const Color(0xFF0284C7)
+                        : const Color(0xFFCBD5E1),
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.wandMagicSparkles,
+                      size: 18,
+                      color: (report != null || state.isAnalyzingAudio)
+                          ? const Color(0xFF0369A1)
+                          : const Color(0xFF64748B),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      state.isAnalyzingAudio
+                          ? 'ANALIZANDO'
+                          : report != null
+                              ? 'ANALIZADO'
+                              : 'ANALIZAR',
+                      style: TextStyle(
+                        fontSize: 8.0,
+                        fontWeight: FontWeight.w800,
+                        color: (report != null || state.isAnalyzingAudio)
+                            ? const Color(0xFF0369A1)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
           // ─── Etiqueta grande del tono actual (izquierda de sliders) ─────
           Tooltip(
             message: 'Tono principal de la canción (clic para cambiar tono y acordeón)',
@@ -386,27 +448,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Matriz 2x2 de botones cuadrados (solo ícono, resaltados si activos) ─
+          // ─── Matriz de botones cuadrados (solo ícono, resaltados si activos) ─
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _SquareIconMatrixBtn(
-                    key: const ValueKey('audio_analyze_btn'),
-                    icon: FontAwesomeIcons.wandMagicSparkles,
-                    tooltip: report == null
-                        ? 'Sin analizar (clic para analizar audio)'
-                        : 'Audio analizado (clic para re-analizar)',
-                    isActive: report != null || state.isAnalyzingAudio,
-                    onTap: () {
-                      if (state.loadedAudioFileName != null) {
-                        notifier.analyzeLoadedAudio();
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 4),
                   _SquareIconMatrixBtn(
                     key: const ValueKey('audio_key_bpm_options'),
                     icon: FontAwesomeIcons.sliders,
