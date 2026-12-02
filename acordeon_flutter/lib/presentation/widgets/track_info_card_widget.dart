@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
+import 'audio_analysis_dialog.dart';
 import 'audio_load_feedback.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 
@@ -223,14 +224,41 @@ class TrackInfoCardWidget extends ConsumerWidget {
 
           // ─── Botón grande de Analizar Audio (izquierda de Tono) ─────────
           Tooltip(
-            message: report == null
-                ? 'Sin analizar (clic para analizar audio)'
-                : 'Audio analizado (clic para re-analizar)',
+            message: state.loadedAudioFileName == null
+                ? 'No hay audio cargado para analizar'
+                : report == null
+                    ? 'Analizar audio y abrir reporte'
+                    : 'Ver análisis de audio',
             child: InkWell(
               key: const ValueKey('audio_analyze_btn'),
-              onTap: () {
-                if (state.loadedAudioFileName != null) {
-                  notifier.analyzeLoadedAudio();
+              onTap: () async {
+                if (state.loadedAudioFileName == null) {
+                  await showDialog<void>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Sin audio'),
+                      content: const Text('No hay audio para analizar.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Aceptar'),
+                        ),
+                      ],
+                    ),
+                  );
+                  return;
+                }
+                if (report == null && !state.isAnalyzingAudio) {
+                  await notifier.analyzeLoadedAudio();
+                }
+                if (context.mounted &&
+                    ref.read(accordionSimulatorProvider).audioReport != null) {
+                  await showDialog<void>(
+                    context: context,
+                    builder: (_) => AudioAnalysisDialog(
+                      report: ref.read(accordionSimulatorProvider).audioReport!,
+                    ),
+                  );
                 }
               },
               borderRadius: BorderRadius.circular(8),
@@ -240,14 +268,18 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 padding: const EdgeInsets.all(4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: (report != null || state.isAnalyzingAudio)
-                      ? const Color(0xFFE0F2FE)
-                      : const Color(0xFFF8FAFC),
+                  color: report != null
+                      ? const Color(0xFFDCFCE7)
+                      : state.isAnalyzingAudio
+                          ? const Color(0xFFFEF3C7)
+                          : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: (report != null || state.isAnalyzingAudio)
-                        ? const Color(0xFF0284C7)
-                        : const Color(0xFFCBD5E1),
+                    color: report != null
+                        ? const Color(0xFF16A34A)
+                        : state.isAnalyzingAudio
+                            ? const Color(0xFFF59E0B)
+                            : const Color(0xFFCBD5E1),
                     width: 1.2,
                   ),
                 ),
@@ -255,11 +287,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     FaIcon(
-                      FontAwesomeIcons.wandMagicSparkles,
+                      FontAwesomeIcons.magnifyingGlassChart,
                       size: 18,
-                      color: (report != null || state.isAnalyzingAudio)
-                          ? const Color(0xFF0369A1)
-                          : const Color(0xFF64748B),
+                      color: report != null
+                          ? const Color(0xFF15803D)
+                          : state.isAnalyzingAudio
+                              ? const Color(0xFFD97706)
+                              : const Color(0xFF64748B),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -271,9 +305,11 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 8.0,
                         fontWeight: FontWeight.w800,
-                        color: (report != null || state.isAnalyzingAudio)
-                            ? const Color(0xFF0369A1)
-                            : const Color(0xFF64748B),
+                        color: report != null
+                            ? const Color(0xFF15803D)
+                            : state.isAnalyzingAudio
+                                ? const Color(0xFFB45309)
+                                : const Color(0xFF64748B),
                       ),
                     ),
                   ],
