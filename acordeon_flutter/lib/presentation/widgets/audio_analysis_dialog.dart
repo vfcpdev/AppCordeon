@@ -187,12 +187,12 @@ class AudioAnalysisDialog extends ConsumerWidget {
 
                 // Tarjeta Afinación de Acordeón Sugerida
                 Expanded(
-                  child: Container(
-                    child: InkWell(
-                      onTap: () => showTuningPickerDialog(
-                        context: context,
-                        accordionNumber: 1,
-                      ),
+                  child: InkWell(
+                    onTap: () => showTuningPickerDialog(
+                      context: context,
+                      currentTuning: state.currentTuning,
+                      onTuningChanged: notifier.setTuning,
+                    ),
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.all(12),
@@ -230,9 +230,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                         ),
                       ),
                     ),
-                      ],
-                    ),
-                  ),
                 ),
               ],
             ),
