@@ -4556,6 +4556,56 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return symbol;
   }
 
+  /// Combina las celdas seleccionadas en modo múltiple usando el primer acorde no vacío.
+  /// {P}: existen al menos 2 celdas seleccionadas y alguna contiene un acorde.
+  /// {Q}: todas las celdas seleccionadas adoptan ese acorde y la selección queda limpia.
+  String? combineMultiBeatTargets() {
+    final targets = state.multiBeatAssignmentTargets;
+    if (targets.length < 2) return null;
+
+    final sortedKeys = targets.toList()..sort();
+    String? sourceChord;
+    BellowsDirection? sourceBellows;
+
+    for (final key in sortedKeys) {
+      final m = key ~/ 4;
+      final b = key % 4;
+      if (m >= 0 && m < state.measures.length && b >= 0 && b < state.measures[m].beats.length) {
+        final beat = state.measures[m].beats[b];
+        if (beat.chord.trim().isNotEmpty) {
+          sourceChord = beat.chord.trim();
+          sourceBellows = beat.bellows;
+          break;
+        }
+      }
+    }
+
+    if (sourceChord == null) return null;
+
+    saveGridSnapshot();
+    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    for (final key in sortedKeys) {
+      final m = key ~/ 4;
+      final b = key % 4;
+      if (m >= 0 && m < updatedMeasures.length && b >= 0 && b < updatedMeasures[m].beats.length) {
+        final row = updatedMeasures[m];
+        final updatedBeats = List<BeatCell>.from(row.beats);
+        updatedBeats[b] = updatedBeats[b].copyWith(
+          chord: sourceChord,
+          bellows: sourceBellows ?? updatedBeats[b].bellows,
+        );
+        updatedMeasures[m] = row.copyWith(beats: updatedBeats);
+      }
+    }
+
+    state = state.copyWith(
+      measures: updatedMeasures,
+      isMultiBeatAssignmentMode: false,
+      multiBeatAssignmentTargets: const {},
+    );
+    return sourceChord;
+  }
+
   String? _assignFreeChordToBeatKeys(Set<int> targetKeys) {
     final symbol = _freeChordSymbol();
     if (symbol == null || targetKeys.isEmpty) return null;

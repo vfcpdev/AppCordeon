@@ -635,10 +635,102 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               ],
                             ),
 
-                            // Botones de acción masiva y reseteo: Borrar/Resetear (Rojo), Seleccionar Todos (Azul), Desmarcar (Naranja)
+                            // Botones de acción masiva: Combinar, Seleccionar todo (>2) y Borrar (único)
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (state.isMultiBeatAssignmentMode &&
+                                    assignmentTargetCount >= 2) ...[
+                                  Tooltip(
+                                    message:
+                                        'Combinar $assignmentTargetCount celdas seleccionadas con el mismo acorde',
+                                    child: InkWell(
+                                      key: const ValueKey(
+                                        'combine_multi_beat_btn',
+                                      ),
+                                      onTap: () {
+                                        final combined =
+                                            notifier.combineMultiBeatTargets();
+                                        ScaffoldMessenger.of(context)
+                                          ..hideCurrentSnackBar()
+                                          ..showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                combined != null
+                                                    ? 'Celdas combinadas con $combined.'
+                                                    : 'Ninguna celda seleccionada contiene un acorde para combinar.',
+                                              ),
+                                              duration: const Duration(
+                                                seconds: 2,
+                                              ),
+                                            ),
+                                          );
+                                      },
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        width: 29.0,
+                                        height: 29.0,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE0F2FE),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: const Color(0xFF38BDF8),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: const Center(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.objectGroup,
+                                            size: 13.0,
+                                            color: Color(0xFF0284C7),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                if (state.isMultiBeatAssignmentMode &&
+                                    assignmentTargetCount > 2) ...[
+                                  Tooltip(
+                                    message: allMarked
+                                        ? 'Deseleccionar todas las celdas'
+                                        : 'Seleccionar todas las celdas',
+                                    child: InkWell(
+                                      key: const ValueKey(
+                                        'select_all_multi_beat_btn',
+                                      ),
+                                      onTap: notifier.toggleAllBeatMarks,
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        width: 29.0,
+                                        height: 29.0,
+                                        decoration: BoxDecoration(
+                                          color: allMarked
+                                              ? const Color(0xFF2563EB)
+                                              : const Color(0xFFF1F5F9),
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(
+                                            color: allMarked
+                                                ? const Color(0xFF1D4ED8)
+                                                : const Color(0xFFCBD5E1),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.checkDouble,
+                                            size: 13.0,
+                                            color: allMarked
+                                                ? Colors.white
+                                                : const Color(0xFF2563EB),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
                                 _DeleteAllChordsButton(
                                   isEnabled: hasMarks || hasSelectedCell,
                                   tooltip: allMarked
