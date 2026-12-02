@@ -299,7 +299,28 @@ class TrackInfoCardWidget extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
+          _GroupedOptionBadge(
+            key: const ValueKey('toggle_sustain_compas_chord_btn'),
+            icon: state.sustainCompasChord
+                ? FontAwesomeIcons.infinity
+                : FontAwesomeIcons.bolt,
+            label: state.sustainCompasChord ? 'Sostenido' : '1 Vez',
+            tooltip: state.sustainCompasChord
+                ? 'El acorde del compás queda sonando hasta el siguiente cambio. Clic para ejecutar 1 vez.'
+                : 'El acorde del compás suena 1 sola vez y mantiene su visualización. Clic para sostener.',
+            background: state.sustainCompasChord
+                ? const Color(0xFFFEF3C7)
+                : const Color(0xFFF8FAFC),
+            border: state.sustainCompasChord
+                ? const Color(0xFFF59E0B)
+                : const Color(0xFFCBD5E1),
+            foreground: state.sustainCompasChord
+                ? const Color(0xFF92400E)
+                : const Color(0xFF334155),
+            onTap: notifier.toggleSustainCompasChord,
+          ),
+          const SizedBox(width: 4),
           _GroupedOptionBadge(
             icon: state.isAudioCoupled
                 ? FontAwesomeIcons.link

@@ -86,6 +86,15 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       _ => state.freeChordScaleHarmonicMode,
     };
 
+    final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
+    final showVoicingSwitcher = !state.detectorMode &&
+        !state.isFreeChordFixed &&
+        !state.isFreeChordBeingEdited &&
+        state.activeCompasChord.isNotEmpty &&
+        voicings.length > 1;
+    final currentVoicingPos =
+        voicings.isEmpty ? 0 : (state.compasVoicingIndex % voicings.length) + 1;
+
     return Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
