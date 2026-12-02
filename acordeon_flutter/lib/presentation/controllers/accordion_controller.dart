@@ -10,6 +10,7 @@ import '../../core/audio/audio_engine_bridge.dart';
 import '../../core/audio/audio_file_loader_interface.dart';
 import '../../core/audio/audio_file_player.dart';
 import '../../core/audio/demo_track_generator.dart';
+import '../../core/constants/audio_transport_constants.dart';
 import '../../core/constants/enums.dart';
 import '../../core/di/providers.dart';
 import '../../domain/commands/accordion_commands.dart';
@@ -138,6 +139,8 @@ class AudioTransportState {
   final double totalAudioDuration;
   final bool isAudioCoupled;
   final double compasVolume;
+  final double playbackRate;
+  final int pitchSemitones;
 
   const AudioTransportState({
     this.isPlayingAudio = false,
@@ -146,6 +149,8 @@ class AudioTransportState {
     this.totalAudioDuration = 180.0,
     this.isAudioCoupled = true,
     this.compasVolume = 0.8,
+    this.playbackRate = AudioTransportConstants.defaultPlaybackRate,
+    this.pitchSemitones = AudioTransportConstants.defaultPitchSemitones,
   });
 
   AudioTransportState copyWith({
@@ -155,6 +160,8 @@ class AudioTransportState {
     double? totalAudioDuration,
     bool? isAudioCoupled,
     double? compasVolume,
+    double? playbackRate,
+    int? pitchSemitones,
   }) {
     return AudioTransportState(
       isPlayingAudio: isPlayingAudio ?? this.isPlayingAudio,
@@ -163,6 +170,8 @@ class AudioTransportState {
       totalAudioDuration: totalAudioDuration ?? this.totalAudioDuration,
       isAudioCoupled: isAudioCoupled ?? this.isAudioCoupled,
       compasVolume: compasVolume ?? this.compasVolume,
+      playbackRate: playbackRate ?? this.playbackRate,
+      pitchSemitones: pitchSemitones ?? this.pitchSemitones,
     );
   }
 }
