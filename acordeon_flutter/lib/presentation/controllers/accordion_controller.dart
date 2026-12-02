@@ -1409,6 +1409,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       mode: report?.mainKey.mode ?? 'major',
       bpm: newBpm,
     );
+    if (state.isMetronomeActive) {
+      _syncMainMetronome();
+    }
   }
 
   /// Actualiza la tonalidad principal y el BPM de forma conjunta y atómica,
