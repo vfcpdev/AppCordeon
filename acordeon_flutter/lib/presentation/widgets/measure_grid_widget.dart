@@ -822,19 +822,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     }
                                   },
                                 ),
-                                const SizedBox(width: 3),
-                                // Casilla al lado del botón borrar: marcada => borrar todo / seleccionar todo
-                                _SelectAllBeatsButton(
-                                  key: const ValueKey('select_all_beats_btn'),
-                                  allMarked: allMarked,
-                                  onTap: notifier.toggleAllBeatMarks,
-                                ),
-                                const SizedBox(width: 3),
-                                // Desmarcar todas las casillas seleccionadas
-                                _ClearMarksButton(
-                                  isEnabled: hasMarks,
-                                  onTap: hasMarks ? notifier.clearBeatMarks : () {},
-                                ),
                               ],
                             ),
                           ],
