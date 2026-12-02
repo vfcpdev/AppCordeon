@@ -251,6 +251,35 @@ class AudioAnalysisDialog extends ConsumerWidget {
                       ),
                     ),
                 ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 76,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      notifier.applyChordsToMeasures(currentReport.chords);
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Acordes cargados únicamente en cada beat de cambio.'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    icon: const FaIcon(FontAwesomeIcons.tableCells, size: 16),
+                    label: const Text(
+                      'Cargar',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -271,7 +300,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                 TextButton.icon(
                   key: const ValueKey('dialog_view_score_btn'),
                   icon: const FaIcon(FontAwesomeIcons.eye, size: 11),
-                  label: const Text('Ver Partitura', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  label: const Text('Partitura', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF0369A1),
                     visualDensity: VisualDensity.compact,
@@ -282,14 +311,11 @@ class AudioAnalysisDialog extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 2),
-                TextButton.icon(
+                IconButton(
                   key: const ValueKey('dialog_export_musicxml_btn'),
-                  icon: const FaIcon(FontAwesomeIcons.download, size: 11),
-                  label: const Text('.musicxml', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF0284C7),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  icon: const FaIcon(FontAwesomeIcons.download, size: 13, color: Color(0xFF0284C7)),
+                  tooltip: 'Exportar .musicxml',
+                  visualDensity: VisualDensity.compact,
                   onPressed: () async {
                     final mode = await showDialog<bool>(
                       context: context,
