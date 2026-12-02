@@ -4565,7 +4565,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final sortedKeys = targets.toList()..sort();
     String? sourceChord;
-    BellowsDirection? sourceBellows;
+    BellowsMode? sourceBellows;
 
     for (final key in sortedKeys) {
       final m = key ~/ 4;
@@ -4589,12 +4589,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final b = key % 4;
       if (m >= 0 && m < updatedMeasures.length && b >= 0 && b < updatedMeasures[m].beats.length) {
         final row = updatedMeasures[m];
-        final updatedBeats = List<BeatCell>.from(row.beats);
+        final updatedBeats = List<MeasureBeat>.from(row.beats);
         updatedBeats[b] = updatedBeats[b].copyWith(
           chord: sourceChord,
           bellows: sourceBellows ?? updatedBeats[b].bellows,
         );
-        updatedMeasures[m] = row.copyWith(beats: updatedBeats);
+        updatedMeasures[m] = MeasureRow(
+          barNumber: row.barNumber,
+          beats: updatedBeats,
+        );
       }
     }
 
@@ -4602,6 +4605,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       measures: updatedMeasures,
       isMultiBeatAssignmentMode: false,
       multiBeatAssignmentTargets: const {},
+      canUndoGrid: _gridHistory.canUndo,
+      canRedoGrid: _gridHistory.canRedo,
     );
     return sourceChord;
   }
