@@ -59,10 +59,16 @@ class FreeChordWidget extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(7),
                 selectedColor: Colors.white,
                 fillColor: const Color(0xFF0284C7),
-                constraints: const BoxConstraints(minHeight: 24, minWidth: 50),
+                constraints: const BoxConstraints(minHeight: 24, minWidth: 44),
                 children: const [
-                  Text('Latina', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                  Text('Alemana', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Latina', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('Alemana', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                  ),
                 ],
               ),
 
