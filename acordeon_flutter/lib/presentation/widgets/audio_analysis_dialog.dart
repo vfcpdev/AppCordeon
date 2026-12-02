@@ -116,7 +116,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                               tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
                               visualDensity: VisualDensity.compact,
-                              onPressed: notifier.toggleAudioPlayback,
+                              onPressed: notifier.togglePlayAudio,
                             ),
                             IconButton(
                               icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
@@ -323,7 +323,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                               tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
                               visualDensity: VisualDensity.compact,
-                              onPressed: notifier.toggleAudioPlayback,
+                              onPressed: notifier.togglePlayAudio,
                             ),
                             IconButton(
                               icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
@@ -478,7 +478,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                               tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
                               visualDensity: VisualDensity.compact,
-                              onPressed: notifier.toggleAudioPlayback,
+                              onPressed: notifier.togglePlayAudio,
                             ),
                             IconButton(
                               icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
@@ -758,7 +758,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                               tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
                               visualDensity: VisualDensity.compact,
-                              onPressed: notifier.toggleAudioPlayback,
+                              onPressed: notifier.togglePlayAudio,
                             ),
                             IconButton(
                               icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
@@ -1027,7 +1027,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                               ),
                               tooltip: simState.isPlayingAudio ? 'Pausar' : 'Reproducir',
                               visualDensity: VisualDensity.compact,
-                              onPressed: notifier.toggleAudioPlayback,
+                              onPressed: notifier.togglePlayAudio,
                             ),
                             IconButton(
                               icon: const FaIcon(FontAwesomeIcons.forwardStep, size: 12),
