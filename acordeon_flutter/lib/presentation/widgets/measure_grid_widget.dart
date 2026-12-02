@@ -169,10 +169,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final bpm = state.audioReport?.bpm ?? 120;
     final totalBeats = state.measures.length * 4;
     final allMarked = totalBeats > 0 &&
-        (state.markedBeats.length >= totalBeats ||
-            state.multiBeatAssignmentTargets.length >= totalBeats);
-    final hasMarks = state.markedBeats.isNotEmpty ||
-        state.multiBeatAssignmentTargets.isNotEmpty;
+        (state.isMultiBeatAssignmentMode
+            ? state.multiBeatAssignmentTargets.length >= totalBeats
+            : state.markedBeats.length >= totalBeats);
+    final hasMarks = state.isMultiBeatAssignmentMode
+        ? state.multiBeatAssignmentTargets.isNotEmpty
+        : (state.markedBeats.isNotEmpty ||
+            state.multiBeatAssignmentTargets.isNotEmpty);
     final effectiveWidth = widget.width ?? CompasCardMetrics.gridWidth;
     final isUndocked =
         widget.isUndocked ||

@@ -4019,6 +4019,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       isMultiBeatAssignmentMode: enabling,
       multiBeatAssignmentTargets: const {},
+      markedBeats: enabling ? const {} : state.markedBeats,
     );
   }
 
@@ -4042,6 +4043,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// checkboxes están marcados, los desmarca; si no, los marca a todos.
   void toggleAllBeatMarks() {
     final total = state.measures.length * 4;
+    if (state.isMultiBeatAssignmentMode) {
+      final allSelected =
+          total > 0 && state.multiBeatAssignmentTargets.length >= total;
+      state = state.copyWith(
+        markedBeats: const {},
+        multiBeatAssignmentTargets: allSelected
+            ? const {}
+            : {for (var i = 0; i < total; i++) i},
+      );
+      return;
+    }
     final allMarked = total > 0 &&
         (state.markedBeats.length >= total ||
             state.multiBeatAssignmentTargets.length >= total);
@@ -4079,15 +4091,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             ...state.markedBeats,
             ...state.multiBeatAssignmentTargets,
           }
-        : // Casilla desactivada: targets = solo las casillas marcadas a mano (checkbox o cajas).
-          {
-            ...state.markedBeats,
-            ...state.multiBeatAssignmentTargets,
-          };
+        : (state.isMultiBeatAssignmentMode &&
+                  state.multiBeatAssignmentTargets.isNotEmpty
+              ? Set<int>.from(state.multiBeatAssignmentTargets)
+              : {
+                  ...state.markedBeats,
+                  ...state.multiBeatAssignmentTargets,
+                });
     final deleted = _deleteGridChordsAt(targets);
     state = state.copyWith(
-      markedBeats: const {},
+      markedBeats: deleteAll
+          ? const {}
+          : (state.isMultiBeatAssignmentMode ? state.markedBeats : const {}),
       multiBeatAssignmentTargets: const {},
+      isMultiBeatAssignmentMode: false,
       canUndoGrid: _gridHistory.canUndo,
       canRedoGrid: _gridHistory.canRedo,
     );
