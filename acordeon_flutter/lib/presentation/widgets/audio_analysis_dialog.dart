@@ -270,18 +270,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                     children: [
                       const FaIcon(FontAwesomeIcons.music, size: 12, color: Color(0xFF059669)),
                       const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'ACORDES EN LA LÍNEA DE TIEMPO (${currentReport.chords.length} segmentos)',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF059669),
-                            letterSpacing: 0.4,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -354,7 +342,7 @@ class AudioAnalysisDialog extends ConsumerWidget {
                 const SizedBox(width: 4),
                 TextButton.icon(
                   icon: const FaIcon(FontAwesomeIcons.tableCells, size: 11),
-                  label: const Text('Cargar en Compases', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  label: const Text('Cargar', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF059669),
                     visualDensity: VisualDensity.compact,
@@ -563,49 +551,6 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                     ),
                                   ),
                                 ],
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFF64748B),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  child: const Text(
-                                    'Cancelar',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  icon: const FaIcon(
-                                      FontAwesomeIcons.tableCells,
-                                      size: 11),
-                                  label: Text(
-                                    'Aplicar (${filteredChords.length})',
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFF059669),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  onPressed: () {
-                                    notifier
-                                        .applyChordsToMeasures(filteredChords);
-                                    Navigator.of(context).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
-                                        ),
-                                        duration: const Duration(seconds: 2),
-                                      ),
-                                    );
-                                  },
-                                ),
                               ],
                             ),
                           ),
@@ -728,6 +673,55 @@ class AudioAnalysisDialog extends ConsumerWidget {
                                 },
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF64748B),
+                                ),
+                                child: const Text(
+                                  'Cancelar',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                icon: const FaIcon(
+                                    FontAwesomeIcons.check,
+                                    size: 12),
+                                label: Text(
+                                  'Aplicar (${filteredChords.length})',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF059669),
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () {
+                                  notifier
+                                      .applyChordsToMeasures(filteredChords);
+                                  Navigator.of(context).pop();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '${filteredChords.length} acordes aplicados (>= $minConfPercent% confianza).',
+                                      ),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
                         ],
                       );
