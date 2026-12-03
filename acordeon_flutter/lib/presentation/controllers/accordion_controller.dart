@@ -27,6 +27,7 @@ import '../../domain/models/measure_models.dart';
 import '../../domain/models/tuning.dart';
 import '../../domain/services/bass_rhythm_catalog.dart';
 import '../../domain/services/bass_row_pair_resolver.dart';
+import '../../domain/services/compas_xml_serializer.dart';
 import '../../domain/services/grid_metrics_service.dart' as grid_metrics;
 import '../../domain/services/high_precision_rhythm_clock.dart';
 import '../../domain/services/hoare_contract.dart';
@@ -5478,6 +5479,51 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Exporta los compases actuales a formato XML de AppCordeón, incluyendo
+  /// el nombre del audio vinculado, versión, BPM, afinación y partitura MusicXML si existe.
+  String exportMeasuresToXml({
+    required String audioName,
+    required String version,
+  }) {
+    String? embeddedScore;
+    if (state.audioReport != null) {
+      try {
+        embeddedScore = generateAudioMelodyMusicXml(vocalSuppression: false);
+      } catch (_) {
+        embeddedScore = null;
+      }
+    }
+    return CompasXmlSerializer.serialize(
+      audioName: audioName,
+      version: version,
+      linkedAudioFile: state.loadedAudioFileName ?? '',
+      bpm: (state.audioReport?.bpm ?? state.manualMetronomeBpm).toDouble(),
+      tuningName: state.tuning1.name,
+      measures: state.measures,
+      embeddedScoreXml: embeddedScore,
+    );
+  }
+
+  /// Restaura los compases a partir de un documento XML de AppCordeón.
+  CompasXmlRecord? loadMeasuresFromXml(String xmlContent, {String fileName = ''}) {
+    try {
+      final parsed = CompasXmlSerializer.parse(xmlContent, fileName: fileName);
+      if (parsed == null || parsed.measures.isEmpty) return null;
+      saveGridSnapshot();
+      state = state.copyWith(
+        measures: parsed.measures,
+        selectedBarIndex: 0,
+        selectedBeatIndex: 0,
+        manualMetronomeBpm: parsed.bpm.clamp(40.0, 240.0),
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+      );
+      return parsed;
+    } catch (_) {
+      return null;
     }
   }
 

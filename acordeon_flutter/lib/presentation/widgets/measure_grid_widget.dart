@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../core/constants/layout_constants.dart';
-import '../../core/di/providers.dart';
 import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'bpm_input_control.dart';
 import 'chord_detector_widget.dart';
+import 'compas_library_dialog.dart';
 import 'tonic_notes_matrix_widget.dart';
 
 class MeasureGridWidget extends ConsumerStatefulWidget {
@@ -485,66 +485,42 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    // Botones de Guardar e Importar a la derecha del BPM del compás
-                                    _SaveCompasButton(
-                                      onTap: () async {
-                                        final jsonStr = notifier
-                                            .exportMeasuresToJson();
-                                        final storage = ref.read(
-                                          fileStorageProvider,
-                                        );
-                                        final timestamp =
-                                            DateTime.now().millisecondsSinceEpoch;
-                                        await storage.saveFile(
-                                          fileName: 'compases_$timestamp.json',
-                                          content: jsonStr,
-                                        );
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Compases guardados en formato JSON.',
-                                              ),
-                                              duration: Duration(seconds: 2),
+                                    // Botón de engranaje: abre el modal de Guardar e Importar compases (XML)
+                                    Tooltip(
+                                      message:
+                                          'Guardar e importar compases (XML) y ver partitura',
+                                      child: GestureDetector(
+                                        key: ValueKey(
+                                          'compas_settings_btn_${widget.accordionNumber}',
+                                        ),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => showDialog<void>(
+                                          context: context,
+                                          builder: (_) =>
+                                              const CompasLibraryDialog(),
+                                        ),
+                                        child: Container(
+                                          width: 29.0,
+                                          height: 29.0,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF1F5F9),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
                                             ),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                    const SizedBox(width: 3),
-                                    _ImportCompasButton(
-                                      onTap: () async {
-                                        final storage = ref.read(
-                                          fileStorageProvider,
-                                        );
-                                        final content = await storage
-                                            .pickTextFile(
-                                              allowedExtensions: ['json'],
-                                            );
-                                        if (content != null &&
-                                            content.isNotEmpty) {
-                                          final success = notifier
-                                              .loadMeasuresFromJson(content);
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  success
-                                                      ? 'Compases restaurados exitosamente desde JSON.'
-                                                      : 'Error al importar: archivo JSON no válido.',
-                                                ),
-                                                duration: const Duration(
-                                                  seconds: 2,
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      },
+                                            border: Border.all(
+                                              color: const Color(0xFFCBD5E1),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: const Center(
+                                            child: FaIcon(
+                                              FontAwesomeIcons.gear,
+                                              size: 13.5,
+                                              color: Color(0xFF334155),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -3955,80 +3931,6 @@ class _MetronomeButton extends StatelessWidget {
               FontAwesomeIcons.stopwatch,
               size: 13.5,
               color: isActive ? Colors.white : const Color(0xFF64748B),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón para exportar y guardar compases en JSON, ubicado a la derecha del BPM del compás.
-class _SaveCompasButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _SaveCompasButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Guardar compases en JSON (Exportar)',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => onTap(),
-        child: Container(
-          width: 29.0,
-          height: 29.0,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0284C7),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: const Color(0xFF0284C7),
-              width: 0.8,
-            ),
-          ),
-          child: const Center(
-            child: FaIcon(
-              FontAwesomeIcons.floppyDisk,
-              size: 13.5,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón para importar compases desde un archivo JSON, ubicado a la derecha del BPM del compás.
-class _ImportCompasButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _ImportCompasButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Importar compases desde archivo JSON',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => onTap(),
-        child: Container(
-          width: 29.0,
-          height: 29.0,
-          decoration: BoxDecoration(
-            color: const Color(0xFF059669),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: const Color(0xFF059669),
-              width: 0.8,
-            ),
-          ),
-          child: const Center(
-            child: FaIcon(
-              FontAwesomeIcons.upload,
-              size: 13.5,
-              color: Colors.white,
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import '../../core/constants/enums.dart';
 import '../models/measure_models.dart';
 
 /// Registro de un archivo XML de compases guardado en la carpeta de la aplicación.
@@ -68,9 +69,7 @@ class CompasXmlSerializer {
       for (var i = 0; i < row.beats.length; i++) {
         final beat = row.beats[i];
         final chordAttr = _escapeAttr(beat.chord);
-        final bellowsAttr = beat.bellows != null
-            ? ' bellows="${_escapeAttr(beat.bellows!)}"'
-            : '';
+        final bellowsAttr = ' bellows="${_escapeAttr(beat.bellows.name)}"';
         sb.writeln(
           '      <beat index="$i" chord="$chordAttr"$bellowsAttr />',
         );
@@ -82,8 +81,9 @@ class CompasXmlSerializer {
 
     if (embeddedScoreXml != null && embeddedScoreXml.trim().isNotEmpty) {
       final safeCdata = embeddedScoreXml.replaceAll(']]>', ']]]]><![CDATA[>');
-      sb
-        ..writeln('  <linked-score-musicxml><![CDATA[$safeCdata]]></linked-score-musicxml>');
+      sb.writeln(
+        '  <linked-score-musicxml><![CDATA[$safeCdata]]></linked-score-musicxml>',
+      );
     }
 
     sb.writeln('</appcordeon-compas>');
@@ -110,22 +110,31 @@ class CompasXmlSerializer {
     final beatRegex = RegExp(r'<beat\s+([^/>]+)/?>');
 
     for (final mMatch in measureRegex.allMatches(xml)) {
-      final barNum = int.tryParse(mMatch.group(1) ?? '') ?? (measures.length + 1);
+      final barIdx = measures.length;
+      final barNum = int.tryParse(mMatch.group(1) ?? '') ?? (barIdx + 1);
       final body = mMatch.group(2) ?? '';
       final beats = <MeasureBeat>[];
 
       for (final bMatch in beatRegex.allMatches(body)) {
         final attrs = bMatch.group(1) ?? '';
         final chord = _unescape(_readAttr(attrs, 'chord') ?? '');
-        final bellowsRaw = _readAttr(attrs, 'bellows');
-        final bellows = bellowsRaw != null && bellowsRaw.isNotEmpty
-            ? _unescape(bellowsRaw)
-            : null;
-        beats.add(MeasureBeat(chord: chord, bellows: bellows));
+        final bellowsRaw = _readAttr(attrs, 'bellows') ?? '';
+        final bellows = BellowsMode.values.firstWhere(
+          (e) => e.name == bellowsRaw,
+          orElse: () => BellowsMode.pull,
+        );
+        beats.add(
+          MeasureBeat(
+            barIndex: barIdx,
+            beatIndex: beats.length,
+            chord: chord,
+            bellows: bellows,
+          ),
+        );
       }
 
       while (beats.length < 4) {
-        beats.add(const MeasureBeat());
+        beats.add(MeasureBeat(barIndex: barIdx, beatIndex: beats.length));
       }
       measures.add(MeasureRow(barNumber: barNum, beats: beats));
     }
