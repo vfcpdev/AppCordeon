@@ -262,6 +262,9 @@ class AccordionSimulatorState {
   /// se alinean el tono del audio y los acordes del compás.
   final AccordionHilera selectedHilera;
 
+  /// Indica si el modo Optimizar (eliminación de acordes repetidos redundantes) está activo.
+  final bool isOptimizeChordsActive;
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -523,6 +526,7 @@ class AccordionSimulatorState {
     Set<int>? mutedMeasures,
     this.isAudioMetronomeAutoSync = true,
     this.selectedHilera = AccordionHilera.medio,
+    this.isOptimizeChordsActive = false,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -616,6 +620,7 @@ class AccordionSimulatorState {
     Set<int>? mutedMeasures,
     bool? isAudioMetronomeAutoSync,
     AccordionHilera? selectedHilera,
+    bool? isOptimizeChordsActive,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -756,6 +761,8 @@ class AccordionSimulatorState {
       isAudioMetronomeAutoSync:
           isAudioMetronomeAutoSync ?? this.isAudioMetronomeAutoSync,
       selectedHilera: selectedHilera ?? this.selectedHilera,
+      isOptimizeChordsActive:
+          isOptimizeChordsActive ?? this.isOptimizeChordsActive,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -4293,12 +4300,69 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  /// Analiza todos los compases y elimina acordes repetidos consecutivamente
-  /// que son redundantes hasta que aparece un acorde distinto (o silencio/compás anulado).
+  List<MeasureRow>? _preOptimizeMeasuresBackup;
+  Set<int>? _preOptimizeMarkedBackup;
+
+  /// Activa o desactiva la optimización de acordes repetidos redundantes.
+  /// - Al activar: respalda los compases actuales y optimiza las celdas/compases seleccionados
+  ///   (o toda la cuadrícula si no hay selección).
+  /// - Al desactivar: restaura los compases previos a la optimización.
+  /// Retorna `(isNowActive, affectedCount, scopedToSelection)`.
+  ({bool isActive, int count, bool scopedToSelection})
+      toggleOptimizeRedundantChords() {
+    if (state.isOptimizeChordsActive) {
+      final backup = _preOptimizeMeasuresBackup;
+      final markedBackup = _preOptimizeMarkedBackup;
+      _preOptimizeMeasuresBackup = null;
+      _preOptimizeMarkedBackup = null;
+      if (backup != null) {
+        saveGridSnapshot();
+        state = state.copyWith(
+          measures: backup,
+          markedBeats: markedBackup ?? state.markedBeats,
+          isOptimizeChordsActive: false,
+          canUndoGrid: _gridHistory.canUndo,
+          canRedoGrid: _gridHistory.canRedo,
+        );
+      } else {
+        state = state.copyWith(isOptimizeChordsActive: false);
+      }
+      return (isActive: false, count: 0, scopedToSelection: false);
+    }
+
+    final scoped = state.multiBeatAssignmentTargets.isNotEmpty ||
+        state.markedBeats.isNotEmpty;
+    _preOptimizeMeasuresBackup = state.measures
+        .map(
+          (row) => MeasureRow(
+            barNumber: row.barNumber,
+            beats: List<MeasureBeat>.from(row.beats),
+          ),
+        )
+        .toList();
+    _preOptimizeMarkedBackup = Set<int>.from(state.markedBeats);
+
+    final removed = optimizeRedundantChords();
+    state = state.copyWith(isOptimizeChordsActive: true);
+    return (isActive: true, count: removed, scopedToSelection: scoped);
+  }
+
+  /// Analiza los compases (o únicamente las celdas/compases seleccionados si existen)
+  /// y elimina acordes repetidos consecutivamente que son redundantes hasta que aparece
+  /// un acorde distinto (o silencio/compás anulado).
   /// Reconoce equivalencias enarmónicas y de notación (ej. `G` == `Sol` == `Gmaj`, `Bb` == `Si♭`).
   /// Devuelve la cantidad de acordes redundantes eliminados.
   int optimizeRedundantChords() {
     if (state.measures.isEmpty) return 0;
+
+    final selectedScope = state.isMultiBeatAssignmentMode &&
+            state.multiBeatAssignmentTargets.isNotEmpty
+        ? state.multiBeatAssignmentTargets
+        : (state.markedBeats.isNotEmpty
+            ? state.markedBeats
+            : (state.multiBeatAssignmentTargets.isNotEmpty
+                ? state.multiBeatAssignmentTargets
+                : null));
 
     var removedCount = 0;
     var lastCanonical = '';
@@ -4316,6 +4380,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final newBeats = <MeasureBeat>[];
       for (var bIdx = 0; bIdx < row.beats.length; bIdx++) {
         final beat = row.beats[bIdx];
+        final key = beatKey(mIdx, bIdx);
+        if (selectedScope != null && !selectedScope.contains(key)) {
+          // Fuera de la selección: conservar intacto y reiniciar cadena
+          lastCanonical = '';
+          newBeats.add(beat);
+          continue;
+        }
         final trimmed = beat.chord.trim();
         if (trimmed.isEmpty) {
           newBeats.add(beat);
@@ -4329,7 +4400,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         final canonical = _canonicalChordIdentity(trimmed);
         if (lastCanonical.isNotEmpty && canonical == lastCanonical) {
           newBeats.add(beat.copyWith(chord: ''));
-          updatedMarked.remove(beatKey(mIdx, bIdx));
+          updatedMarked.remove(key);
           removedCount++;
         } else {
           lastCanonical = canonical;

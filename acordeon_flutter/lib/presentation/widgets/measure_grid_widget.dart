@@ -449,25 +449,29 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                     const SizedBox(width: 4),
                                     Tooltip(
-                                      message:
-                                          'Optimizar: eliminar acordes repetidos redundantes hasta el siguiente acorde',
+                                      message: state.isOptimizeChordsActive
+                                          ? 'Optimización ACTIVA (clic para desactivar y restaurar acordes)'
+                                          : 'Activar Optimizar: elimina acordes repetidos en las celdas/compases seleccionados o en toda la cuadrícula',
                                       child: GestureDetector(
                                         key: ValueKey(
                                           'optimize_measures_btn_${widget.accordionNumber}',
                                         ),
                                         behavior: HitTestBehavior.opaque,
                                         onTap: () {
-                                          final removed = notifier
-                                              .optimizeRedundantChords();
+                                          final res = notifier
+                                              .toggleOptimizeRedundantChords();
+                                          final msg = !res.isActive
+                                              ? 'Optimización desactivada: acordes restaurados.'
+                                              : (res.count > 0
+                                                  ? (res.scopedToSelection
+                                                      ? 'Optimizado en selección: se eliminaron ${res.count} acordes redundantes.'
+                                                      : 'Optimizado: se eliminaron ${res.count} acordes redundantes.')
+                                                  : 'Optimización activa (sin acordes redundantes).');
                                           ScaffoldMessenger.of(context)
                                             ..hideCurrentSnackBar()
                                             ..showSnackBar(
                                               SnackBar(
-                                                content: Text(
-                                                  removed > 0
-                                                      ? 'Optimizado: se eliminaron $removed acordes redundantes.'
-                                                      : 'Los compases ya están optimizados.',
-                                                ),
+                                                content: Text(msg),
                                                 duration: const Duration(
                                                   seconds: 2,
                                                 ),
@@ -480,31 +484,43 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             horizontal: 5,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFECFDF5),
+                                            color: state.isOptimizeChordsActive
+                                                ? const Color(0xFF059669)
+                                                : const Color(0xFFECFDF5),
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
                                             border: Border.all(
-                                              color: const Color(0xFF10B981),
+                                              color:
+                                                  state.isOptimizeChordsActive
+                                                  ? const Color(0xFF047857)
+                                                  : const Color(0xFF10B981),
                                               width: 0.8,
                                             ),
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               FaIcon(
                                                 FontAwesomeIcons
                                                     .wandMagicSparkles,
                                                 size: 10.0,
-                                                color: Color(0xFF059669),
+                                                color:
+                                                    state.isOptimizeChordsActive
+                                                    ? Colors.white
+                                                    : const Color(0xFF059669),
                                               ),
-                                              SizedBox(width: 3),
+                                              const SizedBox(width: 3),
                                               Text(
                                                 'Optimizar',
                                                 style: TextStyle(
                                                   fontSize: 9.0,
                                                   fontWeight: FontWeight.w800,
-                                                  color: Color(0xFF047857),
+                                                  color:
+                                                      state
+                                                          .isOptimizeChordsActive
+                                                      ? Colors.white
+                                                      : const Color(0xFF047857),
                                                 ),
                                               ),
                                             ],
