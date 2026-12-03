@@ -8,12 +8,12 @@ import 'edit_audio_key_bpm_dialog.dart';
 import 'score_viewer_dialog.dart';
 
 class AudioAnalysisDialog extends ConsumerStatefulWidget {
-  final AudioAnalysisReport report;
+  final AudioAnalysisReport? report;
   final String fileName;
 
   const AudioAnalysisDialog({
     super.key,
-    required this.report,
+    this.report,
     required this.fileName,
   });
 
@@ -24,6 +24,8 @@ class AudioAnalysisDialog extends ConsumerStatefulWidget {
 
 class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
   int minConfPercent = 0;
+  bool _analyzeBpm = true;
+  bool _analyzeChords = true;
   late List<DetectedChordSegment> editableChords;
   final List<List<DetectedChordSegment>> undoStack = [];
   final List<List<DetectedChordSegment>> redoStack = [];
@@ -32,7 +34,43 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
   @override
   void initState() {
     super.initState();
-    editableChords = List<DetectedChordSegment>.of(widget.report.chords);
+    editableChords = List<DetectedChordSegment>.of(
+      widget.report?.chords ?? const [],
+    );
+  }
+
+  Future<void> _runSelectedAnalysis() async {
+    if (!_analyzeBpm && !_analyzeChords) return;
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final result = await notifier.analyzeLoadedAudio(
+      analyzeBpm: _analyzeBpm,
+      analyzeChords: _analyzeChords,
+    );
+    if (!mounted) return;
+    final updated = ref.read(accordionSimulatorProvider).audioReport;
+    if (updated != null && _analyzeChords) {
+      setState(() {
+        editableChords = List<DetectedChordSegment>.of(updated.chords);
+        undoStack.clear();
+        redoStack.clear();
+        selectedIndices.clear();
+      });
+    }
+    final label = _analyzeBpm && _analyzeChords
+        ? 'BPM y Acordes'
+        : (_analyzeBpm ? 'BPM' : 'Acordes');
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result is AudioLoadFailure
+                ? result.message
+                : 'Análisis de $label completado.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   @override
@@ -40,6 +78,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
     final report = widget.report;
     final fileName = widget.fileName;
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final isAnalyzing = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isAnalyzingAudio),
+    );
     final currentReport = ref.watch(
       accordionSimulatorProvider.select((s) => s.audioReport),
     ) ?? report;
@@ -99,7 +140,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
-                                  'Duración: ${currentReport.duration}s  •  Tempo: ${currentReport.bpm} BPM',
+                                  currentReport != null
+                                      ? 'Duración: ${currentReport.duration}s  •  Tempo: ${currentReport.effectiveBpm.toStringAsFixed(2)} BPM'
+                                      : 'Selecciona qué analizar (BPM, Acordes o ambos)',
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
                                 ),
                               ],
@@ -116,8 +159,142 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                 ),
               ],
             ),
-            const Divider(height: 24, color: Color(0xFFE2E8F0)),
+            const Divider(height: 18, color: Color(0xFFE2E8F0)),
 
+            // Selector de módulos de análisis: BPM, Acordes o ambos
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    'Analizar:',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    key: const ValueKey('analysis_opt_bpm'),
+                    label: const Text(
+                      'BPM',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                    selected: _analyzeBpm,
+                    selectedColor: const Color(0xFFDBEAFE),
+                    checkmarkColor: const Color(0xFF1D4ED8),
+                    visualDensity: VisualDensity.compact,
+                    onSelected: isAnalyzing
+                        ? null
+                        : (v) => setState(() => _analyzeBpm = v),
+                  ),
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    key: const ValueKey('analysis_opt_chords'),
+                    label: const Text(
+                      'Acordes',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                    selected: _analyzeChords,
+                    selectedColor: const Color(0xFFDCFCE7),
+                    checkmarkColor: const Color(0xFF15803D),
+                    visualDensity: VisualDensity.compact,
+                    onSelected: isAnalyzing
+                        ? null
+                        : (v) => setState(() => _analyzeChords = v),
+                  ),
+                  const Spacer(),
+                  ElevatedButton.icon(
+                    key: const ValueKey('run_selected_analysis_btn'),
+                    onPressed:
+                        (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                            ? _runSelectedAnalysis
+                            : null,
+                    icon: isAnalyzing
+                        ? const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const FaIcon(
+                            FontAwesomeIcons.wandMagicSparkles,
+                            size: 12,
+                          ),
+                    label: Text(
+                      isAnalyzing ? 'Analizando...' : 'Analizar',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0284C7),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            if (currentReport == null) ...[
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const FaIcon(
+                        FontAwesomeIcons.sliders,
+                        size: 28,
+                        color: Color(0xFF94A3B8),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        isAnalyzing
+                            ? 'Procesando audio en Rust...'
+                            : 'Elige BPM, Acordes o ambos y presiona "Analizar".',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF64748B),
+                    ),
+                    child: const Text(
+                      'Cancelar',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ] else ...[
             // Fila de Tonalidad y Afinación Recomendada
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -859,6 +1036,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                 },
               ),
             ),
+            ],
           ],
         ),
       ),

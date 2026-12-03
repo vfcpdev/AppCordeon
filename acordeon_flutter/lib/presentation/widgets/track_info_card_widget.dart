@@ -1,4 +1,4 @@
-import 'dart:async';
+nimport 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -270,20 +270,11 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   );
                   return;
                 }
-                if (report == null && !state.isAnalyzingAudio) {
-                  final result = await notifier.analyzeLoadedAudio();
-                  if (context.mounted &&
-                      ref.read(accordionSimulatorProvider).audioReport == null) {
-                    presentAudioLoadResult(context, result);
-                    return;
-                  }
-                }
-                if (context.mounted &&
-                    ref.read(accordionSimulatorProvider).audioReport != null) {
+                if (context.mounted) {
                   await showDialog<void>(
                     context: context,
                     builder: (_) => AudioAnalysisDialog(
-                      report: ref.read(accordionSimulatorProvider).audioReport!,
+                      report: ref.read(accordionSimulatorProvider).audioReport,
                       fileName: state.loadedAudioFileName!,
                     ),
                   );
@@ -1056,6 +1047,17 @@ class _AccordionToggleSquareBtn extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: isActive ? activeText : const Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
                   fontWeight: FontWeight.w900,
                   color: isActive ? activeText : const Color(0xFF64748B),
                 ),

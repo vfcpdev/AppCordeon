@@ -1264,7 +1264,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// {P}: hay una pista cargada y el analizador no está ocupado.
   /// {Q}: el reporte, afinación y compases reflejan el análisis; ante error,
   /// `isAnalyzingAudio` vuelve a `false` y se devuelve un fallo explícito.
-  Future<AudioLoadResult> analyzeLoadedAudio() async {
+  Future<AudioLoadResult> analyzeLoadedAudio({
+    bool analyzeBpm = true,
+    bool analyzeChords = true,
+  }) async {
+    if (!analyzeBpm && !analyzeChords) {
+      return const AudioLoadFailure(
+        'Selecciona al menos BPM o Acordes para analizar.',
+      );
+    }
     final bytes = _loadedAudioBytes;
     final fileName = state.loadedAudioFileName;
     if (bytes == null || fileName == null) {
@@ -1274,6 +1282,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return const AudioLoadFailure('El análisis de audio ya está en curso.');
     }
 
+    final previousReport = state.audioReport;
     state = state.copyWith(isAnalyzingAudio: true);
     try {
       final report = await _analyzer.analyzeAudio(bytes, fileName);
@@ -1281,29 +1290,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final effectiveDuration = (playerDuration > report.duration && report.duration <= 15.0)
           ? playerDuration
           : report.duration;
-      final effectiveReport = report.copyWith(duration: effectiveDuration);
 
-      final initialOffset = state.audioStartOffset > 0.0
-          ? state.audioStartOffset
-          : effectiveReport.firstBeatOffset;
+      final mergedReport = AudioAnalysisReport(
+        duration: effectiveDuration,
+        bpm: analyzeBpm
+            ? report.bpm
+            : (previousReport?.bpm ?? state.manualMetronomeBpm.round()),
+        bpmExact: analyzeBpm
+            ? report.bpmExact
+            : (previousReport?.bpmExact ?? state.manualMetronomeBpm),
+        firstBeatOffset: analyzeBpm
+            ? report.firstBeatOffset
+            : (previousReport?.firstBeatOffset ?? state.audioStartOffset),
+        mainKey: analyzeChords
+            ? report.keyResult
+            : (previousReport?.keyResult ?? report.keyResult),
+        chords: analyzeChords
+            ? report.chords
+            : (previousReport?.chords ?? const []),
+      );
+
+      final initialOffset = analyzeBpm
+          ? mergedReport.firstBeatOffset
+          : (state.audioStartOffset > 0.0
+              ? state.audioStartOffset
+              : mergedReport.firstBeatOffset);
 
       state = state.copyWith(
         isAnalyzingAudio: false,
-        audioReport: effectiveReport,
+        audioReport: mergedReport,
         totalAudioDuration: effectiveDuration,
         audioStartOffset: initialOffset,
+        beatNudgeOffset: analyzeBpm ? 0.0 : state.beatNudgeOffset,
         currentAudioTime: 0.0,
         currentCompasTime: 0.0,
       );
 
-      applyDetectedTuning(report.keyResult);
-      generateMeasuresForAudio(
-        durationSeconds: effectiveDuration,
-        bpm: report.bpm,
-        startOffset: initialOffset,
-      );
+      if (analyzeChords) {
+        applyDetectedTuning(mergedReport.keyResult);
+      }
+      if (analyzeBpm || previousReport == null) {
+        generateMeasuresForAudio(
+          durationSeconds: effectiveDuration,
+          bpm: mergedReport.bpm,
+          startOffset: initialOffset,
+        );
+      }
+      if (analyzeBpm) {
+        _syncMainMetronome();
+      }
 
-      return AudioAnalysisSuccess(report, fileName);
+      return AudioAnalysisSuccess(mergedReport, fileName);
     } catch (e) {
       state = state.copyWith(isAnalyzingAudio: false);
       return AudioLoadFailure('Error al analizar audio: $e');
@@ -5185,7 +5222,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       },
     ).execute();
   }
-
+an
   void _executeRawClearDiapason() {
     _currentBeatNotes = [];
     _audioBridge.allNotesOff();
