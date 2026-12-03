@@ -82,7 +82,7 @@ class HomeScreen extends ConsumerWidget {
                                             _buildDockPlaceholder(1, notifier),
                                           const SizedBox(width: 6),
                                           const SizedBox(
-                                            width: 150,
+                                            width: 76,
                                             child: FreeChordWidget(),
                                           ),
                                           const SizedBox(width: 10),

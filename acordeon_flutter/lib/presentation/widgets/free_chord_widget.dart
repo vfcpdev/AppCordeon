@@ -13,7 +13,7 @@ class FreeChordWidget extends ConsumerWidget {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -27,143 +27,128 @@ class FreeChordWidget extends ConsumerWidget {
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Cabecera: título, botones de reproducción (aumentados 50%) y checkbox Fijo
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Acorde',
-                key: ValueKey('free_chord_title'),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF059669),
+          // Cabecera apilada verticalmente: título, notación, Play, Arpegio y Fijo
+          const Text(
+            'Acorde',
+            key: ValueKey('free_chord_title'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF059669),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Center(
+            child: ToggleButtons(
+              key: const ValueKey('free_chord_notation_toggle'),
+              direction: Axis.vertical,
+              isSelected: [
+                state.notation == NotationMode.latina,
+                state.notation == NotationMode.alemana,
+              ],
+              onPressed: (idx) {
+                notifier.setNotation(
+                  idx == 0 ? NotationMode.latina : NotationMode.alemana,
+                );
+              },
+              borderRadius: BorderRadius.circular(6),
+              selectedColor: Colors.white,
+              fillColor: const Color(0xFF0284C7),
+              constraints: const BoxConstraints(minHeight: 22, minWidth: 58),
+              children: const [
+                Text(
+                  'Latina',
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Alemana',
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 5),
+          Tooltip(
+            message: 'Reproducir Acorde',
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0284C7),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                minimumSize: const Size(double.infinity, 26),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: ToggleButtons(
-                  key: const ValueKey('free_chord_notation_toggle'),
-                  isSelected: [
-                    state.notation == NotationMode.latina,
-                    state.notation == NotationMode.alemana,
-                  ],
-                  onPressed: (idx) {
-                    notifier.setNotation(
-                      idx == 0 ? NotationMode.latina : NotationMode.alemana,
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(7),
-                  selectedColor: Colors.white,
-                  fillColor: const Color(0xFF0284C7),
-                  constraints: const BoxConstraints(minHeight: 24, minWidth: 44),
-                  children: const [
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('Latina', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text('Alemana', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
+              onPressed: notifier.playFreeChord,
+              child: const FaIcon(FontAwesomeIcons.play, size: 12),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Tooltip(
+            message: 'Reproducir Arpegio',
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF059669),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                minimumSize: const Size(double.infinity, 26),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
                 ),
               ),
-
-              // Botones de acción: Play Acorde (+50%), Play Arpegio (+50%) y Checkbox Fijo
-              Wrap(
-                spacing: 5,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              onPressed: notifier.arpeggioFreeChord,
+              child: const FaIcon(FontAwesomeIcons.music, size: 12),
+            ),
+          ),
+          const SizedBox(height: 5),
+          // Checkbox para mantener el acorde fijo en el acordeón seleccionado
+          Tooltip(
+            message: 'Fijar acorde en el acordeón',
+            child: InkWell(
+              key: const ValueKey('free_chord_fixed_checkbox'),
+              onTap: notifier.toggleFreeChordFixed,
+              borderRadius: BorderRadius.circular(4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Tooltip(
-                    message: 'Reproducir Acorde',
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        minimumSize: const Size(32, 28),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: Checkbox(
+                      value: state.isFreeChordFixed,
+                      onChanged: (_) => notifier.toggleFreeChordFixed(),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      activeColor: const Color(0xFF059669),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(3),
                       ),
-                      onPressed: notifier.playFreeChord,
-                      child: const FaIcon(FontAwesomeIcons.play, size: 13),
                     ),
                   ),
-                  Tooltip(
-                    message: 'Reproducir Arpegio',
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF059669),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        minimumSize: const Size(32, 28),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                      onPressed: notifier.arpeggioFreeChord,
-                      child: const FaIcon(FontAwesomeIcons.music, size: 13),
-                    ),
-                  ),
-                  // Checkbox para mantener el acorde fijo en el acordeón seleccionado
-                  Tooltip(
-                    message: 'Fijar acorde en el acordeón',
-                    child: InkWell(
-                      key: const ValueKey('free_chord_fixed_checkbox'),
-                      onTap: notifier.toggleFreeChordFixed,
-                      borderRadius: BorderRadius.circular(4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: Checkbox(
-                              value: state.isFreeChordFixed,
-                              onChanged: (_) => notifier.toggleFreeChordFixed(),
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              activeColor: const Color(0xFF059669),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          const Text(
-                            'Fijo',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                        ],
-                      ),
+                  const SizedBox(width: 3),
+                  const Text(
+                    'Fijo',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF334155),
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
 
-          // ══════════════ CONSTRUCTOR DE ACORDE (MATRICIAL) ══════════════
+          // ══════════════ CONSTRUCTOR DE ACORDE (VERTICAL) ══════════════
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -171,7 +156,8 @@ class FreeChordWidget extends ConsumerWidget {
                 title: 'Extensión',
                 color: const Color(0xFF7C3AED),
                 child: _buildMatrixGrid(
-                  columns: 4,
+                  columns: 1,
+                  rowHeight: 22,
                   cells: [
                     _buildOptionButton(
                       sigla: '7',
@@ -228,7 +214,8 @@ class FreeChordWidget extends ConsumerWidget {
                 title: 'Bajo (/)',
                 color: const Color(0xFF0D9488),
                 child: _buildMatrixGrid(
-                  columns: 4,
+                  columns: 1,
+                  rowHeight: 22,
                   cells: [
                     _buildOptionButton(
                       sigla: '—',
