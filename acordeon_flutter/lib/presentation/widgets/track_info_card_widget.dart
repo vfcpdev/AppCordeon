@@ -521,70 +521,69 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  '${state.audioPlaybackRate.toStringAsFixed(2)}x',
-                  key: const ValueKey('audio_speed_label'),
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'monospace',
-                    color: Color(0xFF334155),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${state.audioPlaybackRate.toStringAsFixed(2)}x',
+                      key: const ValueKey('audio_speed_label'),
+                      style: const TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'monospace',
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      message: 'Restaurar velocidad a 1.00x',
+                      child: InkWell(
+                        key: const ValueKey('audio_speed_reset_btn'),
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: () => notifier.setAudioPlaybackRate(1.0),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: FaIcon(
+                            FontAwesomeIcons.rotateLeft,
+                            size: 9.5,
+                            color: (state.audioPlaybackRate - 1.0).abs() > 0.005
+                                ? const Color(0xFF0284C7)
+                                : const Color(0xFF94A3B8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
 
-          // ─── Matriz de botones cuadrados (solo ícono, resaltados si activos) ─
-          Column(
+          // ─── Botones cuadrados (1 Vez/Sostenido y Sincronización) ────────
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SquareIconMatrixBtn(
-                    key: const ValueKey('audio_key_bpm_options'),
-                    icon: FontAwesomeIcons.sliders,
-                    tooltip: report == null
-                        ? 'Configurar Tono y BPM'
-                        : 'Tono: ${report.keyResult.keyNameLat} · BPM: ${report.bpm}',
-                    isActive: report != null,
-                    onTap: () => showDialog(
-                      context: context,
-                      builder: (_) => EditAudioKeyBpmDialog(
-                        report: report ?? AudioAnalysisReport.placeholder(120),
-                      ),
-                    ),
-                  ),
-                ],
+              _SquareIconMatrixBtn(
+                key: const ValueKey('toggle_sustain_compas_chord_btn'),
+                icon: state.sustainCompasChord
+                    ? FontAwesomeIcons.infinity
+                    : FontAwesomeIcons.bolt,
+                tooltip: state.sustainCompasChord
+                    ? 'Sostenido activo (clic para 1 vez)'
+                    : '1 Vez (clic para sostener)',
+                isActive: state.sustainCompasChord,
+                onTap: notifier.toggleSustainCompasChord,
               ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _SquareIconMatrixBtn(
-                    key: const ValueKey('toggle_sustain_compas_chord_btn'),
-                    icon: state.sustainCompasChord
-                        ? FontAwesomeIcons.infinity
-                        : FontAwesomeIcons.bolt,
-                    tooltip: state.sustainCompasChord
-                        ? 'Sostenido activo (clic para 1 vez)'
-                        : '1 Vez (clic para sostener)',
-                    isActive: state.sustainCompasChord,
-                    onTap: notifier.toggleSustainCompasChord,
-                  ),
-                  const SizedBox(width: 4),
-                  _SquareIconMatrixBtn(
-                    key: const ValueKey('audio_compas_sync_toggle'),
-                    icon: FontAwesomeIcons.link,
-                    tooltip: state.isAudioCoupled
-                        ? 'Sincronización con compases activa'
-                        : 'Sincronización con compases desactivada',
-                    isActive: state.isAudioCoupled,
-                    onTap: notifier.toggleAudioCoupling,
-                  ),
-                ],
+              const SizedBox(width: 4),
+              _SquareIconMatrixBtn(
+                key: const ValueKey('audio_compas_sync_toggle'),
+                icon: FontAwesomeIcons.link,
+                tooltip: state.isAudioCoupled
+                    ? 'Sincronización con compases activa'
+                    : 'Sincronización con compases desactivada',
+                isActive: state.isAudioCoupled,
+                onTap: notifier.toggleAudioCoupling,
               ),
             ],
           ),
