@@ -87,6 +87,19 @@ pub extern "C" fn acordeon_engine_set_metronome(active: bool, bpm: f32, volume: 
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_engine_set_metronome_offset(offset_sec: f64) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.set_metronome_offset(offset_sec);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_track_load_pcm(
     samples_ptr: *const f32,
     len: usize,
