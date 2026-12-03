@@ -167,9 +167,10 @@ class AcordeonEngineFFI {
     final candidates = [
       if (Platform.isWindows) ...[
         '${File(Platform.resolvedExecutable).parent.path}\\acordeon_engine.dll',
+        r'windows\acordeon_engine.dll',
         r'..\acordeon_engine\target\release\acordeon_engine.dll',
+        r'd:\Documents\SideProjects\AppCordeon\acordeon_flutter\windows\acordeon_engine.dll',
         r'd:\Documents\SideProjects\AppCordeon\acordeon_engine\target\release\acordeon_engine.dll',
-        r'C:\Users\vfcp1\Documents\SideProjects\AppCordeon\acordeon_engine\target\release\acordeon_engine.dll',
       ],
       'acordeon_engine.dll',
     ];
