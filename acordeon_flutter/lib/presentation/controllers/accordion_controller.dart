@@ -1574,7 +1574,38 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       preferFlats: preferFlats,
     );
 
-    state = state.copyWith(audioReport: updatedReport, measures: newMeasures);
+    // Aplicar cambio real de tono (WSOLA en Rust) automáticamente al cambiar el tono original
+    var nextPitch = state.audioPitchSemitones;
+    if (existingReport != null && semitoneOffset != 0) {
+      final pitchDelta = HileraScaleQuantizer.shortestPitchDelta(
+        sourceRootMod: report.mainKey.rootMod,
+        targetRootMod: rootMod % 12,
+      );
+      if (pitchDelta != 0) {
+        nextPitch = AudioTransportConstants.clampPitchSemitones(
+          state.audioPitchSemitones + pitchDelta,
+        );
+        _audioPlayer.setPitchSemitones(nextPitch);
+      }
+    }
+
+    final quantizedMeasures = semitoneOffset != 0
+        ? _transposeAndQuantizeMeasures(
+            newMeasures,
+            semitones: 0,
+            hileraRootMod: rootMod % 12,
+            preferFlats: preferFlats,
+          )
+        : newMeasures;
+
+    state = state.copyWith(
+      audioReport: updatedReport,
+      measures: quantizedMeasures,
+      selectedHilera: AccordionHilera.fromRowId(recRow),
+      transport: nextPitch != state.audioPitchSemitones
+          ? state.transport.copyWith(pitchSemitones: nextPitch)
+          : state.transport,
+    );
 
     // {Q}: el reporte actualizado refleja el BPM clampeado y la cuadrícula es coherente.
     ensure(
