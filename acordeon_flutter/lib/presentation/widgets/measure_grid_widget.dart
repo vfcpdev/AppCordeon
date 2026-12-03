@@ -435,9 +435,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             );
                                         },
                                         child: Container(
-                                          height: 29.0,
+                                          width: 40.0,
+                                          height: 40.0,
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
+                                            horizontal: 2,
+                                            vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
                                             color: state.isOptimizeChordsActive
@@ -454,29 +456,36 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               width: 0.8,
                                             ),
                                           ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
                                             children: [
                                               FaIcon(
                                                 FontAwesomeIcons
                                                     .wandMagicSparkles,
-                                                size: 10.0,
+                                                size: 13.0,
                                                 color:
                                                     state.isOptimizeChordsActive
                                                     ? Colors.white
                                                     : const Color(0xFF059669),
                                               ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                'Optimizar',
-                                                style: TextStyle(
-                                                  fontSize: 9.0,
-                                                  fontWeight: FontWeight.w800,
-                                                  color:
-                                                      state
-                                                          .isOptimizeChordsActive
-                                                      ? Colors.white
-                                                      : const Color(0xFF047857),
+                                              const SizedBox(height: 3),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  'Optimizar',
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    fontSize: 7.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        state
+                                                            .isOptimizeChordsActive
+                                                        ? Colors.white
+                                                        : const Color(
+                                                            0xFF047857,
+                                                          ),
+                                                  ),
                                                 ),
                                               ),
                                             ],
@@ -500,8 +509,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               const CompasLibraryDialog(),
                                         ),
                                         child: Container(
-                                          width: 29.0,
-                                          height: 29.0,
+                                          width: 40.0,
+                                          height: 40.0,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 2,
+                                            vertical: 3,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFF1F5F9),
                                             borderRadius: BorderRadius.circular(
@@ -512,12 +525,29 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               width: 0.8,
                                             ),
                                           ),
-                                          child: const Center(
-                                            child: FaIcon(
-                                              FontAwesomeIcons.gear,
-                                              size: 13.5,
-                                              color: Color(0xFF334155),
-                                            ),
+                                          child: const Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              FaIcon(
+                                                FontAwesomeIcons.gear,
+                                                size: 13.5,
+                                                color: Color(0xFF334155),
+                                              ),
+                                              SizedBox(height: 3),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  'XML',
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    fontSize: 7.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: Color(0xFF334155),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -3914,8 +3944,9 @@ class _MetronomeButton extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => onTap(),
         child: Container(
-          width: 29.0,
-          height: 29.0,
+          width: 40.0,
+          height: 40.0,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
             color: isActive ? const Color(0xFF10B981) : const Color(0xFFF1F5F9),
             borderRadius: BorderRadius.circular(6),
@@ -3926,12 +3957,28 @@ class _MetronomeButton extends StatelessWidget {
               width: 0.8,
             ),
           ),
-          child: Center(
-            child: FaIcon(
-              FontAwesomeIcons.stopwatch,
-              size: 13.5,
-              color: isActive ? Colors.white : const Color(0xFF64748B),
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(
+                FontAwesomeIcons.stopwatch,
+                size: 13.0,
+                color: isActive ? Colors.white : const Color(0xFF64748B),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'Compás',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w800,
+                    color: isActive ? Colors.white : const Color(0xFF475569),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
