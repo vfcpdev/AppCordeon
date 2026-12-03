@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:acordeon_flutter/core/audio/acordeon_engine_ffi.dart';
-import 'package:acordeon_flutter/core/audio/audio_file_player.dart';
+import 'package:acordeon_flutter/core/audio/audio_file_player_io.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/domain/theory/hilera_scale_quantizer.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
@@ -48,7 +48,6 @@ void main() {
       final loadRes = await notifier.loadAudioBytes(
         bytes,
         mp3File.uri.pathSegments.last,
-        mimeType: 'audio/mpeg',
       );
       expect(loadRes, isNotNull);
 
