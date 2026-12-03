@@ -308,14 +308,15 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Flexible(
-                              child: Text(
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
                                 'TONALIDAD DETECTADA',
                                 style: TextStyle(
                                   fontSize: 9.0,
@@ -325,49 +326,77 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            InkWell(
-                              onTap: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (_) => EditAudioKeyBpmDialog(report: currentReport),
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(4),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE0F2FE),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.edit, size: 10, color: Color(0xFF0284C7)),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      'Corregir Tono/BPM',
-                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
-                                    ),
-                                  ],
+                              const SizedBox(height: 4),
+                              Text(
+                                currentReport.mainKey.keyNameLat,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF0F172A),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          currentReport.mainKey.keyNameLat,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                              Text(
+                                currentReport.mainKey.keyNameAle,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: Color(0xFF64748B),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          currentReport.mainKey.keyNameAle,
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'Cambiar Tono / BPM',
+                          child: InkWell(
+                            key: const ValueKey('change_audio_key_bpm_btn'),
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => EditAudioKeyBpmDialog(
+                                  report: currentReport,
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE0F2FE),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFF7DD3FC),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  FaIcon(
+                                    FontAwesomeIcons.pen,
+                                    size: 13,
+                                    color: Color(0xFF0284C7),
+                                  ),
+                                  SizedBox(height: 4),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Cambiar',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 9.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF0284C7),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
