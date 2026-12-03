@@ -265,6 +265,15 @@ class AccordionSimulatorState {
   /// Indica si el modo Optimizar (eliminación de acordes repetidos redundantes) está activo.
   final bool isOptimizeChordsActive;
 
+  /// Si está activo, la secuencia de escala continúa hasta la nota más aguda del diapasón.
+  final bool isScaleFullRange;
+
+  /// Indica si se está reproduciendo la secuencia de escala.
+  final bool isPlayingScale;
+
+  /// Índice de la nota actualmente activa en la secuencia de escala.
+  final int? activeScaleStepIndex;
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -527,6 +536,9 @@ class AccordionSimulatorState {
     this.isAudioMetronomeAutoSync = true,
     this.selectedHilera = AccordionHilera.medio,
     this.isOptimizeChordsActive = false,
+    this.isScaleFullRange = false,
+    this.isPlayingScale = false,
+    this.activeScaleStepIndex,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -621,6 +633,10 @@ class AccordionSimulatorState {
     bool? isAudioMetronomeAutoSync,
     AccordionHilera? selectedHilera,
     bool? isOptimizeChordsActive,
+    bool? isScaleFullRange,
+    bool? isPlayingScale,
+    int? activeScaleStepIndex,
+    bool clearActiveScaleStep = false,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -763,6 +779,11 @@ class AccordionSimulatorState {
       selectedHilera: selectedHilera ?? this.selectedHilera,
       isOptimizeChordsActive:
           isOptimizeChordsActive ?? this.isOptimizeChordsActive,
+      isScaleFullRange: isScaleFullRange ?? this.isScaleFullRange,
+      isPlayingScale: isPlayingScale ?? this.isPlayingScale,
+      activeScaleStepIndex: clearActiveScaleStep
+          ? null
+          : (activeScaleStepIndex ?? this.activeScaleStepIndex),
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -5434,6 +5455,132 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     freeChordFourth: state.freeChordFourth == fourth ? '' : fourth,
     isFreeChordBeingEdited: true,
   );
+  Timer? _scaleSequenceTimer;
+  int? _lastScaleMidiNote;
+
+  /// Calcula la secuencia de notas MIDI ejecutables en el diapasón actual para la tonalidad
+  /// seleccionada (`freeChordRoot`):
+  /// - `fullRange == false`: desde la nota base más grave hasta su octava (`base .. base + 12`).
+  /// - `fullRange == true`: continúa subiendo por toda la escala hasta la nota más aguda disponible.
+  List<int> getScaleMidiSequence({bool? fullRange}) {
+    final rootMod = state.freeChordRoot;
+    if (rootMod == null) return const [];
+
+    final isMinor =
+        state.freeChordType == 'm' || state.freeChordType == 'm7';
+    final intervals = isMinor
+        ? const {0, 2, 3, 5, 7, 8, 10}
+        : const {0, 2, 4, 5, 7, 9, 11};
+
+    final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
+    final availableMidis = <int>{};
+    for (final buttons in trebleRows.values) {
+      for (final btn in buttons) {
+        availableMidis.add(btn.pull);
+        availableMidis.add(btn.push);
+      }
+    }
+
+    final inScale = availableMidis
+        .where((m) => intervals.contains(((m - rootMod) % 12 + 12) % 12))
+        .toList()
+      ..sort();
+
+    final startIdx = inScale.indexWhere((m) => m % 12 == rootMod);
+    if (startIdx < 0) return const [];
+
+    final baseMidi = inScale[startIdx];
+    final fromBase = inScale.sublist(startIdx);
+    final useFull = fullRange ?? state.isScaleFullRange;
+    if (useFull) {
+      return fromBase;
+    }
+    return fromBase.where((m) => m <= baseMidi + 12).toList();
+  }
+
+  /// Reproduce secuencialmente la escala desde la nota base hasta su octava (`fullRange: false`)
+  /// o continuando hasta el límite agudo del diapasón (`fullRange: true`).
+  void playScaleSequence({required bool fullRange}) {
+    stopScaleSequence();
+    final seq = getScaleMidiSequence(fullRange: fullRange);
+    if (seq.isEmpty) {
+      state = state.copyWith(isScaleFullRange: fullRange);
+      return;
+    }
+
+    var idx = 0;
+    void playStep(int step) {
+      if (_disposed) return;
+      if (_lastScaleMidiNote != null) {
+        _audioBridge.noteOff(_lastScaleMidiNote!);
+      }
+      final midi = seq[step];
+      _audioBridge.noteOn(midi, velocity: 0.78);
+      _lastScaleMidiNote = midi;
+      state = state.copyWith(
+        isScaleFullRange: fullRange,
+        isPlayingScale: true,
+        activeScaleStepIndex: step,
+        playingChordNotes: {midi},
+      );
+    }
+
+    playStep(0);
+    _scaleSequenceTimer = Timer.periodic(const Duration(milliseconds: 320), (
+      timer,
+    ) {
+      if (_disposed) {
+        timer.cancel();
+        return;
+      }
+      idx++;
+      if (idx >= seq.length) {
+        stopScaleSequence();
+        return;
+      }
+      playStep(idx);
+    });
+  }
+
+  /// Detiene la reproducción de la escala y apaga la nota activa.
+  void stopScaleSequence() {
+    _scaleSequenceTimer?.cancel();
+    _scaleSequenceTimer = null;
+    if (_lastScaleMidiNote != null) {
+      _audioBridge.noteOff(_lastScaleMidiNote!);
+      _lastScaleMidiNote = null;
+    }
+    if (state.isPlayingScale || state.activeScaleStepIndex != null) {
+      state = state.copyWith(
+        isPlayingScale: false,
+        clearActiveScaleStep: true,
+        playingChordNotes: const {},
+      );
+    }
+  }
+
+  /// Reproduce una nota individual de la escala para audición directa.
+  void previewScaleNote(int midi, int stepIndex) {
+    stopScaleSequence();
+    _audioBridge.noteOn(midi, velocity: 0.8);
+    _lastScaleMidiNote = midi;
+    state = state.copyWith(
+      activeScaleStepIndex: stepIndex,
+      playingChordNotes: {midi},
+    );
+    _scaleSequenceTimer = Timer(const Duration(milliseconds: 350), () {
+      if (_disposed) return;
+      if (_lastScaleMidiNote == midi) {
+        _audioBridge.noteOff(midi);
+        _lastScaleMidiNote = null;
+      }
+      state = state.copyWith(
+        clearActiveScaleStep: true,
+        playingChordNotes: const {},
+      );
+    });
+  }
+
   void setFreeChordOctave(String oct) => state = state.copyWith(
     freeChordOctave: state.freeChordOctave == oct ? '' : oct,
     isFreeChordBeingEdited: true,

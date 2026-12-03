@@ -270,33 +270,42 @@ class DiapasonWidget extends ConsumerWidget {
                           }).toList(),
                         ),
                         const SizedBox(width: 4),
-                        _VerticalVolumeControl(
-                          volume: ref.watch(
-                            accordionSimulatorProvider.select(
-                              (s) => isPrimary ? s.volume1 : s.volume2,
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _VerticalVolumeControl(
+                              volume: ref.watch(
+                                accordionSimulatorProvider.select(
+                                  (s) => isPrimary ? s.volume1 : s.volume2,
+                                ),
+                              ),
+                              isMuted: ref.watch(
+                                accordionSimulatorProvider.select(
+                                  (s) => isPrimary ? s.isMuted1 : s.isMuted2,
+                                ),
+                              ),
+                              onVolumeChanged: isPrimary
+                                  ? notifier.setVolume1
+                                  : notifier.setVolume2,
+                              onToggleMute: isPrimary
+                                  ? notifier.toggleMute1
+                                  : notifier.toggleMute2,
+                              syncVolume: isPrimary
+                                  ? ref.watch(
+                                      accordionSimulatorProvider.select(
+                                        (s) => s.syncVolume,
+                                      ),
+                                    )
+                                  : null,
+                              onToggleSyncVolume: isPrimary
+                                  ? notifier.toggleSyncVolume
+                                  : null,
                             ),
-                          ),
-                          isMuted: ref.watch(
-                            accordionSimulatorProvider.select(
-                              (s) => isPrimary ? s.isMuted1 : s.isMuted2,
+                            const SizedBox(height: 8),
+                            _VerticalVoicingControl(
+                              accordionNumber: accordionNumber,
                             ),
-                          ),
-                          onVolumeChanged: isPrimary
-                              ? notifier.setVolume1
-                              : notifier.setVolume2,
-                          onToggleMute: isPrimary
-                              ? notifier.toggleMute1
-                              : notifier.toggleMute2,
-                          syncVolume: isPrimary
-                              ? ref.watch(
-                                  accordionSimulatorProvider.select(
-                                    (s) => s.syncVolume,
-                                  ),
-                                )
-                              : null,
-                          onToggleSyncVolume: isPrimary
-                              ? notifier.toggleSyncVolume
-                              : null,
+                          ],
                         ),
                       ],
                     ),
@@ -628,7 +637,7 @@ class _VerticalVolumeControl extends StatelessWidget {
           const SizedBox(height: 6),
           SizedBox(
             width: 20,
-            height: 300,
+            height: 150,
             child: RotatedBox(
               // 270°: 100% arriba y 0% abajo, como un fader vertical.
               quarterTurns: 3,
@@ -694,6 +703,110 @@ class _VerticalVolumeControl extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Control vertical de posiciones / voicings ubicado debajo del volumen del diapasón.
+class _VerticalVoicingControl extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _VerticalVoicingControl({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
+    final showVoicingSwitcher = !state.detectorMode &&
+        !state.isFreeChordFixed &&
+        !state.isFreeChordBeingEdited &&
+        state.activeCompasChord.isNotEmpty &&
+        voicings.length > 1;
+    if (!showVoicingSwitcher) return const SizedBox.shrink();
+
+    final currentVoicingPos = (state.compasVoicingIndex % voicings.length) + 1;
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    return Container(
+      width: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Tooltip(
+            message: 'Subir posición / voicing',
+            child: InkWell(
+              key: ValueKey('next_voicing_btn_$accordionNumber'),
+              onTap: () => notifier.nextCompasVoicing(voicings.length),
+              borderRadius: BorderRadius.circular(4),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                  ),
+                ),
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.arrowUp,
+                    size: 11,
+                    color: Color(0xFF38BDF8),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$currentVoicingPos/${voicings.length}',
+                key: ValueKey('voicing_counter_$accordionNumber'),
+                style: const TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Bajar posición / voicing',
+            child: InkWell(
+              key: ValueKey('prev_voicing_btn_$accordionNumber'),
+              onTap: () => notifier.previousCompasVoicing(voicings.length),
+              borderRadius: BorderRadius.circular(4),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                  ),
+                ),
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.arrowDown,
+                    size: 11,
+                    color: Color(0xFF38BDF8),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

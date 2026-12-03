@@ -87,15 +87,6 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       _ => state.freeChordScaleHarmonicMode,
     };
 
-    final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
-    final showVoicingSwitcher = !state.detectorMode &&
-        !state.isFreeChordFixed &&
-        !state.isFreeChordBeingEdited &&
-        state.activeCompasChord.isNotEmpty &&
-        voicings.length > 1;
-    final currentVoicingPos =
-        voicings.isEmpty ? 0 : (state.compasVoicingIndex % voicings.length) + 1;
-
     return Container(
       constraints: BoxConstraints(minHeight: height > 34.0 ? height : 34.0),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -133,51 +124,6 @@ class ActiveChordBannerWidget extends ConsumerWidget {
               ),
             ),
           ),
-          if (showVoicingSwitcher) ...[
-            const SizedBox(width: 6),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  key: ValueKey('prev_voicing_btn_$accordionNumber'),
-                  onTap: () => ref
-                      .read(accordionSimulatorProvider.notifier)
-                      .previousCompasVoicing(voicings.length),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 3),
-                    child: FaIcon(
-                      FontAwesomeIcons.chevronLeft,
-                      size: 15.0,
-                      color: Color(0xFF0369A1),
-                    ),
-                  ),
-                ),
-                Text(
-                  '$currentVoicingPos/${voicings.length}',
-                  key: ValueKey('voicing_counter_$accordionNumber'),
-                  style: const TextStyle(
-                    fontSize: 15.8,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0369A1),
-                  ),
-                ),
-                InkWell(
-                  key: ValueKey('next_voicing_btn_$accordionNumber'),
-                  onTap: () => ref
-                      .read(accordionSimulatorProvider.notifier)
-                      .nextCompasVoicing(voicings.length),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 3),
-                    child: FaIcon(
-                      FontAwesomeIcons.chevronRight,
-                      size: 15.0,
-                      color: Color(0xFF0369A1),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
           if (showStructureSelector) ...[
             const SizedBox(width: 6),
             ChordStructureSelectorWidget(

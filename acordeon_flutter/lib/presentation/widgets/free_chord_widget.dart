@@ -402,18 +402,7 @@ class FreeChordWidget extends ConsumerWidget {
       children: [
         ...rows,
         const SizedBox(height: 6),
-        Consumer(
-          builder: (ctx, cRef, _) {
-            final st = cRef.watch(accordionSimulatorProvider);
-            final current = '${st.freeChordRoot}${st.freeChordType}';
-            return _ChordPlaylistBar(
-              currentChord: current,
-              onSelectChord: (_) => cRef
-                  .read(accordionSimulatorProvider.notifier)
-                  .playFreeChord(),
-            );
-          },
-        ),
+        const _ScaleSequencePanel(),
       ],
     );
   }
@@ -463,27 +452,60 @@ class FreeChordWidget extends ConsumerWidget {
   }
 }
 
-/// Barra compacta de Playlist de Acordes ubicada debajo del control de Acordes libres.
-class _ChordPlaylistBar extends StatefulWidget {
-  final String currentChord;
-  final ValueChanged<String> onSelectChord;
+/// Panel de secuencia de escala para la tonalidad seleccionada:
+/// muestra desde la nota base hasta su octava y permite continuar hasta el tope del diapasón.
+class _ScaleSequencePanel extends ConsumerWidget {
+  const _ScaleSequencePanel();
 
-  const _ChordPlaylistBar({
-    required this.currentChord,
-    required this.onSelectChord,
-  });
+  static const _latNames = [
+    'Do',
+    'Do♯',
+    'Re',
+    'Mi♭',
+    'Mi',
+    'Fa',
+    'Fa♯',
+    'Sol',
+    'La♭',
+    'La',
+    'Si♭',
+    'Si',
+  ];
+
+  static const _amNames = [
+    'C',
+    'C♯',
+    'D',
+    'E♭',
+    'E',
+    'F',
+    'F♯',
+    'G',
+    'A♭',
+    'A',
+    'B♭',
+    'B',
+  ];
 
   @override
-  State<_ChordPlaylistBar> createState() => _ChordPlaylistBarState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    if (state.freeChordRoot == null) return const SizedBox.shrink();
 
-class _ChordPlaylistBarState extends State<_ChordPlaylistBar> {
-  final List<String> _playlist = <String>[];
+    final seq = notifier.getScaleMidiSequence();
+    if (seq.isEmpty) return const SizedBox.shrink();
 
-  @override
-  Widget build(BuildContext context) {
-    final canSave =
-        widget.currentChord.isNotEmpty && widget.currentChord != 'N.C.';
+    final fullSeq = notifier.getScaleMidiSequence(fullRange: true);
+    final canContinueFurther = fullSeq.length > seq.length;
+    final isLatin = state.notation == NotationMode.latina;
+
+    String formatMidi(int midi) {
+      final name = isLatin ? _latNames[midi % 12] : _amNames[midi % 12];
+      final oct = (midi ~/ 12) - 1;
+      return '$name$oct';
+    }
+
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
@@ -496,83 +518,129 @@ class _ChordPlaylistBarState extends State<_ChordPlaylistBar> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                'Playlist',
+                'Escala',
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF475569),
+                  color: Color(0xFF0F172A),
                 ),
               ),
+              const Spacer(),
               InkWell(
-                key: const ValueKey('save_chord_to_playlist_btn'),
-                onTap: canSave
-                    ? () {
-                        setState(() {
-                          if (!_playlist.contains(widget.currentChord)) {
-                            _playlist.add(widget.currentChord);
-                          }
-                        });
-                      }
-                    : null,
+                key: const ValueKey('scale_octave_btn'),
                 borderRadius: BorderRadius.circular(4),
+                onTap: () => notifier.playScaleSequence(fullRange: false),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: canSave
-                        ? const Color(0xFFDCFCE7)
+                    color: !state.isScaleFullRange
+                        ? const Color(0xFF0284C7)
                         : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: canSave
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFCBD5E1),
-                    ),
                   ),
                   child: Text(
-                    '+ Guardar',
+                    '1 Oct',
                     style: TextStyle(
                       fontSize: 8.5,
-                      fontWeight: FontWeight.bold,
-                      color: canSave
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFF94A3B8),
+                      fontWeight: FontWeight.w800,
+                      color: !state.isScaleFullRange
+                          ? Colors.white
+                          : const Color(0xFF475569),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: 4),
+              InkWell(
+                key: const ValueKey('scale_continue_btn'),
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => notifier.playScaleSequence(fullRange: true),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: state.isScaleFullRange
+                        ? const Color(0xFF059669)
+                        : const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    canContinueFurther ? 'Continuar →' : 'Completa',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                      color: state.isScaleFullRange
+                          ? Colors.white
+                          : const Color(0xFF15803D),
+                    ),
+                  ),
+                ),
+              ),
+              if (state.isPlayingScale) ...[
+                const SizedBox(width: 4),
+                InkWell(
+                  key: const ValueKey('scale_stop_btn'),
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: notifier.stopScaleSequence,
+                  child: const Padding(
+                    padding: EdgeInsets.all(2),
+                    child: FaIcon(
+                      FontAwesomeIcons.stop,
+                      size: 9,
+                      color: Color(0xFFDC2626),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
-          if (_playlist.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final chord in _playlist)
-                  InputChip(
-                    label: Text(
-                      chord,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 3,
+            runSpacing: 3,
+            children: [
+              for (var i = 0; i < seq.length; i++)
+                InkWell(
+                  onTap: () => notifier.previewScaleNote(seq[i], i),
+                  borderRadius: BorderRadius.circular(4),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: state.activeScaleStepIndex == i
+                          ? const Color(0xFF0284C7)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: state.activeScaleStepIndex == i
+                            ? const Color(0xFF0369A1)
+                            : const Color(0xFFCBD5E1),
+                        width: 0.7,
                       ),
                     ),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: EdgeInsets.zero,
-                    onPressed: () => widget.onSelectChord(chord),
-                    onDeleted: () {
-                      setState(() {
-                        _playlist.remove(chord);
-                      });
-                    },
+                    child: Text(
+                      formatMidi(seq[i]),
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w700,
+                        color: state.activeScaleStepIndex == i
+                            ? Colors.white
+                            : const Color(0xFF1E293B),
+                      ),
+                    ),
                   ),
-              ],
-            ),
-          ],
+                ),
+            ],
+          ),
         ],
       ),
     );
