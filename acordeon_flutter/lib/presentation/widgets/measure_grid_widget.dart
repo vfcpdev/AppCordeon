@@ -1283,6 +1283,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         ],
                                       ],
                                     ),
+                                    ),
                                   ),
                                 ],
                               ),
