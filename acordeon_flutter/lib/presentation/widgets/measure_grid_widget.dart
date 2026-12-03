@@ -70,7 +70,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
 
     const itemHeight = CompasCardMetrics.measureRowHeight;
     final position = _compasScrollController.position;
-    final currentOffset = position.offset;
+    final currentOffset = position.pixels;
     final maxScroll = position.maxScrollExtent;
     final viewportHeight = position.viewportDimension;
     final effectiveViewport = viewportHeight > 80 ? viewportHeight : 330.0;

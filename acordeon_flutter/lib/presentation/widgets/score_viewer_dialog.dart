@@ -496,7 +496,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                       sysIdx * layout.systemHeight -
                       36.0)
                   .clamp(0.0, pos.maxScrollExtent);
-              if ((targetY - pos.offset).abs() > 12.0) {
+              if ((targetY - pos.pixels).abs() > 12.0) {
                 _sheetScrollController.animateTo(
                   targetY,
                   duration: const Duration(milliseconds: 280),
