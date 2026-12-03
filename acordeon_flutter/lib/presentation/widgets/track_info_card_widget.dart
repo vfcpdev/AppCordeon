@@ -609,14 +609,73 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'BPM COMPÁS',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
-                            letterSpacing: 0.4,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'BPM COMPÁS',
+                              style: TextStyle(
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF64748B),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Tooltip(
+                              message: state.isAudioMetronomeAutoSync
+                                  ? 'Sincronización automática Audio ↔ Metrónomo ACTIVA (misma velocidad)'
+                                  : 'Activar sincronización automática del beat del audio con el metrónomo',
+                              child: InkWell(
+                                key: const ValueKey(
+                                  'audio_metronome_auto_sync_btn',
+                                ),
+                                onTap: notifier.toggleAudioMetronomeAutoSync,
+                                borderRadius: BorderRadius.circular(4),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: state.isAudioMetronomeAutoSync
+                                        ? const Color(0xFFDCFCE7)
+                                        : const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: state.isAudioMetronomeAutoSync
+                                          ? const Color(0xFF16A34A)
+                                          : const Color(0xFFCBD5E1),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      FaIcon(
+                                        FontAwesomeIcons.link,
+                                        size: 8,
+                                        color: state.isAudioMetronomeAutoSync
+                                            ? const Color(0xFF15803D)
+                                            : const Color(0xFF64748B),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'Sync',
+                                        style: TextStyle(
+                                          fontSize: 8,
+                                          fontWeight: FontWeight.w800,
+                                          color: state.isAudioMetronomeAutoSync
+                                              ? const Color(0xFF15803D)
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         Row(
                           mainAxisSize: MainAxisSize.min,

@@ -253,6 +253,10 @@ class AccordionSimulatorState {
   final Set<int>? _mutedMeasures;
   Set<int> get mutedMeasures => _mutedMeasures ?? const {};
 
+  /// Si está activo, el beat del metrónomo y el beat del audio permanecen
+  /// sincronizados automáticamente a la misma velocidad.
+  final bool isAudioMetronomeAutoSync;
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -512,6 +516,7 @@ class AccordionSimulatorState {
     Set<int>? multiBeatAssignmentTargets,
     Set<int>? yellowDecisionBeats,
     Set<int>? mutedMeasures,
+    this.isAudioMetronomeAutoSync = true,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -603,6 +608,7 @@ class AccordionSimulatorState {
     Set<int>? multiBeatAssignmentTargets,
     Set<int>? yellowDecisionBeats,
     Set<int>? mutedMeasures,
+    bool? isAudioMetronomeAutoSync,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -740,6 +746,8 @@ class AccordionSimulatorState {
           multiBeatAssignmentTargets ?? this.multiBeatAssignmentTargets,
       yellowDecisionBeats: yellowDecisionBeats ?? this.yellowDecisionBeats,
       mutedMeasures: mutedMeasures ?? this.mutedMeasures,
+      isAudioMetronomeAutoSync:
+          isAudioMetronomeAutoSync ?? this.isAudioMetronomeAutoSync,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -1467,7 +1475,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       mode: report?.mainKey.mode ?? 'major',
       bpm: newBpm,
     );
-    if (state.isMetronomeActive) {
+    state = state.copyWith(manualMetronomeBpm: newBpm.toDouble());
+    if (state.isMetronomeActive || state.isAudioMetronomeAutoSync) {
       _syncMainMetronome();
     }
   }
@@ -3354,9 +3363,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///        (120 BPM nominal por defecto, independiente de `effectiveBassBpm` y del patrón de bajos).
   /// - {I}: nunca depende de `state.selectedBassRhythmPattern` ni de `state.bassBpm`.
   double get _standaloneMetronomeBpm {
-    final baseBpm =
-        state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
-    final rate = state.audioPlaybackRate;
+    final baseBpm = state.isAudioMetronomeAutoSync
+        ? (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm)
+        : state.manualMetronomeBpm;
+    final rate = state.isAudioMetronomeAutoSync ? state.audioPlaybackRate : 1.0;
     assert(baseBpm > 0 && rate > 0, 'Precondición Hoare: baseBpm y rate > 0');
     return baseBpm * rate;
   }
@@ -3387,12 +3397,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   Timer? _mainMetronomeTimer;
   int _mainMetronomeBeat = 0;
 
+  /// Activa o desactiva la sincronización automática del beat del audio con el metrónomo.
+  /// Cuando está activa, ambos avanzan siempre a la misma velocidad y fase.
+  void toggleAudioMetronomeAutoSync() {
+    final next = !state.isAudioMetronomeAutoSync;
+    final report = state.audioReport;
+    state = state.copyWith(
+      isAudioMetronomeAutoSync: next,
+      isAudioCoupled: next ? true : state.isAudioCoupled,
+      manualMetronomeBpm:
+          next && report != null ? report.effectiveBpm : state.manualMetronomeBpm,
+    );
+    _syncMainMetronome();
+  }
+
   void _syncMainMetronome() {
     if (AcordeonEngineFFI.instance.isAvailable) {
-      final baseExactBpm =
-          state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
+      final baseExactBpm = state.isAudioMetronomeAutoSync
+          ? (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm)
+          : state.manualMetronomeBpm;
       AcordeonEngineFFI.instance.setMetronomeOffset(
-        state.effectiveAudioStartOffset,
+        state.isAudioMetronomeAutoSync ? state.effectiveAudioStartOffset : 0.0,
       );
       AcordeonEngineFFI.instance.setMetronome(
         active: state.isMetronomeActive,
@@ -3659,7 +3684,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       transport: state.transport.copyWith(playbackRate: clamped),
     );
-    if (!state.isPlayingAudio &&
+    if (state.isAudioMetronomeAutoSync && state.isMetronomeActive) {
+      _syncMainMetronome();
+    } else if (!state.isPlayingAudio &&
         (state.isMetronomeActive || state.isBassMetronomeActive)) {
       _syncStandaloneMetronome();
     }
