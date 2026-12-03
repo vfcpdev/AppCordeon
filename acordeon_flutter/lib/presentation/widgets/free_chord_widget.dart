@@ -517,24 +517,26 @@ class _ScaleSequencePanel extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
+          Wrap(
+            spacing: 4,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text(
                 'Escala',
                 style: TextStyle(
-                  fontSize: 9.5,
+                  fontSize: 9.0,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
                 ),
               ),
-              const Spacer(),
               InkWell(
                 key: const ValueKey('scale_octave_btn'),
                 borderRadius: BorderRadius.circular(4),
                 onTap: () => notifier.playScaleSequence(fullRange: false),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
+                    horizontal: 4,
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
@@ -546,7 +548,7 @@ class _ScaleSequencePanel extends ConsumerWidget {
                   child: Text(
                     '1 Oct',
                     style: TextStyle(
-                      fontSize: 8.5,
+                      fontSize: 8.0,
                       fontWeight: FontWeight.w800,
                       color: !state.isScaleFullRange
                           ? Colors.white
@@ -555,14 +557,13 @@ class _ScaleSequencePanel extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
               InkWell(
                 key: const ValueKey('scale_continue_btn'),
                 borderRadius: BorderRadius.circular(4),
                 onTap: () => notifier.playScaleSequence(fullRange: true),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
+                    horizontal: 4,
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
@@ -574,7 +575,7 @@ class _ScaleSequencePanel extends ConsumerWidget {
                   child: Text(
                     canContinueFurther ? 'Continuar →' : 'Completa',
                     style: TextStyle(
-                      fontSize: 8.5,
+                      fontSize: 8.0,
                       fontWeight: FontWeight.w800,
                       color: state.isScaleFullRange
                           ? Colors.white
@@ -583,8 +584,7 @@ class _ScaleSequencePanel extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (state.isPlayingScale) ...[
-                const SizedBox(width: 4),
+              if (state.isPlayingScale)
                 InkWell(
                   key: const ValueKey('scale_stop_btn'),
                   borderRadius: BorderRadius.circular(4),
@@ -598,7 +598,6 @@ class _ScaleSequencePanel extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 5),
