@@ -167,46 +167,6 @@ class FreeChordWidget extends ConsumerWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Octava
-              _buildMatrixSection(
-                title: 'Octava',
-                color: const Color(0xFF0284C7),
-                child: _buildMatrixGrid(
-                  columns: 4,
-                  cells: [
-                    _buildOptionButton(
-                      sigla: 'Todas',
-                      tooltip: 'Todas las octavas',
-                      isActive: state.freeChordOctave == 'all',
-                      activeColor: const Color(0xFF0284C7),
-                      onTap: () => notifier.setFreeChordOctave('all'),
-                    ),
-                    _buildOptionButton(
-                      sigla: '3',
-                      tooltip: 'Octava 3',
-                      isActive: state.freeChordOctave == '3',
-                      activeColor: const Color(0xFF0284C7),
-                      onTap: () => notifier.setFreeChordOctave('3'),
-                    ),
-                    _buildOptionButton(
-                      sigla: '4',
-                      tooltip: 'Octava 4',
-                      isActive: state.freeChordOctave == '4',
-                      activeColor: const Color(0xFF0284C7),
-                      onTap: () => notifier.setFreeChordOctave('4'),
-                    ),
-                    _buildOptionButton(
-                      sigla: '5',
-                      tooltip: 'Octava 5',
-                      isActive: state.freeChordOctave == '5',
-                      activeColor: const Color(0xFF0284C7),
-                      onTap: () => notifier.setFreeChordOctave('5'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-
               _buildMatrixSection(
                 title: 'Extensión',
                 color: const Color(0xFF7C3AED),

@@ -429,9 +429,7 @@ class DiapasonWidget extends ConsumerWidget {
       activeCompasVoicingProvider(accordionNumber),
     );
     final useCompasVoicing = !detectorMode &&
-        !isFreeChordFixed &&
-        !isFreeChordBeingEdited &&
-        compasChord.isNotEmpty &&
+        !isPlayingScale &&
         activeCompasVoicing != null;
 
     return Column(
@@ -726,48 +724,59 @@ class _VerticalVoicingControl extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
     final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
-    final showVoicingSwitcher = !state.detectorMode &&
-        !state.isFreeChordFixed &&
-        !state.isFreeChordBeingEdited &&
-        state.activeCompasChord.isNotEmpty &&
-        voicings.length > 1;
-    if (!showVoicingSwitcher) return const SizedBox.shrink();
-
-    final currentVoicingPos = (state.compasVoicingIndex % voicings.length) + 1;
+    final isActive = !state.detectorMode &&
+        !state.isPlayingScale &&
+        voicings.isNotEmpty;
+    final canStep = isActive && voicings.length > 1;
+    final currentVoicingPos = isActive
+        ? (state.compasVoicingIndex % voicings.length) + 1
+        : 0;
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Container(
       width: 30,
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: Colors.white.withValues(alpha: isActive ? 0.08 : 0.03),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isActive ? 0.18 : 0.08),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Tooltip(
-            message: 'Subir posición hacia la parte superior (1ª octava)',
+            message: canStep
+                ? 'Subir posición hacia la parte superior (1ª octava)'
+                : 'Sin posiciones disponibles',
             child: InkWell(
               key: ValueKey('prev_voicing_btn_$accordionNumber'),
-              onTap: () => notifier.previousCompasVoicing(voicings.length),
+              onTap: canStep
+                  ? () => notifier.previousCompasVoicing(voicings.length)
+                  : null,
               borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                  color: canStep
+                      ? const Color(0xFF0284C7).withValues(alpha: 0.25)
+                      : Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                    color: canStep
+                        ? const Color(0xFF38BDF8).withValues(alpha: 0.6)
+                        : Colors.white.withValues(alpha: 0.10),
                   ),
                 ),
-                child: const Center(
+                child: Center(
                   child: FaIcon(
                     FontAwesomeIcons.arrowUp,
                     size: 11,
-                    color: Color(0xFF38BDF8),
+                    color: canStep
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white24,
                   ),
                 ),
               ),
@@ -778,37 +787,47 @@ class _VerticalVoicingControl extends ConsumerWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '$currentVoicingPos/${voicings.length}',
+                isActive ? '$currentVoicingPos/${voicings.length}' : '-/-',
                 key: ValueKey('voicing_counter_$accordionNumber'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                  color: isActive ? Colors.white : Colors.white38,
                 ),
               ),
             ),
           ),
           Tooltip(
-            message: 'Bajar posición hacia la parte inferior del diapasón',
+            message: canStep
+                ? 'Bajar posición hacia la parte inferior del diapasón'
+                : 'Sin posiciones disponibles',
             child: InkWell(
               key: ValueKey('next_voicing_btn_$accordionNumber'),
-              onTap: () => notifier.nextCompasVoicing(voicings.length),
+              onTap: canStep
+                  ? () => notifier.nextCompasVoicing(voicings.length)
+                  : null,
               borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                  color: canStep
+                      ? const Color(0xFF0284C7).withValues(alpha: 0.25)
+                      : Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                    color: canStep
+                        ? const Color(0xFF38BDF8).withValues(alpha: 0.6)
+                        : Colors.white.withValues(alpha: 0.10),
                   ),
                 ),
-                child: const Center(
+                child: Center(
                   child: FaIcon(
                     FontAwesomeIcons.arrowDown,
                     size: 11,
-                    color: Color(0xFF38BDF8),
+                    color: canStep
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white24,
                   ),
                 ),
               ),

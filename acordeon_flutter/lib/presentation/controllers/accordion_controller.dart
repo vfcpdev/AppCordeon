@@ -1096,7 +1096,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void setFreeChordBass(String bass) {
-    state = state.copyWith(freeChordBass: bass, isFreeChordBeingEdited: true);
+    if (state.isPlayingScale) stopScaleSequence();
+    state = state.copyWith(
+      freeChordBass: bass,
+      isFreeChordBeingEdited: true,
+      activeCompasChord: '',
+      activeButtons: const {},
+      playingChordNotes: const {},
+      compasVoicingIndex: 0,
+      detectorMode: false,
+      detectorSelectedButtons: const [],
+      clearDetectedChord: true,
+    );
   }
 
   void setNotation(NotationMode notation) {
@@ -5444,23 +5455,58 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   // Sección 5: Acorde Libre
-  // Cada opción funciona como interruptor: al pulsar la opción activa se
-  // desactiva (valor neutro) y al pulsarla de nuevo se vuelve a activar.
-  void setFreeChordRoot(int root) => state = state.copyWith(
-    freeChordRoot: state.freeChordRoot == root ? -1 : root,
-    freeChordType: (state.freeChordRoot != root && state.freeChordType.isEmpty)
-        ? 'maj'
-        : state.freeChordType,
-    isFreeChordBeingEdited: true,
-  );
-  void setFreeChordType(String type) => state = state.copyWith(
-    freeChordType: state.freeChordType == type ? '' : type,
-    isFreeChordBeingEdited: true,
-  );
-  void setFreeChordFourth(String fourth) => state = state.copyWith(
-    freeChordFourth: state.freeChordFourth == fourth ? '' : fourth,
-    isFreeChordBeingEdited: true,
-  );
+  // Al seleccionar una nota o sus modificaciones, limpia el estado actual del
+  // diapasón (acorde previo, escala, botones activos) y actualiza el acorde.
+  void setFreeChordRoot(int root) {
+    if (state.isPlayingScale) stopScaleSequence();
+    final isClearing = state.freeChordRoot == root;
+    state = state.copyWith(
+      freeChordRoot: isClearing ? -1 : root,
+      freeChordType: isClearing
+          ? ''
+          : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType),
+      freeChordFourth: isClearing ? '' : state.freeChordFourth,
+      freeChordBass: isClearing ? '' : state.freeChordBass,
+      isFreeChordBeingEdited: !isClearing,
+      activeCompasChord: '',
+      activeButtons: const {},
+      playingChordNotes: const {},
+      compasVoicingIndex: 0,
+      detectorMode: false,
+      detectorSelectedButtons: const [],
+      clearDetectedChord: true,
+    );
+  }
+
+  void setFreeChordType(String type) {
+    if (state.isPlayingScale) stopScaleSequence();
+    state = state.copyWith(
+      freeChordType: state.freeChordType == type ? '' : type,
+      isFreeChordBeingEdited: true,
+      activeCompasChord: '',
+      activeButtons: const {},
+      playingChordNotes: const {},
+      compasVoicingIndex: 0,
+      detectorMode: false,
+      detectorSelectedButtons: const [],
+      clearDetectedChord: true,
+    );
+  }
+
+  void setFreeChordFourth(String fourth) {
+    if (state.isPlayingScale) stopScaleSequence();
+    state = state.copyWith(
+      freeChordFourth: state.freeChordFourth == fourth ? '' : fourth,
+      isFreeChordBeingEdited: true,
+      activeCompasChord: '',
+      activeButtons: const {},
+      playingChordNotes: const {},
+      compasVoicingIndex: 0,
+      detectorMode: false,
+      detectorSelectedButtons: const [],
+      clearDetectedChord: true,
+    );
+  }
   Timer? _scaleSequenceTimer;
   int? _lastScaleMidiNote;
 
@@ -6204,12 +6250,53 @@ final isDiapasonCleanProvider = Provider<bool>((ref) {
   return true;
 });
 
-/// Lista de digitaciones ergonómicas (máximo 4–5 botones) para el acorde activo del Compás.
+/// Lista de digitaciones ergonómicas para el acorde o nota activa en el diapasón
+/// (tanto del Compás como del constructor de Acorde Libre).
 final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, accordionNumber) {
+  final detectorMode = ref.watch(
+    accordionSimulatorProvider.select((s) => s.detectorMode),
+  );
+  final isPlayingScale = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isPlayingScale),
+  );
+  if (detectorMode || isPlayingScale) return const [];
+
   final compasChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.activeCompasChord),
   );
-  if (compasChord.isEmpty) return const [];
+  final isFreeChordFixed = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+  );
+  final isFreeChordBeingEdited = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
+  );
+  final freeChordRoot = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordRoot),
+  );
+  final freeChordType = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordType),
+  );
+  final freeChordFourth = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordFourth),
+  );
+
+  Set<int> pcs;
+  if (!isFreeChordFixed &&
+      !isFreeChordBeingEdited &&
+      compasChord.isNotEmpty) {
+    pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+  } else if (freeChordRoot >= 0) {
+    pcs = ChordCatalog.notesFor(
+      root: freeChordRoot,
+      type: freeChordType,
+      extension: freeChordFourth,
+    ).map((n) => n % 12).toSet();
+  } else if (compasChord.isNotEmpty) {
+    pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+  } else {
+    pcs = const <int>{};
+  }
+  if (pcs.isEmpty) return const [];
 
   final isPrimary = accordionNumber == 1;
   final trebleData = ref.watch(
@@ -6219,14 +6306,11 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
     accordionSimulatorProvider.select((s) => isPrimary ? s.bellows1 : s.bellows2),
   );
 
-  final pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
-  if (pcs.isEmpty) return const [];
-
   return ChordVoicingFinder.findVoicings(
     pitchClasses: pcs,
     trebleData: trebleData,
     bellows: bellows,
-    maxButtons: 5,
+    maxButtons: pcs.length == 1 ? 1 : 5,
   );
 });
 
