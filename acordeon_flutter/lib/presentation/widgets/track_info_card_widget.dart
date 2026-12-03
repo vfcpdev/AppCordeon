@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
+import '../../domain/theory/hilera_scale_quantizer.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
 import 'audio_load_feedback.dart';
@@ -550,6 +551,75 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 ],
               ),
             ],
+          ),
+          const SizedBox(width: 8),
+
+          // ─── Selector de Hilera Objetivo (escala del acordeón + pitch WSOLA) ───
+          Container(
+            height: AudioTransportConstants.loadAudioButtonSize,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFCBD5E1)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'HILERA · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning1, state.selectedHilera)}',
+                  style: const TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0369A1),
+                    letterSpacing: 0.3,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final h in AccordionHilera.values) ...[
+                      if (h != AccordionHilera.afuera) const SizedBox(width: 3),
+                      InkWell(
+                        key: ValueKey('hilera_btn_${h.name}'),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () => notifier.setTargetHilera(h),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: state.selectedHilera == h
+                                ? const Color(0xFF0284C7)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: state.selectedHilera == h
+                                  ? const Color(0xFF0369A1)
+                                  : const Color(0xFFCBD5E1),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            h.label,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: state.selectedHilera == h
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 8),
 

@@ -34,6 +34,7 @@ import '../../domain/services/musicxml_rhythm_importer.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/chord_detector_engine.dart';
 import '../../domain/theory/chord_voicing_finder.dart';
+import '../../domain/theory/hilera_scale_quantizer.dart';
 import '../../domain/models/compas_grid_state.dart';
 import '../../domain/models/grid_selection_model.dart';
 import 'free_chord_playback_coordinator.dart';
@@ -256,6 +257,10 @@ class AccordionSimulatorState {
   /// Si está activo, el beat del metrónomo y el beat del audio permanecen
   /// sincronizados automáticamente a la misma velocidad.
   final bool isAudioMetronomeAutoSync;
+
+  /// Hilera física objetivo del acordeón (Afuera / Medio / Adentro) a cuya escala
+  /// se alinean el tono del audio y los acordes del compás.
+  final AccordionHilera selectedHilera;
 
   final bool canUndoGrid;
   final bool canRedoGrid;
@@ -517,6 +522,7 @@ class AccordionSimulatorState {
     Set<int>? yellowDecisionBeats,
     Set<int>? mutedMeasures,
     this.isAudioMetronomeAutoSync = true,
+    this.selectedHilera = AccordionHilera.medio,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -609,6 +615,7 @@ class AccordionSimulatorState {
     Set<int>? yellowDecisionBeats,
     Set<int>? mutedMeasures,
     bool? isAudioMetronomeAutoSync,
+    AccordionHilera? selectedHilera,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -748,6 +755,7 @@ class AccordionSimulatorState {
       mutedMeasures: mutedMeasures ?? this.mutedMeasures,
       isAudioMetronomeAutoSync:
           isAudioMetronomeAutoSync ?? this.isAudioMetronomeAutoSync,
+      selectedHilera: selectedHilera ?? this.selectedHilera,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -3771,10 +3779,108 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - {Q}: `AudioTransportConstants.isValidPitchSemitones(state.audioPitchSemitones)`.
   void setAudioPitchSemitones(int semitones) {
     final clamped = AudioTransportConstants.clampPitchSemitones(semitones);
+    final delta = clamped - state.audioPitchSemitones;
     _audioPlayer.setPitchSemitones(clamped);
+
+    List<MeasureRow>? updatedMeasures;
+    if (delta != 0 && state.measures.isNotEmpty) {
+      final hasAnyChord = state.measures.any(
+        (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
+      );
+      if (hasAnyChord) {
+        saveGridSnapshot();
+        final baseRoot =
+            state.audioReport?.keyResult.rootMod ??
+            HileraScaleQuantizer.rootModForHilera(
+              state.tuning1,
+              state.selectedHilera,
+            );
+        final targetRoot = ((baseRoot + clamped) % 12 + 12) % 12;
+        updatedMeasures = _transposeAndQuantizeMeasures(
+          state.measures,
+          semitones: delta,
+          hileraRootMod: targetRoot,
+          preferFlats: state.tuning1.preferFlats,
+        );
+      }
+    }
+
     state = state.copyWith(
       transport: state.transport.copyWith(pitchSemitones: clamped),
+      measures: updatedMeasures,
+      canUndoGrid: updatedMeasures != null ? _gridHistory.canUndo : null,
+      canRedoGrid: updatedMeasures != null ? _gridHistory.canRedo : null,
     );
+  }
+
+  /// Selecciona la hilera objetivo del acordeón (`Afuera` / `Medio` / `Adentro`):
+  /// 1. Calcula el salto mínimo de semitonos (`[-6, +5]`) desde la tonalidad del audio hacia la hilera.
+  /// 2. Aplica el pitch-shifting WSOLA en Rust sin cambiar la duración ni el BPM.
+  /// 3. Transpone y cuantiza todos los acordes del compás para garantizar que pertenezcan
+  ///    a la escala diatónica de la hilera seleccionada.
+  void setTargetHilera(AccordionHilera hilera) {
+    final targetRoot = HileraScaleQuantizer.rootModForHilera(
+      state.tuning1,
+      hilera,
+    );
+    final report = state.audioReport;
+    var nextPitch = state.audioPitchSemitones;
+    var delta = 0;
+
+    if (report != null) {
+      final desired = HileraScaleQuantizer.shortestPitchDelta(
+        sourceRootMod: report.keyResult.rootMod,
+        targetRootMod: targetRoot,
+      );
+      delta = desired - state.audioPitchSemitones;
+      nextPitch = desired;
+      _audioPlayer.setPitchSemitones(desired);
+    }
+
+    List<MeasureRow>? updatedMeasures;
+    if (state.measures.isNotEmpty) {
+      final hasAnyChord = state.measures.any(
+        (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
+      );
+      if (hasAnyChord) {
+        saveGridSnapshot();
+        updatedMeasures = _transposeAndQuantizeMeasures(
+          state.measures,
+          semitones: delta,
+          hileraRootMod: targetRoot,
+          preferFlats: state.tuning1.preferFlats,
+        );
+      }
+    }
+
+    state = state.copyWith(
+      selectedHilera: hilera,
+      transport: state.transport.copyWith(pitchSemitones: nextPitch),
+      measures: updatedMeasures,
+      canUndoGrid: updatedMeasures != null ? _gridHistory.canUndo : null,
+      canRedoGrid: updatedMeasures != null ? _gridHistory.canRedo : null,
+    );
+  }
+
+  List<MeasureRow> _transposeAndQuantizeMeasures(
+    List<MeasureRow> measures, {
+    required int semitones,
+    required int hileraRootMod,
+    required bool preferFlats,
+  }) {
+    return measures.map((row) {
+      final newBeats = row.beats.map((b) {
+        if (b.chord.trim().isEmpty) return b;
+        final quantized = HileraScaleQuantizer.transposeAndQuantizeChord(
+          b.chord,
+          semitones: semitones,
+          hileraRootMod: hileraRootMod,
+          preferFlats: preferFlats,
+        );
+        return b.copyWith(chord: quantized);
+      }).toList();
+      return MeasureRow(barNumber: row.barNumber, beats: newBeats);
+    }).toList();
   }
 
   /// - {Q}: `0.0 <= state.currentAudioTime <= totalDur && 0 <= state.selectedBarIndex < measures.length && 0 <= state.selectedBeatIndex < 4`.
