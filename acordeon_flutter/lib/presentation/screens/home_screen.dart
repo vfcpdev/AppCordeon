@@ -41,40 +41,37 @@ class HomeScreen extends ConsumerWidget {
                       alignment: Alignment.topLeft,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(0, 6, 12, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // El transporte y el botón de carga de audio están
-                            // siempre visibles debajo de la cabecera.
-                            const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 8),
-                              child: TrackInfoCardWidget(),
-                            ),
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // DIAPASÓN 1 + BAJOS arriba a la izquierda
+                                if (state.showDiapason1) ...[
+                                  _buildDiapasonColumn(
+                                    accordionNumber: 1,
+                                    currentTuning: state.tuning1,
+                                    onTuningChanged: (t) => t != null
+                                        ? notifier.setTuning1(t)
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
 
-                            // ============ FILA SUPERIOR: DIAPASONES ============
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
+                                // COLUMNA DERECHA: barra de pista + Compás/Constructor/Diapasón 2 debajo
+                                Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // DIAPASÓN 1 (Principal)
-                                    if (state.showDiapason1) ...[
-                                      _buildDiapasonColumn(
-                                        accordionNumber: 1,
-                                        currentTuning: state.tuning1,
-                                        onTuningChanged: (t) => t != null
-                                            ? notifier.setTuning1(t)
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      // Compás (185 px) + Constructor (150 px)
-                                      Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
+                                    const TrackInfoCardWidget(),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (state.showDiapason1) ...[
                                           if (!state.isCompas1Undocked)
                                             const MeasureGridWithChordQualityWidget(
                                               accordionNumber: 1,
@@ -88,35 +85,36 @@ class HomeScreen extends ConsumerWidget {
                                             width: 150,
                                             child: FreeChordWidget(),
                                           ),
+                                          const SizedBox(width: 10),
                                         ],
-                                      ),
-                                      const SizedBox(width: 10),
-                                    ],
-                                    // DIAPASÓN 2 (Comparativo)
-                                    if (state.showDiapason2) ...[
-                                      _buildDiapasonColumn(
-                                        accordionNumber: 2,
-                                        currentTuning: state.tuning2,
-                                        onTuningChanged: (t) => t != null
-                                            ? notifier.setTuning2(t)
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      if (!state.isCompas2Undocked)
-                                        const MeasureGridWithChordQualityWidget(
-                                          accordionNumber: 2,
-                                          width: CompasCardMetrics.gridWidth,
-                                        )
-                                      else
-                                        _buildDockPlaceholder(2, notifier),
-                                      const SizedBox(width: 10),
-                                    ],
+                                        // DIAPASÓN 2 (Comparativo)
+                                        if (state.showDiapason2) ...[
+                                          _buildDiapasonColumn(
+                                            accordionNumber: 2,
+                                            currentTuning: state.tuning2,
+                                            onTuningChanged: (t) => t != null
+                                                ? notifier.setTuning2(t)
+                                                : null,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          if (!state.isCompas2Undocked)
+                                            const MeasureGridWithChordQualityWidget(
+                                              accordionNumber: 2,
+                                              width:
+                                                  CompasCardMetrics.gridWidth,
+                                            )
+                                          else
+                                            _buildDockPlaceholder(2, notifier),
+                                          const SizedBox(width: 10),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
                                   ],
                                 ),
-                              ),
+                              ],
                             ),
-                            const SizedBox(height: 10),
-                          ],
+                          ),
                         ),
                       ),
                     ),

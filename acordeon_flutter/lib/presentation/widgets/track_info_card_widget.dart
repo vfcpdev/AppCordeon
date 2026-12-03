@@ -481,6 +481,62 @@ class TrackInfoCardWidget extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(width: 4),
+
+          // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────
+          SizedBox(
+            height: AudioTransportConstants.loadAudioButtonSize,
+            width: 38,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final h in AccordionHilera.values) ...[
+                  if (h != AccordionHilera.afuera) const SizedBox(height: 2),
+                  Expanded(
+                    child: Tooltip(
+                      message:
+                          'Hilera ${h.label} · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning1, h)}',
+                      child: InkWell(
+                        key: ValueKey('hilera_btn_${h.name}'),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () => notifier.setTargetHilera(h),
+                        child: Container(
+                          width: double.infinity,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: state.selectedHilera == h
+                                ? const Color(0xFF0284C7)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: state.selectedHilera == h
+                                  ? const Color(0xFF0369A1)
+                                  : const Color(0xFFCBD5E1),
+                              width: 0.9,
+                            ),
+                          ),
+                          child: Text(
+                            switch (h) {
+                              AccordionHilera.afuera => 'Af',
+                              AccordionHilera.medio => 'Med',
+                              AccordionHilera.adentro => 'Ad',
+                            },
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              color: state.selectedHilera == h
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
           const SizedBox(width: 8),
 
           // ─── Control de Velocidad (0.25x - 3.0x) ────────────────────────
@@ -579,104 +635,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          // ─── Botones cuadrados (1 Vez/Sostenido y Sincronización) ────────
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _SquareIconMatrixBtn(
-                key: const ValueKey('toggle_sustain_compas_chord_btn'),
-                icon: state.sustainCompasChord
-                    ? FontAwesomeIcons.infinity
-                    : FontAwesomeIcons.bolt,
-                tooltip: state.sustainCompasChord
-                    ? 'Sostenido activo (clic para 1 vez)'
-                    : '1 Vez (clic para sostener)',
-                isActive: state.sustainCompasChord,
-                onTap: notifier.toggleSustainCompasChord,
-              ),
-              const SizedBox(width: 4),
-              _SquareIconMatrixBtn(
-                key: const ValueKey('audio_compas_sync_toggle'),
-                icon: FontAwesomeIcons.link,
-                tooltip: state.isAudioCoupled
-                    ? 'Sincronización con compases activa'
-                    : 'Sincronización con compases desactivada',
-                isActive: state.isAudioCoupled,
-                onTap: notifier.toggleAudioCoupling,
-              ),
-            ],
-          ),
-          const SizedBox(width: 8),
-
-          // ─── Selector de Hilera Objetivo (escala del acordeón + pitch WSOLA) ───
-          Container(
-            height: AudioTransportConstants.loadAudioButtonSize,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'HILERA · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning1, state.selectedHilera)}',
-                  style: const TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0369A1),
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final h in AccordionHilera.values) ...[
-                      if (h != AccordionHilera.afuera) const SizedBox(width: 3),
-                      InkWell(
-                        key: ValueKey('hilera_btn_${h.name}'),
-                        borderRadius: BorderRadius.circular(5),
-                        onTap: () => notifier.setTargetHilera(h),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: state.selectedHilera == h
-                                ? const Color(0xFF0284C7)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                              color: state.selectedHilera == h
-                                  ? const Color(0xFF0369A1)
-                                  : const Color(0xFFCBD5E1),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            h.label,
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              color: state.selectedHilera == h
-                                  ? Colors.white
-                                  : const Color(0xFF334155),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ],
@@ -808,6 +766,74 @@ class TrackInfoCardWidget extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: 104,
+                          height: 20,
+                          child: SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              trackHeight: 3.5,
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 6,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 10,
+                              ),
+                            ),
+                            child: Slider(
+                              key: const ValueKey('compas_bpm_slider'),
+                              value: currentBpm.toDouble(),
+                              min: 40.0,
+                              max: 240.0,
+                              activeColor: const Color(0xFF0284C7),
+                              inactiveColor: const Color(0xFFE2E8F0),
+                              onChanged: (v) =>
+                                  notifier.updateAudioBpm(v.round()),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 6),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 68,
+                          child: TextFormField(
+                            key: ValueKey('compas_bpm_large_value_$currentBpm'),
+                            initialValue: '$currentBpm',
+                            keyboardType: TextInputType.number,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              height: 1.0,
+                              color: Color(0xFF0F172A),
+                              fontFamily: 'monospace',
+                            ),
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 3,
+                              ),
+                              border: OutlineInputBorder(
+                                borderSide: BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
+                              ),
+                            ),
+                            onFieldSubmitted: (value) {
+                              final parsed = int.tryParse(value.trim());
+                              if (parsed != null) {
+                                notifier.updateAudioBpm(parsed.clamp(40, 240));
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 3),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -819,41 +845,27 @@ class TrackInfoCardWidget extends ConsumerWidget {
                                 onTap: () => notifier.updateAudioBpm(
                                   (currentBpm - 1).clamp(40, 240),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(3),
-                                  child: FaIcon(
+                                child: Container(
+                                  width: 32,
+                                  height: 19,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: const Color(0xFFCBD5E1),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: const FaIcon(
                                     FontAwesomeIcons.minus,
-                                    size: 10,
+                                    size: 9.5,
                                     color: Color(0xFF334155),
                                   ),
                                 ),
                               ),
                             ),
-                            SizedBox(
-                              width: 100,
-                              height: 20,
-                              child: SliderTheme(
-                                data: SliderTheme.of(context).copyWith(
-                                  trackHeight: 3.5,
-                                  thumbShape: const RoundSliderThumbShape(
-                                    enabledThumbRadius: 6,
-                                  ),
-                                  overlayShape: const RoundSliderOverlayShape(
-                                    overlayRadius: 10,
-                                  ),
-                                ),
-                                child: Slider(
-                                  key: const ValueKey('compas_bpm_slider'),
-                                  value: currentBpm.toDouble(),
-                                  min: 40.0,
-                                  max: 240.0,
-                                  activeColor: const Color(0xFF0284C7),
-                                  inactiveColor: const Color(0xFFE2E8F0),
-                                  onChanged: (v) =>
-                                      notifier.updateAudioBpm(v.round()),
-                                ),
-                              ),
-                            ),
+                            const SizedBox(width: 4),
                             Tooltip(
                               message: 'Aumentar BPM (+1)',
                               child: InkWell(
@@ -862,11 +874,21 @@ class TrackInfoCardWidget extends ConsumerWidget {
                                 onTap: () => notifier.updateAudioBpm(
                                   (currentBpm + 1).clamp(40, 240),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(3),
-                                  child: FaIcon(
+                                child: Container(
+                                  width: 32,
+                                  height: 19,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: const Color(0xFFCBD5E1),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: const FaIcon(
                                     FontAwesomeIcons.plus,
-                                    size: 10,
+                                    size: 9.5,
                                     color: Color(0xFF334155),
                                   ),
                                 ),
@@ -875,39 +897,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
                           ],
                         ),
                       ],
-                    ),
-                    const SizedBox(width: 6),
-                    SizedBox(
-                      width: 72,
-                      child: TextFormField(
-                        key: ValueKey('compas_bpm_large_value_$currentBpm'),
-                        initialValue: '$currentBpm',
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
-                          color: Color(0xFF0F172A),
-                          fontFamily: 'monospace',
-                        ),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 6,
-                          ),
-                          border: OutlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFFCBD5E1)),
-                          ),
-                        ),
-                        onFieldSubmitted: (value) {
-                          final parsed = int.tryParse(value.trim());
-                          if (parsed != null) {
-                            notifier.updateAudioBpm(parsed.clamp(40, 240));
-                          }
-                        },
-                      ),
                     ),
                   ],
                 ),
@@ -1128,57 +1117,6 @@ class _GroupedOptionBadge extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón cuadrado de solo ícono para la matriz 2x2 de acciones de audio.
-class _SquareIconMatrixBtn extends StatelessWidget {
-  final FaIconData icon;
-  final String tooltip;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  const _SquareIconMatrixBtn({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          width: AudioTransportConstants.matrixButtonSize,
-          height: AudioTransportConstants.matrixButtonSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isActive
-                ? const Color(0xFFE0F2FE)
-                : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: isActive
-                  ? const Color(0xFF0284C7)
-                  : const Color(0xFFCBD5E1),
-              width: isActive ? 1.4 : 1.0,
-            ),
-          ),
-          child: FaIcon(
-            icon,
-            size: 13,
-            color: isActive
-                ? const Color(0xFF0369A1)
-                : const Color(0xFF64748B),
           ),
         ),
       ),

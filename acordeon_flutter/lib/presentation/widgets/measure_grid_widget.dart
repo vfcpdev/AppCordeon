@@ -670,6 +670,88 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
+                                // 1b. Modo 1 Vez / Sostenido de acorde en compás
+                                Tooltip(
+                                  message: state.sustainCompasChord
+                                      ? 'Sostenido activo (clic para 1 vez)'
+                                      : '1 Vez (clic para sostener)',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'toggle_sustain_compas_chord_btn_${widget.accordionNumber}',
+                                    ),
+                                    onTap: notifier.toggleSustainCompasChord,
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      width: 29.0,
+                                      height: 29.0,
+                                      decoration: BoxDecoration(
+                                        color: state.sustainCompasChord
+                                            ? const Color(0xFF0284C7)
+                                            : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: state.sustainCompasChord
+                                              ? const Color(0xFF0369A1)
+                                              : const Color(0xFFCBD5E1),
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: FaIcon(
+                                          state.sustainCompasChord
+                                              ? FontAwesomeIcons.infinity
+                                              : FontAwesomeIcons.one,
+                                          size: 13.0,
+                                          color: state.sustainCompasChord
+                                              ? Colors.white
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
+                                // 1c. Sincronización de audio con compases
+                                Tooltip(
+                                  message: state.isAudioCoupled
+                                      ? 'Sincronización con compases activa'
+                                      : 'Sincronización con compases desactivada',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'audio_compas_sync_toggle_${widget.accordionNumber}',
+                                    ),
+                                    onTap: notifier.toggleAudioCoupling,
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      width: 29.0,
+                                      height: 29.0,
+                                      decoration: BoxDecoration(
+                                        color: state.isAudioCoupled
+                                            ? const Color(0xFF0284C7)
+                                            : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: state.isAudioCoupled
+                                              ? const Color(0xFF0369A1)
+                                              : const Color(0xFFCBD5E1),
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: FaIcon(
+                                          FontAwesomeIcons.link,
+                                          size: 13.0,
+                                          color: state.isAudioCoupled
+                                              ? Colors.white
+                                              : const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
                                 // 5. Acordes Completos por Fuelle (cuadrado 22x22 en la misma fila)
                                 _CompleteChordsButton(
                                   accordionNumber: widget.accordionNumber,

@@ -748,10 +748,10 @@ class _VerticalVoicingControl extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Tooltip(
-            message: 'Subir posición / voicing',
+            message: 'Subir posición hacia la parte superior (1ª octava)',
             child: InkWell(
-              key: ValueKey('next_voicing_btn_$accordionNumber'),
-              onTap: () => notifier.nextCompasVoicing(voicings.length),
+              key: ValueKey('prev_voicing_btn_$accordionNumber'),
+              onTap: () => notifier.previousCompasVoicing(voicings.length),
               borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 24,
@@ -789,10 +789,10 @@ class _VerticalVoicingControl extends ConsumerWidget {
             ),
           ),
           Tooltip(
-            message: 'Bajar posición / voicing',
+            message: 'Bajar posición hacia la parte inferior del diapasón',
             child: InkWell(
-              key: ValueKey('prev_voicing_btn_$accordionNumber'),
-              onTap: () => notifier.previousCompasVoicing(voicings.length),
+              key: ValueKey('next_voicing_btn_$accordionNumber'),
+              onTap: () => notifier.nextCompasVoicing(voicings.length),
               borderRadius: BorderRadius.circular(4),
               child: Container(
                 width: 24,
