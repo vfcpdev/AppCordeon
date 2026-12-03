@@ -28,7 +28,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     required this.accordionNumber,
     this.showStructureSelector = false,
     this.customChord,
-    this.height = 28.0,
+    this.height = 34.0,
     this.labelKey,
   });
 
@@ -97,7 +97,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
         voicings.isEmpty ? 0 : (state.compasVoicingIndex % voicings.length) + 1;
 
     return Container(
-      height: height,
+      constraints: BoxConstraints(minHeight: height > 34.0 ? height : 34.0),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -117,7 +117,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                       ? const TextSpan(
                           text: '—',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 15.8,
                             fontWeight: FontWeight.w600,
                             color: Color(0xFF94A3B8),
                           ),
@@ -125,7 +125,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                       : ChordCatalog.buildChordLabelSpans(
                           chord: chordLabel,
                           notation: notation,
-                          fontSize: 10.5,
+                          fontSize: 15.8,
                         ),
                   key: labelKey ?? ValueKey('diapason_chord_label_$accordionNumber'),
                   maxLines: 1,
@@ -144,10 +144,10 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                       .read(accordionSimulatorProvider.notifier)
                       .previousCompasVoicing(voicings.length),
                   child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2),
+                    padding: EdgeInsets.symmetric(horizontal: 3),
                     child: FaIcon(
                       FontAwesomeIcons.chevronLeft,
-                      size: 10.0,
+                      size: 15.0,
                       color: Color(0xFF0369A1),
                     ),
                   ),
@@ -156,7 +156,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                   '$currentVoicingPos/${voicings.length}',
                   key: ValueKey('voicing_counter_$accordionNumber'),
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 15.8,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0369A1),
                   ),
@@ -167,10 +167,10 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                       .read(accordionSimulatorProvider.notifier)
                       .nextCompasVoicing(voicings.length),
                   child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2),
+                    padding: EdgeInsets.symmetric(horizontal: 3),
                     child: FaIcon(
                       FontAwesomeIcons.chevronRight,
-                      size: 10.0,
+                      size: 15.0,
                       color: Color(0xFF0369A1),
                     ),
                   ),
