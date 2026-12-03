@@ -1100,7 +1100,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       freeChordBass: bass,
       isFreeChordBeingEdited: true,
-      activeCompasChord: '',
+      sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
@@ -5468,7 +5468,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       freeChordFourth: isClearing ? '' : state.freeChordFourth,
       freeChordBass: isClearing ? '' : state.freeChordBass,
       isFreeChordBeingEdited: !isClearing,
-      activeCompasChord: '',
+      sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
@@ -5483,7 +5483,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       freeChordType: state.freeChordType == type ? '' : type,
       isFreeChordBeingEdited: true,
-      activeCompasChord: '',
+      sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
@@ -5498,7 +5498,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       freeChordFourth: state.freeChordFourth == fourth ? '' : fourth,
       isFreeChordBeingEdited: true,
-      activeCompasChord: '',
+      sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
@@ -5516,7 +5516,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - `fullRange == true`: continúa subiendo por toda la escala hasta la nota más aguda disponible.
   List<int> getScaleMidiSequence({bool? fullRange}) {
     final rootMod = state.freeChordRoot;
-    if (rootMod == null) return const [];
+    if (rootMod < 0) return const [];
 
     final isMinor =
         state.freeChordType == 'm' || state.freeChordType == 'm7';
