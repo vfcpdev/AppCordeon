@@ -58,53 +58,71 @@ class FreeChordWidget extends ConsumerWidget {
               borderRadius: BorderRadius.circular(6),
               selectedColor: Colors.white,
               fillColor: const Color(0xFF0284C7),
-              constraints: const BoxConstraints(minHeight: 22, minWidth: 58),
+              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
               children: const [
-                Text(
-                  'Latina',
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Latina',
+                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
-                Text(
-                  'Alemana',
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Alemana',
+                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 5),
-          Tooltip(
-            message: 'Reproducir Acorde',
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                minimumSize: const Size(double.infinity, 26),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+          Center(
+            child: Tooltip(
+              message: 'Reproducir Acorde',
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0284C7),
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(34, 34),
+                  fixedSize: const Size(34, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                 ),
+                onPressed: notifier.playFreeChord,
+                child: const FaIcon(FontAwesomeIcons.play, size: 13),
               ),
-              onPressed: notifier.playFreeChord,
-              child: const FaIcon(FontAwesomeIcons.play, size: 12),
             ),
           ),
           const SizedBox(height: 4),
-          Tooltip(
-            message: 'Reproducir Arpegio',
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF059669),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                minimumSize: const Size(double.infinity, 26),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+          Center(
+            child: Tooltip(
+              message: 'Reproducir Arpegio',
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF059669),
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(34, 34),
+                  fixedSize: const Size(34, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                 ),
+                onPressed: notifier.arpeggioFreeChord,
+                child: const FaIcon(FontAwesomeIcons.music, size: 13),
               ),
-              onPressed: notifier.arpeggioFreeChord,
-              child: const FaIcon(FontAwesomeIcons.music, size: 12),
             ),
           ),
           const SizedBox(height: 5),
@@ -157,7 +175,7 @@ class FreeChordWidget extends ConsumerWidget {
                 color: const Color(0xFF7C3AED),
                 child: _buildMatrixGrid(
                   columns: 1,
-                  rowHeight: 22,
+                  rowHeight: 34,
                   cells: [
                     _buildOptionButton(
                       sigla: '7',
@@ -215,7 +233,7 @@ class FreeChordWidget extends ConsumerWidget {
                 color: const Color(0xFF0D9488),
                 child: _buildMatrixGrid(
                   columns: 1,
-                  rowHeight: 22,
+                  rowHeight: 34,
                   cells: [
                     _buildOptionButton(
                       sigla: '—',
@@ -328,11 +346,14 @@ class FreeChordWidget extends ConsumerWidget {
         SizedBox(
           height: rowHeight,
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var col = 0; col < columns; col++) ...[
                 if (col > 0) SizedBox(width: spacing),
-                Expanded(
+                SizedBox(
+                  width: rowHeight,
+                  height: rowHeight,
                   child: start + col < cells.length
                       ? cells[start + col]
                       : const SizedBox.shrink(),
@@ -366,7 +387,7 @@ class FreeChordWidget extends ConsumerWidget {
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 90),
-          constraints: BoxConstraints(minWidth: minWidth, minHeight: 22),
+          constraints: BoxConstraints(minWidth: minWidth, minHeight: 23.1),
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
