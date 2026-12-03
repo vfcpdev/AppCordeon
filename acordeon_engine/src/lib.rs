@@ -1,6 +1,7 @@
 pub mod audio_analysis;
 pub mod audio_driver;
 pub mod chord_detector;
+pub mod pitch_shifter;
 pub mod synth;
 pub mod voice;
 
@@ -203,10 +204,22 @@ pub extern "C" fn acordeon_track_set_rate(rate: f32) {
 #[no_mangle]
 pub extern "C" fn acordeon_track_set_pitch(semitones: i32) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
-        if let Some(d) = DRIVER.get() {
-            if let Ok(drv) = d.lock() {
-                if let Ok(mut s) = drv.synth().lock() {
-                    s.track_set_pitch(semitones);
+        let synth_arc = DRIVER
+            .get()
+            .and_then(|d| d.lock().ok())
+            .map(|drv| drv.synth().clone());
+
+        if let Some(synth_arc) = synth_arc {
+            let job = {
+                synth_arc
+                    .lock()
+                    .ok()
+                    .and_then(|mut s| s.prepare_pitch_render(semitones))
+            };
+            if let Some((clamped, original)) = job {
+                let rendered = pitch_shifter::pitch_shift_wsola(&original, clamped);
+                if let Ok(mut s) = synth_arc.lock() {
+                    s.apply_rendered_pitch(clamped, rendered);
                 }
             }
         }

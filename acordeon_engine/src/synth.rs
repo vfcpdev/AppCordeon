@@ -36,6 +36,7 @@ pub struct AccordionSynth {
     metronome_last_track_beat: i64,
     track_beat_times: Vec<f64>,
     track_first_beat_sec: f64,
+    track_original_samples: Vec<f32>,
     track_samples: Vec<f32>,
     track_sample_rate: f32,
     track_playing: bool,
@@ -72,6 +73,7 @@ impl AccordionSynth {
             metronome_last_track_beat: i64::MIN,
             track_beat_times: Vec::new(),
             track_first_beat_sec: 0.0,
+            track_original_samples: Vec::new(),
             track_samples: Vec::new(),
             track_sample_rate: 44100.0,
             track_playing: false,
@@ -84,7 +86,12 @@ impl AccordionSynth {
     }
 
     pub fn track_load_pcm(&mut self, samples: Vec<f32>, sample_rate: f32) -> f64 {
-        self.track_samples = samples;
+        self.track_original_samples = samples.clone();
+        self.track_samples = if self.track_pitch_semitones != 0 {
+            crate::pitch_shifter::pitch_shift_wsola(&samples, self.track_pitch_semitones)
+        } else {
+            samples
+        };
         self.track_sample_rate = if sample_rate > 0.0 { sample_rate } else { 44100.0 };
         self.track_pos = 0.0;
         self.track_playing = false;
@@ -133,7 +140,46 @@ impl AccordionSynth {
     }
 
     pub fn track_set_pitch(&mut self, semitones: i32) {
-        self.track_pitch_semitones = semitones.clamp(-12, 12);
+        let clamped = semitones.clamp(-12, 12);
+        if clamped == self.track_pitch_semitones {
+            return;
+        }
+        self.track_pitch_semitones = clamped;
+        if self.track_original_samples.is_empty() {
+            return;
+        }
+        self.track_samples = if clamped == 0 {
+            self.track_original_samples.clone()
+        } else {
+            crate::pitch_shifter::pitch_shift_wsola(&self.track_original_samples, clamped)
+        };
+    }
+
+    /// Devuelve una copia del PCM original si el pitch solicitado difiere del actual,
+    /// para renderizar WSOLA fuera del lock de audio en tiempo real.
+    pub fn prepare_pitch_render(&mut self, semitones: i32) -> Option<(i32, Vec<f32>)> {
+        let clamped = semitones.clamp(-12, 12);
+        if clamped == self.track_pitch_semitones {
+            return None;
+        }
+        if self.track_original_samples.is_empty() {
+            self.track_pitch_semitones = clamped;
+            return None;
+        }
+        if clamped == 0 {
+            self.track_pitch_semitones = 0;
+            self.track_samples = self.track_original_samples.clone();
+            return None;
+        }
+        Some((clamped, self.track_original_samples.clone()))
+    }
+
+    /// Intercambio atómico del buffer transpuesto preservando `track_pos` y `track_beat_times`.
+    pub fn apply_rendered_pitch(&mut self, semitones: i32, rendered: Vec<f32>) {
+        if rendered.len() == self.track_original_samples.len() {
+            self.track_pitch_semitones = semitones.clamp(-12, 12);
+            self.track_samples = rendered;
+        }
     }
 
     pub fn track_position(&self) -> f64 {
@@ -362,21 +408,7 @@ impl DspRenderer for AccordionSynth {
 
             if self.track_playing && !self.track_samples.is_empty() {
                 let step = (self.track_rate as f64) * (self.track_sample_rate as f64) / (self.sample_rate as f64);
-                let sample = if self.track_pitch_semitones == 0 {
-                    self.sample_track_at(self.track_pos)
-                } else {
-                    const GRAIN_SIZE: f64 = 2048.0;
-                    let pitch_factor = 2.0_f64.powf((self.track_pitch_semitones as f64) / 12.0);
-                    let phase_step = ((pitch_factor - 1.0) * step / GRAIN_SIZE) as f32;
-                    self.track_grain_phase = (self.track_grain_phase + phase_step).rem_euclid(1.0);
-                    let p1 = self.track_grain_phase;
-                    let p2 = (p1 + 0.5).rem_euclid(1.0);
-                    let w1 = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * p1).cos());
-                    let w2 = 0.5 * (1.0 - (2.0 * std::f32::consts::PI * p2).cos());
-                    let s1 = self.sample_track_at(self.track_pos + (p1 as f64) * GRAIN_SIZE);
-                    let s2 = self.sample_track_at(self.track_pos + (p2 as f64) * GRAIN_SIZE);
-                    s1 * w1 + s2 * w2
-                };
+                let sample = self.sample_track_at(self.track_pos);
                 sum += sample * self.track_volume * 1.8;
                 self.track_pos += step;
                 if self.track_pos >= (self.track_samples.len() as f64) {
