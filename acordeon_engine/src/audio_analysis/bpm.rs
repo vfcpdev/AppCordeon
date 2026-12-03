@@ -6,8 +6,69 @@ pub struct BeatGridEstimate {
     pub first_beat_offset: f32,
 }
 
-/// Calcula simultáneamente el BPM exacto (con interpolación parabólica de lag) y el desplazamiento
-/// del primer pulso fuerte (`first_beat_offset` en segundos) alineado a los ataques reales del audio.
+/// Evalúa la energía total de ataques alineada a una rejilla perfecta de tempo `bpm`
+/// y devuelve `(energia_normalizada, mejor_fase_sub_muestra)` con interpolación parabólica.
+fn score_grid_and_phase(
+    onset: &[f32],
+    effective_sr: f32,
+    first_active_sub: usize,
+    bpm: f32,
+) -> (f32, f32) {
+    let n = onset.len();
+    let beat_period_sub = (effective_sr * 60.0) / bpm.max(30.0);
+    let period_steps = (beat_period_sub.round() as usize).clamp(4, 1000);
+
+    let mut phase_energies = vec![0.0f32; period_steps];
+    let mut best_phase = 0usize;
+    let mut best_energy = -1.0f32;
+
+    for phase in 0..period_steps {
+        let mut sum = 0.0f32;
+        let mut count = 0usize;
+        let mut k = 0usize;
+        loop {
+            let idx = first_active_sub + phase + ((k as f32) * beat_period_sub).round() as usize;
+            if idx >= n {
+                break;
+            }
+            let mut local = onset[idx];
+            if idx > 0 {
+                local += 0.45 * onset[idx - 1];
+            }
+            if idx + 1 < n {
+                local += 0.45 * onset[idx + 1];
+            }
+            sum += local;
+            count += 1;
+            k += 1;
+        }
+        let norm = if count > 0 { sum / (count as f32) } else { 0.0 };
+        phase_energies[phase] = norm;
+        if norm > best_energy {
+            best_energy = norm;
+            best_phase = phase;
+        }
+    }
+
+    // Interpolación parabólica circular sobre `phase_energies` para precisión sub-milisegundo
+    let prev_p = if best_phase == 0 { period_steps - 1 } else { best_phase - 1 };
+    let next_p = if best_phase + 1 >= period_steps { 0 } else { best_phase + 1 };
+    let y0 = phase_energies[prev_p];
+    let y1 = phase_energies[best_phase];
+    let y2 = phase_energies[next_p];
+    let denom = y0 - 2.0 * y1 + y2;
+    let delta = if denom.abs() > 1e-9 {
+        (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+    } else {
+        0.0
+    };
+    let refined_phase = ((best_phase as f32) + delta).rem_euclid(beat_period_sub);
+    (best_energy, refined_phase)
+}
+
+/// Calcula simultáneamente el BPM exacto (onset multi-banda grave/percusivo + autocorrelación +
+/// refinamiento de rejilla a ±0.01 BPM) y el desplazamiento del primer pulso fuerte
+/// (`first_beat_offset` en segundos) alineado al milisegundo con los ataques reales del audio.
 pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstimate {
     let default_est = BeatGridEstimate {
         bpm_rounded: 120,
@@ -31,50 +92,89 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
         return default_est;
     }
 
-    // 1. Envolvente de energía comprimida logarítmicamente + energía de primer sonido activo
-    let mut log_energy = Vec::with_capacity(num_sub_samples);
+    // 1. Separación rápida IIR de 1 polo en banda grave (< 220 Hz: bombo/bajo)
+    //    y banda media-alta (> 220 Hz: caja/ataques), evitando que el fuelle sostenido enmascare el pulso.
+    let rc_dt = (2.0 * std::f32::consts::PI * 220.0) / sample_rate;
+    let lp_alpha = rc_dt / (1.0 + rc_dt);
+    let mut lp_state = 0.0f32;
+
+    let mut log_low = Vec::with_capacity(num_sub_samples);
+    let mut log_high = Vec::with_capacity(num_sub_samples);
+    let mut log_full = Vec::with_capacity(num_sub_samples);
     let mut max_rms = 0.0f32;
+
     for i in 0..num_sub_samples {
         let start = i * hop;
-        let mut sum_sq = 0.0f32;
+        let mut sum_low_sq = 0.0f32;
+        let mut sum_high_sq = 0.0f32;
+        let mut sum_full_sq = 0.0f32;
         for j in 0..hop {
             let s = channel_data[start + j];
             if s.is_finite() {
-                sum_sq += s * s;
+                lp_state += lp_alpha * (s - lp_state);
+                let hi = s - lp_state;
+                sum_low_sq += lp_state * lp_state;
+                sum_high_sq += hi * hi;
+                sum_full_sq += s * s;
             }
         }
-        let rms = (sum_sq / (hop as f32)).sqrt();
-        if rms > max_rms {
-            max_rms = rms;
+        let inv_hop = 1.0 / (hop as f32);
+        let rms_low = (sum_low_sq * inv_hop).sqrt();
+        let rms_high = (sum_high_sq * inv_hop).sqrt();
+        let rms_full = (sum_full_sq * inv_hop).sqrt();
+        if rms_full > max_rms {
+            max_rms = rms_full;
         }
-        log_energy.push((1.0 + 40.0 * rms).ln());
+        log_low.push((1.0 + 50.0 * rms_low).ln());
+        log_high.push((1.0 + 40.0 * rms_high).ln());
+        log_full.push((1.0 + 40.0 * rms_full).ln());
     }
 
     if max_rms <= 2.5e-4 {
         return default_est;
     }
 
-    // 2. Función de detección de ataques (incluyendo el ataque inicial en i = 0 desde silencio digital)
-    let mut raw_onset = vec![0.0f32; num_sub_samples];
-    raw_onset[0] = log_energy[0];
-    for i in 1..num_sub_samples {
-        let diff = log_energy[i] - log_energy[i - 1];
-        if diff > 0.0 {
-            raw_onset[i] = diff;
+    // 2. Función de detección de ataques (onset strength) por banda + combinación ponderada
+    let build_band_onset = |env: &[f32]| -> Vec<f32> {
+        let n = env.len();
+        let mut raw = vec![0.0f32; n];
+        raw[0] = env[0];
+        for i in 1..n {
+            let diff = env[i] - env[i - 1];
+            if diff > 0.0 {
+                raw[i] = diff;
+            }
         }
-    }
+        let local_win = 20usize;
+        let mut out = vec![0.0f32; n];
+        let mut peak = 0.0f32;
+        for i in 0..n {
+            let a = i.saturating_sub(local_win);
+            let b = (i + local_win + 1).min(n);
+            let mean = raw[a..b].iter().sum::<f32>() / ((b - a) as f32);
+            let val = (raw[i] - mean).max(0.0);
+            out[i] = val;
+            if val > peak {
+                peak = val;
+            }
+        }
+        if peak > 1e-6 {
+            for v in &mut out {
+                *v /= peak;
+            }
+        }
+        out
+    };
 
-    let local_win = 20usize;
+    let low_onset = build_band_onset(&log_low);
+    let high_onset = build_band_onset(&log_high);
     let mut onset = vec![0.0f32; num_sub_samples];
     let mut max_onset = 0.0f32;
     for i in 0..num_sub_samples {
-        let a = i.saturating_sub(local_win);
-        let b = (i + local_win + 1).min(num_sub_samples);
-        let mean = raw_onset[a..b].iter().sum::<f32>() / ((b - a) as f32);
-        let val = (raw_onset[i] - mean).max(0.0);
-        onset[i] = val;
-        if val > max_onset {
-            max_onset = val;
+        let v = 0.65 * low_onset[i] + 0.35 * high_onset[i];
+        onset[i] = v;
+        if v > max_onset {
+            max_onset = v;
         }
     }
 
@@ -106,7 +206,7 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
         acf[lag] = corr / (reach as f32);
     }
 
-    // 3. Selección de lag óptimo con prior perceptual log-gaussiano en 115 BPM
+    // 3. Selección de lag óptimo con comb scoring armónico + prior perceptual log-gaussiano en 115 BPM
     let mut best_score = -1.0f32;
     let mut best_lag = ((effective_sr * 60.0) / 120.0).round() as usize;
 
@@ -119,6 +219,9 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
         if lag * 2 <= max_search_lag {
             comb_corr += 0.45 * acf[lag * 2];
         }
+        if lag * 3 <= max_search_lag {
+            comb_corr += 0.20 * acf[lag * 3];
+        }
         if lag / 2 >= min_lag && lag % 2 == 0 {
             comb_corr += 0.20 * acf[lag / 2];
         }
@@ -130,7 +233,7 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
         }
     }
 
-    // Interpolación parabólica sobre `acf` alrededor de `best_lag` para precisión sub-muestra de BPM
+    // Interpolación parabólica sobre `acf` alrededor de `best_lag`
     let refined_lag = if best_lag > min_lag && best_lag < max_search_lag {
         let y0 = acf[best_lag - 1];
         let y1 = acf[best_lag];
@@ -146,68 +249,66 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
         best_lag as f32
     };
 
-    let mut exact_bpm = (effective_sr * 60.0) / refined_lag.max(1.0);
-    if exact_bpm < 65.0 {
-        exact_bpm *= 2.0;
-    } else if exact_bpm > 190.0 {
-        exact_bpm *= 0.5;
+    let mut base_bpm = (effective_sr * 60.0) / refined_lag.max(1.0);
+    if base_bpm < 65.0 {
+        base_bpm *= 2.0;
+    } else if base_bpm > 190.0 {
+        base_bpm *= 0.5;
     }
-    exact_bpm = exact_bpm.clamp(60.0, 200.0);
-    let bpm_rounded = exact_bpm.round() as i32;
+    base_bpm = base_bpm.clamp(60.0, 200.0);
 
-    // Si `exact_bpm` está muy cerca de un entero (±0.25 BPM, pista grabada con metrónomo/click), anclarlo
-    if (exact_bpm - (bpm_rounded as f32)).abs() <= 0.25 {
-        exact_bpm = bpm_rounded as f32;
-    }
-
-    // 4. Estimación automática de fase de pulso (`first_beat_offset`):
-    //    Detectar primero el inicio de audio activo (ignorar silencio inicial de la pista)
+    // 4. Detectar inicio de audio activo (ignorar silencio inicial)
     let active_thresh = (1.0 + 40.0 * (max_rms * 0.06)).ln();
-    let first_active_sub = log_energy
+    let first_active_sub = log_full
         .iter()
         .position(|&e| e >= active_thresh)
         .unwrap_or(0);
 
-    let beat_period_sub = (effective_sr * 60.0) / exact_bpm;
-    let period_steps = (beat_period_sub.round() as usize).max(4);
+    // 5. Refinamiento fino de `exact_bpm` y `first_beat_offset` maximizando la energía de ataques
+    //    sobre toda la pista: etapa 1 (±1.5 BPM, paso 0.05) + etapa 2 (±0.08 BPM, paso 0.01).
+    let mut best_bpm = base_bpm;
+    let (mut best_grid_score, mut best_phase_sub) =
+        score_grid_and_phase(&onset, effective_sr, first_active_sub, base_bpm);
 
-    let mut best_phase = 0usize;
-    let mut best_phase_energy = -1.0f32;
-
-    for phase in 0..period_steps {
-        let mut sum = 0.0f32;
-        let mut k = 0usize;
-        loop {
-            let idx = first_active_sub + phase + ((k as f32) * beat_period_sub).round() as usize;
-            if idx >= num_sub_samples {
-                break;
-            }
-            // Ventana pequeña ±1 sub-muestra (±5 ms) para tolerar micro-variación humana
-            let mut local = onset[idx];
-            if idx > 0 {
-                local += 0.45 * onset[idx - 1];
-            }
-            if idx + 1 < num_sub_samples {
-                local += 0.45 * onset[idx + 1];
-            }
-            sum += local;
-            k += 1;
-        }
-        if sum > best_phase_energy {
-            best_phase_energy = sum;
-            best_phase = phase;
+    for step_i in -30..=30 {
+        let cand = (base_bpm + (step_i as f32) * 0.05).clamp(60.0, 200.0);
+        let (sc, ph) = score_grid_and_phase(&onset, effective_sr, first_active_sub, cand);
+        if sc > best_grid_score {
+            best_grid_score = sc;
+            best_bpm = cand;
+            best_phase_sub = ph;
         }
     }
 
-    // Si no hubo ataques claros (p. ej. pads continuos sin percusión), alinear al primer sonido activo
-    let raw_offset_sec = if best_phase_energy > max_onset * 0.5 {
-        ((first_active_sub + best_phase) as f32) / effective_sr
+    let coarse_bpm = best_bpm;
+    for step_i in -8..=8 {
+        let cand = (coarse_bpm + (step_i as f32) * 0.01).clamp(60.0, 200.0);
+        let (sc, ph) = score_grid_and_phase(&onset, effective_sr, first_active_sub, cand);
+        if sc > best_grid_score {
+            best_grid_score = sc;
+            best_bpm = cand;
+            best_phase_sub = ph;
+        }
+    }
+
+    let mut exact_bpm = best_bpm.clamp(60.0, 200.0);
+    let bpm_rounded = exact_bpm.round() as i32;
+
+    // Anclar a entero solo si la diferencia es despreciable (±0.06 BPM) para evitar deriva en pistas reales
+    if (exact_bpm - (bpm_rounded as f32)).abs() <= 0.06 {
+        exact_bpm = bpm_rounded as f32;
+        let (_, ph) = score_grid_and_phase(&onset, effective_sr, first_active_sub, exact_bpm);
+        best_phase_sub = ph;
+    }
+
+    let raw_offset_sec = if best_grid_score > max_onset * 0.05 {
+        ((first_active_sub as f32) + best_phase_sub) / effective_sr
     } else {
         (first_active_sub as f32) / effective_sr
     };
 
-    // Si el primer ataque está dentro de los primeros 45 ms del archivo, fijar 0.0 exacto
-    let first_beat_offset = if raw_offset_sec < 0.045 {
+    // Fijar 0.0 solo si el ataque está a < 12 ms del inicio digital
+    let first_beat_offset = if raw_offset_sec < 0.012 {
         0.0
     } else {
         (raw_offset_sec * 1000.0).round() / 1000.0
