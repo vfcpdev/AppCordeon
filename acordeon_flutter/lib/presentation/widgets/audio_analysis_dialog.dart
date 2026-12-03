@@ -406,80 +406,178 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
 
                 // Tarjeta Afinación de Acordeón Sugerida
                 Expanded(
-                  child: InkWell(
-                    onTap: () => showTuningPickerDialog(
-                      context: context,
-                      currentTuning: ref.read(accordionSimulatorProvider).tuning1,
-                      onTuningChanged: (t) {
-                        if (t != null) notifier.setTuning1(t);
-                      },
-                    ),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
+                  child: Builder(
+                    builder: (context) {
+                      final currentTuning =
+                          ref.watch(accordionSimulatorProvider).tuning1;
+                      final rawName = currentTuning.name.trim();
+                      final parenIdx = rawName.indexOf('(');
+                      final tuningTitle = parenIdx > 0
+                          ? rawName.substring(0, parenIdx).trim()
+                          : rawName;
+                      final rowsTones = parenIdx > 0
+                          ? rawName
+                              .substring(parenIdx)
+                              .replaceAll('(', '')
+                              .replaceAll(')', '')
+                              .trim()
+                          : '';
+                      final hileraLabel =
+                          currentReport.mainKey.recommendedRow == 'row1'
+                              ? 'Hilera Afuera'
+                              : currentReport.mainKey.recommendedRow == 'row2'
+                                  ? 'Hilera Medio'
+                                  : 'Hilera Adentro';
+
+                      return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEFCE8),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFFDE047)),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Flexible(
-                                  child: Text(
-                                    'Afinación Recomendada',
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Flexible(
+                                        child: Text(
+                                          'Afinación Recomendada',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w900,
+                                            color: Color(0xFFB45309),
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                      ),
+                                      if (currentTuning.name !=
+                                          currentReport
+                                              .mainKey.recommendedTuning) ...[
+                                        const SizedBox(width: 4),
+                                        Tooltip(
+                                          message:
+                                              'Restablecer afinación recomendada',
+                                          child: InkWell(
+                                            key: const ValueKey(
+                                              'reset_recommended_tuning_btn',
+                                            ),
+                                            onTap: () =>
+                                                notifier.applyDetectedTuning(
+                                              currentReport.mainKey,
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            child: const FaIcon(
+                                              FontAwesomeIcons.rotateLeft,
+                                              size: 11,
+                                              color: Color(0xFFB45309),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    tuningTitle,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 9.5,
+                                    style: const TextStyle(
+                                      fontSize: 15,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFFB45309),
-                                      letterSpacing: 0.5,
+                                      color: Color(0xFF78350F),
                                     ),
                                   ),
-                                ),
-                                if (ref.watch(accordionSimulatorProvider).tuning1.name !=
-                                    currentReport.mainKey.recommendedTuning)
-                                  Tooltip(
-                                    message: 'Restablecer afinación recomendada',
-                                    child: InkWell(
-                                      key: const ValueKey('reset_recommended_tuning_btn'),
-                                      onTap: () => notifier.applyDetectedTuning(
-                                        currentReport.mainKey,
-                                      ),
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: const Icon(
-                                        Icons.refresh,
-                                        size: 14,
+                                  if (rowsTones.isNotEmpty)
+                                    Text(
+                                      rowsTones,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
                                         color: Color(0xFFB45309),
                                       ),
                                     ),
+                                  Text(
+                                    hileraLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFF92400E),
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              ref.watch(accordionSimulatorProvider).tuning1.name,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF78350F),
+                                ],
                               ),
                             ),
-                            Text(
-                              currentReport.mainKey.recommendedRow == 'row1'
-                                  ? 'Hilera Afuera'
-                                  : currentReport.mainKey.recommendedRow == 'row2'
-                                      ? 'Hilera Medio'
-                                      : 'Hilera Adentro',
-                              style: const TextStyle(fontSize: 10, color: Color(0xFF92400E), fontWeight: FontWeight.bold),
+                            const SizedBox(width: 8),
+                            Tooltip(
+                              message: 'Cambiar afinación de acordeón',
+                              child: InkWell(
+                                key: const ValueKey(
+                                  'change_recommended_tuning_btn',
+                                ),
+                                onTap: () => showTuningPickerDialog(
+                                  context: context,
+                                  currentTuning: currentTuning,
+                                  onTuningChanged: (t) {
+                                    if (t != null) notifier.setTuning1(t);
+                                  },
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  width: 48,
+                                  height: 48,
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF3C7),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: const Color(0xFFF59E0B),
+                                      width: 1.0,
+                                    ),
+                                  ),
+                                  child: const Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      FaIcon(
+                                        FontAwesomeIcons.pen,
+                                        size: 13,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                      SizedBox(height: 4),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          'Cambiar',
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 9.0,
+                                            fontWeight: FontWeight.w800,
+                                            color: Color(0xFFB45309),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
