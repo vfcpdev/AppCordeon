@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
+import 'compas_library_dialog.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'score_viewer_dialog.dart';
 
@@ -579,11 +580,70 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                     },
                   ),
                 ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  height: 76,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
+              ],
+            ),
+            const SizedBox(height: 10),
+
+            // Barra de acciones cuadradas: Ver Partitura + Guardar (izq) y Cargar (der)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('dialog_view_score_btn'),
+                    icon: FontAwesomeIcons.eye,
+                    label: 'Partitura',
+                    sublabel: 'Ver',
+                    backgroundColor: const Color(0xFFE0F2FE),
+                    borderColor: const Color(0xFF7DD3FC),
+                    foregroundColor: const Color(0xFF0369A1),
+                    tooltip: 'Ver partitura interactiva (MusicXML)',
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const ScoreViewerDialog(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('dialog_save_compas_modal_btn'),
+                    icon: FontAwesomeIcons.floppyDisk,
+                    label: 'Guardar',
+                    sublabel: 'XML',
+                    backgroundColor: const Color(0xFFEDE9FE),
+                    borderColor: const Color(0xFFC4B5FD),
+                    foregroundColor: const Color(0xFF6D28D9),
+                    tooltip: 'Abrir modal para guardar compases en XML',
+                    onTap: () async {
+                      final st = ref.read(accordionSimulatorProvider);
+                      final hasChordsInGrid = st.measures.any(
+                        (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
+                      );
+                      if (!hasChordsInGrid && filteredChords.isNotEmpty) {
+                        notifier.applyChordsToMeasures(filteredChords);
+                      }
+                      if (!context.mounted) return;
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => const CompasLibraryDialog(),
+                      );
+                    },
+                  ),
+                  const Spacer(),
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('dialog_load_chords_btn'),
+                    icon: FontAwesomeIcons.tableCells,
+                    label: 'Cargar',
+                    sublabel: '(${filteredChords.length})',
+                    backgroundColor: const Color(0xFF16A34A),
+                    borderColor: const Color(0xFF15803D),
+                    foregroundColor: Colors.white,
+                    tooltip: 'Cargar acordes detectados al grid de compases',
+                    onTap: () {
                       notifier.applyChordsToMeasures(filteredChords);
                       Navigator.of(context).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -595,107 +655,11 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                         ),
                       );
                     },
-                    icon: const FaIcon(FontAwesomeIcons.tableCells, size: 16),
-                    label: Text(
-                      'Cargar (${filteredChords.length})',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF16A34A),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            const SizedBox(height: 14),
-
-            // Título de Acordes Detectados en la Línea de Tiempo
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      const FaIcon(FontAwesomeIcons.music, size: 12, color: Color(0xFF059669)),
-                      const SizedBox(width: 6),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  key: const ValueKey('dialog_view_score_btn'),
-                  icon: const FaIcon(FontAwesomeIcons.eye, size: 11),
-                  label: const Text('Partitura', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF0369A1),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (_) => const ScoreViewerDialog(),
-                  ),
-                ),
-                const SizedBox(width: 2),
-                IconButton(
-                  key: const ValueKey('dialog_export_musicxml_btn'),
-                  icon: const FaIcon(FontAwesomeIcons.download, size: 13, color: Color(0xFF0284C7)),
-                  tooltip: 'Exportar .musicxml',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () async {
-                    final mode = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('Extraer Melodía de Acordeón (.musicxml)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                        content: const Text(
-                          'Selecciona el modo de extracción en Rust según el tipo de archivo cargado:',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text('Cancelar'),
-                          ),
-                          OutlinedButton.icon(
-                            key: const ValueKey('export_musicxml_instrumental_btn'),
-                            icon: const FaIcon(FontAwesomeIcons.sliders, size: 12),
-                            label: const Text('Solista / Instrumental'),
-                            onPressed: () => Navigator.of(ctx).pop(false),
-                          ),
-                          ElevatedButton.icon(
-                            key: const ValueKey('export_musicxml_vocal_suppression_btn'),
-                            icon: const FaIcon(FontAwesomeIcons.microphoneSlash, size: 12),
-                            label: const Text('Canción con Voz'),
-                            onPressed: () => Navigator.of(ctx).pop(true),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (mode == null || !context.mounted) return;
-                    final xml = await notifier.exportAudioMelodyMusicXml(vocalSuppression: mode);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          xml != null
-                              ? 'Partitura MusicXML generada (${mode ? "con filtro anti-voz" : "modo instrumental"}).'
-                              : 'No fue posible generar la partitura MusicXML.',
-                        ),
-                        duration: const Duration(seconds: 3),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
 
             // Filtro por porcentaje de confianza + Barra de reproducción + Lista editable
             Expanded(
