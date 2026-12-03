@@ -596,12 +596,294 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     ),
                   ),
 
-                    // Minibarra superior homogénea: Auto, Beat, Completo, Editar, Asignación Múltiple y Fuelle
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3.0,
+                      vertical: 4.0,
+                    ),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        maxHeight: CompasCardMetrics.gridMaxHeight,
+                      ),
+                      // Aislamiento completo del scroll del compás:
+                      // 1. NotificationListener absorbe las notificaciones de scroll para que no viajen a HomeScreen.
+                      // 2. Listener + pointerSignalResolver consume los eventos de rueda del ratón/trackpad,
+                      //    evitando que muevan el resto de la interfaz principal.
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (notification) => true,
+                        child: Listener(
+                          onPointerSignal: (pointerSignal) {
+                            if (pointerSignal is PointerScrollEvent) {
+                              GestureBinding.instance.pointerSignalResolver.register(
+                                pointerSignal,
+                                (event) {},
+                              );
+                              if (_compasScrollController.hasClients) {
+                                final pos = _compasScrollController.position;
+                                final newOffset = (pos.pixels + pointerSignal.scrollDelta.dy)
+                                    .clamp(0.0, pos.maxScrollExtent);
+                                if (pos.pixels != newOffset) {
+                                  _compasScrollController.jumpTo(newOffset);
+                                }
+                              }
+                            }
+                          },
+                          child: RawScrollbar(
+                            controller: _compasScrollController,
+                            thumbVisibility: true,
+                            trackVisibility: true,
+                            thickness: 8.0,
+                            radius: const Radius.circular(4),
+                            thumbColor: const Color(0xFF94A3B8),
+                            trackColor: const Color(0xFFF1F5F9),
+                            trackBorderColor: const Color(0xFFE2E8F0),
+                            padding: EdgeInsets.zero,
+                            child: ListView.builder(
+                              controller: _compasScrollController,
+                              physics: const ClampingScrollPhysics(),
+                              padding: const EdgeInsets.only(right: 12),
+                              shrinkWrap: true,
+                              itemCount: state.measures.length,
+                          itemBuilder: (context, mIdx) {
+                            final measure = state.measures[mIdx];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 5),
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFFCBD5E1),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  // Checkbox de marcado del compás, a la izquierda del
+                                  // número: marca o desmarca los 4 tiempos del compás.
+                                  Container(
+                                    width: 15,
+                                    height: CompasCardMetrics.beatCellHeight,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFF1F5F9),
+                                      border: Border(
+                                        right: BorderSide(
+                                          color: Color(0xFFE2E8F0),
+                                        ),
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: _BeatMarkCheckbox(
+                                        key: ValueKey('measure_checkbox_$mIdx'),
+                                        isChecked: notifier.isMeasureMarked(
+                                          mIdx,
+                                        ),
+                                        onTap: () =>
+                                            notifier.toggleMeasureMark(mIdx),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Número de compás
+                                  Container(
+                                    width: 18,
+                                    height: CompasCardMetrics.beatCellHeight,
+                                    decoration: BoxDecoration(
+                                      color: state.mutedMeasures.contains(mIdx)
+                                          ? const Color(0xFFFEE2E2)
+                                          : const Color(0xFFF1F5F9),
+                                      border: const Border(
+                                        right: BorderSide(
+                                          color: Color(0xFFCBD5E1),
+                                        ),
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '${measure.barNumber}',
+                                        style: TextStyle(
+                                          fontSize: 9.0,
+                                          fontWeight: FontWeight.w900,
+                                          color: state.mutedMeasures.contains(mIdx)
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF0F172A),
+                                          decoration:
+                                              state.mutedMeasures.contains(mIdx)
+                                              ? TextDecoration.lineThrough
+                                              : TextDecoration.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Botón para anular/silenciar el compás de forma absoluta
+                                  Tooltip(
+                                    message: state.mutedMeasures.contains(mIdx)
+                                        ? 'Compás ${measure.barNumber} ANULADO (clic para reactivar)'
+                                        : 'Anular compás ${measure.barNumber} (no ejecutar acorde)',
+                                    child: InkWell(
+                                      key: ValueKey('mute_measure_btn_$mIdx'),
+                                      onTap: () =>
+                                          notifier.toggleMuteMeasure(mIdx),
+                                      child: Container(
+                                        width: 16,
+                                        height: CompasCardMetrics.beatCellHeight,
+                                        decoration: BoxDecoration(
+                                          color:
+                                              state.mutedMeasures.contains(mIdx)
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFFF8FAFC),
+                                          border: const Border(
+                                            right: BorderSide(
+                                              color: Color(0xFFCBD5E1),
+                                            ),
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.ban,
+                                            size: 8.5,
+                                            color:
+                                                state.mutedMeasures.contains(
+                                                  mIdx,
+                                                )
+                                                ? Colors.white
+                                                : const Color(0xFF94A3B8),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // 4 Cuadros del compás en fila horizontal, uno al lado
+                                  // del otro; separados por un hueco que deja ver el
+                                  // fondo del compás como divisor entre cuadros.
+                                  Expanded(
+                                    child: Opacity(
+                                      opacity: state.mutedMeasures.contains(mIdx)
+                                          ? 0.38
+                                          : 1.0,
+                                      child: Row(
+                                      children: [
+                                        for (final entry
+                                            in measure.beats
+                                                .asMap()
+                                                .entries) ...[
+                                          if (entry.key > 0)
+                                            const SizedBox(width: 1),
+                                          Expanded(
+                                            child: _InlineBeatChordEditor(
+                                              accordionId:
+                                                  widget.accordionNumber,
+                                              measureIndex: mIdx,
+                                              beatIndex: entry.key,
+                                              totalMeasures:
+                                                  state.measures.length,
+                                              chord: entry.value.chord,
+                                              timeText: entry.value.timeText,
+                                              startTime: entry.value.startTime,
+                                              endTime: entry.value.endTime,
+                                              bellows: entry.value.bellows,
+                                              isCurrentPlayhead:
+                                                  state.isPlayingAudio &&
+                                                  state.selectedBarIndex ==
+                                                      mIdx &&
+                                                  state.selectedBeatIndex ==
+                                                      entry.key,
+                                              isAudioBeat:
+                                                  audioBeatBarIdx == mIdx &&
+                                                  audioBeatSubIdx == entry.key,
+                                              isBpmBeat:
+                                                  bpmBeatBarIdx == mIdx &&
+                                                  bpmBeatSubIdx == entry.key,
+                                              isMarked: notifier.isBeatMarked(
+                                                mIdx,
+                                                entry.key,
+                                              ),
+                                              isMultiBeatAssignmentMode: state
+                                                  .isMultiBeatAssignmentMode,
+                                              isMultiBeatAssignmentTarget: state
+                                                  .multiBeatAssignmentTargets
+                                                  .contains(
+                                                    AccordionSimulatorNotifier.beatKey(
+                                                      mIdx,
+                                                      entry.key,
+                                                    ),
+                                                  ),
+                                              onToggleMultiBeatAssignmentTarget:
+                                                  () => notifier
+                                                      .toggleMultiBeatAssignmentTarget(
+                                                        mIdx,
+                                                        entry.key,
+                                                      ),
+                                              isYellowDecision: state
+                                                  .yellowDecisionBeats
+                                                  .contains(
+                                                    mIdx * 4 + entry.key,
+                                                  ),
+                                              isSelected:
+                                                  state.selectedBarIndex ==
+                                                      mIdx &&
+                                                  state.selectedBeatIndex ==
+                                                      entry.key,
+                                              notation: state.notation,
+                                              onChanged: (newChord) {
+                                                notifier.updateMeasureBeat(
+                                                  mIdx,
+                                                  entry.key,
+                                                  newChord,
+                                                );
+                                              },
+                                              onCopy: () =>
+                                                  notifier.copyChordFromBeat(
+                                                    mIdx,
+                                                    entry.key,
+                                                  ),
+                                              onPaste: () =>
+                                                  notifier.copiedChord,
+                                              onSelected: () {
+                                                notifier.selectBeat(
+                                                  mIdx,
+                                                  entry.key,
+                                                );
+                                              },
+                                              onNavigate: (bar, beat) {
+                                                notifier.selectBeat(bar, beat);
+                                                _scrollToBar(bar);
+                                              },
+                                              onBellowsChanged: (bellows) {
+                                                notifier.setBeatBellows(
+                                                  mIdx,
+                                                  entry.key,
+                                                  bellows,
+                                                );
+                                              },
+                                              onLiveMarker: () => notifier
+                                                  .markLiveChordChange(),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                    // Minibarra de herramientas (ubicada debajo del grid de compases)
                   Container(
                     padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
                       border: Border(
+                        top: BorderSide(color: Color(0xFFE2E8F0)),
                         bottom: BorderSide(color: Color(0xFFE2E8F0)),
                       ),
                     ),
@@ -1403,286 +1685,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                           },
                         ),
                       ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3.0,
-                      vertical: 4.0,
-                    ),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        maxHeight: CompasCardMetrics.gridMaxHeight,
-                      ),
-                      // Aislamiento completo del scroll del compás:
-                      // 1. NotificationListener absorbe las notificaciones de scroll para que no viajen a HomeScreen.
-                      // 2. Listener + pointerSignalResolver consume los eventos de rueda del ratón/trackpad,
-                      //    evitando que muevan el resto de la interfaz principal.
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (notification) => true,
-                        child: Listener(
-                          onPointerSignal: (pointerSignal) {
-                            if (pointerSignal is PointerScrollEvent) {
-                              GestureBinding.instance.pointerSignalResolver.register(
-                                pointerSignal,
-                                (event) {},
-                              );
-                              if (_compasScrollController.hasClients) {
-                                final pos = _compasScrollController.position;
-                                final newOffset = (pos.pixels + pointerSignal.scrollDelta.dy)
-                                    .clamp(0.0, pos.maxScrollExtent);
-                                if (pos.pixels != newOffset) {
-                                  _compasScrollController.jumpTo(newOffset);
-                                }
-                              }
-                            }
-                          },
-                          child: RawScrollbar(
-                            controller: _compasScrollController,
-                            thumbVisibility: true,
-                            trackVisibility: true,
-                            thickness: 8.0,
-                            radius: const Radius.circular(4),
-                            thumbColor: const Color(0xFF94A3B8),
-                            trackColor: const Color(0xFFF1F5F9),
-                            trackBorderColor: const Color(0xFFE2E8F0),
-                            padding: EdgeInsets.zero,
-                            child: ListView.builder(
-                              controller: _compasScrollController,
-                              physics: const ClampingScrollPhysics(),
-                              padding: const EdgeInsets.only(right: 12),
-                              shrinkWrap: true,
-                              itemCount: state.measures.length,
-                          itemBuilder: (context, mIdx) {
-                            final measure = state.measures[mIdx];
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 5),
-                              clipBehavior: Clip.antiAlias,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: const Color(0xFFCBD5E1),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  // Checkbox de marcado del compás, a la izquierda del
-                                  // número: marca o desmarca los 4 tiempos del compás.
-                                  Container(
-                                    width: 15,
-                                    height: CompasCardMetrics.beatCellHeight,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFF1F5F9),
-                                      border: Border(
-                                        right: BorderSide(
-                                          color: Color(0xFFE2E8F0),
-                                        ),
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: _BeatMarkCheckbox(
-                                        key: ValueKey('measure_checkbox_$mIdx'),
-                                        isChecked: notifier.isMeasureMarked(
-                                          mIdx,
-                                        ),
-                                        onTap: () =>
-                                            notifier.toggleMeasureMark(mIdx),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Número de compás
-                                  Container(
-                                    width: 18,
-                                    height: CompasCardMetrics.beatCellHeight,
-                                    decoration: BoxDecoration(
-                                      color: state.mutedMeasures.contains(mIdx)
-                                          ? const Color(0xFFFEE2E2)
-                                          : const Color(0xFFF1F5F9),
-                                      border: const Border(
-                                        right: BorderSide(
-                                          color: Color(0xFFCBD5E1),
-                                        ),
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        '${measure.barNumber}',
-                                        style: TextStyle(
-                                          fontSize: 9.0,
-                                          fontWeight: FontWeight.w900,
-                                          color: state.mutedMeasures.contains(mIdx)
-                                              ? const Color(0xFFDC2626)
-                                              : const Color(0xFF0F172A),
-                                          decoration:
-                                              state.mutedMeasures.contains(mIdx)
-                                              ? TextDecoration.lineThrough
-                                              : TextDecoration.none,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Botón para anular/silenciar el compás de forma absoluta
-                                  Tooltip(
-                                    message: state.mutedMeasures.contains(mIdx)
-                                        ? 'Compás ${measure.barNumber} ANULADO (clic para reactivar)'
-                                        : 'Anular compás ${measure.barNumber} (no ejecutar acorde)',
-                                    child: InkWell(
-                                      key: ValueKey('mute_measure_btn_$mIdx'),
-                                      onTap: () =>
-                                          notifier.toggleMuteMeasure(mIdx),
-                                      child: Container(
-                                        width: 16,
-                                        height: CompasCardMetrics.beatCellHeight,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              state.mutedMeasures.contains(mIdx)
-                                              ? const Color(0xFFDC2626)
-                                              : const Color(0xFFF8FAFC),
-                                          border: const Border(
-                                            right: BorderSide(
-                                              color: Color(0xFFCBD5E1),
-                                            ),
-                                          ),
-                                        ),
-                                        child: Center(
-                                          child: FaIcon(
-                                            FontAwesomeIcons.ban,
-                                            size: 8.5,
-                                            color:
-                                                state.mutedMeasures.contains(
-                                                  mIdx,
-                                                )
-                                                ? Colors.white
-                                                : const Color(0xFF94A3B8),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // 4 Cuadros del compás en fila horizontal, uno al lado
-                                  // del otro; separados por un hueco que deja ver el
-                                  // fondo del compás como divisor entre cuadros.
-                                  Expanded(
-                                    child: Opacity(
-                                      opacity: state.mutedMeasures.contains(mIdx)
-                                          ? 0.38
-                                          : 1.0,
-                                      child: Row(
-                                      children: [
-                                        for (final entry
-                                            in measure.beats
-                                                .asMap()
-                                                .entries) ...[
-                                          if (entry.key > 0)
-                                            const SizedBox(width: 1),
-                                          Expanded(
-                                            child: _InlineBeatChordEditor(
-                                              accordionId:
-                                                  widget.accordionNumber,
-                                              measureIndex: mIdx,
-                                              beatIndex: entry.key,
-                                              totalMeasures:
-                                                  state.measures.length,
-                                              chord: entry.value.chord,
-                                              timeText: entry.value.timeText,
-                                              startTime: entry.value.startTime,
-                                              endTime: entry.value.endTime,
-                                              bellows: entry.value.bellows,
-                                              isCurrentPlayhead:
-                                                  state.isPlayingAudio &&
-                                                  state.selectedBarIndex ==
-                                                      mIdx &&
-                                                  state.selectedBeatIndex ==
-                                                      entry.key,
-                                              isAudioBeat:
-                                                  audioBeatBarIdx == mIdx &&
-                                                  audioBeatSubIdx == entry.key,
-                                              isBpmBeat:
-                                                  bpmBeatBarIdx == mIdx &&
-                                                  bpmBeatSubIdx == entry.key,
-                                              isMarked: notifier.isBeatMarked(
-                                                mIdx,
-                                                entry.key,
-                                              ),
-                                              isMultiBeatAssignmentMode: state
-                                                  .isMultiBeatAssignmentMode,
-                                              isMultiBeatAssignmentTarget: state
-                                                  .multiBeatAssignmentTargets
-                                                  .contains(
-                                                    AccordionSimulatorNotifier.beatKey(
-                                                      mIdx,
-                                                      entry.key,
-                                                    ),
-                                                  ),
-                                              onToggleMultiBeatAssignmentTarget:
-                                                  () => notifier
-                                                      .toggleMultiBeatAssignmentTarget(
-                                                        mIdx,
-                                                        entry.key,
-                                                      ),
-                                              isYellowDecision: state
-                                                  .yellowDecisionBeats
-                                                  .contains(
-                                                    mIdx * 4 + entry.key,
-                                                  ),
-                                              isSelected:
-                                                  state.selectedBarIndex ==
-                                                      mIdx &&
-                                                  state.selectedBeatIndex ==
-                                                      entry.key,
-                                              notation: state.notation,
-                                              onChanged: (newChord) {
-                                                notifier.updateMeasureBeat(
-                                                  mIdx,
-                                                  entry.key,
-                                                  newChord,
-                                                );
-                                              },
-                                              onCopy: () =>
-                                                  notifier.copyChordFromBeat(
-                                                    mIdx,
-                                                    entry.key,
-                                                  ),
-                                              onPaste: () =>
-                                                  notifier.copiedChord,
-                                              onSelected: () {
-                                                notifier.selectBeat(
-                                                  mIdx,
-                                                  entry.key,
-                                                );
-                                              },
-                                              onNavigate: (bar, beat) {
-                                                notifier.selectBeat(bar, beat);
-                                                _scrollToBar(bar);
-                                              },
-                                              onBellowsChanged: (bellows) {
-                                                notifier.setBeatBellows(
-                                                  mIdx,
-                                                  entry.key,
-                                                  bellows,
-                                                );
-                                              },
-                                              onLiveMarker: () => notifier
-                                                  .markLiveChordChange(),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
 
