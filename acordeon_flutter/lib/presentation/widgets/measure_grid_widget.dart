@@ -477,7 +477,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         child: Container(
                                           height: 29.0,
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 7,
+                                            horizontal: 5,
                                           ),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFECFDF5),
@@ -495,14 +495,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               FaIcon(
                                                 FontAwesomeIcons
                                                     .wandMagicSparkles,
-                                                size: 11.0,
+                                                size: 10.0,
                                                 color: Color(0xFF059669),
                                               ),
-                                              SizedBox(width: 4),
+                                              SizedBox(width: 3),
                                               Text(
                                                 'Optimizar',
                                                 style: TextStyle(
-                                                  fontSize: 9.5,
+                                                  fontSize: 9.0,
                                                   fontWeight: FontWeight.w800,
                                                   color: Color(0xFF047857),
                                                 ),
