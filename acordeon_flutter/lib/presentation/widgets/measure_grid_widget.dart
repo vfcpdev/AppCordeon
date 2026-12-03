@@ -440,6 +440,50 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       onTap: notifier.toggleMetronome,
                                     ),
                                     const SizedBox(width: 4),
+                                    Tooltip(
+                                      message: state.isAudioMetronomeAutoSync
+                                          ? 'Autosincronización Audio ↔ Metrónomo ACTIVA (clic para desactivar)'
+                                          : 'Activar autosincronización del beat del audio con el metrónomo',
+                                      child: GestureDetector(
+                                        key: ValueKey(
+                                          'metronome_auto_sync_btn_${widget.accordionNumber}',
+                                        ),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTapDown: (_) => notifier
+                                            .toggleAudioMetronomeAutoSync(),
+                                        child: Container(
+                                          width: 29.0,
+                                          height: 29.0,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                state.isAudioMetronomeAutoSync
+                                                ? const Color(0xFF0284C7)
+                                                : const Color(0xFFF1F5F9),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            border: Border.all(
+                                              color:
+                                                  state.isAudioMetronomeAutoSync
+                                                  ? const Color(0xFF0369A1)
+                                                  : const Color(0xFFCBD5E1),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: FaIcon(
+                                              FontAwesomeIcons.link,
+                                              size: 13.0,
+                                              color:
+                                                  state.isAudioMetronomeAutoSync
+                                                  ? Colors.white
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
                                     // Botones de Guardar e Importar a la derecha del BPM del compás
                                     _SaveCompasButton(
                                       onTap: () async {
