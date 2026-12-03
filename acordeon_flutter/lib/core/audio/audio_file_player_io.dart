@@ -120,7 +120,6 @@ class RustAudioFilePlayer implements AudioFilePlayer {
     AcordeonEngineFFI.instance.trackSetPitch(semitones);
   }
 
-  @override
   void dispose() {
     AcordeonEngineFFI.instance.trackStop();
     _isLoaded = false;
