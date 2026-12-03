@@ -678,7 +678,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                   icon: const FaIcon(
                                       FontAwesomeIcons.backwardStep,
                                       size: 12),
-                                  tooltip: 'Atrás',
+                                  tooltip: 'Compás Anterior',
                                   visualDensity: VisualDensity.compact,
                                   onPressed: notifier.previousBar,
                                 ),
@@ -700,7 +700,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                   icon: const FaIcon(
                                       FontAwesomeIcons.forwardStep,
                                       size: 12),
-                                  tooltip: 'Adelante',
+                                  tooltip: 'Siguiente Compás',
                                   visualDensity: VisualDensity.compact,
                                   onPressed: notifier.nextBar,
                                 ),

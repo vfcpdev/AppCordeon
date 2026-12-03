@@ -3729,15 +3729,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Retrocede al compás anterior y sincroniza la posición del audio y de la cuadrícula.
   void previousBar() {
-    final bpm = state.audioReport?.bpm ?? 120.0;
+    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final secondsPerBar = (60.0 / bpm) * 4.0;
-    final currentBar = state.selectedBarIndex ?? 0;
-    final targetBar = (currentBar - 1).clamp(
-      0,
-      state.measures.isNotEmpty ? state.measures.length - 1 : 0,
-    );
-    final targetTime =
-        state.effectiveAudioStartOffset + targetBar * secondsPerBar;
+    final maxBar = state.measures.isNotEmpty ? state.measures.length - 1 : 0;
+    final currentBar = state.selectedBarIndex ??
+        ((state.currentAudioTime - state.effectiveAudioStartOffset)
+                    .clamp(0.0, double.infinity) /
+                secondsPerBar)
+            .floor();
+    final targetBar = (currentBar - 1).clamp(0, maxBar);
+    final targetTime = targetBar == 0
+        ? state.effectiveAudioStartOffset
+        : (state.effectiveAudioStartOffset + targetBar * secondsPerBar + 0.001);
     if (state.isAudioCoupled) {
       seekAudio(targetTime, audition: true);
     } else {
@@ -3747,13 +3750,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Avanza al siguiente compás y sincroniza la posición del audio y de la cuadrícula.
   void nextBar() {
-    final bpm = state.audioReport?.bpm ?? 120.0;
+    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final secondsPerBar = (60.0 / bpm) * 4.0;
-    final currentBar = state.selectedBarIndex ?? 0;
     final maxBar = state.measures.isNotEmpty ? state.measures.length - 1 : 0;
+    final currentBar = state.selectedBarIndex ??
+        ((state.currentAudioTime - state.effectiveAudioStartOffset)
+                    .clamp(0.0, double.infinity) /
+                secondsPerBar)
+            .floor();
     final targetBar = (currentBar + 1).clamp(0, maxBar);
     final targetTime =
-        state.effectiveAudioStartOffset + targetBar * secondsPerBar;
+        state.effectiveAudioStartOffset + targetBar * secondsPerBar + 0.001;
     if (state.isAudioCoupled) {
       seekAudio(targetTime, audition: true);
     } else {
@@ -3938,11 +3945,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
 
-    final bpm = state.audioReport?.bpm ?? 120.0;
+    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final beatDuration = 60.0 / bpm;
     final effectiveOffset = state.effectiveAudioStartOffset;
     final effectiveTime = math.max(0.0, clamped - effectiveOffset);
-    final totalBeats = (effectiveTime / beatDuration).floor();
+    final totalBeats = ((effectiveTime + 1e-6) / beatDuration).floor();
     final currentBar = clamped >= effectiveOffset
         ? (totalBeats ~/ 4) %
               (state.measures.isNotEmpty ? state.measures.length : 8)
