@@ -339,10 +339,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Control integrado del tono actual con botones - y + a los lados ───
+          // ─── Control integrado del tono actual (- / + arriba, valor abajo) ───
           Container(
-            height: AudioTransportConstants.loadAudioButtonSize,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            constraints: const BoxConstraints(
+              minHeight: AudioTransportConstants.loadAudioButtonSize,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
@@ -353,49 +356,56 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 width: 1.2,
               ),
             ),
-            child: Row(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _PlaybackMiniBtn(
-                  key: const ValueKey('audio_pitch_dec_btn'),
-                  icon: FontAwesomeIcons.minus,
-                  tooltip: 'Bajar tono (-1 semitono)',
-                  size: 28,
-                  iconSize: 11.5,
-                  onTap: () => notifier.setAudioPitchSemitones(
-                    state.audioPitchSemitones - 1,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Tooltip(
-                  message:
-                      'Tono principal de la canción (clic para cambiar tono y acordeón)',
-                  child: InkWell(
-                    key: const ValueKey('track_current_key_badge'),
-                    onTap: () => showDialog(
-                      context: context,
-                      builder: (_) => EditAudioKeyBpmDialog(
-                        report: report ?? AudioAnalysisReport.placeholder(120),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_pitch_dec_btn'),
+                      icon: FontAwesomeIcons.minus,
+                      tooltip: 'Bajar tono (-1 semitono)',
+                      size: 26,
+                      iconSize: 11.5,
+                      onTap: () => notifier.setAudioPitchSemitones(
+                        state.audioPitchSemitones - 1,
                       ),
                     ),
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'TONO',
-                            style: TextStyle(
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black,
-                              letterSpacing: 0.5,
-                            ),
+                    const SizedBox(width: 6),
+                    _PlaybackMiniBtn(
+                      key: const ValueKey('audio_pitch_inc_btn'),
+                      icon: FontAwesomeIcons.plus,
+                      tooltip: 'Subir tono (+1 semitono)',
+                      size: 26,
+                      iconSize: 11.5,
+                      onTap: () => notifier.setAudioPitchSemitones(
+                        state.audioPitchSemitones + 1,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      message:
+                          'Tono actual de la canción (clic para cambiar tono y acordeón)',
+                      child: InkWell(
+                        key: const ValueKey('track_current_key_badge'),
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => EditAudioKeyBpmDialog(
+                            report:
+                                report ?? AudioAnalysisReport.placeholder(120),
                           ),
-                          const SizedBox(height: 2),
-                          Builder(
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Builder(
                             builder: (_) {
                               if (report == null) {
                                 return const Text(
@@ -434,7 +444,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                               return Text(
                                 '${latRoots[effRoot]} $modeLabel',
                                 textAlign: TextAlign.center,
-                                maxLines: 2,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 14.2,
@@ -444,21 +454,29 @@ class TrackInfoCardWidget extends ConsumerWidget {
                               );
                             },
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                _PlaybackMiniBtn(
-                  key: const ValueKey('audio_pitch_inc_btn'),
-                  icon: FontAwesomeIcons.plus,
-                  tooltip: 'Subir tono (+1 semitono)',
-                  size: 28,
-                  iconSize: 11.5,
-                  onTap: () => notifier.setAudioPitchSemitones(
-                    state.audioPitchSemitones + 1,
-                  ),
+                    const SizedBox(width: 4),
+                    Tooltip(
+                      message: 'Restaurar tono original (0 st)',
+                      child: InkWell(
+                        key: const ValueKey('audio_pitch_reset_btn'),
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: () => notifier.setAudioPitchSemitones(0),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: FaIcon(
+                            FontAwesomeIcons.rotateLeft,
+                            size: 9.5,
+                            color: state.audioPitchSemitones != 0
+                                ? const Color(0xFF0284C7)
+                                : const Color(0xFF94A3B8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -467,8 +485,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
 
           // ─── Control de Velocidad (0.25x - 3.0x) ────────────────────────
           Container(
-            height: AudioTransportConstants.loadAudioButtonSize,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            constraints: const BoxConstraints(
+              minHeight: AudioTransportConstants.loadAudioButtonSize,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
@@ -486,41 +506,47 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       key: const ValueKey('audio_speed_dec_btn'),
                       icon: FontAwesomeIcons.minus,
                       tooltip: 'Disminuir velocidad (0.25x–3.0x)',
+                      size: 26,
+                      iconSize: 11.5,
                       onTap: () => notifier.stepAudioPlaybackRate(-1),
                     ),
-                    SizedBox(
-                      width: 88,
-                      height: 16,
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 3,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 5,
-                          ),
-                          overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 9,
-                          ),
-                        ),
-                        child: Slider(
-                          key: const ValueKey('audio_speed_slider'),
-                          value: state.audioPlaybackRate,
-                          min: AudioTransportConstants.minPlaybackRate,
-                          max: AudioTransportConstants.maxPlaybackRate,
-                          activeColor: const Color(0xFF0284C7),
-                          inactiveColor: const Color(0xFFE2E8F0),
-                          onChanged: notifier.setAudioPlaybackRate,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(width: 6),
                     _PlaybackMiniBtn(
                       key: const ValueKey('audio_speed_inc_btn'),
                       icon: FontAwesomeIcons.plus,
                       tooltip: 'Aumentar velocidad (hasta 3.0x)',
+                      size: 26,
+                      iconSize: 11.5,
                       onTap: () => notifier.stepAudioPlaybackRate(1),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
+                SizedBox(
+                  width: 108,
+                  height: 14,
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 3,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 5,
+                      ),
+                      overlayShape: const RoundSliderOverlayShape(
+                        overlayRadius: 8,
+                      ),
+                    ),
+                    child: Slider(
+                      key: const ValueKey('audio_speed_slider'),
+                      value: state.audioPlaybackRate,
+                      min: AudioTransportConstants.minPlaybackRate,
+                      max: AudioTransportConstants.maxPlaybackRate,
+                      activeColor: const Color(0xFF0284C7),
+                      inactiveColor: const Color(0xFFE2E8F0),
+                      onChanged: notifier.setAudioPlaybackRate,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
