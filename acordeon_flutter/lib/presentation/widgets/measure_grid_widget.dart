@@ -1138,6 +1138,201 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                         ],
                       ),
                     ),
+                  // Barra de reproducción de Escala (debajo de botones de notas y sobre celdas del compás)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 4,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Tooltip(
+                          message: state.isPlayingScale &&
+                                  !state.isScaleFullRange
+                              ? 'Detener escala en el diapasón'
+                              : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
+                          child: GestureDetector(
+                            key: ValueKey(
+                              'scale_octave_btn_${widget.accordionNumber}',
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (state.isPlayingScale &&
+                                  !state.isScaleFullRange) {
+                                notifier.stopScaleSequence();
+                              } else {
+                                notifier.playScaleSequence(fullRange: false);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: state.isPlayingScale &&
+                                        !state.isScaleFullRange
+                                    ? const Color(0xFF0284C7)
+                                    : const Color(0xFFE0F2FE),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: const Color(0xFF0284C7),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FaIcon(
+                                    state.isPlayingScale &&
+                                            !state.isScaleFullRange
+                                        ? FontAwesomeIcons.stop
+                                        : FontAwesomeIcons.play,
+                                    size: 8.5,
+                                    color: state.isPlayingScale &&
+                                            !state.isScaleFullRange
+                                        ? Colors.white
+                                        : const Color(0xFF0369A1),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Escala',
+                                    style: TextStyle(
+                                      fontSize: 9.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: state.isPlayingScale &&
+                                              !state.isScaleFullRange
+                                          ? Colors.white
+                                          : const Color(0xFF0369A1),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Tooltip(
+                          message: state.isPlayingScale &&
+                                  state.isScaleFullRange
+                              ? 'Detener escala completa'
+                              : 'Continuar escala en el diapasón hasta el tope agudo',
+                          child: GestureDetector(
+                            key: ValueKey(
+                              'scale_continue_btn_${widget.accordionNumber}',
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (state.isPlayingScale &&
+                                  state.isScaleFullRange) {
+                                notifier.stopScaleSequence();
+                              } else {
+                                notifier.playScaleSequence(fullRange: true);
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: state.isPlayingScale &&
+                                        state.isScaleFullRange
+                                    ? const Color(0xFF059669)
+                                    : const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: const Color(0xFF10B981),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FaIcon(
+                                    state.isPlayingScale &&
+                                            state.isScaleFullRange
+                                        ? FontAwesomeIcons.stop
+                                        : FontAwesomeIcons.forward,
+                                    size: 8.5,
+                                    color: state.isPlayingScale &&
+                                            state.isScaleFullRange
+                                        ? Colors.white
+                                        : const Color(0xFF047857),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Continuar',
+                                    style: TextStyle(
+                                      fontSize: 9.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: state.isPlayingScale &&
+                                              state.isScaleFullRange
+                                          ? Colors.white
+                                          : const Color(0xFF047857),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const FaIcon(
+                          FontAwesomeIcons.gaugeHigh,
+                          size: 9.5,
+                          color: Color(0xFF64748B),
+                        ),
+                        Expanded(
+                          child: SizedBox(
+                            height: 18,
+                            child: SliderTheme(
+                              data: SliderThemeData(
+                                trackHeight: 2.8,
+                                thumbShape: const RoundSliderThumbShape(
+                                  enabledThumbRadius: 5,
+                                ),
+                                overlayShape: const RoundSliderOverlayShape(
+                                  overlayRadius: 8,
+                                ),
+                                activeTrackColor: const Color(0xFF0284C7),
+                                inactiveTrackColor: const Color(0xFFCBD5E1),
+                                thumbColor: const Color(0xFF0284C7),
+                              ),
+                              child: Slider(
+                                key: ValueKey(
+                                  'scale_speed_slider_${widget.accordionNumber}',
+                                ),
+                                value: state.scaleSpeed.clamp(0.3, 2.5),
+                                min: 0.3,
+                                max: 2.5,
+                                onChanged: notifier.setScaleSpeed,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 28,
+                          child: Text(
+                            '${state.scaleSpeed.toStringAsFixed(1)}x',
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'monospace',
+                              color: Color(0xFF334155),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 3.0,

@@ -274,6 +274,9 @@ class AccordionSimulatorState {
   /// Índice de la nota actualmente activa en la secuencia de escala.
   final int? activeScaleStepIndex;
 
+  /// Velocidad de reproducción de la secuencia de escala (`0.3x` a `2.5x`, default `1.0x`).
+  final double scaleSpeed;
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -539,6 +542,7 @@ class AccordionSimulatorState {
     this.isScaleFullRange = false,
     this.isPlayingScale = false,
     this.activeScaleStepIndex,
+    this.scaleSpeed = 1.0,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -637,6 +641,7 @@ class AccordionSimulatorState {
     bool? isPlayingScale,
     int? activeScaleStepIndex,
     bool clearActiveScaleStep = false,
+    double? scaleSpeed,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -784,6 +789,7 @@ class AccordionSimulatorState {
       activeScaleStepIndex: clearActiveScaleStep
           ? null
           : (activeScaleStepIndex ?? this.activeScaleStepIndex),
+      scaleSpeed: scaleSpeed ?? this.scaleSpeed,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -5498,8 +5504,44 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return fromBase.where((m) => m <= baseMidi + 12).toList();
   }
 
+  /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
+  /// priorizando la hilera seleccionada.
+  ({String buttonId, BellowsMode bellows})? _findButtonForMidi(int midi) {
+    final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
+    final preferredRow = switch (state.selectedHilera) {
+      AccordionHilera.afuera => 'row1',
+      AccordionHilera.medio => 'row2',
+      AccordionHilera.adentro => 'row3',
+    };
+    final orderedKeys = [
+      preferredRow,
+      ...trebleRows.keys.where((k) => k != preferredRow),
+    ];
+
+    for (final rowKey in orderedKeys) {
+      final buttons = trebleRows[rowKey];
+      if (buttons == null) continue;
+      for (final btn in buttons) {
+        if (btn.push == midi) {
+          return (buttonId: btn.id, bellows: BellowsMode.push);
+        }
+        if (btn.pull == midi) {
+          return (buttonId: btn.id, bellows: BellowsMode.pull);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Ajusta la velocidad de reproducción de la escala en vivo (`0.3x` a `2.5x`).
+  void setScaleSpeed(double speed) {
+    final clamped = speed.clamp(0.3, 2.5);
+    state = state.copyWith(scaleSpeed: clamped);
+  }
+
   /// Reproduce secuencialmente la escala desde la nota base hasta su octava (`fullRange: false`)
-  /// o continuando hasta el límite agudo del diapasón (`fullRange: true`).
+  /// o continuando hasta el límite agudo del diapasón (`fullRange: true`),
+  /// resaltando cada botón físico en el diapasón con su dirección de fuelle y respetando `scaleSpeed`.
   void playScaleSequence({required bool fullRange}) {
     stopScaleSequence();
     final seq = getScaleMidiSequence(fullRange: fullRange);
@@ -5508,13 +5550,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
 
-    var idx = 0;
-    void playStep(int step) {
+    void scheduleNext(int step) {
       if (_disposed) return;
+      if (step >= seq.length) {
+        stopScaleSequence();
+        return;
+      }
       if (_lastScaleMidiNote != null) {
         _audioBridge.noteOff(_lastScaleMidiNote!);
       }
       final midi = seq[step];
+      final match = _findButtonForMidi(midi);
       _audioBridge.noteOn(midi, velocity: 0.78);
       _lastScaleMidiNote = midi;
       state = state.copyWith(
@@ -5522,27 +5568,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         isPlayingScale: true,
         activeScaleStepIndex: step,
         playingChordNotes: {midi},
+        activeButtons: match != null ? {match.buttonId} : const {},
+        bellows1: match?.bellows ?? state.bellows1,
+      );
+
+      final stepMs = (340.0 / state.scaleSpeed).round().clamp(110, 1100);
+      _scaleSequenceTimer = Timer(
+        Duration(milliseconds: stepMs),
+        () => scheduleNext(step + 1),
       );
     }
 
-    playStep(0);
-    _scaleSequenceTimer = Timer.periodic(const Duration(milliseconds: 320), (
-      timer,
-    ) {
-      if (_disposed) {
-        timer.cancel();
-        return;
-      }
-      idx++;
-      if (idx >= seq.length) {
-        stopScaleSequence();
-        return;
-      }
-      playStep(idx);
-    });
+    scheduleNext(0);
   }
 
-  /// Detiene la reproducción de la escala y apaga la nota activa.
+  /// Detiene la reproducción de la escala y apaga la nota y botón activos en el diapasón.
   void stopScaleSequence() {
     _scaleSequenceTimer?.cancel();
     _scaleSequenceTimer = null;
@@ -5555,6 +5595,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         isPlayingScale: false,
         clearActiveScaleStep: true,
         playingChordNotes: const {},
+        activeButtons: const {},
       );
     }
   }
