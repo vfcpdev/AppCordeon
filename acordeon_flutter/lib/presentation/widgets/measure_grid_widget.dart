@@ -1112,9 +1112,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   Container(
                                     width: 18,
                                     height: CompasCardMetrics.beatCellHeight,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFF1F5F9),
-                                      border: Border(
+                                    decoration: BoxDecoration(
+                                      color: state.mutedMeasures.contains(mIdx)
+                                          ? const Color(0xFFFEE2E2)
+                                          : const Color(0xFFF1F5F9),
+                                      border: const Border(
                                         right: BorderSide(
                                           color: Color(0xFFCBD5E1),
                                         ),
@@ -1123,10 +1125,55 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     child: Center(
                                       child: Text(
                                         '${measure.barNumber}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 9.0,
                                           fontWeight: FontWeight.w900,
-                                          color: Color(0xFF0F172A),
+                                          color: state.mutedMeasures.contains(mIdx)
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF0F172A),
+                                          decoration:
+                                              state.mutedMeasures.contains(mIdx)
+                                              ? TextDecoration.lineThrough
+                                              : TextDecoration.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Botón para anular/silenciar el compás de forma absoluta
+                                  Tooltip(
+                                    message: state.mutedMeasures.contains(mIdx)
+                                        ? 'Compás ${measure.barNumber} ANULADO (clic para reactivar)'
+                                        : 'Anular compás ${measure.barNumber} (no ejecutar acorde)',
+                                    child: InkWell(
+                                      key: ValueKey('mute_measure_btn_$mIdx'),
+                                      onTap: () =>
+                                          notifier.toggleMuteMeasure(mIdx),
+                                      child: Container(
+                                        width: 16,
+                                        height: CompasCardMetrics.beatCellHeight,
+                                        decoration: BoxDecoration(
+                                          color:
+                                              state.mutedMeasures.contains(mIdx)
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFFF8FAFC),
+                                          border: const Border(
+                                            right: BorderSide(
+                                              color: Color(0xFFCBD5E1),
+                                            ),
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.ban,
+                                            size: 8.5,
+                                            color:
+                                                state.mutedMeasures.contains(
+                                                  mIdx,
+                                                )
+                                                ? Colors.white
+                                                : const Color(0xFF94A3B8),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1136,7 +1183,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   // del otro; separados por un hueco que deja ver el
                                   // fondo del compás como divisor entre cuadros.
                                   Expanded(
-                                    child: Row(
+                                    child: Opacity(
+                                      opacity: state.mutedMeasures.contains(mIdx)
+                                          ? 0.38
+                                          : 1.0,
+                                      child: Row(
                                       children: [
                                         for (final entry
                                             in measure.beats

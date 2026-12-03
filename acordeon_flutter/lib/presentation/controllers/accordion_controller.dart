@@ -249,6 +249,10 @@ class AccordionSimulatorState {
   final Set<int>? _yellowDecisionBeats;
   Set<int> get yellowDecisionBeats => _yellowDecisionBeats ?? const {};
 
+  /// Índices de compases anulados de forma absoluta (no ejecutan acordes en ninguno de sus tiempos).
+  final Set<int>? _mutedMeasures;
+  Set<int> get mutedMeasures => _mutedMeasures ?? const {};
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -507,6 +511,7 @@ class AccordionSimulatorState {
     this.isMultiBeatAssignmentMode = false,
     Set<int>? multiBeatAssignmentTargets,
     Set<int>? yellowDecisionBeats,
+    Set<int>? mutedMeasures,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -550,6 +555,7 @@ class AccordionSimulatorState {
        _markedBeats = markedBeats ?? const {},
        _multiBeatAssignmentTargets = multiBeatAssignmentTargets ?? const {},
        _yellowDecisionBeats = yellowDecisionBeats ?? const {},
+       _mutedMeasures = mutedMeasures ?? const {},
        _multiBeatPattern = multiBeatPattern ?? '',
        _isMetronomeActive = isMetronomeActive ?? false,
        _metronomeVolume = metronomeVolume ?? 0.8,
@@ -596,6 +602,7 @@ class AccordionSimulatorState {
     bool? isMultiBeatAssignmentMode,
     Set<int>? multiBeatAssignmentTargets,
     Set<int>? yellowDecisionBeats,
+    Set<int>? mutedMeasures,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -732,6 +739,7 @@ class AccordionSimulatorState {
       multiBeatAssignmentTargets:
           multiBeatAssignmentTargets ?? this.multiBeatAssignmentTargets,
       yellowDecisionBeats: yellowDecisionBeats ?? this.yellowDecisionBeats,
+      mutedMeasures: mutedMeasures ?? this.mutedMeasures,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -2297,19 +2305,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
 
+    if (state.mutedMeasures.contains(barIndex)) {
+      state = state.copyWith(
+        playingChordNotes: const {},
+        sustainedVisualChord: '',
+        compasVoicingIndex: 0,
+      );
+      return;
+    }
+
     final beat = row.beats[beatIndex];
     final isMarkedGate = state.markedBeats.isNotEmpty &&
         !state.markedBeats.contains(beatKey(barIndex, beatIndex));
 
     final explicitChord = beat.chord.trim();
-    final coupledChord = (explicitChord.isEmpty && state.isAudioCoupled && !isMarkedGate)
-        ? _findChordForTime(
-            state.audioReport?.chords ?? const [],
-            state.currentAudioTime,
-          )
-        : '';
-
-    final chord = explicitChord.isNotEmpty ? explicitChord : coupledChord;
+    final chord = explicitChord;
 
     // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
     // sin volver a disparar audio hasta que aparezca un nuevo acorde.
@@ -4023,6 +4033,31 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       selectedBarIndex: 0,
       selectedBeatIndex: 0,
     );
+  }
+
+  /// Anula o reactiva un compás completo de forma absoluta.
+  /// Cuando un compás está anulado, no se ejecuta ningún acorde en ninguno de sus tiempos.
+  void toggleMuteMeasure(int barIndex) {
+    if (barIndex < 0 || barIndex >= state.measures.length) return;
+    final next = Set<int>.from(state.mutedMeasures);
+    final mutedNow = next.add(barIndex);
+    if (!mutedNow) {
+      next.remove(barIndex);
+    }
+    if (mutedNow && state.selectedBarIndex == barIndex) {
+      for (final n in _currentBeatNotes) {
+        _audioBridge.noteOff(n);
+      }
+      _currentBeatNotes = [];
+      state = state.copyWith(
+        mutedMeasures: next,
+        playingChordNotes: const {},
+        sustainedVisualChord: '',
+        compasVoicingIndex: 0,
+      );
+      return;
+    }
+    state = state.copyWith(mutedMeasures: next);
   }
 
   /// Activa el modo de selección de destinos desde las cajas de texto.
