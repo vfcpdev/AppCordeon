@@ -422,6 +422,9 @@ class DiapasonWidget extends ConsumerWidget {
     final isFreeChordFixed = ref.watch(
       accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
     );
+    final isPlayingScale = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isPlayingScale),
+    );
     final activeCompasVoicing = ref.watch(
       activeCompasVoicingProvider(accordionNumber),
     );
@@ -460,16 +463,20 @@ class DiapasonWidget extends ConsumerWidget {
             return '$oct' == freeChordOctave;
           }
 
-          final isChordPull = useCompasVoicing
-              ? (activeCompasVoicing.bellows == BellowsMode.pull &&
-                  activeCompasVoicing.buttonIds.contains(btn.id))
-              : (activeChordPitchClasses.contains(btn.pull % 12) &&
-                  matchesOctave(btn.pull));
-          final isChordPush = useCompasVoicing
-              ? (activeCompasVoicing.bellows == BellowsMode.push &&
-                  activeCompasVoicing.buttonIds.contains(btn.id))
-              : (activeChordPitchClasses.contains(btn.push % 12) &&
-                  matchesOctave(btn.push));
+          final isChordPull = isPlayingScale
+              ? false
+              : (useCompasVoicing
+                  ? (activeCompasVoicing.bellows == BellowsMode.pull &&
+                      activeCompasVoicing.buttonIds.contains(btn.id))
+                  : (activeChordPitchClasses.contains(btn.pull % 12) &&
+                      matchesOctave(btn.pull)));
+          final isChordPush = isPlayingScale
+              ? false
+              : (useCompasVoicing
+                  ? (activeCompasVoicing.bellows == BellowsMode.push &&
+                      activeCompasVoicing.buttonIds.contains(btn.id))
+                  : (activeChordPitchClasses.contains(btn.push % 12) &&
+                      matchesOctave(btn.push)));
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8.0),

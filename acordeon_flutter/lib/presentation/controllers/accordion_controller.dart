@@ -5567,7 +5567,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         isScaleFullRange: fullRange,
         isPlayingScale: true,
         activeScaleStepIndex: step,
-        playingChordNotes: {midi},
+        playingChordNotes: const {},
         activeButtons: match != null ? {match.buttonId} : const {},
         bellows1: match?.bellows ?? state.bellows1,
       );
@@ -5600,14 +5600,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  /// Reproduce una nota individual de la escala para audición directa.
+  /// Reproduce una nota individual de la escala para audición directa iluminando solo su botón.
   void previewScaleNote(int midi, int stepIndex) {
     stopScaleSequence();
+    final match = _findButtonForMidi(midi);
     _audioBridge.noteOn(midi, velocity: 0.8);
     _lastScaleMidiNote = midi;
     state = state.copyWith(
+      isPlayingScale: true,
       activeScaleStepIndex: stepIndex,
-      playingChordNotes: {midi},
+      playingChordNotes: const {},
+      activeButtons: match != null ? {match.buttonId} : const {},
+      bellows1: match?.bellows ?? state.bellows1,
     );
     _scaleSequenceTimer = Timer(const Duration(milliseconds: 350), () {
       if (_disposed) return;
@@ -5616,8 +5620,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         _lastScaleMidiNote = null;
       }
       state = state.copyWith(
+        isPlayingScale: false,
         clearActiveScaleStep: true,
         playingChordNotes: const {},
+        activeButtons: const {},
       );
     });
   }
