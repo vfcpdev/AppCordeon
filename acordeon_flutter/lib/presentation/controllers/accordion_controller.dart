@@ -14,6 +14,7 @@ import '../../core/audio/demo_track_generator.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../core/constants/enums.dart';
 import '../../core/di/providers.dart';
+import '../../core/storage/ui_preferences_store.dart';
 import '../../domain/commands/accordion_commands.dart';
 import '../../domain/memento/grid_memento.dart';
 import '../../domain/models/accordion_data.dart';
@@ -930,10 +931,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     });
 
+    final savedVisibility = loadAccordionVisibility();
+
     return AccordionSimulatorState(
       notation: NotationMode.latina,
-      showDiapason1: true,
-      showDiapason2: true,
+      showDiapason1: savedVisibility?.showDiapason1 ?? true,
+      showDiapason2: savedVisibility?.showDiapason2 ?? true,
       tuning1: TuningRegistry.defaultTunings[0], // Cinco Letras
       bellows1: BellowsMode.both,
       isBass1Collapsed: false,
@@ -983,11 +986,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   // Toggles de cabecera
   void toggleDiapason1() {
-    state = state.copyWith(showDiapason1: !state.showDiapason1);
+    final next1 = !state.showDiapason1;
+    state = state.copyWith(showDiapason1: next1);
+    saveAccordionVisibility(
+      showDiapason1: next1,
+      showDiapason2: state.showDiapason2,
+    );
   }
 
   void toggleDiapason2() {
-    state = state.copyWith(showDiapason2: !state.showDiapason2);
+    final next2 = !state.showDiapason2;
+    state = state.copyWith(showDiapason2: next2);
+    saveAccordionVisibility(
+      showDiapason1: state.showDiapason1,
+      showDiapason2: next2,
+    );
   }
 
   void toggleUndockCompas(int accordionNumber) {
