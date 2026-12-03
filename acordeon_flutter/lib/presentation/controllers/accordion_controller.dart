@@ -3113,7 +3113,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     state = state.copyWith(
       bassBpm: clamped,
-      manualMetronomeBpm: clamped,
+      manualMetronomeBpm: state.isBassBpmSyncedWithCompas
+          ? clamped
+          : state.manualMetronomeBpm,
     );
     _syncStandaloneMetronome();
     ensure(
@@ -4165,6 +4167,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final syncedTime = coupled ? state.compasTime : state.currentAudioTime;
     state = state.copyWith(
       isAudioCoupled: coupled,
+      isAudioMetronomeAutoSync: coupled,
       currentAudioTime: syncedTime,
       currentCompasTime: coupled ? syncedTime : state.compasTime,
     );
@@ -4179,6 +4182,30 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleSyncDiapason() {
     state = state.copyWith(syncDiapason: !state.syncDiapason);
+  }
+
+  /// Activa o desactiva de una vez los 3 enlaces de sincronización unificados:
+  /// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás/Canción.
+  void setAllSyncLinks(bool enabled) {
+    final syncedTime = enabled ? state.compasTime : state.currentAudioTime;
+    state = state.copyWith(
+      isAudioCoupled: enabled,
+      isAudioMetronomeAutoSync: enabled,
+      syncDiapason: enabled,
+      transport: state.transport.copyWith(isBassBpmSyncedWithCompas: enabled),
+      bassBpm: enabled
+          ? (state.audioReport?.bpm ?? state.manualMetronomeBpm).toDouble()
+          : state.bassBpm,
+      currentAudioTime: syncedTime,
+      currentCompasTime: enabled ? syncedTime : state.compasTime,
+    );
+    if (enabled) {
+      _audioPlayer.seek(syncedTime);
+      if (state.isPlayingAudio && _audioPlayer.isLoaded) {
+        _audioPlayer.play();
+      }
+    }
+    _syncStandaloneMetronome();
   }
 
   void toggleSequenceMode() {
@@ -6201,7 +6228,8 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final Set<int> baseChordPcs;
   if (detectorMode) {
     baseChordPcs = const <int>{};
-  } else if (!isFreeChordFixed &&
+  } else if (syncDiapason &&
+      !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasPcs.isNotEmpty) {
     baseChordPcs = compasPcs;
@@ -6264,6 +6292,9 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   final compasChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.activeCompasChord),
   );
+  final syncDiapason = ref.watch(
+    accordionSimulatorProvider.select((s) => s.syncDiapason),
+  );
   final isFreeChordFixed = ref.watch(
     accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
   );
@@ -6281,7 +6312,8 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   );
 
   Set<int> pcs;
-  if (!isFreeChordFixed &&
+  if (syncDiapason &&
+      !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasChord.isNotEmpty) {
     pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
@@ -6291,7 +6323,7 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
       type: freeChordType,
       extension: freeChordFourth,
     ).map((n) => n % 12).toSet();
-  } else if (compasChord.isNotEmpty) {
+  } else if (syncDiapason && compasChord.isNotEmpty) {
     pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
   } else {
     pcs = const <int>{};

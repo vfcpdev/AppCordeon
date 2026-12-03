@@ -64,7 +64,8 @@ class ActiveChordBannerWidget extends ConsumerWidget {
           ? detectedChord.formattedSymbol(notation)
           : '';
 
-      if (!state.isFreeChordFixed &&
+      if (state.syncDiapason &&
+          !state.isFreeChordFixed &&
           !state.isFreeChordBeingEdited &&
           formattedCompasChord.isNotEmpty) {
         chordLabel = formattedCompasChord;
@@ -72,7 +73,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
         chordLabel = formattedFreeChord;
       } else if (formattedDetectedChord.isNotEmpty) {
         chordLabel = formattedDetectedChord;
-      } else if (formattedCompasChord.isNotEmpty) {
+      } else if (state.syncDiapason && formattedCompasChord.isNotEmpty) {
         chordLabel = formattedCompasChord;
       }
     }

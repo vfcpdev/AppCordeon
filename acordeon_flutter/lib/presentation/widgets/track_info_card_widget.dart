@@ -844,7 +844,311 @@ class TrackInfoCardWidget extends ConsumerWidget {
               );
             },
           ),
+          const SizedBox(width: 8),
+
+          // ─── Control unificado de Sincronización (3 enlaces) ─────────────
+          const _UnifiedSyncMenuButton(),
         ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón y panel unificado de sincronización para los 3 enlaces principales:
+/// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás / Canción.
+class _UnifiedSyncMenuButton extends ConsumerWidget {
+  const _UnifiedSyncMenuButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    final activeCount = (state.isAudioCoupled ? 1 : 0) +
+        (state.syncDiapason ? 1 : 0) +
+        (state.isBassBpmSyncedWithCompas ? 1 : 0);
+
+    final Color bg;
+    final Color border;
+    final Color fg;
+    if (activeCount == 3) {
+      bg = const Color(0xFFDCFCE7);
+      border = const Color(0xFF16A34A);
+      fg = const Color(0xFF15803D);
+    } else if (activeCount > 0) {
+      bg = const Color(0xFFE0F2FE);
+      border = const Color(0xFF0284C7);
+      fg = const Color(0xFF0369A1);
+    } else {
+      bg = const Color(0xFFF8FAFC);
+      border = const Color(0xFFCBD5E1);
+      fg = const Color(0xFF64748B);
+    }
+
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      style: MenuStyle(
+        backgroundColor: const WidgetStatePropertyAll(Colors.white),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(8),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+        ),
+      ),
+      menuChildren: [
+        Consumer(
+          builder: (context, ref, _) {
+            final s = ref.watch(accordionSimulatorProvider);
+            final n = ref.read(accordionSimulatorProvider.notifier);
+            return SizedBox(
+              width: 270,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const FaIcon(
+                        FontAwesomeIcons.link,
+                        size: 11,
+                        color: Color(0xFF0369A1),
+                      ),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          'Sincronización',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        key: const ValueKey('sync_all_on_btn'),
+                        onPressed: () => n.setAllSyncLinks(true),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Todo',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      TextButton(
+                        key: const ValueKey('sync_all_off_btn'),
+                        onPressed: () => n.setAllSyncLinks(false),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'Libre',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                  _SyncLinkTile(
+                    tileKey: const ValueKey('sync_link_song_compas'),
+                    title: 'Canción ↔ Compás',
+                    subtitle: 'El audio y el compás avanzan juntos',
+                    value: s.isAudioCoupled,
+                    onTap: n.toggleAudioCoupling,
+                  ),
+                  const SizedBox(height: 6),
+                  _SyncLinkTile(
+                    tileKey: const ValueKey('sync_link_compas_diapason'),
+                    title: 'Compás ↔ Diapasón',
+                    subtitle: 'El diapasón muestra los acordes del compás',
+                    value: s.syncDiapason,
+                    onTap: n.toggleSyncDiapason,
+                  ),
+                  const SizedBox(height: 6),
+                  _SyncLinkTile(
+                    tileKey: const ValueKey('sync_link_bass_compas_song'),
+                    title: 'Bajos ↔ Compás / Canción',
+                    subtitle: 'Los bajos siguen el tempo del compás y audio',
+                    value: s.isBassBpmSyncedWithCompas,
+                    onTap: n.toggleBassBpmSyncWithCompas,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+      builder: (context, controller, child) {
+        return Tooltip(
+          message: 'Gestionar sincronización ($activeCount/3 activos)',
+          child: InkWell(
+            key: const ValueKey('unified_sync_menu_btn'),
+            onTap: () {
+              if (controller.isOpen) {
+                controller.close();
+              } else {
+                controller.open();
+              }
+            },
+            onDoubleTap: () => notifier.setAllSyncLinks(activeCount < 3),
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: 56,
+              height: AudioTransportConstants.loadAudioButtonSize,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: border, width: 1.2),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FaIcon(
+                    activeCount > 0
+                        ? FontAwesomeIcons.link
+                        : FontAwesomeIcons.linkSlash,
+                    size: 15,
+                    color: fg,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'SYNC',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w900,
+                      color: fg,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '$activeCount/3',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SyncLinkTile extends StatelessWidget {
+  final Key tileKey;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final VoidCallback onTap;
+
+  const _SyncLinkTile({
+    required this.tileKey,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: tileKey,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: value ? const Color(0xFFF0F9FF) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: value ? const Color(0xFF7DD3FC) : const Color(0xFFE2E8F0),
+          ),
+        ),
+        child: Row(
+          children: [
+            FaIcon(
+              value ? FontAwesomeIcons.link : FontAwesomeIcons.linkSlash,
+              size: 12,
+              color: value ? const Color(0xFF0284C7) : const Color(0xFF94A3B8),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: value
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFF475569),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            SizedBox(
+              height: 22,
+              child: Switch(
+                value: value,
+                onChanged: (_) => onTap(),
+                activeThumbColor: Colors.white,
+                activeTrackColor: const Color(0xFF0284C7),
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
         ),
       ),
     );
