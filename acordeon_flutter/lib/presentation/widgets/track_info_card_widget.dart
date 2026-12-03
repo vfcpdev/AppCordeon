@@ -597,85 +597,141 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Control de BPM del Compás (Slider + valor grande) ──────────
-          Container(
-            height: AudioTransportConstants.loadAudioButtonSize,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          // ─── Control de BPM del Compás (Slider con -/+ y valor grande) ───
+          Builder(
+            builder: (context) {
+              final currentBpm =
+                  (report?.bpm ?? state.manualMetronomeBpm.round())
+                      .clamp(40, 240);
+              return Container(
+                height: AudioTransportConstants.loadAudioButtonSize,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'BPM COMPÁS',
-                      style: TextStyle(
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF64748B),
-                        letterSpacing: 0.4,
-                      ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'BPM COMPÁS',
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF64748B),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Tooltip(
+                              message: 'Disminuir BPM (-1)',
+                              child: InkWell(
+                                key: const ValueKey('compas_bpm_dec_btn'),
+                                borderRadius: BorderRadius.circular(4),
+                                onTap: () => notifier.updateAudioBpm(
+                                  (currentBpm - 1).clamp(40, 240),
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(3),
+                                  child: FaIcon(
+                                    FontAwesomeIcons.minus,
+                                    size: 10,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 100,
+                              height: 20,
+                              child: SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackHeight: 3.5,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 6,
+                                  ),
+                                  overlayShape: const RoundSliderOverlayShape(
+                                    overlayRadius: 10,
+                                  ),
+                                ),
+                                child: Slider(
+                                  key: const ValueKey('compas_bpm_slider'),
+                                  value: currentBpm.toDouble(),
+                                  min: 40.0,
+                                  max: 240.0,
+                                  activeColor: const Color(0xFF0284C7),
+                                  inactiveColor: const Color(0xFFE2E8F0),
+                                  onChanged: (v) =>
+                                      notifier.updateAudioBpm(v.round()),
+                                ),
+                              ),
+                            ),
+                            Tooltip(
+                              message: 'Aumentar BPM (+1)',
+                              child: InkWell(
+                                key: const ValueKey('compas_bpm_inc_btn'),
+                                borderRadius: BorderRadius.circular(4),
+                                onTap: () => notifier.updateAudioBpm(
+                                  (currentBpm + 1).clamp(40, 240),
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(3),
+                                  child: FaIcon(
+                                    FontAwesomeIcons.plus,
+                                    size: 10,
+                                    color: Color(0xFF334155),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                    const SizedBox(width: 6),
                     SizedBox(
-                      width: 105,
-                      height: 20,
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 3.5,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                      width: 72,
+                      child: TextFormField(
+                        key: ValueKey('compas_bpm_large_value_$currentBpm'),
+                        initialValue: '$currentBpm',
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          height: 1.0,
+                          color: Color(0xFF0F172A),
+                          fontFamily: 'monospace',
                         ),
-                        child: Slider(
-                          key: const ValueKey('compas_bpm_slider'),
-                          value: (report?.bpm ?? 120).toDouble().clamp(40.0, 240.0),
-                          min: 40.0,
-                          max: 240.0,
-                          activeColor: const Color(0xFF0284C7),
-                          inactiveColor: const Color(0xFFE2E8F0),
-                          onChanged: (v) => notifier.updateAudioBpm(v.round()),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 6,
+                          ),
+                          border: OutlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFFCBD5E1)),
+                          ),
                         ),
+                        onFieldSubmitted: (value) {
+                          final parsed = int.tryParse(value.trim());
+                          if (parsed != null) {
+                            notifier.updateAudioBpm(parsed.clamp(40, 240));
+                          }
+                        },
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 72,
-                  child: TextFormField(
-                    key: ValueKey('compas_bpm_large_value_${report?.bpm ?? 120}'),
-                    initialValue: '${report?.bpm ?? 120}',
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      height: 1.0,
-                      color: Color(0xFF0F172A),
-                      fontFamily: 'monospace',
-                    ),
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Color(0xFFCBD5E1)),
-                      ),
-                    ),
-                    onFieldSubmitted: (value) {
-                      final parsed = int.tryParse(value.trim());
-                      if (parsed != null) {
-                        notifier.updateAudioBpm(parsed.clamp(40, 240));
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ],
         ),
