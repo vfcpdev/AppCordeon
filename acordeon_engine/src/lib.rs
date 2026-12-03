@@ -123,6 +123,34 @@ pub extern "C" fn acordeon_track_load_pcm(
     .unwrap_or(0.0)
 }
 
+/// Decodifica bytes codificados (MP3, WAV, FLAC, OGG, M4A/AAC) con `symphonia`
+/// y carga el PCM resultante directamente en el mezclador WASAPI del motor Rust.
+/// Retorna la duración exacta en segundos (`0.0` ante error).
+#[no_mangle]
+pub extern "C" fn acordeon_track_load_encoded(
+    bytes_ptr: *const u8,
+    len: usize,
+) -> f64 {
+    if bytes_ptr.is_null() || len < 16 {
+        return 0.0;
+    }
+    catch_unwind(AssertUnwindSafe(|| {
+        let slice = unsafe { std::slice::from_raw_parts(bytes_ptr, len) };
+        let decoded = match audio_analysis::decoder::decode_audio_bytes(slice) {
+            Ok(d) => d,
+            Err(_) => return 0.0,
+        };
+        let driver_lock = DRIVER.get_or_init(|| Mutex::new(AudioDriver::new(44100.0)));
+        if let Ok(driver) = driver_lock.lock() {
+            if let Ok(mut synth) = driver.synth().lock() {
+                return synth.track_load_pcm(decoded.mono, decoded.sample_rate);
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
 #[no_mangle]
 pub extern "C" fn acordeon_track_play() {
     let _ = catch_unwind(AssertUnwindSafe(|| {

@@ -34,6 +34,18 @@ class AcordeonEngineFFI {
 
   void setMetronomeOffset(double offsetSec) {}
 
+  bool get trackPlayerAvailable => false;
+  double trackLoadEncoded(Uint8List bytes) => 0.0;
+  void trackPlay() {}
+  void trackPause() {}
+  void trackStop() {}
+  void trackSeek(double seconds) {}
+  void trackSetVolume(double volume) {}
+  void trackSetRate(double rate) {}
+  void trackSetPitch(int semitones) {}
+  double get trackPosition => 0.0;
+  double get trackDuration => 0.0;
+
   String? detectChordJson(List<int> midiNotes) => null;
 
   String? analyzeEncodedBytesJson(Uint8List bytes) => null;

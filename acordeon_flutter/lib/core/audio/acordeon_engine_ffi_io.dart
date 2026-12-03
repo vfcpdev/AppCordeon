@@ -13,6 +13,8 @@ typedef AcordeonTrackPitchNative = Void Function(Int32);
 typedef AcordeonTrackPitchDart = void Function(int);
 typedef AcordeonTrackDoubleNative = Double Function();
 typedef AcordeonTrackDoubleDart = double Function();
+typedef AcordeonTrackLoadEncodedNative = Double Function(Pointer<Uint8>, IntPtr);
+typedef AcordeonTrackLoadEncodedDart = double Function(Pointer<Uint8>, int);
 typedef AcordeonInitNative = Void Function(Float sampleRate);
 typedef AcordeonInitDart = void Function(double sampleRate);
 
@@ -129,6 +131,7 @@ class AcordeonEngineFFI {
   AcordeonPlayClickDart? _playClickFn;
   AcordeonSetMetronomeDart? _setMetronomeFn;
   AcordeonTrackSeekDart? _setMetronomeOffsetFn;
+  AcordeonTrackLoadEncodedDart? _trackLoadEncodedFn;
   AcordeonVoidDart? _trackPlayFn;
   AcordeonVoidDart? _trackPauseFn;
   AcordeonVoidDart? _trackStopFn;
@@ -194,6 +197,11 @@ class AcordeonEngineFFI {
           _setMetronomeOffsetFn = _lib!.lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>('acordeon_engine_set_metronome_offset');
         } catch (_) {
           _setMetronomeOffsetFn = null;
+        }
+        try {
+          _trackLoadEncodedFn = _lib!.lookupFunction<AcordeonTrackLoadEncodedNative, AcordeonTrackLoadEncodedDart>('acordeon_track_load_encoded');
+        } catch (_) {
+          _trackLoadEncodedFn = null;
         }
         _trackPlayFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_play');
         _trackPauseFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_pause');
@@ -275,6 +283,22 @@ class AcordeonEngineFFI {
   void setMetronomeOffset(double offsetSec) {
     if (_isAvailable && _setMetronomeOffsetFn != null) {
       _setMetronomeOffsetFn!(offsetSec);
+    }
+  }
+
+  bool get trackPlayerAvailable =>
+      _isAvailable && _trackLoadEncodedFn != null && _trackPlayFn != null;
+
+  double trackLoadEncoded(Uint8List bytes) {
+    if (!_isAvailable || _trackLoadEncodedFn == null || bytes.length < 16) {
+      return 0.0;
+    }
+    final ptr = calloc<Uint8>(bytes.length);
+    try {
+      ptr.asTypedList(bytes.length).setAll(0, bytes);
+      return _trackLoadEncodedFn!(ptr, bytes.length);
+    } finally {
+      calloc.free(ptr);
     }
   }
 

@@ -23,6 +23,9 @@ typedef _MciSendStringDart = int Function(
 
 AudioFilePlayer getAudioFilePlayer() {
   if (Platform.isWindows) {
+    if (AcordeonEngineFFI.instance.trackPlayerAvailable) {
+      return RustAudioFilePlayer();
+    }
     try {
       return WindowsMciAudioPlayer();
     } catch (e) {
@@ -31,6 +34,98 @@ AudioFilePlayer getAudioFilePlayer() {
     }
   }
   return AudioFilePlayerStub();
+}
+
+/// Reproductor nativo de audio en Windows sobre el motor Rust (`Symphonia` + `WSOLA` + `WASAPI`).
+/// Permite cambio real de tono (pitch shifting) sin cambiar el tempo y sincronización 0 ms con el metrónomo.
+class RustAudioFilePlayer implements AudioFilePlayer {
+  bool _isLoaded = false;
+  double _durationSeconds = 0.0;
+  double _volume = 0.8;
+
+  @override
+  bool get isLoaded => _isLoaded;
+
+  @override
+  double get durationSeconds => _durationSeconds;
+
+  @override
+  double get positionSeconds {
+    if (!_isLoaded) return 0.0;
+    return AcordeonEngineFFI.instance.trackPosition
+        .clamp(0.0, _durationSeconds);
+  }
+
+  @override
+  Future<double> waitForDuration({
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    return _durationSeconds;
+  }
+
+  @override
+  void load(Uint8List bytes, String mimeType) {
+    AcordeonEngineFFI.instance.trackStop();
+    _isLoaded = false;
+    _durationSeconds = 0.0;
+    if (bytes.isEmpty) return;
+
+    final dur = AcordeonEngineFFI.instance.trackLoadEncoded(bytes);
+    if (dur > 0.0) {
+      _durationSeconds = dur;
+      _isLoaded = true;
+      AcordeonEngineFFI.instance.trackSetVolume(_volume);
+    }
+  }
+
+  @override
+  void play() {
+    if (!_isLoaded) return;
+    AcordeonEngineFFI.instance.trackPlay();
+  }
+
+  @override
+  void pause() {
+    if (!_isLoaded) return;
+    AcordeonEngineFFI.instance.trackPause();
+  }
+
+  @override
+  void stop() {
+    if (!_isLoaded) return;
+    AcordeonEngineFFI.instance.trackStop();
+  }
+
+  @override
+  void seek(double seconds) {
+    if (!_isLoaded) return;
+    AcordeonEngineFFI.instance.trackSeek(
+      seconds.clamp(0.0, _durationSeconds),
+    );
+  }
+
+  @override
+  void setVolume(double volume) {
+    _volume = volume.clamp(0.0, 1.0);
+    AcordeonEngineFFI.instance.trackSetVolume(_volume);
+  }
+
+  @override
+  void setPlaybackRate(double rate) {
+    AcordeonEngineFFI.instance.trackSetRate(rate);
+  }
+
+  @override
+  void setPitchSemitones(int semitones) {
+    AcordeonEngineFFI.instance.trackSetPitch(semitones);
+  }
+
+  @override
+  void dispose() {
+    AcordeonEngineFFI.instance.trackStop();
+    _isLoaded = false;
+    _durationSeconds = 0.0;
+  }
 }
 
 /// Reproductor nativo de archivos de audio para Windows utilizando MCI (Media Control Interface).
