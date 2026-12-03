@@ -1806,6 +1806,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void generateMeasuresForAudio({
     required double durationSeconds,
     required int bpm,
+    double? exactBpm,
     double? startOffset,
   }) {
     // {P}: BPM efectivo > 0 y duración no negativa.
@@ -1814,9 +1815,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       'durationSeconds no negativa',
       durationSeconds >= 0.0,
     );
-    final offset = startOffset ?? state.audioStartOffset;
-    final effectiveBpm = bpm > 0 ? bpm : 120;
-    final secondsPerBeat = 60.0 / effectiveBpm;
+    final offset = startOffset ?? state.effectiveAudioStartOffset;
+    final resolvedBpm = (exactBpm != null && exactBpm > 0)
+        ? exactBpm
+        : (bpm > 0 ? bpm.toDouble() : 120.0);
+    final secondsPerBeat = 60.0 / resolvedBpm;
     final effectiveDuration = math.max(0.0, durationSeconds - offset);
     final totalBeats = (effectiveDuration / secondsPerBeat).ceil();
     // 4 tiempos por compás, con un mínimo de 8 compases
@@ -1862,10 +1865,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final analyzer = _analyzer;
-    if (analyzer is BeatAlignedAudioAnalyzer && report.bpm > 0 && state.audioStartOffset >= 0.0) {
+    final syncedOffset = state.effectiveAudioStartOffset;
+    final syncedBpm = report.effectiveBpm;
+    if (analyzer is BeatAlignedAudioAnalyzer && syncedBpm > 0 && syncedOffset >= 0.0) {
       final beatChords = analyzer.detectBeatChordsCached(
-        bpm: report.bpm.toDouble(),
-        startOffset: state.audioStartOffset,
+        bpm: syncedBpm,
+        startOffset: syncedOffset,
         beatsPerBar: 4,
       );
       if (beatChords != null && beatChords.isNotEmpty) {
@@ -1875,7 +1880,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           yellowDecisionBeats: state.yellowDecisionBeats,
         );
 
-        final secondsPerBeat = 60.0 / report.bpm.toDouble();
+        final secondsPerBeat = 60.0 / syncedBpm;
         final updatedMeasures = <MeasureRow>[];
         final updatedMarkedBeats = <int>{};
         var totalChanges = 0;
@@ -1887,7 +1892,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
           for (var beatIdx = 0; beatIdx < 4; beatIdx++) {
             final flatIdx = barIdx * 4 + beatIdx;
-            final beatTime = state.audioStartOffset + flatIdx * secondsPerBeat;
+            final beatTime = syncedOffset + flatIdx * secondsPerBeat;
             final mins = (beatTime ~/ 60).toString().padLeft(2, '0');
             final secs = ((beatTime % 60).toInt()).toString().padLeft(2, '0');
 
@@ -1973,9 +1978,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (chords.isEmpty) return;
 
     final report = state.audioReport;
-    final effectiveBpm = (report?.bpm ?? 120).clamp(30, 300);
+    final effectiveBpm =
+        (report?.effectiveBpm ?? state.manualMetronomeBpm).clamp(30.0, 300.0);
     final secondsPerBeat = 60.0 / effectiveBpm;
-    final offset = state.audioStartOffset;
+    final offset = state.effectiveAudioStartOffset;
 
     final duration = report?.duration ?? chords.last.endTime;
     final effectiveDuration = math.max(0.0, duration - offset);
@@ -1986,7 +1992,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final analyzer = _analyzer;
     if (analyzer is BeatAlignedAudioAnalyzer && report != null) {
       final beatChords = analyzer.detectBeatChordsCached(
-        bpm: report.effectiveBpm,
+        bpm: effectiveBpm,
         startOffset: offset,
         beatsPerBar: 4,
       );
@@ -2020,6 +2026,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
               beatIndex: beatIdx,
               chord: cellChord,
               timeText: formatBeatTime(beatTime),
+              startTime: beatTime,
+              endTime: beatTime + secondsPerBeat,
               isContinue: false,
             );
           });
@@ -3859,7 +3867,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
 
-    final bpm = report.bpm.toDouble();
+    final bpm = report.effectiveBpm;
     final effectiveOffset = state.effectiveAudioStartOffset;
 
     final cmd = DetectPlaybackChordTransitionCommand(
@@ -3899,7 +3907,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Recalcula los textos de tiempo ($mins:$secs) de cada pulso según el offset acumulado.
   void _updateMeasuresTimeCodes() {
-    final bpm = state.audioReport?.bpm.toDouble() ?? 120.0;
+    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final secondsPerBeat = 60.0 / bpm;
     final totalOffset = state.effectiveAudioStartOffset;
 
@@ -3909,7 +3917,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             totalOffset + (b.barIndex * 4 + b.beatIndex) * secondsPerBeat;
         final mins = (timeSec ~/ 60).toString().padLeft(2, '0');
         final secs = ((timeSec % 60).toInt()).toString().padLeft(2, '0');
-        return b.copyWith(timeText: '$mins:$secs');
+        return b.copyWith(
+          timeText: '$mins:$secs',
+          startTime: timeSec,
+          endTime: timeSec + secondsPerBeat,
+        );
       }).toList();
       return MeasureRow(barNumber: row.barNumber, beats: updatedBeats);
     }).toList();
