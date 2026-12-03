@@ -1,4 +1,4 @@
-nimport 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -1047,17 +1047,6 @@ class _AccordionToggleSquareBtn extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: isActive ? activeText : const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
                   fontWeight: FontWeight.w900,
                   color: isActive ? activeText : const Color(0xFF64748B),
                 ),

@@ -176,6 +176,34 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         ? state.multiBeatAssignmentTargets.isNotEmpty
         : (state.markedBeats.isNotEmpty ||
             state.multiBeatAssignmentTargets.isNotEmpty);
+
+    // Resaltado sincronizado: Audio (amarillo) vs Compás/BPM (verde)
+    int? audioBeatBarIdx;
+    int? audioBeatSubIdx;
+    int? bpmBeatBarIdx;
+    int? bpmBeatSubIdx;
+    if (state.audioReport != null) {
+      final report = state.audioReport!;
+      if (state.isPlayingAudio) {
+        final audioBpm = report.effectiveBpm;
+        final audioRel = (state.currentAudioTime - report.firstBeatOffset)
+            .clamp(0.0, double.infinity);
+        final audioTotal = (audioRel * audioBpm / 60.0).floor();
+        if (state.measures.isNotEmpty) {
+          audioBeatBarIdx = (audioTotal ~/ 4).clamp(0, state.measures.length - 1);
+          audioBeatSubIdx = audioTotal % 4;
+        }
+        bpmBeatBarIdx = state.selectedBarIndex;
+        bpmBeatSubIdx = state.selectedBeatIndex;
+      } else {
+        // Al terminar de analizar el BPM (en reposo): resaltar en amarillo el pulso inicial del audio
+        // y en verde el compás del BPM para verificar coincidencia.
+        audioBeatBarIdx = 0;
+        audioBeatSubIdx = 0;
+        bpmBeatBarIdx = state.selectedBarIndex ?? 0;
+        bpmBeatSubIdx = state.selectedBeatIndex ?? 0;
+      }
+    }
     final effectiveWidth = widget.width ?? CompasCardMetrics.gridWidth;
     final isUndocked =
         widget.isUndocked ||
@@ -1214,6 +1242,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                       mIdx &&
                                                   state.selectedBeatIndex ==
                                                       entry.key,
+                                              isAudioBeat:
+                                                  audioBeatBarIdx == mIdx &&
+                                                  audioBeatSubIdx == entry.key,
+                                              isBpmBeat:
+                                                  bpmBeatBarIdx == mIdx &&
+                                                  bpmBeatSubIdx == entry.key,
                                               isMarked: notifier.isBeatMarked(
                                                 mIdx,
                                                 entry.key,
@@ -2135,6 +2169,8 @@ class _InlineBeatChordEditor extends StatefulWidget {
   final bool isMultiBeatAssignmentMode;
   final bool isMultiBeatAssignmentTarget;
   final bool isCurrentPlayhead;
+  final bool isAudioBeat;
+  final bool isBpmBeat;
   final bool isMarked;
   final bool isYellowDecision;
   final bool isSelected;
@@ -2161,6 +2197,8 @@ class _InlineBeatChordEditor extends StatefulWidget {
     this.isMultiBeatAssignmentMode = false,
     this.isMultiBeatAssignmentTarget = false,
     required this.isCurrentPlayhead,
+    this.isAudioBeat = false,
+    this.isBpmBeat = false,
     required this.isMarked,
     this.isYellowDecision = false,
     this.isSelected = false,
@@ -2542,6 +2580,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
   Widget build(BuildContext context) {
     final hasChord = widget.chord.isNotEmpty;
     final isPlaying = widget.isCurrentPlayhead;
+    final isAudioBeat = widget.isAudioBeat;
+    final isBpmBeat = widget.isBpmBeat;
+    final isBeatMatch = isAudioBeat && isBpmBeat;
     final isCellSelected = _isCellHighlighted;
     final isFocusedOrSelected = _isEditing || isCellSelected;
     final isAssignmentTarget = widget.isMultiBeatAssignmentTarget;
@@ -2579,40 +2620,61 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                         : (widget.bellows == BellowsMode.push
                             ? const Color(0xFFDC2626)
                             : const Color(0xFFFEF08A)))
-                    : (isCellSelected
-                        ? const Color(0xFFDBEAFE)
-                        : (isMarked
-                            ? const Color(0xFFF0FDF4)
-                            : (isPlaying
-                                ? const Color(0xFFFEF3C7)
-                                : Colors.white)))),
+                    : (isBeatMatch
+                        ? const Color(0xFFBBF7D0)
+                        : (isAudioBeat
+                            ? const Color(0xFFFEF08A)
+                            : (isBpmBeat
+                                ? const Color(0xFFDCFCE7)
+                                : (isCellSelected
+                                    ? const Color(0xFFDBEAFE)
+                                    : (isMarked
+                                        ? const Color(0xFFF0FDF4)
+                                        : (isPlaying
+                                            ? const Color(0xFFFEF3C7)
+                                            : Colors.white))))))),
             border: isAssignmentTarget
                 ? Border.all(color: const Color(0xFF7C3AED), width: 1.8)
-                : (isPlaying
+                : (isBeatMatch
                     ? Border.all(
-                        color: widget.bellows == BellowsMode.pull
-                            ? const Color(0xFF86EFAC)
-                            : (widget.bellows == BellowsMode.push
-                                ? const Color(0xFFFCA5A5)
-                                : const Color(0xFFF59E0B)),
-                        width: 2.2,
+                        color: const Color(0xFF16A34A),
+                        width: 2.5,
                       )
-                    : (isCellSelected
+                    : (isAudioBeat
                         ? Border.all(
-                            color: const Color(0xFF2563EB),
-                            width: 2.0,
+                            color: const Color(0xFFEAB308),
+                            width: 2.4,
                           )
-                        : (_isEditing
+                        : (isBpmBeat
                             ? Border.all(
-                                color: const Color(0xFF2563EB),
-                                width: 2.0,
+                                color: const Color(0xFF16A34A),
+                                width: 2.4,
                               )
-                            : (isMarked
+                            : (isPlaying
                                 ? Border.all(
-                                    color: const Color(0xFF059669),
-                                    width: 1.6,
+                                    color: widget.bellows == BellowsMode.pull
+                                        ? const Color(0xFF86EFAC)
+                                        : (widget.bellows == BellowsMode.push
+                                            ? const Color(0xFFFCA5A5)
+                                            : const Color(0xFFF59E0B)),
+                                    width: 2.2,
                                   )
-                                : (hasChord
+                                : (isCellSelected
+                                    ? Border.all(
+                                        color: const Color(0xFF2563EB),
+                                        width: 2.0,
+                                      )
+                                    : (_isEditing
+                                        ? Border.all(
+                                            color: const Color(0xFF2563EB),
+                                            width: 2.0,
+                                          )
+                                        : (isMarked
+                                            ? Border.all(
+                                                color: const Color(0xFF059669),
+                                                width: 1.6,
+                                              )
+                                            : (hasChord
                                     ? (widget.bellows == BellowsMode.pull
                                         ? Border.all(
                                             color: const Color(0xFF15803D),
@@ -2630,7 +2692,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                     : Border.all(
                                         color: const Color(0xFFCBD5E1),
                                         width: 1.0,
-                                      )))))),
+                                      ))))))))),
             boxShadow: isAssignmentTarget
                 ? [
                     BoxShadow(
@@ -2639,7 +2701,15 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                       spreadRadius: 0.8,
                     ),
                   ]
-                : (isPlaying
+                : (isBeatMatch
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x99FACC15),
+                          blurRadius: 5,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : (isPlaying
                     ? [
                         BoxShadow(
                           color: (widget.bellows == BellowsMode.pull
@@ -2680,7 +2750,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                   spreadRadius: 0.5,
                                 ),
                               ]
-                            : null))),
+                            : null)))),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {

@@ -5222,7 +5222,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       },
     ).execute();
   }
-an
+
   void _executeRawClearDiapason() {
     _currentBeatNotes = [];
     _audioBridge.allNotesOff();
