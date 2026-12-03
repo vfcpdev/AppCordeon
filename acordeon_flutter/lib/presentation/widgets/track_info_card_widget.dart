@@ -379,18 +379,54 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      report == null
-                          ? '--'
-                          : report.keyResult.keyNameLat,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.black,
-                      ),
+                    Builder(
+                      builder: (_) {
+                        if (report == null) {
+                          return const Text(
+                            '--',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14.2,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.black,
+                            ),
+                          );
+                        }
+                        const latRoots = [
+                          'Do',
+                          'Do♯',
+                          'Re',
+                          'Mi♭',
+                          'Mi',
+                          'Fa',
+                          'Fa♯',
+                          'Sol',
+                          'La♭',
+                          'La',
+                          'Si♭',
+                          'Si',
+                        ];
+                        final effRoot =
+                            ((report.keyResult.rootMod +
+                                        state.audioPitchSemitones) %
+                                    12 +
+                                12) %
+                            12;
+                        final modeLabel = report.keyResult.mode == 'minor'
+                            ? 'Menor'
+                            : 'Mayor';
+                        return Text(
+                          '${latRoots[effRoot]} $modeLabel',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14.2,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.black,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -466,6 +502,8 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       key: const ValueKey('audio_pitch_dec_btn'),
                       icon: FontAwesomeIcons.minus,
                       tooltip: 'Bajar tono (-1 semitono)',
+                      size: 28,
+                      iconSize: 11.5,
                       onTap: () => notifier.setAudioPitchSemitones(
                         state.audioPitchSemitones - 1,
                       ),
@@ -476,7 +514,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                         'Tono ${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones} st',
                         key: const ValueKey('audio_pitch_label'),
                         style: TextStyle(
-                          fontSize: 9.0,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'monospace',
                           color: state.audioPitchSemitones == 0
@@ -489,6 +527,8 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       key: const ValueKey('audio_pitch_inc_btn'),
                       icon: FontAwesomeIcons.plus,
                       tooltip: 'Subir tono (+1 semitono)',
+                      size: 28,
+                      iconSize: 11.5,
                       onTap: () => notifier.setAudioPitchSemitones(
                         state.audioPitchSemitones + 1,
                       ),
@@ -961,6 +1001,8 @@ class _PlaybackMiniBtn extends StatelessWidget {
   final VoidCallback onTap;
   final bool isPrimary;
   final bool isPlaying;
+  final double size;
+  final double iconSize;
 
   const _PlaybackMiniBtn({
     super.key,
@@ -969,6 +1011,8 @@ class _PlaybackMiniBtn extends StatelessWidget {
     required this.onTap,
     this.isPrimary = false,
     this.isPlaying = false,
+    this.size = 22,
+    this.iconSize = 8.5,
   });
 
   @override
@@ -985,8 +1029,8 @@ class _PlaybackMiniBtn extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(5),
         child: Container(
-          width: 22,
-          height: 22,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(5),
@@ -1004,7 +1048,7 @@ class _PlaybackMiniBtn extends StatelessWidget {
           child: Center(
             child: FaIcon(
               icon,
-              size: 8.5,
+              size: iconSize,
               color: iconColor,
             ),
           ),
