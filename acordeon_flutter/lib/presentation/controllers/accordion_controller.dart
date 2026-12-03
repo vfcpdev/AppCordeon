@@ -4295,20 +4295,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Analiza todos los compases y elimina acordes repetidos consecutivamente
   /// que son redundantes hasta que aparece un acorde distinto (o silencio/compás anulado).
+  /// Reconoce equivalencias enarmónicas y de notación (ej. `G` == `Sol` == `Gmaj`, `Bb` == `Si♭`).
   /// Devuelve la cantidad de acordes redundantes eliminados.
   int optimizeRedundantChords() {
     if (state.measures.isEmpty) return 0;
 
-    saveGridSnapshot();
     var removedCount = 0;
-    var lastActiveChord = '';
+    var lastCanonical = '';
     final updatedMarked = Set<int>.from(state.markedBeats);
     final updatedMeasures = <MeasureRow>[];
 
     for (var mIdx = 0; mIdx < state.measures.length; mIdx++) {
       final row = state.measures[mIdx];
       if (state.mutedMeasures.contains(mIdx)) {
-        lastActiveChord = '';
+        lastCanonical = '';
         updatedMeasures.add(row);
         continue;
       }
@@ -4322,17 +4322,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           continue;
         }
         if (trimmed.toUpperCase() == 'N.C.') {
-          lastActiveChord = '';
+          lastCanonical = '';
           newBeats.add(beat);
           continue;
         }
-        if (lastActiveChord.isNotEmpty &&
-            trimmed.toLowerCase() == lastActiveChord.toLowerCase()) {
+        final canonical = _canonicalChordIdentity(trimmed);
+        if (lastCanonical.isNotEmpty && canonical == lastCanonical) {
           newBeats.add(beat.copyWith(chord: ''));
           updatedMarked.remove(beatKey(mIdx, bIdx));
           removedCount++;
         } else {
-          lastActiveChord = trimmed;
+          lastCanonical = canonical;
           newBeats.add(beat);
         }
       }
@@ -4340,6 +4340,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     if (removedCount > 0) {
+      saveGridSnapshot();
       state = state.copyWith(
         measures: updatedMeasures,
         markedBeats: updatedMarked,
@@ -4348,6 +4349,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
     return removedCount;
+  }
+
+  /// Normaliza un símbolo de acorde a una clave armónica canónica (`rootMod:qual`)
+  /// para detectar repeticiones aunque cambie la notación (`Sol` vs `G`, `Si♭` vs `Bb`, `Cmaj` vs `C`).
+  String _canonicalChordIdentity(String symbol) {
+    final clean = symbol
+        .trim()
+        .replaceAll('♯', '#')
+        .replaceAll('♭', 'b')
+        .split('/')
+        .first
+        .trim();
+
+    int? rootMod;
+    String rawQual = '';
+
+    final latMatch = RegExp(
+      r'^(Do|Re|Mi|Fa|Sol|La|Si)([#b]?)(.*)$',
+      caseSensitive: false,
+    ).firstMatch(clean);
+    if (latMatch != null) {
+      const latMap = {
+        'do': 0,
+        're': 2,
+        'mi': 4,
+        'fa': 5,
+        'sol': 7,
+        'la': 9,
+        'si': 11,
+      };
+      var r = latMap[latMatch.group(1)!.toLowerCase()]!;
+      if (latMatch.group(2) == '#') r = (r + 1) % 12;
+      if (latMatch.group(2) == 'b') r = (r + 11) % 12;
+      rootMod = r;
+      rawQual = latMatch.group(3)!;
+    } else {
+      final amMatch = RegExp(r'^([A-G])([#b]?)(.*)$').firstMatch(clean);
+      if (amMatch != null) {
+        const amMap = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
+        var r = amMap[amMatch.group(1)!]!;
+        if (amMatch.group(2) == '#') r = (r + 1) % 12;
+        if (amMatch.group(2) == 'b') r = (r + 11) % 12;
+        rootMod = r;
+        rawQual = amMatch.group(3)!;
+      }
+    }
+
+    if (rootMod == null) return clean.toLowerCase();
+    final q = rawQual.trim().toLowerCase();
+    final normQ = (q.isEmpty || q == 'maj' || q == 'major') ? '' : q;
+    return '$rootMod:$normQ';
   }
 
   /// Anula o reactiva un compás completo de forma absoluta.

@@ -451,11 +451,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     Tooltip(
                                       message:
                                           'Optimizar: eliminar acordes repetidos redundantes hasta el siguiente acorde',
-                                      child: InkWell(
+                                      child: GestureDetector(
                                         key: ValueKey(
                                           'optimize_measures_btn_${widget.accordionNumber}',
                                         ),
-                                        borderRadius: BorderRadius.circular(6),
+                                        behavior: HitTestBehavior.opaque,
                                         onTap: () {
                                           final removed = notifier
                                               .optimizeRedundantChords();
