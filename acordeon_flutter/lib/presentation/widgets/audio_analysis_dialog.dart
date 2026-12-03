@@ -162,99 +162,88 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
             ),
             const Divider(height: 18, color: Color(0xFFE2E8F0)),
 
-            // Selector de módulos de análisis: BPM, Acordes o ambos
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  const Text(
-                    'Analizar:',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF475569),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterChip(
-                    key: const ValueKey('analysis_opt_bpm'),
-                    label: const Text(
-                      'BPM',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                    ),
-                    selected: _analyzeBpm,
-                    selectedColor: const Color(0xFFDBEAFE),
-                    checkmarkColor: const Color(0xFF1D4ED8),
-                    visualDensity: VisualDensity.compact,
-                    onSelected: isAnalyzing
-                        ? null
-                        : (v) => setState(() => _analyzeBpm = v),
-                  ),
-                  const SizedBox(width: 6),
-                  FilterChip(
-                    key: const ValueKey('analysis_opt_chords'),
-                    label: const Text(
-                      'Acordes',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                    ),
-                    selected: _analyzeChords,
-                    selectedColor: const Color(0xFFDCFCE7),
-                    checkmarkColor: const Color(0xFF15803D),
-                    visualDensity: VisualDensity.compact,
-                    onSelected: isAnalyzing
-                        ? null
-                        : (v) => setState(() => _analyzeChords = v),
-                  ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    key: const ValueKey('run_selected_analysis_btn'),
-                    onPressed:
-                        (!isAnalyzing && (_analyzeBpm || _analyzeChords))
-                            ? _runSelectedAnalysis
-                            : null,
-                    icon: isAnalyzing
-                        ? const SizedBox(
-                            width: 12,
-                            height: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const FaIcon(
-                            FontAwesomeIcons.wandMagicSparkles,
-                            size: 12,
-                          ),
-                    label: Text(
-                      isAnalyzing ? 'Analizando...' : 'Analizar',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0284C7),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
             if (currentReport == null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _AnalysisSquareActionBtn(
+                      btnKey: const ValueKey('analysis_opt_bpm'),
+                      icon: FontAwesomeIcons.gaugeHigh,
+                      label: 'BPM',
+                      sublabel: _analyzeBpm ? 'Activo' : 'Off',
+                      backgroundColor: _analyzeBpm
+                          ? const Color(0xFFDBEAFE)
+                          : Colors.white,
+                      borderColor: _analyzeBpm
+                          ? const Color(0xFF3B82F6)
+                          : const Color(0xFFCBD5E1),
+                      foregroundColor: _analyzeBpm
+                          ? const Color(0xFF1D4ED8)
+                          : const Color(0xFF64748B),
+                      tooltip: 'Incluir detección de BPM en el análisis',
+                      onTap: isAnalyzing
+                          ? null
+                          : () => setState(() => _analyzeBpm = !_analyzeBpm),
+                    ),
+                    const SizedBox(width: 8),
+                    _AnalysisSquareActionBtn(
+                      btnKey: const ValueKey('analysis_opt_chords'),
+                      icon: FontAwesomeIcons.music,
+                      label: 'Tono',
+                      sublabel: _analyzeChords ? 'Activo' : 'Off',
+                      backgroundColor: _analyzeChords
+                          ? const Color(0xFFDCFCE7)
+                          : Colors.white,
+                      borderColor: _analyzeChords
+                          ? const Color(0xFF22C55E)
+                          : const Color(0xFFCBD5E1),
+                      foregroundColor: _analyzeChords
+                          ? const Color(0xFF15803D)
+                          : const Color(0xFF64748B),
+                      tooltip: 'Incluir detección de tono y acordes',
+                      onTap: isAnalyzing
+                          ? null
+                          : () => setState(
+                              () => _analyzeChords = !_analyzeChords,
+                            ),
+                    ),
+                    const SizedBox(width: 8),
+                    _AnalysisSquareActionBtn(
+                      btnKey: const ValueKey('run_selected_analysis_btn'),
+                      icon: FontAwesomeIcons.wandMagicSparkles,
+                      label: isAnalyzing ? 'Rust...' : 'Analizar',
+                      sublabel: isAnalyzing ? 'Proceso' : 'Ejecutar',
+                      backgroundColor:
+                          (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                          ? const Color(0xFF0284C7)
+                          : const Color(0xFFCBD5E1),
+                      borderColor:
+                          (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                          ? const Color(0xFF0369A1)
+                          : const Color(0xFF94A3B8),
+                      foregroundColor:
+                          (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                          ? Colors.white
+                          : const Color(0xFF64748B),
+                      tooltip: 'Ejecutar análisis de audio en Rust',
+                      onTap: (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                          ? _runSelectedAnalysis
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
               Expanded(
                 child: Center(
                   child: Column(
@@ -269,7 +258,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                       Text(
                         isAnalyzing
                             ? 'Procesando audio en Rust...'
-                            : 'Elige BPM, Acordes o ambos y presiona "Analizar".',
+                            : 'Elige BPM, Tono o ambos y presiona "Analizar".',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -634,6 +623,70 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                     },
                   ),
                   const Spacer(),
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('analysis_opt_bpm'),
+                    icon: FontAwesomeIcons.gaugeHigh,
+                    label: 'BPM',
+                    sublabel: _analyzeBpm ? 'Activo' : 'Off',
+                    backgroundColor: _analyzeBpm
+                        ? const Color(0xFFDBEAFE)
+                        : Colors.white,
+                    borderColor: _analyzeBpm
+                        ? const Color(0xFF3B82F6)
+                        : const Color(0xFFCBD5E1),
+                    foregroundColor: _analyzeBpm
+                        ? const Color(0xFF1D4ED8)
+                        : const Color(0xFF64748B),
+                    tooltip: 'Incluir detección de BPM en el análisis',
+                    onTap: isAnalyzing
+                        ? null
+                        : () => setState(() => _analyzeBpm = !_analyzeBpm),
+                  ),
+                  const SizedBox(width: 8),
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('analysis_opt_chords'),
+                    icon: FontAwesomeIcons.music,
+                    label: 'Tono',
+                    sublabel: _analyzeChords ? 'Activo' : 'Off',
+                    backgroundColor: _analyzeChords
+                        ? const Color(0xFFDCFCE7)
+                        : Colors.white,
+                    borderColor: _analyzeChords
+                        ? const Color(0xFF22C55E)
+                        : const Color(0xFFCBD5E1),
+                    foregroundColor: _analyzeChords
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFF64748B),
+                    tooltip: 'Incluir detección de tono y acordes',
+                    onTap: isAnalyzing
+                        ? null
+                        : () =>
+                            setState(() => _analyzeChords = !_analyzeChords),
+                  ),
+                  const SizedBox(width: 8),
+                  _AnalysisSquareActionBtn(
+                    btnKey: const ValueKey('run_selected_analysis_btn'),
+                    icon: FontAwesomeIcons.wandMagicSparkles,
+                    label: isAnalyzing ? 'Rust...' : 'Analizar',
+                    sublabel: isAnalyzing ? 'Proceso' : 'Ejecutar',
+                    backgroundColor:
+                        (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                        ? const Color(0xFF0284C7)
+                        : const Color(0xFFCBD5E1),
+                    borderColor:
+                        (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                        ? const Color(0xFF0369A1)
+                        : const Color(0xFF94A3B8),
+                    foregroundColor:
+                        (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                        ? Colors.white
+                        : const Color(0xFF64748B),
+                    tooltip: 'Ejecutar análisis de audio en Rust',
+                    onTap: (!isAnalyzing && (_analyzeBpm || _analyzeChords))
+                        ? _runSelectedAnalysis
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
                   _AnalysisSquareActionBtn(
                     btnKey: const ValueKey('dialog_load_chords_btn'),
                     icon: FontAwesomeIcons.tableCells,
@@ -1145,7 +1198,7 @@ class _AnalysisSquareActionBtn extends StatelessWidget {
   final Color borderColor;
   final Color foregroundColor;
   final String tooltip;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _AnalysisSquareActionBtn({
     required this.btnKey,

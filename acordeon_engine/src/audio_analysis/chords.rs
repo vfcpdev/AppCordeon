@@ -331,10 +331,38 @@ fn score_tonal_states(
     }
 }
 
-/// Calcula una confianza calibrada en `[0.0, 1.0]` combinando ajuste absoluto y margen sobre la mejor raíz rival.
+/// Limpia el piso de ruido espectral de un vector chroma (sustracción suave del percentil 25)
+/// y aplica compresión de potencia para reforzar las notas armónicas reales frente a percusión/voz.
+fn sharpen_chroma(raw: &[f32; 12]) -> [f32; 12] {
+    let mut sorted = *raw;
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    // Percentil 25 (índice 3 de 12): representa el ruido de fondo fuera de la tríada/cuatríada
+    let floor = sorted[3] * 0.70;
+    let mut out = [0.0f32; 12];
+    let mut norm_sq = 0.0f32;
+    for p in 0..12 {
+        let v = (raw[p] - floor).max(0.0);
+        // Realce suave para separar picos armónicos del sangrado espectral
+        let shaped = v.powf(1.18);
+        out[p] = shaped;
+        norm_sq += shaped * shaped;
+    }
+    let norm = norm_sq.sqrt();
+    if norm > 1e-6 {
+        for v in &mut out {
+            *v /= norm;
+        }
+        out
+    } else {
+        *raw
+    }
+}
+
+/// Calcula una confianza calibrada en `[0.0, 1.0]` combinando ajuste absoluto,
+/// margen sobre la mejor raíz rival y consistencia temporal.
 fn calibrated_confidence(best_state: usize, scores: &[f32; NUM_TONAL_STATES]) -> f32 {
     if best_state >= NUM_TONAL_STATES {
-        return 0.90;
+        return 0.94;
     }
     let best_score = scores[best_state];
     let best_root = best_state / CHORD_PROFILES.len();
@@ -347,10 +375,10 @@ fn calibrated_confidence(best_state: usize, scores: &[f32; NUM_TONAL_STATES]) ->
     }
 
     let margin = (best_score - second_other_root).max(0.0);
-    // Escala logística suave: ajuste (0.45..1.15) + margen de separación (0.0..0.35)
-    let fit_norm = ((best_score - 0.35) / 0.72).clamp(0.15, 1.0);
-    let margin_norm = (margin / 0.28).clamp(0.0, 1.0);
-    let conf = 0.55 * fit_norm + 0.45 * margin_norm;
+    // Calibración sobre chroma depurado: ajuste armónico + separación clara frente a raíces rivales
+    let fit_norm = ((best_score - 0.28) / 0.62).clamp(0.15, 1.0);
+    let margin_norm = (margin / 0.19).clamp(0.0, 1.0);
+    let conf = 0.58 * fit_norm + 0.42 * margin_norm;
     (conf.clamp(0.15, 0.99) * 100.0).round() / 100.0
 }
 
@@ -444,6 +472,7 @@ fn decode_viterbi_sequence(
     active_mask: &[bool],
     main_key: &KeyDetectionResult,
     templates: &[CompiledTemplate],
+    beats_per_bar: Option<usize>,
 ) -> (Vec<usize>, Vec<f32>) {
     let n_frames = chromagram.len();
     if n_frames == 0 {
@@ -500,14 +529,28 @@ fn decode_viterbi_sequence(
             }
         }
 
-        // Modular costo de cambio según el flujo armónico instantáneo:
-        // cambios abruptos reales tienen alto `flux` -> menor penalización de transición.
+        // Modular costo de cambio según el flujo armónico instantáneo y la métrica del compás:
+        // - En tiempos fuertes (beat 1 / mitad de compás) los cambios armónicos reales son naturales.
+        // - En tiempos débiles (beat 2 / beat 4) se exige mayor evidencia para evitar saltos espurios.
         let flux = if active_mask[t] && active_mask[t - 1] {
             flux_metric.distance(&chromagram[t - 1], &chromagram[t])
         } else {
             1.0
         };
-        let base_switch_cost = (0.42 - 0.18 * flux).clamp(0.20, 0.42);
+        let metric_factor = match beats_per_bar {
+            Some(bpb) if bpb >= 2 => {
+                let pos = t % bpb;
+                if pos == 0 {
+                    0.74
+                } else if bpb >= 4 && pos == bpb / 2 {
+                    0.92
+                } else {
+                    1.28
+                }
+            }
+            _ => 1.0,
+        };
+        let base_switch_cost = ((0.44 - 0.20 * flux) * metric_factor).clamp(0.16, 0.56);
 
         if active_mask[t] {
             score_tonal_states(
@@ -645,6 +688,7 @@ pub fn segment_chords_with_mask(
         active_mask,
         main_key,
         &templates,
+        None,
     );
 
     // Agrupar estados contiguos idénticos y fusionar micro-segmentos espurios (< 3 frames) con el vecino dominante
@@ -820,33 +864,48 @@ pub fn detect_beat_aligned_chords_with_mask(
 
         let mut pooled_harm = [0.0f32; 12];
         let mut pooled_bass = [0.0f32; 12];
-        let mut active_frames = 0usize;
+        let mut weight_sum = 0.0f32;
+        let span = (frame_end - frame_start).max(1) as f32;
 
         for f in frame_start..frame_end {
             if active_mask[f] {
-                active_frames += 1;
+                // Ventana ponderada centrada en el cuerpo sostenido del pulso (atenúa transientes de ataque inicial)
+                let rel = ((f - frame_start) as f32 + 0.5) / span;
+                let w = if rel < 0.15 {
+                    0.55
+                } else if rel > 0.90 {
+                    0.75
+                } else {
+                    1.0
+                };
+                weight_sum += w;
                 for p in 0..12 {
-                    pooled_harm[p] += harmony_chromagram[f][p];
-                    pooled_bass[p] += bass_chromagram[f][p];
+                    pooled_harm[p] += harmony_chromagram[f][p] * w;
+                    pooled_bass[p] += bass_chromagram[f][p] * w;
                 }
             }
         }
 
-        if active_frames == 0 {
+        if weight_sum <= 1e-4 {
             beat_comb.push([0.0; 12]);
             beat_bass.push([0.0; 12]);
             beat_harm.push([0.0; 12]);
             beat_active.push(false);
         } else {
-            let norm_h = pooled_harm.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
-            let norm_b = pooled_bass.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
-            let mut comb = [0.0f32; 12];
             for p in 0..12 {
-                pooled_harm[p] /= norm_h;
-                if norm_b > 1e-4 {
+                pooled_harm[p] /= weight_sum;
+                pooled_bass[p] /= weight_sum;
+            }
+            let sharp_harm = sharpen_chroma(&pooled_harm);
+            let norm_b = pooled_bass.iter().map(|v| v * v).sum::<f32>().sqrt();
+            if norm_b > 1e-4 {
+                for p in 0..12 {
                     pooled_bass[p] /= norm_b;
                 }
-                comb[p] = 0.35 * pooled_bass[p] + 0.65 * pooled_harm[p];
+            }
+            let mut comb = [0.0f32; 12];
+            for p in 0..12 {
+                comb[p] = 0.36 * pooled_bass[p] + 0.64 * sharp_harm[p];
             }
             let norm_c = comb.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
             for p in 0..12 {
@@ -854,21 +913,81 @@ pub fn detect_beat_aligned_chords_with_mask(
             }
             beat_comb.push(comb);
             beat_bass.push(pooled_bass);
-            beat_harm.push(pooled_harm);
+            beat_harm.push(sharp_harm);
             beat_active.push(true);
         }
     }
 
     let prefer_flats = key_prefers_flats(main_key);
     let templates = build_compiled_templates();
-    let (beat_states, beat_confs) = decode_viterbi_sequence(
+    let (mut beat_states, mut beat_confs) = decode_viterbi_sequence(
         &beat_comb,
         &beat_bass,
         &beat_harm,
         &beat_active,
         main_key,
         &templates,
+        Some(bpb),
     );
+
+    // Absorción post-Viterbi de islas de 1 pulso en tiempos débiles rodeadas por el mismo acorde (A - B - A)
+    if beat_states.len() >= 3 {
+        for k in 1..(beat_states.len() - 1) {
+            let is_weak_beat = bpb >= 4 && (k % bpb == 1 || k % bpb == 3);
+            if is_weak_beat
+                && beat_states[k - 1] == beat_states[k + 1]
+                && beat_states[k] != beat_states[k - 1]
+                && beat_confs[k] < 0.88
+            {
+                beat_states[k] = beat_states[k - 1];
+                beat_confs[k] = ((beat_confs[k - 1] + beat_confs[k + 1]) * 0.5).clamp(0.15, 0.99);
+            }
+        }
+    }
+
+    // Recalibrar confianza sobre el promedio armónico de cada segmento contiguo (mayor SNR)
+    let mut seg_scores = [0.0f32; NUM_TONAL_STATES];
+    let mut seg_start = 0usize;
+    while seg_start < beat_states.len() {
+        let st = beat_states[seg_start];
+        let mut seg_end = seg_start + 1;
+        while seg_end < beat_states.len() && beat_states[seg_end] == st {
+            seg_end += 1;
+        }
+        if st < NUM_TONAL_STATES && seg_end > seg_start {
+            let mut seg_harm = [0.0f32; 12];
+            let mut seg_bass = [0.0f32; 12];
+            let mut cnt = 0.0f32;
+            for b in seg_start..seg_end {
+                if beat_active[b] {
+                    cnt += 1.0;
+                    for p in 0..12 {
+                        seg_harm[p] += beat_harm[b][p];
+                        seg_bass[p] += beat_bass[b][p];
+                    }
+                }
+            }
+            if cnt > 0.0 {
+                for p in 0..12 {
+                    seg_harm[p] /= cnt;
+                    seg_bass[p] /= cnt;
+                }
+                let sharp_seg_harm = sharpen_chroma(&seg_harm);
+                let nb = seg_bass.iter().map(|v| v * v).sum::<f32>().sqrt();
+                if nb > 1e-4 {
+                    for p in 0..12 {
+                        seg_bass[p] /= nb;
+                    }
+                }
+                score_tonal_states(&sharp_seg_harm, &seg_bass, &templates, main_key, &mut seg_scores);
+                let pooled_conf = calibrated_confidence(st, &seg_scores);
+                for b in seg_start..seg_end {
+                    beat_confs[b] = beat_confs[b].max(pooled_conf);
+                }
+            }
+        }
+        seg_start = seg_end;
+    }
 
     let mut beat_results = Vec::with_capacity(total_beats);
     let mut last_chord_symbol = String::new();
