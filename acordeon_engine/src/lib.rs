@@ -344,7 +344,20 @@ pub extern "C" fn acordeon_analyze_encoded_bytes_ffi(
 
     let result = catch_unwind(AssertUnwindSafe(|| {
         let slice = unsafe { std::slice::from_raw_parts(bytes_ptr, length) };
-        json_c_string_or_error(audio_analysis::analyze_encoded_audio(slice))
+        let res = audio_analysis::analyze_encoded_audio(slice);
+        if res.is_ok() {
+            let beats = audio_analysis::last_detected_beat_times();
+            if !beats.is_empty() {
+                if let Some(driver_lock) = DRIVER.get() {
+                    if let Ok(driver) = driver_lock.lock() {
+                        if let Ok(mut synth) = driver.synth().lock() {
+                            synth.set_track_beat_times(beats);
+                        }
+                    }
+                }
+            }
+        }
+        json_c_string_or_error(res)
     }));
 
     result.unwrap_or_else(|_| {
@@ -374,7 +387,20 @@ pub extern "C" fn acordeon_analyze_audio_ffi(
 
     let result = catch_unwind(AssertUnwindSafe(|| {
         let slice = unsafe { std::slice::from_raw_parts(channel_data_ptr, length) };
-        json_c_string_or_error(audio_analysis::analyze_audio(slice, sample_rate))
+        let res = audio_analysis::analyze_audio(slice, sample_rate);
+        if res.is_ok() {
+            let beats = audio_analysis::last_detected_beat_times();
+            if !beats.is_empty() {
+                if let Some(driver_lock) = DRIVER.get() {
+                    if let Ok(driver) = driver_lock.lock() {
+                        if let Ok(mut synth) = driver.synth().lock() {
+                            synth.set_track_beat_times(beats);
+                        }
+                    }
+                }
+            }
+        }
+        json_c_string_or_error(res)
     }));
 
     result.unwrap_or_else(|_| {

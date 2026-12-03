@@ -11,7 +11,7 @@ pub mod types;
 
 use std::sync::{Mutex, OnceLock};
 
-use bpm::detect_beat_grid;
+use bpm::{detect_beat_grid, detect_dynamic_beat_times};
 use chords::{detect_beat_aligned_chords_with_mask, segment_chords_on_beats};
 use chroma::{extract_multires_chromagrams, ExtractedChromagrams};
 use decoder::decode_audio_bytes;
@@ -32,6 +32,7 @@ struct CachedAudioFeatures {
     bpm_rounded: i32,
     bpm_exact: f32,
     first_beat_offset: f32,
+    beat_times: Vec<f64>,
     main_key: KeyDetectionResult,
     chromagrams: ExtractedChromagrams,
 }
@@ -40,6 +41,16 @@ static LAST_ANALYSIS_CACHE: OnceLock<Mutex<Option<CachedAudioFeatures>>> = OnceL
 
 fn analysis_cache() -> &'static Mutex<Option<CachedAudioFeatures>> {
     LAST_ANALYSIS_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+/// Retorna los tiempos dinámicos de pulso (`beat_times` en segundos) del último audio analizado.
+pub fn last_detected_beat_times() -> Vec<f64> {
+    if let Ok(guard) = analysis_cache().lock() {
+        if let Some(cached) = guard.as_ref() {
+            return cached.beat_times.clone();
+        }
+    }
+    Vec::new()
 }
 
 /// Decodifica bytes crudos de un archivo de audio (MP3, WAV, FLAC, OGG, M4A/AAC) con `symphonia`
@@ -97,8 +108,9 @@ fn analyze_audio_full(
         return Err("El audio no contiene suficientes frames para análisis.".to_string());
     }
 
-    // 1. Detección automática de BPM exacto y fase del primer pulso (`first_beat_offset`)
+    // 1. Detección automática de BPM exacto, fase y tiempos dinámicos de cada pulso (tempo irregular)
     let beat_grid = detect_beat_grid(channel_data, sample_rate);
+    let beat_times = detect_dynamic_beat_times(channel_data, sample_rate, beat_grid);
 
     // 2. Detección de tonalidad global y afinación acordeonística sincronizada
     let main_key = detect_global_key(&extracted.global_chroma_sum);
@@ -128,6 +140,7 @@ fn analyze_audio_full(
                 bpm_rounded: beat_grid.bpm_rounded,
                 bpm_exact: beat_grid.bpm_exact,
                 first_beat_offset: beat_grid.first_beat_offset,
+                beat_times,
                 main_key: main_key.clone(),
                 chromagrams: extracted,
             });

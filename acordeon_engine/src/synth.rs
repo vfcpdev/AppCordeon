@@ -34,6 +34,8 @@ pub struct AccordionSynth {
     metronome_beat: u8,
     metronome_offset_sec: f64,
     metronome_last_track_beat: i64,
+    track_beat_times: Vec<f64>,
+    track_first_beat_sec: f64,
     track_samples: Vec<f32>,
     track_sample_rate: f32,
     track_playing: bool,
@@ -68,6 +70,8 @@ impl AccordionSynth {
             metronome_beat: 0,
             metronome_offset_sec: 0.0,
             metronome_last_track_beat: i64::MIN,
+            track_beat_times: Vec::new(),
+            track_first_beat_sec: 0.0,
             track_samples: Vec::new(),
             track_sample_rate: 44100.0,
             track_playing: false,
@@ -86,6 +90,8 @@ impl AccordionSynth {
         self.track_playing = false;
         self.track_grain_phase = 0.0;
         self.metronome_last_track_beat = i64::MIN;
+        self.track_beat_times.clear();
+        self.track_first_beat_sec = 0.0;
         self.track_duration()
     }
 
@@ -182,6 +188,14 @@ impl AccordionSynth {
     /// para enganchar el metrónomo muestra-a-muestra con la pista en reproducción.
     pub fn set_metronome_offset(&mut self, offset_sec: f64) {
         self.metronome_offset_sec = if offset_sec.is_finite() { offset_sec } else { 0.0 };
+        self.metronome_last_track_beat = i64::MIN;
+    }
+
+    /// Registra los tiempos dinámicos exactos de cada beat del audio en segundos para seguir
+    /// variaciones de velocidad y tempos irregulares muestra-a-muestra sin retardo.
+    pub fn set_track_beat_times(&mut self, beats: Vec<f64>) {
+        self.track_first_beat_sec = beats.first().copied().unwrap_or(0.0);
+        self.track_beat_times = beats;
         self.metronome_last_track_beat = i64::MIN;
     }
 
@@ -286,7 +300,24 @@ impl DspRenderer for AccordionSynth {
             0.0
         };
         for frame in 0..num_frames {
-            if track_synced_metronome && track_beat_dur > 0.0 {
+            if track_synced_metronome && !self.track_beat_times.is_empty() {
+                let track_sec = self.track_pos / (self.track_sample_rate as f64);
+                let nudge = self.metronome_offset_sec - self.track_first_beat_sec;
+                let target_t = track_sec - nudge + 0.0005;
+                let count = self.track_beat_times.partition_point(|&bt| bt <= target_t);
+                if count > 0 {
+                    let beat_idx = (count - 1) as i64;
+                    if beat_idx != self.metronome_last_track_beat {
+                        let pos_in_beat = target_t - self.track_beat_times[count - 1];
+                        if self.metronome_last_track_beat != i64::MIN || pos_in_beat < 0.025 {
+                            self.play_click(beat_idx.rem_euclid(4) == 0, self.metronome_volume);
+                        }
+                        self.metronome_last_track_beat = beat_idx;
+                    }
+                } else {
+                    self.metronome_last_track_beat = -1;
+                }
+            } else if track_synced_metronome && track_beat_dur > 0.0 {
                 let track_sec = self.track_pos / (self.track_sample_rate as f64);
                 let rel = track_sec - self.metronome_offset_sec;
                 if rel >= -0.0005 {

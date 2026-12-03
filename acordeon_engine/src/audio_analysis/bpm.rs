@@ -321,6 +321,177 @@ pub fn detect_beat_grid(channel_data: &[f32], sample_rate: f32) -> BeatGridEstim
     }
 }
 
+/// Rastrea los tiempos exactos de cada pulso individual (`beat_times` en segundos) mediante
+/// programación dinámica (Ellis DP Beat Tracking) sobre la envolvente multi-banda de ataques,
+/// permitiendo seguir variaciones dinámicas de tempo y pulsos irregulares en vivo.
+pub fn detect_dynamic_beat_times(
+    channel_data: &[f32],
+    sample_rate: f32,
+    grid: BeatGridEstimate,
+) -> Vec<f64> {
+    if !sample_rate.is_finite() || sample_rate <= 0.0 || grid.bpm_exact <= 20.0 {
+        return Vec::new();
+    }
+    let sub_rate = 200usize;
+    let hop = (sample_rate as usize) / sub_rate;
+    if hop == 0 {
+        return Vec::new();
+    }
+    let effective_sr = sample_rate / (hop as f32);
+    let num_sub = channel_data.len() / hop;
+    if num_sub < 80 {
+        return Vec::new();
+    }
+
+    // Envolvente multi-banda grave (< 220 Hz) + media-alta
+    let rc_dt = (2.0 * std::f32::consts::PI * 220.0) / sample_rate;
+    let lp_alpha = rc_dt / (1.0 + rc_dt);
+    let mut lp_state = 0.0f32;
+    let mut log_low = Vec::with_capacity(num_sub);
+    let mut log_high = Vec::with_capacity(num_sub);
+    for i in 0..num_sub {
+        let start = i * hop;
+        let mut s_lo = 0.0f32;
+        let mut s_hi = 0.0f32;
+        for j in 0..hop {
+            let s = channel_data[start + j];
+            if s.is_finite() {
+                lp_state += lp_alpha * (s - lp_state);
+                let hi = s - lp_state;
+                s_lo += lp_state * lp_state;
+                s_hi += hi * hi;
+            }
+        }
+        let inv = 1.0 / (hop as f32);
+        log_low.push((1.0 + 50.0 * (s_lo * inv).sqrt()).ln());
+        log_high.push((1.0 + 40.0 * (s_hi * inv).sqrt()).ln());
+    }
+
+    let build_onset = |env: &[f32]| -> Vec<f32> {
+        let n = env.len();
+        let mut raw = vec![0.0f32; n];
+        raw[0] = env[0];
+        for i in 1..n {
+            let d = env[i] - env[i - 1];
+            if d > 0.0 {
+                raw[i] = d;
+            }
+        }
+        let win = 20usize;
+        let mut out = vec![0.0f32; n];
+        let mut peak = 0.0f32;
+        for i in 0..n {
+            let a = i.saturating_sub(win);
+            let b = (i + win + 1).min(n);
+            let mean = raw[a..b].iter().sum::<f32>() / ((b - a) as f32);
+            let v = (raw[i] - mean).max(0.0);
+            out[i] = v;
+            if v > peak {
+                peak = v;
+            }
+        }
+        if peak > 1e-6 {
+            for v in &mut out {
+                *v /= peak;
+            }
+        }
+        out
+    };
+
+    let lo_on = build_onset(&log_low);
+    let hi_on = build_onset(&log_high);
+    let mut onset = vec![0.0f32; num_sub];
+    for i in 0..num_sub {
+        onset[i] = 0.65 * lo_on[i] + 0.35 * hi_on[i];
+    }
+
+    let period = (effective_sr * 60.0) / grid.bpm_exact;
+    let min_step = ((period * 0.68).round() as usize).max(4);
+    let max_step = ((period * 1.32).round() as usize).max(min_step + 1);
+    let tightness = 110.0f32;
+
+    // Precalcular penalización de transición para cada delta en [min_step..=max_step]
+    let mut penalty = vec![0.0f32; max_step + 1];
+    for step in min_step..=max_step {
+        let ratio = (step as f32) / period;
+        let ln_r = ratio.ln();
+        penalty[step] = tightness * ln_r * ln_r;
+    }
+
+    let mut dp = vec![0.0f32; num_sub];
+    let mut backlink = vec![usize::MAX; num_sub];
+    let start_idx = ((grid.first_beat_offset * effective_sr).round() as usize).min(num_sub - 1);
+
+    for t in 0..num_sub {
+        let local_on = onset[t];
+        if t < start_idx + min_step {
+            // Anclar suavemente alrededor de `first_beat_offset` al inicio
+            let dist = ((t as f32) - (start_idx as f32)).abs();
+            let anchor = if dist <= 2.0 { 0.35 * (1.0 - dist * 0.4) } else { 0.0 };
+            dp[t] = local_on + anchor;
+            continue;
+        }
+        let mut best_val = local_on;
+        let mut best_prev = usize::MAX;
+        let lo = t.saturating_sub(max_step);
+        let hi = t.saturating_sub(min_step);
+        for prev in lo..=hi {
+            let step = t - prev;
+            let cand = dp[prev] - penalty[step] + local_on;
+            if cand > best_val {
+                best_val = cand;
+                best_prev = prev;
+            }
+        }
+        dp[t] = best_val;
+        backlink[t] = best_prev;
+    }
+
+    // Elegir el mejor beat final en el último periodo de la pista
+    let tail_start = num_sub.saturating_sub(max_step);
+    let mut cur = tail_start;
+    let mut best_tail = f32::NEG_INFINITY;
+    for t in tail_start..num_sub {
+        if dp[t] > best_tail {
+            best_tail = dp[t];
+            cur = t;
+        }
+    }
+
+    let mut beat_frames = Vec::new();
+    while cur < num_sub {
+        beat_frames.push(cur);
+        let prev = backlink[cur];
+        if prev == usize::MAX || prev >= cur {
+            break;
+        }
+        cur = prev;
+    }
+    beat_frames.reverse();
+
+    // Refinamiento parabólico ±1 sub-muestra y conversión a segundos (f64)
+    let mut beat_times = Vec::with_capacity(beat_frames.len());
+    for idx in beat_frames {
+        let refined = if idx > 0 && idx + 1 < num_sub {
+            let y0 = onset[idx - 1];
+            let y1 = onset[idx];
+            let y2 = onset[idx + 1];
+            let denom = y0 - 2.0 * y1 + y2;
+            let delta = if denom.abs() > 1e-9 && y1 >= y0 && y1 >= y2 {
+                (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+            } else {
+                0.0
+            };
+            (idx as f64) + (delta as f64)
+        } else {
+            idx as f64
+        };
+        beat_times.push((refined / (effective_sr as f64)).max(0.0));
+    }
+
+    beat_times
+}
+
 /// Firma compatible retroactivamente que retorna el BPM redondeado.
 pub fn detect_bpm(channel_data: &[f32], sample_rate: f32) -> i32 {
     detect_beat_grid(channel_data, sample_rate).bpm_rounded

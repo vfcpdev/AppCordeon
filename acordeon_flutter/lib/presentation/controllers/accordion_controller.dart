@@ -2316,6 +2316,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   List<int> _currentBeatNotes = [];
   Timer? _beatChordReleaseTimer;
+  double? _lastSyncedMetronomeBpm;
+  double? _lastSyncedMetronomeOffset;
 
   void toggleSustainCompasChord() {
     final next = !state.sustainCompasChord;
@@ -2343,23 +2345,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _playBeatChord(int barIndex, int beatIndex) {
     _beatChordReleaseTimer?.cancel();
-    // Apagar notas sonoras del beat anterior
-    for (final n in _currentBeatNotes) {
-      _audioBridge.noteOff(n);
+    final previousNotes = List<int>.from(_currentBeatNotes);
+
+    void silencePrevious() {
+      for (final n in previousNotes) {
+        _audioBridge.noteOff(n);
+      }
+      _currentBeatNotes = [];
     }
-    _currentBeatNotes = [];
 
     if (barIndex < 0 || barIndex >= state.measures.length) {
+      silencePrevious();
       state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
     final row = state.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) {
+      silencePrevious();
       state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
 
     if (state.mutedMeasures.contains(barIndex)) {
+      silencePrevious();
       state = state.copyWith(
         playingChordNotes: const {},
         sustainedVisualChord: '',
@@ -2379,13 +2387,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     // sin volver a disparar audio hasta que aparezca un nuevo acorde.
     if (chord.isEmpty) {
       if (state.sustainedVisualChord.isNotEmpty) {
+        if (!state.sustainCompasChord) {
+          silencePrevious();
+        }
         return;
       }
+      silencePrevious();
       state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
 
     if (chord == 'N.C.') {
+      silencePrevious();
       state = state.copyWith(
         playingChordNotes: const {},
         sustainedVisualChord: '',
@@ -2400,12 +2413,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final notes = _chordSymbolToMidi(chord);
     final velocity = (0.65 * state.compasVolume).clamp(0.0, 1.0);
+    final isNewChord = chord != state.sustainedVisualChord;
+
+    // Cambio de acorde inmediato y preciso (0 ms de retardo)
+    silencePrevious();
     for (final n in notes) {
       _audioBridge.noteOn(n, velocity: velocity);
     }
     _currentBeatNotes = notes;
 
-    final isNewChord = chord != state.sustainedVisualChord;
     state = state.copyWith(
       playingChordNotes: notes.toSet(),
       sustainedVisualChord: chord,
@@ -2559,6 +2575,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         selectedBeatIndex: currentBeat,
         isManualBeatSelection: false,
       );
+
+      // Variación dinámica del beat del metrónomo si el BPM/offset del audio cambia
+      if (state.isAudioMetronomeAutoSync &&
+          state.isMetronomeActive &&
+          AcordeonEngineFFI.instance.isAvailable) {
+        final targetBpm =
+            state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
+        if (_lastSyncedMetronomeBpm == null ||
+            (_lastSyncedMetronomeBpm! - targetBpm).abs() > 0.005 ||
+            _lastSyncedMetronomeOffset == null ||
+            (_lastSyncedMetronomeOffset! - effectiveOffset).abs() > 0.001) {
+          _lastSyncedMetronomeBpm = targetBpm;
+          _lastSyncedMetronomeOffset = effectiveOffset;
+          AcordeonEngineFFI.instance.setMetronomeOffset(effectiveOffset);
+          AcordeonEngineFFI.instance.setMetronome(
+            active: true,
+            bpm: targetBpm,
+            volume: state.metronomeVolume,
+          );
+        }
+      }
 
       // Detección automática en reproducción: ÚNICAMENTE cuando ocurre una transición armónica
       if (state.isAudioCoupled && state.isPlaybackAutoChordDetectEnabled) {
@@ -4117,6 +4154,63 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       selectedBarIndex: 0,
       selectedBeatIndex: 0,
     );
+  }
+
+  /// Analiza todos los compases y elimina acordes repetidos consecutivamente
+  /// que son redundantes hasta que aparece un acorde distinto (o silencio/compás anulado).
+  /// Devuelve la cantidad de acordes redundantes eliminados.
+  int optimizeRedundantChords() {
+    if (state.measures.isEmpty) return 0;
+
+    saveGridSnapshot();
+    var removedCount = 0;
+    var lastActiveChord = '';
+    final updatedMarked = Set<int>.from(state.markedBeats);
+    final updatedMeasures = <MeasureRow>[];
+
+    for (var mIdx = 0; mIdx < state.measures.length; mIdx++) {
+      final row = state.measures[mIdx];
+      if (state.mutedMeasures.contains(mIdx)) {
+        lastActiveChord = '';
+        updatedMeasures.add(row);
+        continue;
+      }
+
+      final newBeats = <MeasureBeat>[];
+      for (var bIdx = 0; bIdx < row.beats.length; bIdx++) {
+        final beat = row.beats[bIdx];
+        final trimmed = beat.chord.trim();
+        if (trimmed.isEmpty) {
+          newBeats.add(beat);
+          continue;
+        }
+        if (trimmed.toUpperCase() == 'N.C.') {
+          lastActiveChord = '';
+          newBeats.add(beat);
+          continue;
+        }
+        if (lastActiveChord.isNotEmpty &&
+            trimmed.toLowerCase() == lastActiveChord.toLowerCase()) {
+          newBeats.add(beat.copyWith(chord: ''));
+          updatedMarked.remove(beatKey(mIdx, bIdx));
+          removedCount++;
+        } else {
+          lastActiveChord = trimmed;
+          newBeats.add(beat);
+        }
+      }
+      updatedMeasures.add(MeasureRow(barNumber: row.barNumber, beats: newBeats));
+    }
+
+    if (removedCount > 0) {
+      state = state.copyWith(
+        measures: updatedMeasures,
+        markedBeats: updatedMarked,
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+      );
+    }
+    return removedCount;
   }
 
   /// Anula o reactiva un compás completo de forma absoluta.

@@ -484,6 +484,71 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
+                                    Tooltip(
+                                      message:
+                                          'Optimizar: eliminar acordes repetidos redundantes hasta el siguiente acorde',
+                                      child: InkWell(
+                                        key: ValueKey(
+                                          'optimize_measures_btn_${widget.accordionNumber}',
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        onTap: () {
+                                          final removed = notifier
+                                              .optimizeRedundantChords();
+                                          ScaffoldMessenger.of(context)
+                                            ..hideCurrentSnackBar()
+                                            ..showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  removed > 0
+                                                      ? 'Optimizado: se eliminaron $removed acordes redundantes.'
+                                                      : 'Los compases ya están optimizados.',
+                                                ),
+                                                duration: const Duration(
+                                                  seconds: 2,
+                                                ),
+                                              ),
+                                            );
+                                        },
+                                        child: Container(
+                                          height: 29.0,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFECFDF5),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            border: Border.all(
+                                              color: const Color(0xFF10B981),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              FaIcon(
+                                                FontAwesomeIcons
+                                                    .wandMagicSparkles,
+                                                size: 11.0,
+                                                color: Color(0xFF059669),
+                                              ),
+                                              SizedBox(width: 4),
+                                              Text(
+                                                'Optimizar',
+                                                style: TextStyle(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Color(0xFF047857),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
                                     // Botones de Guardar e Importar a la derecha del BPM del compás
                                     _SaveCompasButton(
                                       onTap: () async {
