@@ -405,50 +405,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                     const SizedBox(width: 4),
                                     Tooltip(
-                                      message: state.isAudioMetronomeAutoSync
-                                          ? 'Autosincronización Audio ↔ Metrónomo ACTIVA (clic para desactivar)'
-                                          : 'Activar autosincronización del beat del audio con el metrónomo',
-                                      child: GestureDetector(
-                                        key: ValueKey(
-                                          'metronome_auto_sync_btn_${widget.accordionNumber}',
-                                        ),
-                                        behavior: HitTestBehavior.opaque,
-                                        onTapDown: (_) => notifier
-                                            .toggleAudioMetronomeAutoSync(),
-                                        child: Container(
-                                          width: 29.0,
-                                          height: 29.0,
-                                          decoration: BoxDecoration(
-                                            color:
-                                                state.isAudioMetronomeAutoSync
-                                                ? const Color(0xFF0284C7)
-                                                : const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                            border: Border.all(
-                                              color:
-                                                  state.isAudioMetronomeAutoSync
-                                                  ? const Color(0xFF0369A1)
-                                                  : const Color(0xFFCBD5E1),
-                                              width: 0.8,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: FaIcon(
-                                              FontAwesomeIcons.link,
-                                              size: 13.0,
-                                              color:
-                                                  state.isAudioMetronomeAutoSync
-                                                  ? Colors.white
-                                                  : const Color(0xFF64748B),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Tooltip(
                                       message: state.isOptimizeChordsActive
                                           ? 'Optimización ACTIVA (clic para desactivar y restaurar acordes)'
                                           : 'Activar Optimizar: elimina acordes repetidos en las celdas/compases seleccionados o en toda la cuadrícula',
@@ -703,46 +659,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               : FontAwesomeIcons.one,
                                           size: 13.0,
                                           color: state.sustainCompasChord
-                                              ? Colors.white
-                                              : const Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-
-                                // 1c. Sincronización de audio con compases
-                                Tooltip(
-                                  message: state.isAudioCoupled
-                                      ? 'Sincronización con compases activa'
-                                      : 'Sincronización con compases desactivada',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'audio_compas_sync_toggle_${widget.accordionNumber}',
-                                    ),
-                                    onTap: notifier.toggleAudioCoupling,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      width: 29.0,
-                                      height: 29.0,
-                                      decoration: BoxDecoration(
-                                        color: state.isAudioCoupled
-                                            ? const Color(0xFF0284C7)
-                                            : const Color(0xFFF1F5F9),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: state.isAudioCoupled
-                                              ? const Color(0xFF0369A1)
-                                              : const Color(0xFFCBD5E1),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.link,
-                                          size: 13.0,
-                                          color: state.isAudioCoupled
                                               ? Colors.white
                                               : const Color(0xFF64748B),
                                         ),
@@ -1025,26 +941,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   : 'Selecciones armónicas restablecidas (independiente).',
                                             ),
                                             duration: const Duration(milliseconds: 1200),
-                                          ),
-                                        );
-                                    },
-                                  ),
-                                  const SizedBox(width: 2.5),
-                                  _buildSyncClearButton(
-                                    isSynced: state.isClearSynced,
-                                    onTap: () {
-                                      notifier.toggleSyncClear();
-                                      final next = !state.isClearSynced;
-                                      ScaffoldMessenger.of(context)
-                                        ..hideCurrentSnackBar()
-                                        ..showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              next
-                                                  ? 'Sincronización de borrado activada: diapasón y compás sincronizados.'
-                                                  : 'Sincronización de borrado desactivada: borrado independiente.',
-                                            ),
-                                            duration: const Duration(milliseconds: 1400),
                                           ),
                                         );
                                     },
@@ -2303,42 +2199,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
               size: 14.5,
               color: Color(0xFFDC2626),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Botón para activar o desactivar la sincronización entre el borrado del diapasón y de compás
-  /// (diseño homólogo al interruptor de enlace de volumen en el diapasón).
-  Widget _buildSyncClearButton({
-    required bool isSynced,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: isSynced
-          ? 'Borrado sincronizado activo (limpia diapasón y selecciones armónicas juntas)'
-          : 'Borrado independiente (activar sincronización de borrado con diapasón)',
-      child: InkWell(
-        key: const ValueKey('sync_clear_toggle_btn'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          width: 14,
-          height: 33,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSynced ? const Color(0xFFE0F2FE) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(
-              color: isSynced ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
-              width: isSynced ? 1.0 : 0.8,
-            ),
-          ),
-          child: FaIcon(
-            isSynced ? FontAwesomeIcons.link : FontAwesomeIcons.linkSlash,
-            size: 9.0,
-            color: isSynced ? const Color(0xFF0284C7) : const Color(0xFF94A3B8),
           ),
         ),
       ),

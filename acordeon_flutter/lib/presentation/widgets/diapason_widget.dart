@@ -205,34 +205,6 @@ class DiapasonWidget extends ConsumerWidget {
                                   ? 'Limpiar diapasón y compás (sincronizado)'
                                   : 'Limpiar diapasón (independiente)',
                             ),
-                            const SizedBox(width: 3),
-                            // Sincronizar borrado diapasón <-> compás
-                            _BarActionBtn(
-                              icon: isClearSynced
-                                  ? FontAwesomeIcons.link
-                                  : FontAwesomeIcons.linkSlash,
-                              isActive: isClearSynced,
-                              activeColor: const Color(0xFF16A34A),
-                              onTap: () {
-                                final next = !isClearSynced;
-                                notifier.toggleSyncClear();
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        next
-                                            ? 'Sincronización de borrado activada: diapasón y compás sincronizados.'
-                                            : 'Sincronización de borrado desactivada: borrado independiente.',
-                                      ),
-                                      duration: const Duration(milliseconds: 1400),
-                                    ),
-                                  );
-                              },
-                              tooltip: isClearSynced
-                                  ? 'Borrado sincronizado activo (limpia diapasón y selecciones armónicas juntas)'
-                                  : 'Borrado independiente (activar sincronización de borrado)',
-                            ),
                           ],
                         ),
                       ),
@@ -290,16 +262,6 @@ class DiapasonWidget extends ConsumerWidget {
                               onToggleMute: isPrimary
                                   ? notifier.toggleMute1
                                   : notifier.toggleMute2,
-                              syncVolume: isPrimary
-                                  ? ref.watch(
-                                      accordionSimulatorProvider.select(
-                                        (s) => s.syncVolume,
-                                      ),
-                                    )
-                                  : null,
-                              onToggleSyncVolume: isPrimary
-                                  ? notifier.toggleSyncVolume
-                                  : null,
                             ),
                             const SizedBox(height: 8),
                             _VerticalVoicingControl(
@@ -604,16 +566,12 @@ class _VerticalVolumeControl extends StatelessWidget {
   final bool isMuted;
   final ValueChanged<double> onVolumeChanged;
   final VoidCallback onToggleMute;
-  final bool? syncVolume;
-  final VoidCallback? onToggleSyncVolume;
 
   const _VerticalVolumeControl({
     required this.volume,
     required this.isMuted,
     required this.onVolumeChanged,
     required this.onToggleMute,
-    this.syncVolume,
-    this.onToggleSyncVolume,
   });
 
   @override
@@ -688,26 +646,6 @@ class _VerticalVolumeControl extends StatelessWidget {
               ),
             ),
           ),
-          if (onToggleSyncVolume != null) ...[
-            const SizedBox(height: 4),
-            Tooltip(
-              message: 'Sincronizar volumen',
-              child: InkWell(
-                onTap: onToggleSyncVolume,
-                borderRadius: BorderRadius.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: FaIcon(
-                    FontAwesomeIcons.link,
-                    size: 9,
-                    color: (syncVolume ?? false)
-                        ? const Color(0xFF38BDF8)
-                        : Colors.white38,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
