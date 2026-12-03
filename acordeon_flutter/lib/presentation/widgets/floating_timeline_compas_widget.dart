@@ -14,8 +14,8 @@ class FloatingTimelineState {
 
   const FloatingTimelineState({
     this.isVisible = false,
-    this.position = const Offset(360, 120),
-    this.pixelsPerSecond = 88.0,
+    this.position = const Offset(280, 100),
+    this.pixelsPerSecond = 96.0,
   });
 
   FloatingTimelineState copyWith({
@@ -39,10 +39,10 @@ class FloatingTimelineController extends Notifier<FloatingTimelineState> {
   void close() => state = state.copyWith(isVisible: false);
   void setPosition(Offset pos) => state = state.copyWith(position: pos);
   void zoomIn() => state = state.copyWith(
-    pixelsPerSecond: (state.pixelsPerSecond + 18.0).clamp(42.0, 220.0),
+    pixelsPerSecond: (state.pixelsPerSecond + 20.0).clamp(42.0, 260.0),
   );
   void zoomOut() => state = state.copyWith(
-    pixelsPerSecond: (state.pixelsPerSecond - 18.0).clamp(42.0, 220.0),
+    pixelsPerSecond: (state.pixelsPerSecond - 20.0).clamp(42.0, 260.0),
   );
 }
 
@@ -52,21 +52,97 @@ final floatingTimelineProvider =
     );
 
 /// Widget flotante alterno al Grid de Compás:
-/// Muestra una banda horizontal con línea de tiempo continua y líneas verticales
-/// que indican cada acorde a medida que se reproduce la canción.
-class FloatingTimelineCompasWidget extends ConsumerWidget {
+/// - Ocupa ~1/4 del área de la pantalla.
+/// - Fondo blanco por defecto que se colorea según el acorde activo:
+///   Verde (Abre), Rojo (Cierra) o Azul (No definido), con texto blanco.
+/// - Barra superior con todos los acordes reconocidos en el audio para insertarlos
+///   directamente en la posición actual de la línea roja de reproducción.
+/// - Banda interactiva con onda del audio, líneas verticales de acordes dragueables,
+///   línea roja gruesa de reproducción, slider de desplazamiento y tiempo en s.ms.
+class FloatingTimelineCompasWidget extends ConsumerStatefulWidget {
   const FloatingTimelineCompasWidget({super.key});
 
-  String _formatTime(double seconds) {
+  @override
+  ConsumerState<FloatingTimelineCompasWidget> createState() =>
+      _FloatingTimelineCompasWidgetState();
+}
+
+class _FloatingTimelineCompasWidgetState
+    extends ConsumerState<FloatingTimelineCompasWidget> {
+  // Estado local del arrastre de un acorde sobre la línea de tiempo
+  int? _dragFromBar;
+  int? _dragFromBeat;
+  String? _dragChordLabel;
+  BellowsMode? _dragBellows;
+  double? _dragCurrentX;
+
+  String _formatSecondsMillis(double seconds) {
     final s = seconds.isFinite && seconds >= 0 ? seconds : 0.0;
-    final total = s.floor();
-    final mins = (total ~/ 60).toString().padLeft(2, '0');
-    final secs = (total % 60).toString().padLeft(2, '0');
-    return '$mins:$secs';
+    final mins = s ~/ 60;
+    final remSec = s - mins * 60;
+    final wholeSec = remSec.floor().toString().padLeft(2, '0');
+    final millis = ((remSec - remSec.floor()) * 1000)
+        .round()
+        .clamp(0, 999)
+        .toString()
+        .padLeft(3, '0');
+    if (mins > 0) {
+      return '${mins.toString().padLeft(2, '0')}:$wholeSec.$millis s';
+    }
+    return '${s.toStringAsFixed(3)} s';
+  }
+
+  /// Devuelve el color de fondo según el fuelle del acorde activo (o blanco si no hay acorde).
+  Color _bandBackgroundFor(MeasureBeat? activeBeat) {
+    if (activeBeat == null || activeBeat.chord.trim().isEmpty) {
+      return Colors.white;
+    }
+    switch (activeBeat.bellows) {
+      case BellowsMode.pull:
+        return const Color(0xFF16A34A); // Verde: Abre
+      case BellowsMode.push:
+        return const Color(0xFFDC2626); // Rojo: Cierra
+      case BellowsMode.both:
+        return const Color(0xFF0284C7); // Azul: No definido
+    }
+  }
+
+  /// Extrae la lista ordenada de acordes únicos reconocidos en el audio (o usados en compases).
+  List<String> _recognizedChords(AccordionSimulatorState state) {
+    final seen = <String>{};
+    final out = <String>[];
+
+    final report = state.audioReport;
+    if (report != null && report.chords.isNotEmpty) {
+      for (final seg in report.chords) {
+        final sym = seg.chordSymbol.trim();
+        if (sym.isEmpty || sym == 'N.C.' || seg.quality == 'nc') continue;
+        final formatted = ChordCatalog.formatChordForNotation(
+          sym,
+          state.notation,
+        );
+        if (seen.add(formatted)) {
+          out.add(formatted);
+        }
+      }
+    }
+
+    // Incluir también cualquier acorde ya escrito en los compases que no esté en la lista
+    for (final row in state.measures) {
+      for (final beat in row.beats) {
+        final c = beat.chord.trim();
+        if (c.isEmpty) continue;
+        final formatted = ChordCatalog.formatChordForNotation(c, state.notation);
+        if (seen.add(formatted)) {
+          out.add(formatted);
+        }
+      }
+    }
+    return out;
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final ui = ref.watch(floatingTimelineProvider);
     if (!ui.isVisible) return const SizedBox.shrink();
 
@@ -74,9 +150,10 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
+    // ~1/4 de la dimensión de la pantalla (ancho ~56% × alto ~44% ≈ 25% del área)
     final screen = MediaQuery.sizeOf(context);
-    final cardWidth = (screen.width * 0.56).clamp(440.0, 760.0);
-    const cardHeight = 148.0;
+    final cardWidth = (screen.width * 0.56).clamp(520.0, 920.0);
+    final cardHeight = (screen.height * 0.44).clamp(275.0, 420.0);
 
     final clampedX = ui.position.dx.clamp(
       8.0,
@@ -92,49 +169,110 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
     final spb = 60.0 / bpm;
     final firstOffset = state.audioReport?.firstBeatOffset ?? 0.0;
 
+    final measuresDuration = state.measures.isNotEmpty
+        ? firstOffset + (state.measures.length * 4) * spb
+        : 60.0;
+    final totalDuration = (state.totalAudioDuration > 0
+            ? state.totalAudioDuration
+            : (state.audioReport?.duration ?? measuresDuration))
+        .clamp(1.0, double.infinity);
+
     // Tiempo actual de reproducción / compás
     final double playheadTime;
     if (state.isPlayingAudio) {
-      playheadTime = state.isAudioCoupled
-          ? state.currentAudioTime
-          : state.compasTime;
-    } else if (state.selectedBarIndex != null) {
-      final bIdx = state.selectedBarIndex!.clamp(
-        0,
-        (state.measures.length - 1).clamp(0, 10000),
-      );
+      playheadTime = (state.isAudioCoupled
+              ? state.currentAudioTime
+              : state.compasTime)
+          .clamp(0.0, totalDuration);
+    } else if (state.selectedBarIndex != null && state.measures.isNotEmpty) {
+      final bIdx = state.selectedBarIndex!.clamp(0, state.measures.length - 1);
       final sIdx = (state.selectedBeatIndex ?? 0).clamp(0, 3);
-      playheadTime = firstOffset + (bIdx * 4 + sIdx) * spb;
+      playheadTime = (firstOffset + (bIdx * 4 + sIdx) * spb).clamp(
+        0.0,
+        totalDuration,
+      );
     } else {
-      playheadTime = state.compasTime;
+      playheadTime = state.compasTime.clamp(0.0, totalDuration);
     }
 
-    final activeChordRaw = state.activeCompasChord;
-    final activeChordFormatted = activeChordRaw.isNotEmpty
-        ? ChordCatalog.formatChordForNotation(activeChordRaw, state.notation)
-        : '—';
+    // Calcular beat activo bajo la línea roja
+    final int currentFlatBeat =
+        ((playheadTime - firstOffset) / spb).floor().clamp(
+          0,
+          (state.measures.length * 4 - 1).clamp(0, 100000),
+        );
+    final int activeBarIdx = state.selectedBarIndex != null &&
+            state.selectedBarIndex! >= 0 &&
+            state.selectedBarIndex! < state.measures.length
+        ? state.selectedBarIndex!
+        : (state.measures.isNotEmpty ? currentFlatBeat ~/ 4 : 0);
+    final int activeBeatIdx = state.selectedBeatIndex != null &&
+            state.selectedBeatIndex! >= 0 &&
+            state.selectedBeatIndex! < 4
+        ? state.selectedBeatIndex!
+        : (currentFlatBeat % 4);
 
-    final currentBarLabel = state.selectedBarIndex != null
-        ? 'C${state.selectedBarIndex! + 1}.${(state.selectedBeatIndex ?? 0) + 1}'
-        : 'C1.1';
+    final MeasureBeat? activeBeat =
+        state.measures.isNotEmpty &&
+            activeBarIdx >= 0 &&
+            activeBarIdx < state.measures.length
+        ? state.measures[activeBarIdx].beats[activeBeatIdx]
+        : null;
 
-    void seekFromTimelineX(double localX, double trackWidth) {
-      final playheadX = trackWidth * 0.24;
-      final clickedTime =
-          (playheadTime + (localX - playheadX) / ui.pixelsPerSecond).clamp(
-            0.0,
-            double.infinity,
-          );
-      final totalBeats = ((clickedTime - firstOffset) / spb).floor();
+    final bandBg = _bandBackgroundFor(activeBeat);
+    final isColoredBand = bandBg != Colors.white;
+    final bandTextColor = isColoredBand ? Colors.white : const Color(0xFF0F172A);
+    final bandSubtleColor = isColoredBand
+        ? Colors.white.withValues(alpha: 0.72)
+        : const Color(0xFF64748B);
+
+    final activeChordLabel =
+        activeBeat != null && activeBeat.chord.trim().isNotEmpty
+            ? ChordCatalog.formatChordForNotation(
+                activeBeat.chord.trim(),
+                state.notation,
+              )
+            : '—';
+
+    final recognized = _recognizedChords(state);
+    final waveformPeaks = notifier.getAudioWaveformPeaks(bins: 720);
+
+    void seekToTime(double targetSec) {
+      final clamped = targetSec.clamp(0.0, totalDuration);
       if (state.measures.isNotEmpty) {
-        final safeBeat = totalBeats.clamp(0, state.measures.length * 4 - 1);
-        final barIdx = safeBeat ~/ 4;
-        final beatIdx = safeBeat % 4;
-        notifier.selectBeat(barIdx, beatIdx);
+        final flat = ((clamped - firstOffset) / spb).floor().clamp(
+          0,
+          state.measures.length * 4 - 1,
+        );
+        notifier.selectBeat(flat ~/ 4, flat % 4);
       }
       if (state.loadedAudioFileName != null) {
-        notifier.seekAudio(clickedTime);
+        notifier.seekAudio(clamped);
       }
+    }
+
+    ({int bar, int beat})? beatAtLocalX(double localX, double trackWidth) {
+      if (state.measures.isEmpty || spb <= 0) return null;
+      final playheadX = trackWidth * 0.24;
+      final t = playheadTime + (localX - playheadX) / ui.pixelsPerSecond;
+      final flat = ((t - firstOffset) / spb).round().clamp(
+        0,
+        state.measures.length * 4 - 1,
+      );
+      return (bar: flat ~/ 4, beat: flat % 4);
+    }
+
+    /// Inserta un acorde reconocido exactamente en el compás/pulso de la línea roja.
+    void insertChordAtPlayhead(String chordSymbol) {
+      if (state.measures.isEmpty) return;
+      final flat = ((playheadTime - firstOffset) / spb).floor().clamp(
+        0,
+        state.measures.length * 4 - 1,
+      );
+      final targetBar = flat ~/ 4;
+      final targetBeat = flat % 4;
+      notifier.updateMeasureBeat(targetBar, targetBeat, chordSymbol);
+      notifier.selectBeat(targetBar, targetBeat);
     }
 
     return Positioned(
@@ -142,31 +280,40 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
       top: clampedY,
       child: Material(
         color: Colors.transparent,
-        child: Container(
+        child: AnimatedContainer(
           key: const ValueKey('floating_timeline_compas_card'),
+          duration: const Duration(milliseconds: 160),
           width: cardWidth,
+          height: cardHeight,
           decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
+            color: bandBg,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF334155), width: 1.2),
+            border: Border.all(
+              color: isColoredBand
+                  ? Colors.white.withValues(alpha: 0.45)
+                  : const Color(0xFFCBD5E1),
+              width: 1.4,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.38),
-                blurRadius: 18,
+                color: Colors.black.withValues(alpha: 0.24),
+                blurRadius: 20,
                 spreadRadius: 2,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              // ── Barra superior arrastrable ──
+              // ── 1. Cabecera arrastrable ──
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   uiCtrl.setPosition(
-                    Offset(clampedX + details.delta.dx, clampedY + details.delta.dy),
+                    Offset(
+                      clampedX + details.delta.dx,
+                      clampedY + details.delta.dy,
+                    ),
                   );
                 },
                 child: Container(
@@ -174,50 +321,53 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                     horizontal: 10,
                     vertical: 6,
                   ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF1E293B),
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    color: isColoredBand
+                        ? Colors.black.withValues(alpha: 0.18)
+                        : const Color(0xFFF8FAFC),
+                    borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(13),
                     ),
                     border: Border(
-                      bottom: BorderSide(color: Color(0xFF334155), width: 0.8),
+                      bottom: BorderSide(
+                        color: isColoredBand
+                            ? Colors.white.withValues(alpha: 0.25)
+                            : const Color(0xFFE2E8F0),
+                      ),
                     ),
                   ),
                   child: Row(
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.gripVertical,
                         size: 11,
-                        color: Color(0xFF64748B),
+                        color: bandSubtleColor,
                       ),
                       const SizedBox(width: 7),
-                      const Text(
+                      Text(
                         'Banda de Compás',
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          color: bandTextColor,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // Pill de acorde activo (negro + blanco)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black,
+                          color: isColoredBand
+                              ? Colors.black.withValues(alpha: 0.35)
+                              : const Color(0xFF0F172A),
                           borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: const Color(0xFF38BDF8),
-                            width: 0.9,
-                          ),
                         ),
                         child: Text(
-                          activeChordFormatted,
+                          activeChordLabel,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
                           ),
@@ -225,16 +375,16 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '$currentBarLabel · ${_formatTime(playheadTime)} · ${bpm.round()} BPM',
-                        style: const TextStyle(
-                          fontSize: 10,
+                        'C${activeBarIdx + 1}.${activeBeatIdx + 1}  ·  ${_formatSecondsMillis(playheadTime)}  ·  ${bpm.round()} BPM',
+                        style: TextStyle(
+                          fontSize: 10.5,
                           fontFamily: 'monospace',
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF94A3B8),
+                          fontWeight: FontWeight.w800,
+                          color: bandTextColor,
                         ),
                       ),
                       const Spacer(),
-                      // Play / Pausa rápido
+                      // Play / Pausa
                       Tooltip(
                         message: state.isPlayingAudio
                             ? 'Pausar reproducción'
@@ -243,20 +393,20 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                           onTap: notifier.togglePlayAudio,
                           borderRadius: BorderRadius.circular(5),
                           child: Container(
-                            width: 24,
-                            height: 24,
+                            width: 26,
+                            height: 26,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: state.isPlayingAudio
-                                  ? const Color(0xFF0284C7)
-                                  : const Color(0xFF334155),
+                              color: isColoredBand
+                                  ? Colors.white.withValues(alpha: 0.22)
+                                  : const Color(0xFF0284C7),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: FaIcon(
                               state.isPlayingAudio
                                   ? FontAwesomeIcons.pause
                                   : FontAwesomeIcons.play,
-                              size: 10,
+                              size: 11,
                               color: Colors.white,
                             ),
                           ),
@@ -274,13 +424,15 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                             height: 24,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF334155),
+                              color: isColoredBand
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : const Color(0xFFE2E8F0),
                               borderRadius: BorderRadius.circular(5),
                             ),
-                            child: const FaIcon(
+                            child: FaIcon(
                               FontAwesomeIcons.magnifyingGlassMinus,
                               size: 10,
-                              color: Color(0xFFCBD5E1),
+                              color: bandTextColor,
                             ),
                           ),
                         ),
@@ -296,13 +448,15 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                             height: 24,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF334155),
+                              color: isColoredBand
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : const Color(0xFFE2E8F0),
                               borderRadius: BorderRadius.circular(5),
                             ),
-                            child: const FaIcon(
+                            child: FaIcon(
                               FontAwesomeIcons.magnifyingGlassPlus,
                               size: 10,
-                              color: Color(0xFFCBD5E1),
+                              color: bandTextColor,
                             ),
                           ),
                         ),
@@ -314,12 +468,12 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                           key: const ValueKey('close_floating_timeline_btn'),
                           onTap: uiCtrl.close,
                           borderRadius: BorderRadius.circular(5),
-                          child: const Padding(
-                            padding: EdgeInsets.all(4),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
                             child: FaIcon(
                               FontAwesomeIcons.xmark,
-                              size: 12,
-                              color: Color(0xFF94A3B8),
+                              size: 13,
+                              color: bandTextColor,
                             ),
                           ),
                         ),
@@ -329,56 +483,435 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
                 ),
               ),
 
-              // ── Banda interactiva con línea de tiempo y líneas verticales de acordes ──
-              SizedBox(
-                height: 108,
-                width: cardWidth,
-                child: Listener(
-                  onPointerSignal: (event) {
-                    if (event is PointerScrollEvent && !state.isPlayingAudio) {
-                      final deltaSec =
-                          (event.scrollDelta.dy / ui.pixelsPerSecond) * 0.8;
-                      final nextTime = (playheadTime + deltaSec).clamp(
-                        0.0,
-                        double.infinity,
-                      );
-                      final beat = ((nextTime - firstOffset) / spb).floor();
-                      if (state.measures.isNotEmpty) {
-                        final safe = beat.clamp(
-                          0,
-                          state.measures.length * 4 - 1,
-                        );
-                        notifier.selectBeat(safe ~/ 4, safe % 4);
-                      }
-                      if (state.loadedAudioFileName != null) {
-                        notifier.seekAudio(nextTime);
-                      }
-                    }
-                  },
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) =>
-                        seekFromTimelineX(d.localPosition.dx, cardWidth),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(13),
+              // ── 2. Barra superior de acordes reconocidos en el audio (clic para insertar en la línea roja) ──
+              Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isColoredBand
+                      ? Colors.black.withValues(alpha: 0.10)
+                      : const Color(0xFFF1F5F9),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isColoredBand
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Text(
+                      'Acordes del audio:',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: bandSubtleColor,
                       ),
-                      child: CustomPaint(
-                        size: Size(cardWidth, 108),
-                        painter: _TimelineBandPainter(
-                          measures: state.measures,
-                          notation: state.notation,
-                          playheadTime: playheadTime,
-                          secondsPerBeat: spb,
-                          firstBeatOffset: firstOffset,
-                          pixelsPerSecond: ui.pixelsPerSecond,
-                          isPlaying: state.isPlayingAudio,
-                          selectedBarIndex: state.selectedBarIndex,
-                          selectedBeatIndex: state.selectedBeatIndex,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: recognized.isEmpty
+                          ? Text(
+                              'Analiza un audio para ver sus acordes aquí y tocarlos para insertarlos en la línea roja.',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontStyle: FontStyle.italic,
+                                color: bandSubtleColor,
+                              ),
+                            )
+                          : ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: recognized.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 5),
+                              itemBuilder: (context, idx) {
+                                final chord = recognized[idx];
+                                return Tooltip(
+                                  message:
+                                      'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'timeline_insert_chord_$chord',
+                                    ),
+                                    onTap: () => insertChordAtPlayhead(chord),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: isColoredBand
+                                            ? Colors.white.withValues(
+                                                alpha: 0.92,
+                                              )
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: const Color(0xFF0284C7),
+                                          width: 0.9,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const FaIcon(
+                                            FontAwesomeIcons.plus,
+                                            size: 8,
+                                            color: Color(0xFF0284C7),
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            chord,
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w900,
+                                              color: Color(0xFF0F172A),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── 3. Banda principal: Onda del audio + Líneas verticales + Acordes dragueables + Línea roja gruesa ──
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final trackWidth = constraints.maxWidth;
+                    final trackHeight = constraints.maxHeight;
+                    final playheadX = trackWidth * 0.24;
+
+                    // Rango visible de acordes para renderizar sus badges dragueables
+                    final minTime =
+                        playheadTime -
+                        (playheadX / ui.pixelsPerSecond) -
+                        spb;
+                    final maxTime =
+                        playheadTime +
+                        ((trackWidth - playheadX) / ui.pixelsPerSecond) +
+                        spb;
+                    final totalBeats = state.measures.length * 4;
+                    final firstVis = totalBeats > 0
+                        ? ((minTime - firstOffset) / spb)
+                            .floor()
+                            .clamp(0, totalBeats - 1)
+                        : 0;
+                    final lastVis = totalBeats > 0
+                        ? ((maxTime - firstOffset) / spb)
+                            .ceil()
+                            .clamp(0, totalBeats - 1)
+                        : -1;
+
+                    final draggableBadges = <Widget>[];
+                    for (var flat = firstVis; flat <= lastVis; flat++) {
+                      final bIdx = flat ~/ 4;
+                      final sIdx = flat % 4;
+                      if (bIdx < 0 || bIdx >= state.measures.length) continue;
+                      final beat = state.measures[bIdx].beats[sIdx];
+                      final raw = beat.chord.trim();
+                      if (raw.isEmpty) continue;
+
+                      final beatTime = firstOffset + flat * spb;
+                      final x =
+                          playheadX + (beatTime - playheadTime) * ui.pixelsPerSecond;
+                      final label = ChordCatalog.formatChordForNotation(
+                        raw,
+                        state.notation,
+                      );
+                      final isBeingDragged =
+                          _dragFromBar == bIdx && _dragFromBeat == sIdx;
+
+                      final Color badgeBg = switch (beat.bellows) {
+                        BellowsMode.pull => const Color(0xFF16A34A),
+                        BellowsMode.push => const Color(0xFFDC2626),
+                        BellowsMode.both => const Color(0xFF0284C7),
+                      };
+
+                      draggableBadges.add(
+                        Positioned(
+                          left: (x - 2).clamp(-40.0, trackWidth + 40.0),
+                          top: 24,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => seekToTime(beatTime),
+                            onPanStart: (_) {
+                              setState(() {
+                                _dragFromBar = bIdx;
+                                _dragFromBeat = sIdx;
+                                _dragChordLabel = label;
+                                _dragBellows = beat.bellows;
+                                _dragCurrentX = x;
+                              });
+                            },
+                            onPanUpdate: (details) {
+                              setState(() {
+                                _dragCurrentX = ((_dragCurrentX ?? x) +
+                                        details.delta.dx)
+                                    .clamp(0.0, trackWidth);
+                              });
+                            },
+                            onPanEnd: (_) {
+                              final dropX = _dragCurrentX;
+                              final fromBar = _dragFromBar;
+                              final fromBeat = _dragFromBeat;
+                              setState(() {
+                                _dragFromBar = null;
+                                _dragFromBeat = null;
+                                _dragChordLabel = null;
+                                _dragBellows = null;
+                                _dragCurrentX = null;
+                              });
+                              if (dropX != null &&
+                                  fromBar != null &&
+                                  fromBeat != null) {
+                                final dest = beatAtLocalX(dropX, trackWidth);
+                                if (dest != null) {
+                                  notifier.moveMeasureBeatChord(
+                                    fromBar: fromBar,
+                                    fromBeat: fromBeat,
+                                    toBar: dest.bar,
+                                    toBeat: dest.beat,
+                                  );
+                                }
+                              }
+                            },
+                            child: Tooltip(
+                              message:
+                                  'Arrastra $label para moverlo en la línea de tiempo',
+                              child: Opacity(
+                                opacity: isBeingDragged ? 0.35 : 1.0,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: badgeBg,
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.18,
+                                        ),
+                                        blurRadius: 3,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    label,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
+                    // Previsualización flotante mientras se arrastra un acorde
+                    final dragPreviewX = _dragCurrentX;
+                    final dragPreviewDest = dragPreviewX != null
+                        ? beatAtLocalX(dragPreviewX, trackWidth)
+                        : null;
+
+                    return Listener(
+                      onPointerSignal: (event) {
+                        if (event is PointerScrollEvent &&
+                            !state.isPlayingAudio) {
+                          final deltaSec =
+                              (event.scrollDelta.dy / ui.pixelsPerSecond) * 0.8;
+                          seekToTime(playheadTime + deltaSec);
+                        }
+                      },
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onTapDown: (d) {
+                          final targetSec =
+                              playheadTime +
+                              (d.localPosition.dx - playheadX) /
+                                  ui.pixelsPerSecond;
+                          seekToTime(targetSec);
+                        },
+                        child: ClipRect(
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  size: Size(trackWidth, trackHeight),
+                                  painter: _TimelineBandPainter(
+                                    measures: state.measures,
+                                    waveformPeaks: waveformPeaks,
+                                    totalDuration: totalDuration,
+                                    playheadTime: playheadTime,
+                                    secondsPerBeat: spb,
+                                    firstBeatOffset: firstOffset,
+                                    pixelsPerSecond: ui.pixelsPerSecond,
+                                    isColoredBand: isColoredBand,
+                                    dragPreviewX: dragPreviewX,
+                                  ),
+                                ),
+                              ),
+                              ...draggableBadges,
+                              if (dragPreviewX != null &&
+                                  _dragChordLabel != null)
+                                Positioned(
+                                  left: (dragPreviewX - 2).clamp(
+                                    0.0,
+                                    (trackWidth - 70).clamp(0.0, trackWidth),
+                                  ),
+                                  top: 18,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: switch (_dragBellows) {
+                                          BellowsMode.pull => const Color(
+                                            0xFF16A34A,
+                                          ),
+                                          BellowsMode.push => const Color(
+                                            0xFFDC2626,
+                                          ),
+                                          _ => const Color(0xFF0284C7),
+                                        },
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 1.8,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Text(
+                                        dragPreviewDest != null
+                                            ? '$_dragChordLabel → C${dragPreviewDest.bar + 1}.${dragPreviewDest.beat + 1}'
+                                            : _dragChordLabel!,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // ── 4. Barra inferior con Slider de desplazamiento y tiempo en s.ms ──
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isColoredBand
+                      ? Colors.black.withValues(alpha: 0.18)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(13),
+                  ),
+                  border: Border(
+                    top: BorderSide(
+                      color: isColoredBand
+                          ? Colors.white.withValues(alpha: 0.25)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 78,
+                      child: Text(
+                        _formatSecondsMillis(playheadTime),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w800,
+                          color: bandTextColor,
                         ),
                       ),
                     ),
-                  ),
+                    Expanded(
+                      child: SizedBox(
+                        height: 22,
+                        child: SliderTheme(
+                          data: SliderThemeData(
+                            trackHeight: 4.0,
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 6.5,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 11,
+                            ),
+                            activeTrackColor: isColoredBand
+                                ? Colors.white
+                                : const Color(0xFFDC2626),
+                            inactiveTrackColor: isColoredBand
+                                ? Colors.white.withValues(alpha: 0.30)
+                                : const Color(0xFFCBD5E1),
+                            thumbColor: isColoredBand
+                                ? Colors.white
+                                : const Color(0xFFDC2626),
+                          ),
+                          child: Slider(
+                            key: const ValueKey('floating_timeline_slider'),
+                            value: playheadTime.clamp(0.0, totalDuration),
+                            min: 0.0,
+                            max: totalDuration,
+                            onChanged: seekToTime,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 78,
+                      child: Text(
+                        _formatSecondsMillis(totalDuration),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w700,
+                          color: bandSubtleColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -391,227 +924,235 @@ class FloatingTimelineCompasWidget extends ConsumerWidget {
 
 class _TimelineBandPainter extends CustomPainter {
   final List<MeasureRow> measures;
-  final NotationMode notation;
+  final List<double> waveformPeaks;
+  final double totalDuration;
   final double playheadTime;
   final double secondsPerBeat;
   final double firstBeatOffset;
   final double pixelsPerSecond;
-  final bool isPlaying;
-  final int? selectedBarIndex;
-  final int? selectedBeatIndex;
+  final bool isColoredBand;
+  final double? dragPreviewX;
 
   const _TimelineBandPainter({
     required this.measures,
-    required this.notation,
+    required this.waveformPeaks,
+    required this.totalDuration,
     required this.playheadTime,
     required this.secondsPerBeat,
     required this.firstBeatOffset,
     required this.pixelsPerSecond,
-    required this.isPlaying,
-    required this.selectedBarIndex,
-    required this.selectedBeatIndex,
+    required this.isColoredBand,
+    required this.dragPreviewX,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final playheadX = size.width * 0.24;
     const rulerTop = 20.0;
-    final baselineY = size.height - 16.0;
-
-    // Fondo principal oscuro + zona pasada ligeramente sombreada
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = const Color(0xFF0F172A),
+    final baselineY = size.height - 14.0;
+    final waveCenterY = (rulerTop + 26.0 + baselineY) * 0.5;
+    final waveMaxHalfH = ((baselineY - (rulerTop + 26.0)) * 0.44).clamp(
+      12.0,
+      58.0,
     );
+
+    // Zona ya reproducida ligeramente sombreada
     canvas.drawRect(
       Rect.fromLTWH(0, 0, playheadX, size.height),
-      Paint()..color = Colors.black.withValues(alpha: 0.22),
+      Paint()
+        ..color = isColoredBand
+            ? Colors.black.withValues(alpha: 0.14)
+            : const Color(0xFFF1F5F9).withValues(alpha: 0.72),
     );
 
-    // Línea horizontal base de tiempo
+    // 1. Onda del audio sincronizada con la línea de tiempo
+    if (waveformPeaks.isNotEmpty && totalDuration > 0) {
+      final nBins = waveformPeaks.length;
+      final wavePaint = Paint()
+        ..color = isColoredBand
+            ? Colors.white.withValues(alpha: 0.34)
+            : const Color(0xFF94A3B8).withValues(alpha: 0.50)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+
+      final playedWavePaint = Paint()
+        ..color = isColoredBand
+            ? Colors.white.withValues(alpha: 0.58)
+            : const Color(0xFF0284C7).withValues(alpha: 0.55)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+
+      final stepPx = 3.0;
+      for (double x = 0; x <= size.width; x += stepPx) {
+        final t = playheadTime + (x - playheadX) / pixelsPerSecond;
+        if (t < 0 || t > totalDuration) continue;
+        final binIdx = ((t / totalDuration) * (nBins - 1))
+            .round()
+            .clamp(0, nBins - 1);
+        final amp = waveformPeaks[binIdx];
+        final halfH = (amp * waveMaxHalfH).clamp(2.0, waveMaxHalfH);
+        canvas.drawLine(
+          Offset(x, waveCenterY - halfH),
+          Offset(x, waveCenterY + halfH),
+          x <= playheadX ? playedWavePaint : wavePaint,
+        );
+      }
+    }
+
+    // Líneas horizontales guía
+    final guideColor = isColoredBand
+        ? Colors.white.withValues(alpha: 0.25)
+        : const Color(0xFFE2E8F0);
     canvas.drawLine(
       Offset(0, rulerTop),
       Offset(size.width, rulerTop),
       Paint()
-        ..color = const Color(0xFF1E293B)
+        ..color = guideColor
         ..strokeWidth = 1.0,
     );
     canvas.drawLine(
       Offset(0, baselineY),
       Offset(size.width, baselineY),
       Paint()
-        ..color = const Color(0xFF334155)
+        ..color = isColoredBand
+            ? Colors.white.withValues(alpha: 0.45)
+            : const Color(0xFFCBD5E1)
         ..strokeWidth = 1.4,
     );
 
-    if (measures.isEmpty || secondsPerBeat <= 0) return;
+    if (measures.isNotEmpty && secondsPerBeat > 0) {
+      final minTime =
+          playheadTime - (playheadX / pixelsPerSecond) - secondsPerBeat;
+      final maxTime =
+          playheadTime +
+          ((size.width - playheadX) / pixelsPerSecond) +
+          secondsPerBeat;
 
-    // Rango visible de beats para dibujar solo lo necesario (60 fps fluidos)
-    final minTime = playheadTime - (playheadX / pixelsPerSecond) - secondsPerBeat;
-    final maxTime =
-        playheadTime + ((size.width - playheadX) / pixelsPerSecond) + secondsPerBeat;
+      final totalBeats = measures.length * 4;
+      final firstVisibleBeat = ((minTime - firstBeatOffset) / secondsPerBeat)
+          .floor()
+          .clamp(0, totalBeats - 1);
+      final lastVisibleBeat = ((maxTime - firstBeatOffset) / secondsPerBeat)
+          .ceil()
+          .clamp(0, totalBeats - 1);
 
-    final totalBeats = measures.length * 4;
-    final firstVisibleBeat = ((minTime - firstBeatOffset) / secondsPerBeat)
-        .floor()
-        .clamp(0, totalBeats);
-    final lastVisibleBeat = ((maxTime - firstBeatOffset) / secondsPerBeat)
-        .ceil()
-        .clamp(0, totalBeats - 1);
+      final barLinePaint = Paint()
+        ..color = isColoredBand
+            ? Colors.white.withValues(alpha: 0.32)
+            : const Color(0xFFCBD5E1)
+        ..strokeWidth = 1.1;
+      final beatTickPaint = Paint()
+        ..color = isColoredBand
+            ? Colors.white.withValues(alpha: 0.18)
+            : const Color(0xFFE2E8F0)
+        ..strokeWidth = 0.9;
 
-    final barLinePaint = Paint()
-      ..color = const Color(0xFF334155)
-      ..strokeWidth = 1.1;
-    final beatTickPaint = Paint()
-      ..color = const Color(0xFF1E293B)
-      ..strokeWidth = 0.9;
+      for (var flat = firstVisibleBeat; flat <= lastVisibleBeat; flat++) {
+        final barIdx = flat ~/ 4;
+        final beatIdx = flat % 4;
+        if (barIdx < 0 || barIdx >= measures.length) continue;
 
-    for (var flatBeat = firstVisibleBeat; flatBeat <= lastVisibleBeat; flatBeat++) {
-      final barIdx = flatBeat ~/ 4;
-      final beatIdx = flatBeat % 4;
-      if (barIdx < 0 || barIdx >= measures.length) continue;
+        final beatTime = firstBeatOffset + flat * secondsPerBeat;
+        final x = playheadX + (beatTime - playheadTime) * pixelsPerSecond;
 
-      final beatTime = firstBeatOffset + flatBeat * secondsPerBeat;
-      final x = playheadX + (beatTime - playheadTime) * pixelsPerSecond;
-
-      // Líneas de compás y marcas de pulso
-      if (beatIdx == 0) {
-        canvas.drawLine(
-          Offset(x, rulerTop),
-          Offset(x, baselineY + 5),
-          barLinePaint,
-        );
-        final barTp = TextPainter(
-          text: TextSpan(
-            text: '${measures[barIdx].barNumber}',
-            style: const TextStyle(
-              fontSize: 9.0,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
-              fontFamily: 'monospace',
+        if (beatIdx == 0) {
+          canvas.drawLine(
+            Offset(x, rulerTop),
+            Offset(x, baselineY + 4),
+            barLinePaint,
+          );
+          final barTp = TextPainter(
+            text: TextSpan(
+              text: '${measures[barIdx].barNumber}',
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                color: isColoredBand
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : const Color(0xFF475569),
+                fontFamily: 'monospace',
+              ),
             ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        barTp.paint(canvas, Offset(x + 3, 4));
-      } else {
+            textDirection: TextDirection.ltr,
+          )..layout();
+          barTp.paint(canvas, Offset(x + 3, 4));
+        } else {
+          canvas.drawLine(
+            Offset(x, baselineY - 5),
+            Offset(x, baselineY + 3),
+            beatTickPaint,
+          );
+        }
+
+        // Línea vertical para cada acorde registrado
+        final beat = measures[barIdx].beats[beatIdx];
+        if (beat.chord.trim().isEmpty) continue;
+
+        final Color lineColor = isColoredBand
+            ? Colors.white.withValues(alpha: 0.92)
+            : switch (beat.bellows) {
+                BellowsMode.pull => const Color(0xFF16A34A),
+                BellowsMode.push => const Color(0xFFDC2626),
+                BellowsMode.both => const Color(0xFF0284C7),
+              };
+
         canvas.drawLine(
-          Offset(x, baselineY - 5),
-          Offset(x, baselineY + 3),
-          beatTickPaint,
-        );
-      }
-
-      // Línea vertical y etiqueta del acorde si existe en este pulso
-      final beat = measures[barIdx].beats[beatIdx];
-      final rawChord = beat.chord.trim();
-      if (rawChord.isEmpty) continue;
-
-      final isActiveCell =
-          selectedBarIndex == barIdx && selectedBeatIndex == beatIdx;
-      final isPlayingNow = isPlaying && isActiveCell;
-
-      final Color accentColor;
-      if (isPlayingNow) {
-        accentColor = Colors.white;
-      } else if (beat.bellows == BellowsMode.pull) {
-        accentColor = const Color(0xFF22C55E);
-      } else if (beat.bellows == BellowsMode.push) {
-        accentColor = const Color(0xFFEF4444);
-      } else {
-        accentColor = const Color(0xFFFACC15);
-      }
-
-      // Línea vertical marcada indicando el instante exacto del acorde
-      canvas.drawLine(
-        Offset(x, rulerTop + 8),
-        Offset(x, baselineY),
-        Paint()
-          ..color = accentColor
-          ..strokeWidth = isPlayingNow ? 2.6 : 1.8,
-      );
-
-      // Punto de anclaje sobre la línea base
-      canvas.drawCircle(
-        Offset(x, baselineY),
-        isPlayingNow ? 4.0 : 2.8,
-        Paint()..color = accentColor,
-      );
-
-      // Etiqueta/badge del acorde
-      final label = ChordCatalog.formatChordForNotation(rawChord, notation);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: TextStyle(
-            fontSize: isPlayingNow ? 12.0 : 10.5,
-            fontWeight: FontWeight.w900,
-            color: isPlayingNow
-                ? Colors.white
-                : (beat.bellows == BellowsMode.both
-                    ? const Color(0xFF0F172A)
-                    : Colors.white),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-
-      final pillW = tp.width + 12;
-      final pillH = tp.height + 6;
-      final pillRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x - 2, rulerTop + 14, pillW, pillH),
-        const Radius.circular(5),
-      );
-
-      canvas.drawRRect(
-        pillRect,
-        Paint()
-          ..color = isPlayingNow
-              ? Colors.black
-              : (beat.bellows == BellowsMode.pull
-                  ? const Color(0xFF16A34A)
-                  : (beat.bellows == BellowsMode.push
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFFFEF08A))),
-      );
-
-      if (isPlayingNow || isActiveCell) {
-        canvas.drawRRect(
-          pillRect,
+          Offset(x, rulerTop + 16),
+          Offset(x, baselineY),
           Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4
-            ..color = isPlayingNow ? Colors.white : const Color(0xFF38BDF8),
+            ..color = lineColor
+            ..strokeWidth = 2.2,
+        );
+        canvas.drawCircle(
+          Offset(x, baselineY),
+          3.4,
+          Paint()..color = lineColor,
         );
       }
-
-      tp.paint(canvas, Offset(x + 4, rulerTop + 17));
     }
 
-    // Cursor vertical fijo de reproducción (Playhead)
+    // Guía vertical de destino durante el arrastre de un acorde
+    if (dragPreviewX != null) {
+      canvas.drawLine(
+        Offset(dragPreviewX!, rulerTop),
+        Offset(dragPreviewX!, baselineY),
+        Paint()
+          ..color = isColoredBand ? Colors.white : const Color(0xFF0F172A)
+          ..strokeWidth = 2.0,
+      );
+    }
+
+    // Línea vertical GRUESA de color ROJO para el cursor de reproducción
+    const redPlayhead = Color(0xFFDC2626);
     canvas.drawLine(
       Offset(playheadX, 0),
       Offset(playheadX, size.height),
       Paint()
-        ..color = const Color(0xFF38BDF8)
-        ..strokeWidth = 2.2,
+        ..color = Colors.white.withValues(alpha: isColoredBand ? 0.85 : 0.0)
+        ..strokeWidth = 6.0,
+    );
+    canvas.drawLine(
+      Offset(playheadX, 0),
+      Offset(playheadX, size.height),
+      Paint()
+        ..color = redPlayhead
+        ..strokeWidth = 3.8,
     );
     final headPath = Path()
-      ..moveTo(playheadX - 6, 0)
-      ..lineTo(playheadX + 6, 0)
-      ..lineTo(playheadX, 9)
+      ..moveTo(playheadX - 7, 0)
+      ..lineTo(playheadX + 7, 0)
+      ..lineTo(playheadX, 11)
       ..close();
-    canvas.drawPath(headPath, Paint()..color = const Color(0xFF38BDF8));
+    canvas.drawPath(headPath, Paint()..color = redPlayhead);
   }
 
   @override
   bool shouldRepaint(covariant _TimelineBandPainter oldDelegate) {
     return oldDelegate.playheadTime != playheadTime ||
         oldDelegate.measures != measures ||
+        oldDelegate.waveformPeaks != waveformPeaks ||
         oldDelegate.pixelsPerSecond != pixelsPerSecond ||
-        oldDelegate.isPlaying != isPlaying ||
-        oldDelegate.selectedBarIndex != selectedBarIndex ||
-        oldDelegate.selectedBeatIndex != selectedBeatIndex ||
-        oldDelegate.notation != notation;
+        oldDelegate.isColoredBand != isColoredBand ||
+        oldDelegate.dragPreviewX != dragPreviewX;
   }
 }
