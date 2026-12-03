@@ -66,6 +66,18 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
   }
 
   void _handleSaveXml() {
+    final state = ref.read(accordionSimulatorProvider);
+    final hasRecordedChords = state.measures.any(
+      (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
+    );
+    if (!hasRecordedChords) {
+      _setStatus(
+        'No hay compases con acordes registrados para guardar.',
+        isError: true,
+      );
+      return;
+    }
+
     final audioName = _nameController.text.trim();
     final version = _versionController.text.trim().isEmpty
         ? 'v1'
@@ -180,6 +192,9 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
   Widget build(BuildContext context) {
     final state = ref.watch(accordionSimulatorProvider);
     final linkedAudio = state.loadedAudioFileName;
+    final hasRecordedChords = state.measures.any(
+      (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
+    );
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -363,29 +378,36 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          key: const ValueKey('compas_save_xml_confirm_btn'),
-                          onPressed: _handleSaveXml,
-                          icon: const FaIcon(
-                            FontAwesomeIcons.floppyDisk,
-                            size: 12,
-                          ),
-                          label: const Text(
-                            'Guardar',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                        Tooltip(
+                          message: hasRecordedChords
+                              ? 'Guardar compases en la carpeta XML de la app'
+                              : 'Registra al menos un acorde en el grid de compases para guardar',
+                          child: ElevatedButton.icon(
+                            key: const ValueKey('compas_save_xml_confirm_btn'),
+                            onPressed: hasRecordedChords ? _handleSaveXml : null,
+                            icon: const FaIcon(
+                              FontAwesomeIcons.floppyDisk,
+                              size: 12,
                             ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0284C7),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 11,
+                            label: const Text(
+                              'Guardar',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0284C7),
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: const Color(0xFFCBD5E1),
+                              disabledForegroundColor: const Color(0xFF64748B),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 11,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                           ),
                         ),
