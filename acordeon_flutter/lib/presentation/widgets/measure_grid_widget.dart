@@ -61,39 +61,71 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     }
   }
 
-  /// Mantiene el compás activo visible en el tercio superior cómodo (~25% del viewport),
-  /// anticipando los próximos compases y respondiendo de inmediato a saltos/seek en cualquier dirección.
+  /// Mantiene el compás activo en el cuarto superior del grid de compases,
+  /// usando la altura real medida del viewport (sin deriva acumulada) y
+  /// adaptando la velocidad del scroll para BPMs > 100 (y velocidades > 1.0x).
   void _handlePlaybackAutoScroll(int currentBar) {
     if (!_compasScrollController.hasClients) return;
     final state = ref.read(accordionSimulatorProvider);
     if (!state.isPlayingAudio) return;
+    if (_autoScrollTargetBar == currentBar) return;
+    _autoScrollTargetBar = currentBar;
 
-    const itemHeight = CompasCardMetrics.measureRowHeight;
+    final totalBars = state.measures.length;
     final position = _compasScrollController.position;
     final currentOffset = position.pixels;
     final maxScroll = position.maxScrollExtent;
     final viewportHeight = position.viewportDimension;
     final effectiveViewport = viewportHeight > 80 ? viewportHeight : 330.0;
 
-    // Margen superior cómodo (~22% del viewport) para ver 1-2 compases previos y varios futuros
-    final desiredTopLead = (effectiveViewport * 0.22).clamp(
-      itemHeight,
-      itemHeight * 2.5,
+    // Altura real promedio por compás (evita cualquier desfase en compases avanzados)
+    final realRowHeight =
+        totalBars > 0 && (maxScroll + effectiveViewport) > 0
+            ? (maxScroll + effectiveViewport) / totalBars
+            : CompasCardMetrics.measureRowHeight;
+
+    // Anclar el compás activo en el cuarto superior del grid (~12% desde arriba)
+    // dejando ~4-5 compases futuros siempre visibles para lectura anticipada.
+    final topQuarterLead = (effectiveViewport * 0.12).clamp(
+      0.0,
+      realRowHeight * 0.75,
     );
-    final barTop = currentBar * itemHeight;
+    final barTop = currentBar * realRowHeight;
     final target = currentBar == 0
         ? 0.0
-        : (barTop - desiredTopLead).clamp(0.0, maxScroll);
+        : (barTop - topQuarterLead).clamp(0.0, maxScroll);
 
     final delta = (target - currentOffset).abs();
-    if (delta <= 2.0) return;
+    if (delta <= 1.5) return;
 
-    // Si el salto es grande (p. ej. seek o retorno al inicio), desplazar más rápido
-    final isLargeJump = delta > effectiveViewport * 1.2;
+    // Calcular BPM efectivo (BPM base * velocidad de reproducción)
+    final baseBpm =
+        (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm)
+            .clamp(40.0, 260.0);
+    final effectiveBpm = (baseBpm * state.audioPlaybackRate).clamp(40.0, 400.0);
+    final isLargeJump = delta > effectiveViewport * 1.5;
+
+    if (isLargeJump && effectiveBpm > 130.0) {
+      _compasScrollController.jumpTo(target);
+      return;
+    }
+
+    final int durationMs;
+    final Curve curve;
+    if (effectiveBpm > 100.0) {
+      // Para BPM > 100: transición rápida y proporcional al compás para no atrasarse
+      final barDurationMs = (4.0 * 60000.0) / effectiveBpm;
+      durationMs = (barDurationMs * 0.075).round().clamp(65, 140);
+      curve = Curves.easeOutQuad;
+    } else {
+      durationMs = isLargeJump ? 160 : 210;
+      curve = Curves.easeOutCubic;
+    }
+
     _compasScrollController.animateTo(
       target,
-      duration: Duration(milliseconds: isLargeJump ? 180 : 260),
-      curve: Curves.easeOutCubic,
+      duration: Duration(milliseconds: durationMs),
+      curve: curve,
     );
   }
 
@@ -108,9 +140,28 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       accordionSimulatorProvider.select((s) => s.loadedAudioFileName),
       (prevFile, currentFile) {
         if (currentFile != null && currentFile != prevFile) {
+          _autoScrollTargetBar = null;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _scrollToBar(0);
           });
+        }
+      },
+    );
+
+    // Al iniciar/detener la reproducción, sincronizar o reiniciar el objetivo de auto-scroll
+    ref.listen<bool>(
+      accordionSimulatorProvider.select((s) => s.isPlayingAudio),
+      (wasPlaying, isPlaying) {
+        _autoScrollTargetBar = null;
+        if (isPlaying && !(wasPlaying ?? false)) {
+          final currentBar =
+              ref.read(accordionSimulatorProvider).selectedBarIndex;
+          if (currentBar != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _handlePlaybackAutoScroll(currentBar);
+            });
+          }
         }
       },
     );
@@ -2925,25 +2976,27 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
             borderRadius: BorderRadius.circular(4),
             color: isAssignmentTarget
                 ? const Color(0xFFF3E8FF)
-                : (hasChord
-                    ? (widget.bellows == BellowsMode.pull
-                        ? const Color(0xFF16A34A)
-                        : (widget.bellows == BellowsMode.push
-                            ? const Color(0xFFDC2626)
-                            : const Color(0xFFFEF08A)))
-                    : (isBeatMatch
-                        ? const Color(0xFFBBF7D0)
-                        : (isAudioBeat
-                            ? const Color(0xFFFEF08A)
-                            : (isBpmBeat
-                                ? const Color(0xFFDCFCE7)
-                                : (isCellSelected
-                                    ? const Color(0xFFDBEAFE)
-                                    : (isMarked
-                                        ? const Color(0xFFF0FDF4)
-                                        : (isPlaying
-                                            ? const Color(0xFFFEF3C7)
-                                            : Colors.white))))))),
+                : (isPlaying && hasChord
+                    ? Colors.black
+                    : (hasChord
+                        ? (widget.bellows == BellowsMode.pull
+                            ? const Color(0xFF16A34A)
+                            : (widget.bellows == BellowsMode.push
+                                ? const Color(0xFFDC2626)
+                                : const Color(0xFFFEF08A)))
+                        : (isBeatMatch
+                            ? const Color(0xFFBBF7D0)
+                            : (isAudioBeat
+                                ? const Color(0xFFFEF08A)
+                                : (isBpmBeat
+                                    ? const Color(0xFFDCFCE7)
+                                    : (isCellSelected
+                                        ? const Color(0xFFDBEAFE)
+                                        : (isMarked
+                                            ? const Color(0xFFF0FDF4)
+                                            : (isPlaying
+                                                ? const Color(0xFFFEF3C7)
+                                                : Colors.white)))))))),
             border: isAssignmentTarget
                 ? Border.all(color: const Color(0xFF7C3AED), width: 1.8)
                 : (isBeatMatch
@@ -3112,18 +3165,21 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                         : FontWeight.w600,
                     color: isAssignmentTarget
                         ? const Color(0xFF6D28D9)
-                        : (hasChord
-                              ? (widget.bellows == BellowsMode.pull ||
-                                      widget.bellows == BellowsMode.push
-                                  ? Colors.white
-                                  : const Color(0xFF78350F))
-                              : (isFocusedOrSelected
-                                    ? const Color(0xFF1D4ED8)
-                                    : const Color(0xFF94A3B8))),
+                        : (isPlaying && hasChord
+                              ? Colors.white
+                              : (hasChord
+                                    ? (widget.bellows == BellowsMode.pull ||
+                                            widget.bellows == BellowsMode.push
+                                        ? Colors.white
+                                        : const Color(0xFF78350F))
+                                    : (isFocusedOrSelected
+                                          ? const Color(0xFF1D4ED8)
+                                          : const Color(0xFF94A3B8)))),
                   ),
-                  cursorColor: hasChord &&
-                          (widget.bellows == BellowsMode.pull ||
-                              widget.bellows == BellowsMode.push)
+                  cursorColor: (isPlaying && hasChord) ||
+                          (hasChord &&
+                              (widget.bellows == BellowsMode.pull ||
+                                  widget.bellows == BellowsMode.push))
                       ? Colors.white
                       : const Color(0xFF1D4ED8),
                   decoration: InputDecoration(
@@ -3151,9 +3207,10 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                 ),
               );
 
-              final isDarkCell = hasChord &&
-                  (widget.bellows == BellowsMode.pull ||
-                      widget.bellows == BellowsMode.push);
+              final isDarkCell = (isPlaying && hasChord) ||
+                  (hasChord &&
+                      (widget.bellows == BellowsMode.pull ||
+                          widget.bellows == BellowsMode.push));
               final canUndoAnnul =
                   _lastAnnulledChord != null && _lastAnnulledChord!.isNotEmpty;
 
