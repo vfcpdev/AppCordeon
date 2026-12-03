@@ -1,0 +1,14 @@
+D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\deps\serde-63333f47eab0d846.d: C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\build\serde-62ca015dea1d91cd\out/private.rs
+
+D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\deps\libserde-63333f47eab0d846.rlib: C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\build\serde-62ca015dea1d91cd\out/private.rs
+
+D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\deps\libserde-63333f47eab0d846.rmeta: C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\build\serde-62ca015dea1d91cd\out/private.rs
+
+C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs:
+C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs:
+C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs:
+C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:
+C:\Users\vfcp1\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs:
+D:\Documents\SideProjects\AppCordeon\acordeon_engine\target_rel\release\build\serde-62ca015dea1d91cd\out/private.rs:
+
+# env-dep:OUT_DIR=D:\\Documents\\SideProjects\\AppCordeon\\acordeon_engine\\target_rel\\release\\build\\serde-62ca015dea1d91cd\\out
