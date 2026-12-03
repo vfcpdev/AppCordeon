@@ -1134,3 +1134,86 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
     );
   }
 }
+
+/// Botón cuadrado estándar de 3 filas: Ícono, Nombre y (opcional) información adicional debajo.
+class _AnalysisSquareActionBtn extends StatelessWidget {
+  final Key btnKey;
+  final FaIconData icon;
+  final String label;
+  final String? sublabel;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color foregroundColor;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _AnalysisSquareActionBtn({
+    required this.btnKey,
+    required this.icon,
+    required this.label,
+    this.sublabel,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.foregroundColor,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: btnKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 62,
+          height: 62,
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: borderColor, width: 1.0),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(icon, size: 15, color: foregroundColor),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.0,
+                    fontWeight: FontWeight.w900,
+                    color: foregroundColor,
+                    height: 1.05,
+                  ),
+                ),
+              ),
+              if (sublabel != null && sublabel!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    sublabel!,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w800,
+                      color: foregroundColor.withValues(alpha: 0.85),
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
