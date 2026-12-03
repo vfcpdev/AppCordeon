@@ -34,6 +34,14 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
   bool _showTablature = true;
   double _zoom = 1.0;
   bool _isExternalFile = false;
+  final ScrollController _sheetScrollController = ScrollController();
+  int? _lastAutoScrolledSystem;
+
+  @override
+  void dispose() {
+    _sheetScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -464,10 +472,48 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
           showTablature: _showTablature,
         );
 
+        // Auto-scroll fluido al sistema (renglón) activo de la melodía durante la reproducción
+        if (simState.isPlayingAudio && doc.measures.isNotEmpty) {
+          var activeMeasureIdx = 0;
+          final t = simState.currentAudioTime;
+          for (var i = 0; i < doc.measures.length; i++) {
+            final m = doc.measures[i];
+            if (t >= m.startTimeSec && t < m.endTimeSec) {
+              activeMeasureIdx = i;
+              break;
+            }
+            if (t >= m.endTimeSec) {
+              activeMeasureIdx = i;
+            }
+          }
+          final sysIdx = activeMeasureIdx ~/ layout.measuresPerRow;
+          if (sysIdx != _lastAutoScrolledSystem) {
+            _lastAutoScrolledSystem = sysIdx;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || !_sheetScrollController.hasClients) return;
+              final pos = _sheetScrollController.position;
+              final targetY = (layout.topHeaderHeight +
+                      sysIdx * layout.systemHeight -
+                      36.0)
+                  .clamp(0.0, pos.maxScrollExtent);
+              if ((targetY - pos.offset).abs() > 12.0) {
+                _sheetScrollController.animateTo(
+                  targetY,
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                );
+              }
+            });
+          }
+        } else if (!simState.isPlayingAudio) {
+          _lastAutoScrolledSystem = null;
+        }
+
         return Scrollbar(
+          controller: _sheetScrollController,
           thumbVisibility: true,
           child: SingleChildScrollView(
-            primary: true,
+            controller: _sheetScrollController,
             padding: const EdgeInsets.all(16),
             child: Center(
               child: Container(

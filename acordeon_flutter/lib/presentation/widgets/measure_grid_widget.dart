@@ -61,71 +61,40 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     }
   }
 
-  /// Cuando el compás activo llega al 80 % del viewport, desplaza lentamente
-  /// para dejar el siguiente compás alineado en la parte superior.
+  /// Mantiene el compás activo visible en el tercio superior cómodo (~25% del viewport),
+  /// anticipando los próximos compases y respondiendo de inmediato a saltos/seek en cualquier dirección.
   void _handlePlaybackAutoScroll(int currentBar) {
     if (!_compasScrollController.hasClients) return;
     final state = ref.read(accordionSimulatorProvider);
     if (!state.isPlayingAudio) return;
 
     const itemHeight = CompasCardMetrics.measureRowHeight;
-    final currentOffset = _compasScrollController.offset;
-    final maxScroll = _compasScrollController.position.maxScrollExtent;
+    final position = _compasScrollController.position;
+    final currentOffset = position.offset;
+    final maxScroll = position.maxScrollExtent;
+    final viewportHeight = position.viewportDimension;
+    final effectiveViewport = viewportHeight > 80 ? viewportHeight : 330.0;
 
-    if (currentBar == 0) {
-      if (currentOffset > 0) {
-        _animatePlaybackScroll(
-          targetBar: 0,
-          targetOffset: 0.0,
-          duration: _playbackScrollDuration(state),
-        );
-      }
-      return;
-    }
-
-    final viewportHeight = _compasScrollController.position.viewportDimension;
-    final effectiveViewport = viewportHeight > 100 ? viewportHeight : 330.0;
-    final activeBarBottom = ((currentBar + 1) * itemHeight) - currentOffset;
-    if (activeBarBottom < effectiveViewport * 0.8) return;
-
-    final nextBar = currentBar + 1;
-    final target = (nextBar * itemHeight).clamp(0.0, maxScroll);
-    if ((target - currentOffset).abs() <= 4.0 ||
-        _autoScrollTargetBar != null ||
-        nextBar >= state.measures.length) {
-      return;
-    }
-    _animatePlaybackScroll(
-      targetBar: nextBar,
-      targetOffset: target,
-      duration: _playbackScrollDuration(state),
+    // Margen superior cómodo (~22% del viewport) para ver 1-2 compases previos y varios futuros
+    final desiredTopLead = (effectiveViewport * 0.22).clamp(
+      itemHeight,
+      itemHeight * 2.5,
     );
-  }
+    final barTop = currentBar * itemHeight;
+    final target = currentBar == 0
+        ? 0.0
+        : (barTop - desiredTopLead).clamp(0.0, maxScroll);
 
-  Duration _playbackScrollDuration(AccordionSimulatorState state) {
-    final bpm = state.audioReport?.bpm ?? 120;
-    final durationMs = (4 * 60 / bpm * 1000).round().clamp(800, 3000);
-    return Duration(milliseconds: durationMs);
-  }
+    final delta = (target - currentOffset).abs();
+    if (delta <= 2.0) return;
 
-  Future<void> _animatePlaybackScroll({
-    required int targetBar,
-    required double targetOffset,
-    required Duration duration,
-  }) async {
-    if (!_compasScrollController.hasClients || _autoScrollTargetBar != null) {
-      return;
-    }
-    _autoScrollTargetBar = targetBar;
-    try {
-      await _compasScrollController.animateTo(
-        targetOffset,
-        duration: duration,
-        curve: Curves.linear,
-      );
-    } finally {
-      if (mounted) _autoScrollTargetBar = null;
-    }
+    // Si el salto es grande (p. ej. seek o retorno al inicio), desplazar más rápido
+    final isLargeJump = delta > effectiveViewport * 1.2;
+    _compasScrollController.animateTo(
+      target,
+      duration: Duration(milliseconds: isLargeJump ? 180 : 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -146,7 +115,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       },
     );
 
-    // Escucha cambios de compás durante reproducción/audio para scroll automático
+    // Escucha cambios de compás durante reproducción/audio para scroll automático fluido
     ref.listen<
       int?
     >(accordionSimulatorProvider.select((s) => s.selectedBarIndex), (
@@ -154,13 +123,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       currentBar,
     ) {
       if (currentBar != null && currentBar != prevBar) {
-        // Deja que termine el desplazamiento de edición antes del de reproducción.
-        Future<void>.delayed(const Duration(milliseconds: 120), () {
-          if (!mounted ||
-              ref.read(accordionSimulatorProvider).selectedBarIndex !=
-                  currentBar) {
-            return;
-          }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           _handlePlaybackAutoScroll(currentBar);
         });
       }
