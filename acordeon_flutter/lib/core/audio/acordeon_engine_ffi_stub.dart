@@ -26,6 +26,14 @@ class AcordeonEngineFFI {
 
   void setVolume(double volume) {}
 
+  void setMetronome({
+    required bool active,
+    required double bpm,
+    required double volume,
+  }) {}
+
+  void setMetronomeOffset(double offsetSec) {}
+
   String? detectChordJson(List<int> midiNotes) => null;
 
   String? analyzeEncodedBytesJson(Uint8List bytes) => null;

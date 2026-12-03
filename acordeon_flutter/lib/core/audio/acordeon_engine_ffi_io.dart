@@ -128,6 +128,7 @@ class AcordeonEngineFFI {
   AcordeonVolumeDart? _setVolumeFn;
   AcordeonPlayClickDart? _playClickFn;
   AcordeonSetMetronomeDart? _setMetronomeFn;
+  AcordeonTrackSeekDart? _setMetronomeOffsetFn;
   AcordeonVoidDart? _trackPlayFn;
   AcordeonVoidDart? _trackPauseFn;
   AcordeonVoidDart? _trackStopFn;
@@ -189,6 +190,11 @@ class AcordeonEngineFFI {
         _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
         _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
         _setMetronomeFn = _lib!.lookupFunction<AcordeonSetMetronomeNative, AcordeonSetMetronomeDart>('acordeon_engine_set_metronome');
+        try {
+          _setMetronomeOffsetFn = _lib!.lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>('acordeon_engine_set_metronome_offset');
+        } catch (_) {
+          _setMetronomeOffsetFn = null;
+        }
         _trackPlayFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_play');
         _trackPauseFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_pause');
         _trackStopFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_stop');
@@ -263,6 +269,12 @@ class AcordeonEngineFFI {
   }) {
     if (_isAvailable && _setMetronomeFn != null) {
       _setMetronomeFn!(active, bpm, volume);
+    }
+  }
+
+  void setMetronomeOffset(double offsetSec) {
+    if (_isAvailable && _setMetronomeOffsetFn != null) {
+      _setMetronomeOffsetFn!(offsetSec);
     }
   }
 

@@ -3317,7 +3317,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///        (120 BPM nominal por defecto, independiente de `effectiveBassBpm` y del patrón de bajos).
   /// - {I}: nunca depende de `state.selectedBassRhythmPattern` ni de `state.bassBpm`.
   double get _standaloneMetronomeBpm {
-    final baseBpm = (state.audioReport?.bpm ?? 120).toDouble();
+    final baseBpm =
+        state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final rate = state.audioPlaybackRate;
     assert(baseBpm > 0 && rate > 0, 'Precondición Hoare: baseBpm y rate > 0');
     return baseBpm * rate;
@@ -3351,9 +3352,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _syncMainMetronome() {
     if (AcordeonEngineFFI.instance.isAvailable) {
+      final baseExactBpm =
+          state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
+      AcordeonEngineFFI.instance.setMetronomeOffset(
+        state.effectiveAudioStartOffset,
+      );
       AcordeonEngineFFI.instance.setMetronome(
         active: state.isMetronomeActive,
-        bpm: _standaloneMetronomeBpm,
+        bpm: baseExactBpm,
         volume: state.metronomeVolume,
       );
     }
@@ -3755,6 +3761,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.audioReport != null) {
       _updateMeasuresTimeCodes();
     }
+    _syncMainMetronome();
   }
 
   /// Restablece el desfase del pulso a 0.0 segundos.
@@ -3763,11 +3770,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.audioReport != null) {
       _updateMeasuresTimeCodes();
     }
+    _syncMainMetronome();
   }
 
   /// Sincroniza instantáneamente el pulso más próximo al tiempo actual del reproductor (Beat Sync).
   void syncBeatToCurrentAudioTime() {
-    final bpm = state.audioReport?.bpm.toDouble() ?? 120.0;
+    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final cmd = SyncBeatToAudioCommand(
       currentAudioTime: state.currentAudioTime,
       audioStartOffset: state.audioStartOffset,
