@@ -721,45 +721,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                   ),
 
-                                  // Botón para anular/silenciar el compás de forma absoluta
-                                  Tooltip(
-                                    message: state.mutedMeasures.contains(mIdx)
-                                        ? 'Compás ${measure.barNumber} ANULADO (clic para reactivar)'
-                                        : 'Anular compás ${measure.barNumber} (no ejecutar acorde)',
-                                    child: InkWell(
-                                      key: ValueKey('mute_measure_btn_$mIdx'),
-                                      onTap: () =>
-                                          notifier.toggleMuteMeasure(mIdx),
-                                      child: Container(
-                                        width: 16,
-                                        height: CompasCardMetrics.beatCellHeight,
-                                        decoration: BoxDecoration(
-                                          color:
-                                              state.mutedMeasures.contains(mIdx)
-                                              ? const Color(0xFFDC2626)
-                                              : const Color(0xFFF8FAFC),
-                                          border: const Border(
-                                            right: BorderSide(
-                                              color: Color(0xFFCBD5E1),
-                                            ),
-                                          ),
-                                        ),
-                                        child: Center(
-                                          child: FaIcon(
-                                            FontAwesomeIcons.ban,
-                                            size: 8.5,
-                                            color:
-                                                state.mutedMeasures.contains(
-                                                  mIdx,
-                                                )
-                                                ? Colors.white
-                                                : const Color(0xFF94A3B8),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
                                   // 4 Cuadros del compás en fila horizontal, uno al lado
                                   // del otro; separados por un hueco que deja ver el
                                   // fondo del compás como divisor entre cuadros.
@@ -2561,6 +2522,28 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
   late final FocusNode _focusNode;
   late final FocusNode _cellFocusNode;
   bool _isEditing = false;
+  String? _lastAnnulledChord;
+
+  void _annulChord() {
+    final current = widget.chord.trim();
+    if (current.isEmpty) return;
+    setState(() {
+      _lastAnnulledChord = current;
+      _controller.text = '';
+      _isEditing = false;
+    });
+    widget.onChanged('');
+  }
+
+  void _undoAnnulChord() {
+    final prev = _lastAnnulledChord;
+    if (prev == null || prev.isEmpty) return;
+    setState(() {
+      _lastAnnulledChord = null;
+      _controller.text = prev;
+    });
+    widget.onChanged(prev);
+  }
 
   String get _nodeKey => '${widget.measureIndex}_${widget.beatIndex}';
   bool get _isSelected => widget.isSelected;
@@ -3168,47 +3151,125 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                 ),
               );
 
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              final isDarkCell = hasChord &&
+                  (widget.bellows == BellowsMode.pull ||
+                      widget.bellows == BellowsMode.push);
+              final canUndoAnnul =
+                  _lastAnnulledChord != null && _lastAnnulledChord!.isNotEmpty;
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: IgnorePointer(
-                      ignoring: widget.isMultiBeatAssignmentMode,
-                      child: chordField,
-                    ),
-                  ),
-                  if (showTime) ...[
-                    InkWell(
-                      onTap: () => _showBeatTimingDialog(context),
-                      child: Tooltip(
-                        message: 'Editar tiempo del compás: ',
-                        child: Text(
-                          widget.timeText,
-                          style: TextStyle(
-                            fontSize: 7.5,
-                            fontWeight: (isCellSelected || isPlaying)
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: hasChord &&
-                                    (widget.bellows == BellowsMode.pull ||
-                                        widget.bellows == BellowsMode.push)
-                                ? Colors.white70
-                                : (hasChord &&
-                                        (widget.isYellowDecision ||
-                                            widget.bellows == BellowsMode.both)
-                                    ? const Color(0xFF92400E)
-                                    : (isCellSelected
-                                        ? const Color(0xFF1D4ED8)
-                                        : const Color(0xFF64748B))),
-                            fontFamily: 'monospace',
-                            decoration: TextDecoration.underline,
-                            decorationStyle: TextDecorationStyle.dotted,
-                          ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: IgnorePointer(
+                          ignoring: widget.isMultiBeatAssignmentMode,
+                          child: chordField,
                         ),
                       ),
+                      if (showTime) ...[
+                        InkWell(
+                          onTap: () => _showBeatTimingDialog(context),
+                          child: Tooltip(
+                            message: 'Editar tiempo del compás: ',
+                            child: Text(
+                              widget.timeText,
+                              style: TextStyle(
+                                fontSize: 7.5,
+                                fontWeight: (isCellSelected || isPlaying)
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: isDarkCell
+                                    ? Colors.white70
+                                    : (hasChord &&
+                                            (widget.isYellowDecision ||
+                                                widget.bellows ==
+                                                    BellowsMode.both)
+                                        ? const Color(0xFF92400E)
+                                        : (isCellSelected
+                                            ? const Color(0xFF1D4ED8)
+                                            : const Color(0xFF64748B))),
+                                fontFamily: 'monospace',
+                                decoration: TextDecoration.underline,
+                                decorationStyle: TextDecorationStyle.dotted,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                      ],
+                    ],
+                  ),
+                  // Barra inferior de cada casilla: Prohibido (anular acorde) + Deshacer a su derecha
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1, bottom: 1),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Tooltip(
+                          message: hasChord
+                              ? 'Anular acorde de esta casilla'
+                              : 'Sin acorde para anular',
+                          child: GestureDetector(
+                            key: ValueKey(
+                              'annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: hasChord ? _annulChord : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 1,
+                              ),
+                              child: FaIcon(
+                                FontAwesomeIcons.ban,
+                                size: 8.5,
+                                color: hasChord
+                                    ? (isDarkCell
+                                        ? Colors.white.withValues(alpha: 0.9)
+                                        : const Color(0xFFDC2626))
+                                    : const Color(0xFFCBD5E1),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: canUndoAnnul
+                              ? 'Deshacer anulación (restaurar $_lastAnnulledChord)'
+                              : 'Nada para deshacer',
+                          child: GestureDetector(
+                            key: ValueKey(
+                              'undo_annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
+                            ),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: canUndoAnnul ? _undoAnnulChord : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 1,
+                              ),
+                              child: FaIcon(
+                                FontAwesomeIcons.rotateLeft,
+                                size: 8.5,
+                                color: canUndoAnnul
+                                    ? (isDarkCell
+                                        ? Colors.white
+                                        : const Color(0xFF0284C7))
+                                    : (isDarkCell
+                                        ? Colors.white30
+                                        : const Color(0xFFCBD5E1)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 2),
-                  ],
+                  ),
                 ],
               );
             },
