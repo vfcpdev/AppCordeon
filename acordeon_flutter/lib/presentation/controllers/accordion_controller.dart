@@ -865,6 +865,138 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   late DemoTrackGenerator _demoGenerator;
   late FreeChordPlaybackCoordinator _freeChordCoordinator;
   Uint8List? _loadedAudioBytes;
+  Uint8List? _cachedWaveformSource;
+  List<double> _cachedWaveformPeaks = const [];
+
+  /// Devuelve una envolvente normalizada `[0.0, 1.0]` para dibujar la onda del audio cargado.
+  /// Para WAV 16-bit lee amplitudes PCM reales; para MP3/otros usa una envolvente rápida
+  /// cacheada sobre el flujo de bytes.
+  List<double> getAudioWaveformPeaks({int bins = 600}) {
+    final bytes = _loadedAudioBytes;
+    if (bytes == null || bytes.length < 64) return const [];
+    if (identical(_cachedWaveformSource, bytes) &&
+        _cachedWaveformPeaks.length == bins) {
+      return _cachedWaveformPeaks;
+    }
+
+    final peaks = List<double>.filled(bins, 0.0);
+    final isWav = bytes.length > 44 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46;
+
+    if (isWav) {
+      final dataStart = 44;
+      final totalSamples = (bytes.length - dataStart) ~/ 2;
+      if (totalSamples > 0) {
+        final samplesPerBin = (totalSamples / bins).clamp(1.0, double.infinity);
+        final stride = (samplesPerBin / 48.0).ceil().clamp(1, 64);
+        var maxPeak = 1e-4;
+        for (var b = 0; b < bins; b++) {
+          final startS = (b * samplesPerBin).floor();
+          final endS = ((b + 1) * samplesPerBin).floor().clamp(
+            startS + 1,
+            totalSamples,
+          );
+          var peak = 0.0;
+          for (var s = startS; s < endS; s += stride) {
+            final idx = dataStart + s * 2;
+            if (idx + 1 >= bytes.length) break;
+            var v = bytes[idx] | (bytes[idx + 1] << 8);
+            if (v >= 32768) v -= 65536;
+            final amp = v.abs() / 32768.0;
+            if (amp > peak) peak = amp;
+          }
+          peaks[b] = peak;
+          if (peak > maxPeak) maxPeak = peak;
+        }
+        for (var b = 0; b < bins; b++) {
+          peaks[b] = (peaks[b] / maxPeak).clamp(0.04, 1.0);
+        }
+      }
+    } else {
+      // Para MP3/AAC/OGG: envolvente de energía suavizada sobre los bloques del archivo
+      final start = (bytes.length * 0.01).floor().clamp(0, bytes.length - 1);
+      final usable = (bytes.length - start).clamp(1, bytes.length);
+      final bytesPerBin = (usable / bins).clamp(1.0, double.infinity);
+      final stride = (bytesPerBin / 40.0).ceil().clamp(1, 128);
+      var minE = double.infinity;
+      var maxE = 0.0;
+      for (var b = 0; b < bins; b++) {
+        final sIdx = start + (b * bytesPerBin).floor();
+        final eIdx = (start + ((b + 1) * bytesPerBin).floor()).clamp(
+          sIdx + 1,
+          bytes.length,
+        );
+        var sum = 0.0;
+        var count = 0;
+        for (var i = sIdx; i < eIdx; i += stride) {
+          sum += (bytes[i] - 128).abs();
+          count++;
+        }
+        final avg = count > 0 ? sum / count : 0.0;
+        peaks[b] = avg;
+        if (avg < minE) minE = avg;
+        if (avg > maxE) maxE = avg;
+      }
+      final span = (maxE - minE).abs();
+      for (var b = 0; b < bins; b++) {
+        final norm = span > 1e-4 ? (peaks[b] - minE) / span : 0.45;
+        peaks[b] = (0.14 + 0.86 * norm).clamp(0.10, 1.0);
+      }
+    }
+
+    _cachedWaveformSource = bytes;
+    _cachedWaveformPeaks = peaks;
+    return peaks;
+  }
+
+  /// Mueve un acorde de una casilla `(fromBar, fromBeat)` a `(toBar, toBeat)`
+  /// preservando su dirección de fuelle y guardando historial para deshacer.
+  void moveMeasureBeatChord({
+    required int fromBar,
+    required int fromBeat,
+    required int toBar,
+    required int toBeat,
+  }) {
+    if (fromBar == toBar && fromBeat == toBeat) return;
+    if (fromBar < 0 ||
+        fromBar >= state.measures.length ||
+        toBar < 0 ||
+        toBar >= state.measures.length) {
+      return;
+    }
+    if (fromBeat < 0 || fromBeat >= 4 || toBeat < 0 || toBeat >= 4) return;
+
+    final src = state.measures[fromBar].beats[fromBeat];
+    final chord = src.chord.trim();
+    if (chord.isEmpty) return;
+
+    saveGridSnapshot();
+    final updated = List<MeasureRow>.from(state.measures);
+
+    final srcRow = updated[fromBar];
+    final srcBeats = List<MeasureBeat>.from(srcRow.beats);
+    srcBeats[fromBeat] = srcBeats[fromBeat].copyWith(chord: '');
+    updated[fromBar] = MeasureRow(barNumber: srcRow.barNumber, beats: srcBeats);
+
+    final dstRow = updated[toBar];
+    final dstBeats = List<MeasureBeat>.from(dstRow.beats);
+    dstBeats[toBeat] = dstBeats[toBeat].copyWith(
+      chord: chord,
+      bellows: src.bellows,
+    );
+    updated[toBar] = MeasureRow(barNumber: dstRow.barNumber, beats: dstBeats);
+
+    state = state.copyWith(
+      measures: updated,
+      selectedBarIndex: toBar,
+      selectedBeatIndex: toBeat,
+      canUndoGrid: _gridHistory.canUndo,
+      canRedoGrid: _gridHistory.canRedo,
+    );
+  }
 
   /// Identificador de la carga vigente. Sirve para descartar hidrataciones de
   /// duración que llegan tarde (p. ej. al reemplazar la pista antes de que el
