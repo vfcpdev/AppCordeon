@@ -824,17 +824,21 @@ class _FloatingTimelineCompasWidgetState
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontFamily: 'monospace',
-                                  fontWeight: FontWeight.w800,
-                                  color: context.palette.textSecondary,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontFamily: 'monospace',
+                                    fontWeight: FontWeight.w800,
+                                    color: context.palette.textSecondary,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 4),
                               // Zoom - / +
                               Tooltip(
                                 message: 'Alejar línea de tiempo',

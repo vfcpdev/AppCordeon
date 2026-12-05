@@ -6,7 +6,7 @@
 class CompasCardMetrics {
   const CompasCardMetrics._();
 
-  static const double gridWidth = 400.0;
+  static const double gridWidth = 440.0;
   static const int visibleMeasureCount = 6;
 
   /// La altura deja visibles seis compases completos, más el padding exterior.

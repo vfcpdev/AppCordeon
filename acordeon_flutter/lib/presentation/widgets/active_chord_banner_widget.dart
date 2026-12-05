@@ -119,6 +119,8 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                           notation: notation,
                           fontSize: 15.8,
                         ),
+                  style: TextStyle(color: context.palette.textPrimary),
+                        ),
                   key: labelKey ?? ValueKey('diapason_chord_label_$accordionNumber'),
                   maxLines: 1,
                 ),

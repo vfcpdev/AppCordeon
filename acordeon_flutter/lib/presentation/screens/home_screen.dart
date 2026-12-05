@@ -22,9 +22,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final isFranjaMode = ref.watch(
-      floatingTimelineProvider.select((s) => s.isVisible),
-    );
 
     return Scaffold(
       backgroundColor: context.palette.surfaceSunken,
@@ -78,14 +75,7 @@ class HomeScreen extends ConsumerWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         if (state.showDiapason1) ...[
-                                          if (isFranjaMode)
-                                            const FloatingTimelineCompasWidget(
-                                              isEmbedded: true,
-                                              embeddedWidth:
-                                                  CompasCardMetrics.gridWidth,
-                                              embeddedHeight: 520.0,
-                                            )
-                                          else if (!state.isCompas1Undocked)
+                                          if (!state.isCompas1Undocked)
                                             const MeasureGridWithChordQualityWidget(
                                               accordionNumber: 1,
                                               width:

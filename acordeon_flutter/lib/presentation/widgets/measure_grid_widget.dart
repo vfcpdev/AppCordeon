@@ -520,8 +520,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                 size: 13.0,
                                                 color:
                                                     state.isOptimizeChordsActive
-                                                    ? Colors.white
-                                                    : const Color(0xFF059669),
+                                                    ? context.palette.onSolidAccent
+                                                    : context.palette.tintGreenText,
                                               ),
                                               const SizedBox(height: 3),
                                               FittedBox(
