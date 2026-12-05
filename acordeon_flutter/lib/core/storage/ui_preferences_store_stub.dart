@@ -6,6 +6,15 @@ void saveAccordionVisibility({
   required bool showDiapason2,
 }) {}
 
+String? _sessionThemeMode;
+
+/// Adaptador stub: recuerda el tema solo durante la sesión en memoria.
+String? loadThemeMode() => _sessionThemeMode;
+
+void saveThemeMode(String mode) {
+  _sessionThemeMode = mode;
+}
+
 String? _sessionMeasuresJson;
 
 String? loadPersistedMeasuresJson() => _sessionMeasuresJson;
