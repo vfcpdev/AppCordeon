@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
+import 'active_chord_banner_widget.dart';
 
 /// Estado de visibilidad, posición, tamaño, maximizado y zoom de la Banda Flotante de Compás.
 class FloatingTimelineState {
@@ -1281,6 +1282,20 @@ class _FloatingTimelineCompasWidgetState
                                 activeColor: const Color(0xFF7C3AED),
                                 onTap: handleOptimizeSegment,
                               ),
+                              const SizedBox(width: 4),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_auto_chord_btn',
+                                ),
+                                tooltip: state.isPlaybackAutoChordDetectEnabled
+                                    ? 'Auto-acorde activo: aplica acordes automáticamente al reproducir'
+                                    : 'Activar aplicación automática de acordes al reproducir',
+                                icon: FontAwesomeIcons.bolt,
+                                label: 'Auto-acorde',
+                                active: state.isPlaybackAutoChordDetectEnabled,
+                                activeColor: const Color(0xFF0284C7),
+                                onTap: notifier.togglePlaybackAutoChordDetect,
+                              ),
 
                               // Panel contextual de selección múltiple (Ctrl+Clic)
                               if (hasMultiSelection) ...[
@@ -2278,6 +2293,32 @@ class _FloatingTimelineCompasWidgetState
                               ),
                             );
                           },
+                        ),
+                      ),
+
+                      // ── 5. Estado del Acorde heredado debajo de la onda ──
+                      Container(
+                        key: const ValueKey(
+                          'floating_timeline_active_chord_banner',
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.palette.surfaceMuted,
+                          border: Border(
+                            top: BorderSide(
+                              color: context.palette.borderSubtle,
+                            ),
+                          ),
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(13),
+                          ),
+                        ),
+                        child: const ActiveChordBannerWidget(
+                          accordionNumber: 1,
+                          height: 32.0,
                         ),
                       ),
                     ],
