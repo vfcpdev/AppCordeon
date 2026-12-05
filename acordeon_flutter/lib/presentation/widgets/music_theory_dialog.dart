@@ -1,4 +1,4 @@
-úmero de la octava que representa la Nota. D4, etcimport 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/theory/music_theory_topics.dart';
