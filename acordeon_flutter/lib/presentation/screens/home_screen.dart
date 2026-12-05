@@ -78,17 +78,22 @@ class HomeScreen extends ConsumerWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         if (state.showDiapason1) ...[
-                                          if (!isFranjaMode) ...[
-                                            if (!state.isCompas1Undocked)
-                                              const MeasureGridWithChordQualityWidget(
-                                                accordionNumber: 1,
-                                                width:
-                                                    CompasCardMetrics.gridWidth,
-                                              )
-                                            else
-                                              _buildDockPlaceholder(context, 1, notifier),
-                                            const SizedBox(width: 6),
-                                          ],
+                                          if (isFranjaMode)
+                                            const FloatingTimelineCompasWidget(
+                                              isEmbedded: true,
+                                              embeddedWidth:
+                                                  CompasCardMetrics.gridWidth,
+                                              embeddedHeight: 520.0,
+                                            )
+                                          else if (!state.isCompas1Undocked)
+                                            const MeasureGridWithChordQualityWidget(
+                                              accordionNumber: 1,
+                                              width:
+                                                  CompasCardMetrics.gridWidth,
+                                            )
+                                          else
+                                            _buildDockPlaceholder(context, 1, notifier),
+                                          const SizedBox(width: 6),
                                           const SizedBox(
                                             width: 76,
                                             child: FreeChordWidget(),
@@ -164,7 +169,6 @@ class HomeScreen extends ConsumerWidget {
                   onDock: notifier.toggleUndockChordDetector,
                 ),
               if (state.showMultiBeatModal) const MultiBeatChordDialog(),
-              const FloatingTimelineCompasWidget(),
             ],
           ),
         ),

@@ -77,7 +77,16 @@ final floatingTimelineProvider =
 /// - La barra espaciadora marca cambios de acorde durante la reproducción
 ///   (punto rojo) y luego el punto se puede seleccionar para asignarle un acorde.
 class FloatingTimelineCompasWidget extends ConsumerStatefulWidget {
-  const FloatingTimelineCompasWidget({super.key});
+  final bool isEmbedded;
+  final double? embeddedWidth;
+  final double? embeddedHeight;
+
+  const FloatingTimelineCompasWidget({
+    super.key,
+    this.isEmbedded = false,
+    this.embeddedWidth,
+    this.embeddedHeight,
+  });
 
   @override
   ConsumerState<FloatingTimelineCompasWidget> createState() =>
@@ -405,7 +414,12 @@ class _FloatingTimelineCompasWidgetState
     final double clampedX;
     final double clampedY;
 
-    if (ui.isMaximized) {
+    if (widget.isEmbedded) {
+      cardWidth = widget.embeddedWidth ?? 480.0;
+      cardHeight = widget.embeddedHeight ?? 500.0;
+      clampedX = 0.0;
+      clampedY = 0.0;
+    } else if (ui.isMaximized) {
       cardWidth = (screen.width - 24.0).clamp(520.0, double.infinity);
       cardHeight = (screen.height - 24.0).clamp(300.0, double.infinity);
       clampedX = 12.0;
@@ -719,10 +733,7 @@ class _FloatingTimelineCompasWidgetState
       );
     }
 
-    return Positioned(
-      left: clampedX,
-      top: clampedY,
-      child: Material(
+    final cardWidget = Material(
         color: Colors.transparent,
         child: Container(
           key: const ValueKey('floating_timeline_compas_card'),
@@ -2472,7 +2483,7 @@ class _FloatingTimelineCompasWidgetState
                   ),
 
                   // ── Asa de redimensionamiento en la esquina inferior derecha ──
-                  if (!ui.isMaximized)
+                  if (!widget.isEmbedded && !ui.isMaximized)
                     Positioned(
                       right: 0,
                       bottom: 0,
@@ -2519,7 +2530,15 @@ class _FloatingTimelineCompasWidgetState
             ),
           ),
         ),
-      ),
+    );
+
+    if (widget.isEmbedded) {
+      return cardWidget;
+    }
+    return Positioned(
+      left: clampedX,
+      top: clampedY,
+      child: cardWidget,
     );
   }
 }
