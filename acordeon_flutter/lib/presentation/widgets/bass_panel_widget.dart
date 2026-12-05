@@ -688,16 +688,12 @@ class BassPanelWidget extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        child: Text(
+                        child: FaIcon(
                           currentBellows == BellowsMode.push
-                              ? 'CIERRA'
-                              : 'ABRE',
-                          style: TextStyle(
-                            fontSize: 8.7,
-                            fontWeight: FontWeight.w900,
-                            color: context.palette.onSolidAccent,
-                            letterSpacing: 0.5,
-                          ),
+                              ? FontAwesomeIcons.arrowRight
+                              : FontAwesomeIcons.arrowLeft,
+                          size: 9.0,
+                          color: context.palette.onSolidAccent,
                         ),
                       ),
                     ),

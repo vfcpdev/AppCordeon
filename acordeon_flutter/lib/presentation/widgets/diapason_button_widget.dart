@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/music_theory.dart';
@@ -125,14 +126,12 @@ class DiapasonButtonWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Text(
-                  bellowsMode == BellowsMode.push ? 'CIERRA' : 'ABRE',
-                  style: TextStyle(
-                    fontSize: 7.5,
-                    fontWeight: FontWeight.w900,
-                    color: context.palette.onSolidAccent,
-                    letterSpacing: 0.6,
-                  ),
+                child: FaIcon(
+                  bellowsMode == BellowsMode.push
+                      ? FontAwesomeIcons.arrowRight
+                      : FontAwesomeIcons.arrowLeft,
+                  size: 8.5,
+                  color: context.palette.onSolidAccent,
                 ),
               ),
             ),
