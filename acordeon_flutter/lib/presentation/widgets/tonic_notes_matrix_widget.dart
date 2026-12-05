@@ -83,7 +83,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                     duration: const Duration(milliseconds: 90),
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: isSelected ? const Color(0xFF059669) : Colors.white,
+                                      color: isSelected ? const Color(0xFF059669) : context.palette.surface,
                                       borderRadius: BorderRadius.circular(4),
                                       border: Border.all(
                                         color: isSelected ? const Color(0xFF059669) : context.palette.border,
@@ -109,7 +109,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w900,
                                             height: 1.0,
-                                            color: isSelected ? Colors.white : context.palette.surfaceMuted,
+                                            color: isSelected ? context.palette.onSolidAccent : context.palette.textPrimary,
                                           ),
                                         ),
                                       ),

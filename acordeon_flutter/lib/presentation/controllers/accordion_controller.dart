@@ -6175,7 +6175,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (useFull) {
       return fromBase;
     }
-    return fromBase.where((m) => m <= baseMidi + 12).toList();
+    final orderedIntervals = isMinor
+        ? const [0, 2, 3, 5, 7, 8, 10, 12]
+        : const [0, 2, 4, 5, 7, 9, 11, 12];
+    return orderedIntervals.map((iv) => baseMidi + iv).toList();
   }
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,

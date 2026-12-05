@@ -13,6 +13,7 @@ import 'bpm_input_control.dart';
 import 'chord_detector_widget.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
+import 'scale_theory_modal_dialog.dart';
 import 'tonic_notes_matrix_widget.dart';
 
 class MeasureGridWidget extends ConsumerStatefulWidget {
@@ -1491,8 +1492,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         size: 8.5,
                                         color: state.isPlayingScale &&
                                                 !state.isScaleFullRange
-                                            ? Colors.white
-                                            : const Color(0xFF0369A1),
+                                            ? context.palette.onSolidAccent
+                                            : context.palette.tintBlueText,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -1502,8 +1503,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           fontWeight: FontWeight.w800,
                                           color: state.isPlayingScale &&
                                                   !state.isScaleFullRange
-                                              ? Colors.white
-                                              : const Color(0xFF0369A1),
+                                              ? context.palette.onSolidAccent
+                                              : context.palette.tintBlueText,
                                         ),
                                       ),
                                     ],
@@ -1557,8 +1558,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         size: 8.5,
                                         color: state.isPlayingScale &&
                                                 state.isScaleFullRange
-                                            ? Colors.white
-                                            : const Color(0xFF047857),
+                                            ? context.palette.onSolidAccent
+                                            : context.palette.tintGreenText,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
@@ -1568,8 +1569,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           fontWeight: FontWeight.w800,
                                           color: state.isPlayingScale &&
                                                   state.isScaleFullRange
-                                              ? Colors.white
-                                              : const Color(0xFF047857),
+                                              ? context.palette.onSolidAccent
+                                              : context.palette.tintGreenText,
                                         ),
                                       ),
                                     ],
@@ -1583,10 +1584,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               size: 9.5,
                               color: context.palette.textMuted,
                             ),
-                            Expanded(
-                              child: SizedBox(
-                                height: 18,
-                                child: SliderTheme(
+                            SizedBox(
+                              width: 82,
+                              height: 18,
+                              child: SliderTheme(
                                   data: SliderThemeData(
                                     trackHeight: 2.8,
                                     thumbShape: const RoundSliderThumbShape(
@@ -1611,7 +1612,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   ),
                                 ),
                               ),
-                            ),
                             SizedBox(
                               width: 28,
                               child: Text(
@@ -1622,6 +1622,50 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'monospace',
                                   color: context.palette.textSecondary,
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            Tooltip(
+                              message: 'Escalas, Círculo de Tríadas y Teoría del Acordeón',
+                              child: InkWell(
+                                key: ValueKey(
+                                  'open_scales_theory_modal_btn_${widget.accordionNumber}',
+                                ),
+                                onTap: () => ScaleTheoryModalDialog.show(context),
+                                borderRadius: BorderRadius.circular(5),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: context.palette.tintPurple,
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: context.palette.tintPurpleBorder,
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      FaIcon(
+                                        FontAwesomeIcons.sliders,
+                                        size: 8.5,
+                                        color: context.palette.tintPurpleText,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Escalas',
+                                        style: TextStyle(
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: context.palette.tintPurpleText,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -1701,8 +1745,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             fontWeight: FontWeight.w700,
                                             color:
                                                 state.activeScaleStepIndex == i
-                                                ? Colors.white
-                                                : context.palette.surfaceMuted,
+                                                ? context.palette.onSolidAccent
+                                                : context.palette.textPrimary,
                                           ),
                                         ),
                                       ),
