@@ -670,1578 +670,1648 @@ class _FloatingTimelineCompasWidgetState
               onKeyEvent: _handleTimelineKey,
               child: Stack(
                 children: [
-              Column(
-                children: [
-                  // ── 1. Cabecera arrastrable con Maximizar y Cerrar ──
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onDoubleTap: uiCtrl.toggleMaximize,
-                    onPanUpdate: ui.isMaximized
-                        ? null
-                        : (details) {
-                            uiCtrl.setPosition(
-                              Offset(
-                                clampedX + details.delta.dx,
-                                clampedY + details.delta.dy,
-                              ),
-                            );
-                          },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(13),
-                        ),
-                        border: Border(
-                          bottom: BorderSide(color: Color(0xFFE2E8F0)),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          const FaIcon(
-                            FontAwesomeIcons.gripVertical,
-                            size: 11,
-                            color: Color(0xFF94A3B8),
-                          ),
-                          const SizedBox(width: 7),
-                          const Text(
-                            'Banda de Compás',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: activeSegmentColor,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              activeChordLabel,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                          const Spacer(),
-                          // Zoom - / +
-                          Tooltip(
-                            message: 'Alejar línea de tiempo',
-                            child: InkWell(
-                              onTap: uiCtrl.zoomOut,
-                              borderRadius: BorderRadius.circular(5),
-                              child: Container(
-                                width: 24,
-                                height: 24,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: const FaIcon(
-                                  FontAwesomeIcons.magnifyingGlassMinus,
-                                  size: 10,
-                                  color: Color(0xFF334155),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Tooltip(
-                            message: 'Acercar línea de tiempo',
-                            child: InkWell(
-                              onTap: uiCtrl.zoomIn,
-                              borderRadius: BorderRadius.circular(5),
-                              child: Container(
-                                width: 24,
-                                height: 24,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: const FaIcon(
-                                  FontAwesomeIcons.magnifyingGlassPlus,
-                                  size: 10,
-                                  color: Color(0xFF334155),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          // Maximizar / Restaurar
-                          Tooltip(
-                            message: ui.isMaximized
-                                ? 'Restaurar tamaño'
-                                : 'Maximizar banda flotante',
-                            child: InkWell(
-                              key: const ValueKey(
-                                'maximize_floating_timeline_btn',
-                              ),
-                              onTap: uiCtrl.toggleMaximize,
-                              borderRadius: BorderRadius.circular(5),
-                              child: Container(
-                                width: 24,
-                                height: 24,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: ui.isMaximized
-                                      ? const Color(0xFFE0F2FE)
-                                      : const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: FaIcon(
-                                  ui.isMaximized
-                                      ? FontAwesomeIcons.compress
-                                      : FontAwesomeIcons.expand,
-                                  size: 10,
-                                  color: ui.isMaximized
-                                      ? const Color(0xFF0284C7)
-                                      : const Color(0xFF334155),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Tooltip(
-                            message: 'Cerrar banda flotante',
-                            child: InkWell(
-                              key: const ValueKey(
-                                'close_floating_timeline_btn',
-                              ),
-                              onTap: uiCtrl.close,
-                              borderRadius: BorderRadius.circular(5),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: FaIcon(
-                                  FontAwesomeIcons.xmark,
-                                  size: 13,
-                                  color: Color(0xFF475569),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // ── 2. Acordes reconocidos en el audio (clic para insertar en la línea roja) ──
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F5F9),
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Text(
-                          'Acordes del audio:',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF475569),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: recognized.isEmpty
-                              ? const Text(
-                                  'Analiza un audio para ver sus acordes aquí y tocarlos para insertarlos en la línea roja.',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontStyle: FontStyle.italic,
-                                    color: Color(0xFF64748B),
+                  Column(
+                    children: [
+                      // ── 1. Cabecera arrastrable con Maximizar y Cerrar ──
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onDoubleTap: uiCtrl.toggleMaximize,
+                        onPanUpdate: ui.isMaximized
+                            ? null
+                            : (details) {
+                                uiCtrl.setPosition(
+                                  Offset(
+                                    clampedX + details.delta.dx,
+                                    clampedY + details.delta.dy,
                                   ),
-                                )
-                              : ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: recognized.length,
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(width: 5),
-                                  itemBuilder: (context, idx) {
-                                    final chord = recognized[idx];
-                                    return Tooltip(
-                                      message:
-                                          'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
-                                      child: InkWell(
-                                        key: ValueKey(
-                                          'timeline_insert_chord_$chord',
-                                        ),
-                                        onTap: () =>
-                                            insertChordAtPlayhead(chord),
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
+                                );
+                              },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(13),
+                            ),
+                            border: Border(
+                              bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const FaIcon(
+                                FontAwesomeIcons.gripVertical,
+                                size: 11,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              const SizedBox(width: 7),
+                              const Text(
+                                'Banda de Compás',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: activeSegmentColor,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  activeChordLabel,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF334155),
+                                ),
+                              ),
+                              const Spacer(),
+                              // Zoom - / +
+                              Tooltip(
+                                message: 'Alejar línea de tiempo',
+                                child: InkWell(
+                                  onTap: uiCtrl.zoomOut,
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: const FaIcon(
+                                      FontAwesomeIcons.magnifyingGlassMinus,
+                                      size: 10,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Tooltip(
+                                message: 'Acercar línea de tiempo',
+                                child: InkWell(
+                                  onTap: uiCtrl.zoomIn,
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: const FaIcon(
+                                      FontAwesomeIcons.magnifyingGlassPlus,
+                                      size: 10,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              // Maximizar / Restaurar
+                              Tooltip(
+                                message: ui.isMaximized
+                                    ? 'Restaurar tamaño'
+                                    : 'Maximizar banda flotante',
+                                child: InkWell(
+                                  key: const ValueKey(
+                                    'maximize_floating_timeline_btn',
+                                  ),
+                                  onTap: uiCtrl.toggleMaximize,
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: ui.isMaximized
+                                          ? const Color(0xFFE0F2FE)
+                                          : const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: FaIcon(
+                                      ui.isMaximized
+                                          ? FontAwesomeIcons.compress
+                                          : FontAwesomeIcons.expand,
+                                      size: 10,
+                                      color: ui.isMaximized
+                                          ? const Color(0xFF0284C7)
+                                          : const Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Tooltip(
+                                message: 'Cerrar banda flotante',
+                                child: InkWell(
+                                  key: const ValueKey(
+                                    'close_floating_timeline_btn',
+                                  ),
+                                  onTap: uiCtrl.close,
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: FaIcon(
+                                      FontAwesomeIcons.xmark,
+                                      size: 13,
+                                      color: Color(0xFF475569),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // ── 2. Acordes reconocidos en el audio (clic para insertar en la línea roja) ──
+                      Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF1F5F9),
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Text(
+                              'Acordes del audio:',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF475569),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: recognized.isEmpty
+                                  ? const Text(
+                                      'Analiza un audio para ver sus acordes aquí y tocarlos para insertarlos en la línea roja.',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontStyle: FontStyle.italic,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: recognized.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(width: 5),
+                                      itemBuilder: (context, idx) {
+                                        final chord = recognized[idx];
+                                        return Tooltip(
+                                          message:
+                                              'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
+                                          child: InkWell(
+                                            key: ValueKey(
+                                              'timeline_insert_chord_$chord',
+                                            ),
+                                            onTap: () =>
+                                                insertChordAtPlayhead(chord),
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
-                                            border: Border.all(
-                                              color: const Color(0xFF0284C7),
-                                              width: 0.9,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const FaIcon(
-                                                FontAwesomeIcons.plus,
-                                                size: 8,
-                                                color: Color(0xFF0284C7),
-                                              ),
-                                              const SizedBox(width: 3),
-                                              Text(
-                                                chord,
-                                                style: const TextStyle(
-                                                  fontSize: 10.5,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: Color(0xFF0F172A),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // ── 3. Barra de desplazamiento (Slider) debajo de los acordes y SOBRE los controles ──
-                  Container(
-                    height: 46,
-                    padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 5),
-                          child: Text(
-                            '0.000s',
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, sliderConstraints) {
-                              const thumbMargin = 10.0;
-                              const pillWidth = 66.0;
-                              final usableW =
-                                  (sliderConstraints.maxWidth - thumbMargin * 2)
-                                      .clamp(1.0, double.infinity);
-                              final thumbCenterX =
-                                  thumbMargin + sliderRatio * usableW;
-                              final pillLeft = (thumbCenterX - pillWidth / 2)
-                                  .clamp(
-                                    0.0,
-                                    (sliderConstraints.maxWidth - pillWidth)
-                                        .clamp(0.0, double.infinity),
-                                  );
-
-                              final loopA = state.loopStartSec;
-                              final loopB = state.loopEndSec;
-
-                              return Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  if (loopA != null &&
-                                      loopB != null &&
-                                      loopB > loopA &&
-                                      totalDuration > 0)
-                                    Positioned(
-                                      left:
-                                          thumbMargin +
-                                          (loopA / totalDuration).clamp(
-                                                0.0,
-                                                1.0,
-                                              ) *
-                                              usableW,
-                                      width:
-                                          (((loopB - loopA) / totalDuration)
-                                              .clamp(0.0, 1.0)) *
-                                          usableW,
-                                      bottom: 9,
-                                      height: 4,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: state.isLoopAbEnabled
-                                                ? const Color(0xFFF59E0B)
-                                                : const Color(
-                                                    0xFF0284C7,
-                                                  ).withValues(alpha: 0.45),
-                                            borderRadius: BorderRadius.circular(
-                                              2,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  // Cabezal rojo móvil sobre el pulgar del slider:
-                                  // muestra solo el tiempo; el transporte vive en
-                                  // el cabezal de la línea roja de la onda.
-                                  Positioned(
-                                    left: pillLeft,
-                                    top: 0,
-                                    child: Container(
-                                      key: const ValueKey(
-                                        'floating_timeline_slider_head',
-                                      ),
-                                      width: pillWidth,
-                                      height: 20,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDC2626),
-                                        borderRadius: BorderRadius.circular(5),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.18,
-                                            ),
-                                            blurRadius: 3,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Text(
-                                        _formatSecondsMillis(playheadTime),
-                                        maxLines: 1,
-                                        style: const TextStyle(
-                                          fontSize: 8.5,
-                                          fontFamily: 'monospace',
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    height: 22,
-                                    child: SliderTheme(
-                                      data: const SliderThemeData(
-                                        trackHeight: 4.0,
-                                        thumbShape: RoundSliderThumbShape(
-                                          enabledThumbRadius: 6.5,
-                                        ),
-                                        overlayShape: RoundSliderOverlayShape(
-                                          overlayRadius: 10,
-                                        ),
-                                        activeTrackColor: Color(0xFFDC2626),
-                                        inactiveTrackColor: Color(0xFFCBD5E1),
-                                        thumbColor: Color(0xFFDC2626),
-                                      ),
-                                      child: Slider(
-                                        key: const ValueKey(
-                                          'floating_timeline_slider',
-                                        ),
-                                        value: playheadTime.clamp(
-                                          0.0,
-                                          totalDuration,
-                                        ),
-                                        min: 0.0,
-                                        max: totalDuration,
-                                        onChanged: seekToTime,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 5),
-                          child: Text(
-                            _formatSecondsMillis(totalDuration),
-                            style: const TextStyle(
-                              fontSize: 9,
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // ── 3b. Fila inferior al slider: Controles de transporte alineados a la izquierda + Deshacer/Rehacer + Loop A-B + Optimizar + Edición contextual ──
-                  Container(
-                    key: const ValueKey('floating_timeline_controls_row'),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF1F5F9),
-                      border: Border(
-                        bottom: BorderSide(color: Color(0xFFCBD5E1)),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          _TransportChipButton(
-                            key: const ValueKey('floating_timeline_stop_btn'),
-                            tooltip: 'Detener y volver al inicio',
-                            icon: FontAwesomeIcons.stop,
-                            active: false,
-                            onTap: () {
-                              notifier.stopAudio();
-                              setState(_clearChordSelection);
-                            },
-                          ),
-                          Container(
-                            width: 1,
-                            height: 18,
-                            margin: const EdgeInsets.symmetric(horizontal: 6),
-                            color: const Color(0xFFCBD5E1),
-                          ),
-                          _TransportChipButton(
-                            key: const ValueKey('floating_timeline_undo_btn'),
-                            tooltip: 'Deshacer último cambio',
-                            icon: FontAwesomeIcons.arrowRotateLeft,
-                            label: 'Deshacer',
-                            active: false,
-                            enabled: state.canUndoGrid,
-                            onTap: notifier.undoGrid,
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey('floating_timeline_redo_btn'),
-                            tooltip: 'Rehacer cambio',
-                            icon: FontAwesomeIcons.arrowRotateRight,
-                            label: 'Rehacer',
-                            active: false,
-                            enabled: state.canRedoGrid,
-                            onTap: notifier.redoGrid,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 18,
-                            margin: const EdgeInsets.symmetric(horizontal: 6),
-                            color: const Color(0xFFCBD5E1),
-                          ),
-                          _TransportChipButton(
-                            key: const ValueKey('floating_timeline_set_a_btn'),
-                            tooltip: 'Fijar inicio A del bucle en el cabezal',
-                            label: state.loopStartSec != null
-                                ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
-                                : 'A',
-                            active: state.loopStartSec != null,
-                            activeColor: const Color(0xFF0284C7),
-                            onTap: () => notifier.setLoopPointA(playheadTime),
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey('floating_timeline_set_b_btn'),
-                            tooltip: 'Fijar fin B del bucle en el cabezal',
-                            label: state.loopEndSec != null
-                                ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
-                                : 'B',
-                            active: state.loopEndSec != null,
-                            activeColor: const Color(0xFF0284C7),
-                            onTap: () => notifier.setLoopPointB(playheadTime),
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_loop_ab_btn',
-                            ),
-                            tooltip: state.hasValidLoopAb
-                                ? (state.isLoopAbEnabled
-                                      ? 'Desactivar bucle A-B'
-                                      : 'Activar bucle A-B')
-                                : 'Define puntos A y B (A < B) para activar el bucle',
-                            icon: FontAwesomeIcons.repeat,
-                            label: 'Bucle',
-                            active: state.isLoopAbEnabled,
-                            enabled: state.hasValidLoopAb,
-                            activeColor: const Color(0xFFD97706),
-                            onTap: notifier.toggleLoopAb,
-                          ),
-                          if (state.loopStartSec != null ||
-                              state.loopEndSec != null) ...[
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_clear_ab_btn',
-                              ),
-                              tooltip: 'Limpiar intervalo A-B',
-                              icon: FontAwesomeIcons.xmark,
-                              active: false,
-                              onTap: notifier.clearLoopAb,
-                            ),
-                          ],
-                          const SizedBox(width: 6),
-                          _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_optimize_segment_btn',
-                            ),
-                            tooltip: canOptimizeSegment
-                                ? 'Detectar y optimizar acordes solo en el intervalo seleccionado'
-                                : 'Define un intervalo A-B o selecciona un acorde',
-                            icon: _isOptimizingSegment
-                                ? FontAwesomeIcons.spinner
-                                : FontAwesomeIcons.wandMagicSparkles,
-                            label: _isOptimizingSegment
-                                ? 'Optimizando...'
-                                : 'Optimizar segmento',
-                            active: canOptimizeSegment,
-                            enabled:
-                                canOptimizeSegment && !_isOptimizingSegment,
-                            activeColor: const Color(0xFF7C3AED),
-                            onTap: handleOptimizeSegment,
-                          ),
-
-                          // Panel contextual de selección múltiple (Ctrl+Clic)
-                          if (hasMultiSelection) ...[
-                            const SizedBox(width: 10),
-                            Container(
-                              key: const ValueKey(
-                                'floating_timeline_multi_selection_chip',
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: const Color(0xFFF59E0B),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const FaIcon(
-                                    FontAwesomeIcons.checkDouble,
-                                    size: 10,
-                                    color: Color(0xFFB45309),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${multiSelectedEntries.length} acordes: ${multiSelectionSummary()}',
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF92400E),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  _TransportChipButton(
-                                    key: const ValueKey(
-                                      'floating_timeline_delete_selected_chords_btn',
-                                    ),
-                                    tooltip:
-                                        'Eliminar los ${multiSelectedEntries.length} acordes seleccionados',
-                                    icon: FontAwesomeIcons.trashCan,
-                                    label: 'Eliminar',
-                                    active: true,
-                                    activeColor: const Color(0xFFDC2626),
-                                    onTap: deleteSelectedChords,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _TransportChipButton(
-                                    key: const ValueKey(
-                                      'floating_timeline_clear_multi_selection_btn',
-                                    ),
-                                    tooltip: 'Limpiar selección múltiple',
-                                    icon: FontAwesomeIcons.xmark,
-                                    active: false,
-                                    onTap: () => setState(_clearChordSelection),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-
-                          // Panel contextual de edición de acorde seleccionado
-                          if (!hasMultiSelection &&
-                              selectedChordCell != null &&
-                              ctxBar != null &&
-                              ctxBeat != null) ...[
-                            const SizedBox(width: 10),
-                            Container(
-                              key: const ValueKey(
-                                'floating_timeline_chord_context_panel',
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: const Color(0xFF94A3B8),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  _TransportChipButton(
-                                    key: const ValueKey(
-                                      'floating_timeline_edit_chord_btn',
-                                    ),
-                                    tooltip: 'Editar atributos del acorde',
-                                    icon: FontAwesomeIcons.penToSquare,
-                                    label: 'Editar',
-                                    active: true,
-                                    activeColor: const Color(0xFF0284C7),
-                                    onTap: () => openChordEditorDialog(
-                                      ctxBar!,
-                                      ctxBeat!,
-                                      selectedChordCell!,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _TransportChipButton(
-                                    key: const ValueKey(
-                                      'floating_timeline_delete_chord_btn',
-                                    ),
-                                    tooltip: 'Eliminar acorde de la secuencia',
-                                    icon: FontAwesomeIcons.trashCan,
-                                    label: 'Eliminar',
-                                    active: true,
-                                    activeColor: const Color(0xFFDC2626),
-                                    onTap: () {
-                                      notifier.updateMeasureBeat(
-                                        ctxBar!,
-                                        ctxBeat!,
-                                        '',
-                                      );
-                                      setState(_clearChordSelection);
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // ── 4. Banda blanca con segmento de compás activo coloreado, onda, acordes dragueables y línea roja ──
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final trackWidth = constraints.maxWidth;
-                        final trackHeight = constraints.maxHeight;
-                        final playheadX = trackWidth * 0.24;
-
-                        final minTime =
-                            playheadTime -
-                            (playheadX / ui.pixelsPerSecond) -
-                            spb;
-                        final maxTime =
-                            playheadTime +
-                            ((trackWidth - playheadX) / ui.pixelsPerSecond) +
-                            spb;
-                        final totalBeats = state.measures.length * 4;
-                        final firstVis = totalBeats > 0
-                            ? ((minTime - firstOffset) / spb).floor().clamp(
-                                0,
-                                totalBeats - 1,
-                              )
-                            : 0;
-                        final lastVis = totalBeats > 0
-                            ? ((maxTime - firstOffset) / spb).ceil().clamp(
-                                0,
-                                totalBeats - 1,
-                              )
-                            : -1;
-
-                        final draggableBadges = <Widget>[];
-                        for (var flat = firstVis; flat <= lastVis; flat++) {
-                          final bIdx = flat ~/ 4;
-                          final sIdx = flat % 4;
-                          if (bIdx < 0 || bIdx >= state.measures.length) {
-                            continue;
-                          }
-                          final beat = state.measures[bIdx].beats[sIdx];
-                          final raw = beat.chord.trim();
-                          if (raw.isEmpty) continue;
-
-                          final beatTime = firstOffset + flat * spb;
-                          final x =
-                              playheadX +
-                              (beatTime - playheadTime) * ui.pixelsPerSecond;
-                          final label = ChordCatalog.formatChordForNotation(
-                            raw,
-                            state.notation,
-                          );
-                          final isBeingDragged =
-                              _dragFromBar == bIdx && _dragFromBeat == sIdx;
-                          final isSelectedBadge =
-                              ctxBar == bIdx && ctxBeat == sIdx;
-                          final isMultiSelectedBadge = _multiSelectedChordKeys
-                              .contains(flat);
-
-                          final Color badgeBg = switch (beat.bellows) {
-                            BellowsMode.pull => const Color(0xFF16A34A),
-                            BellowsMode.push => const Color(0xFFDC2626),
-                            BellowsMode.both => const Color(0xFF0284C7),
-                          };
-
-                          draggableBadges.add(
-                            Positioned(
-                              left: (x - 2).clamp(-40.0, trackWidth + 40.0),
-                              top: 48,
-                              child: GestureDetector(
-                                key: ValueKey(
-                                  'floating_timeline_chord_badge_${bIdx}_$sIdx',
-                                ),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  final flatKey = bIdx * 4 + sIdx;
-                                  final isMultiSelect =
-                                      _isMultiSelectModifierPressed;
-                                  setState(() {
-                                    _selectedChangeMarkerTime = null;
-                                    if (isMultiSelect) {
-                                      // Ctrl+Clic: agrega o quita la etiqueta
-                                      // de la selección múltiple.
-                                      if (!_multiSelectedChordKeys.add(
-                                        flatKey,
-                                      )) {
-                                        _multiSelectedChordKeys.remove(flatKey);
-                                      }
-                                      if (_multiSelectedChordKeys.isEmpty) {
-                                        _selectedChordBar = null;
-                                        _selectedChordBeat = null;
-                                      } else {
-                                        final anchor =
-                                            _multiSelectedChordKeys.contains(
-                                              flatKey,
-                                            )
-                                            ? flatKey
-                                            : _multiSelectedChordKeys.last;
-                                        _selectedChordBar = anchor ~/ 4;
-                                        _selectedChordBeat = anchor % 4;
-                                      }
-                                    } else {
-                                      _multiSelectedChordKeys.clear();
-                                      _selectedChordBar = bIdx;
-                                      _selectedChordBeat = sIdx;
-                                    }
-                                  });
-                                  // En Ctrl+Clic no movemos el cabezal ni la
-                                  // selección simple de la cuadrícula.
-                                  if (!isMultiSelect) {
-                                    seekToTime(beatTime);
-                                    notifier.selectBeat(bIdx, sIdx);
-                                  }
-                                },
-                                onPanStart: (_) {
-                                  setState(() {
-                                    _dragFromBar = bIdx;
-                                    _dragFromBeat = sIdx;
-                                    _dragChordLabel = label;
-                                    _dragBellows = beat.bellows;
-                                    _dragCurrentX = x;
-                                  });
-                                },
-                                onPanUpdate: (details) {
-                                  setState(() {
-                                    _dragCurrentX =
-                                        ((_dragCurrentX ?? x) +
-                                                details.delta.dx)
-                                            .clamp(0.0, trackWidth);
-                                  });
-                                },
-                                onPanEnd: (_) {
-                                  final dropX = _dragCurrentX;
-                                  final fromBar = _dragFromBar;
-                                  final fromBeat = _dragFromBeat;
-                                  setState(() {
-                                    _dragFromBar = null;
-                                    _dragFromBeat = null;
-                                    _dragChordLabel = null;
-                                    _dragBellows = null;
-                                    _dragCurrentX = null;
-                                  });
-                                  if (dropX != null &&
-                                      fromBar != null &&
-                                      fromBeat != null) {
-                                    final dest = beatAtLocalX(
-                                      dropX,
-                                      trackWidth,
-                                    );
-                                    if (dest != null) {
-                                      notifier.moveMeasureBeatChord(
-                                        fromBar: fromBar,
-                                        fromBeat: fromBeat,
-                                        toBar: dest.bar,
-                                        toBeat: dest.beat,
-                                      );
-                                    }
-                                  }
-                                },
-                                child: Tooltip(
-                                  message:
-                                      'Arrastra $label para moverlo en la línea de tiempo · Ctrl+Clic para seleccionar varios',
-                                  child: Opacity(
-                                    opacity: isBeingDragged ? 0.35 : 1.0,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: badgeBg,
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: isMultiSelectedBadge
-                                              ? const Color(0xFFF59E0B)
-                                              : (isSelectedBadge
-                                                    ? const Color(0xFF0F172A)
-                                                    : Colors.white),
-                                          width:
-                                              (isMultiSelectedBadge ||
-                                                  isSelectedBadge)
-                                              ? 2.2
-                                              : 1.3,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.22,
-                                            ),
-                                            blurRadius: 3,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (isMultiSelectedBadge) ...[
-                                            Container(
-                                              key: ValueKey(
-                                                'floating_timeline_chord_selected_marker_${bIdx}_$sIdx',
-                                              ),
-                                              width: 5,
-                                              height: 5,
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFFFDE68A),
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 3),
-                                          ],
-                                          Text(
-                                            label,
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        final dragPreviewX = _dragCurrentX;
-                        final dragPreviewDest = dragPreviewX != null
-                            ? beatAtLocalX(dragPreviewX, trackWidth)
-                            : null;
-
-                        // Ventana temporal visible de la onda para la scrollbar
-                        // horizontal superior.
-                        final double waveWindowStart =
-                            (playheadTime - playheadX / ui.pixelsPerSecond)
-                                .clamp(0.0, totalDuration);
-                        final double waveWindowEnd =
-                            (playheadTime +
-                                    (trackWidth - playheadX) /
-                                        ui.pixelsPerSecond)
-                                .clamp(0.0, totalDuration);
-                        final double waveWindowFrac = ((waveWindowEnd -
-                                    waveWindowStart) /
-                                totalDuration)
-                            .clamp(0.08, 1.0);
-                        var waveScrollThumbLeft =
-                            (waveWindowStart / totalDuration) *
-                            trackWidth;
-                        var waveScrollThumbWidth =
-                            waveWindowFrac * trackWidth;
-                        if (waveScrollThumbLeft + waveScrollThumbWidth >
-                            trackWidth) {
-                          waveScrollThumbLeft = (trackWidth -
-                                  waveScrollThumbWidth)
-                              .clamp(0.0, trackWidth);
-                        }
-
-                        const double waveHeadWidth = 116.0;
-                        final double waveHeadLeft =
-                            (playheadX - waveHeadWidth / 2).clamp(
-                              2.0,
-                              (trackWidth - waveHeadWidth - 2).clamp(
-                                2.0,
-                                trackWidth,
-                              ),
-                            );
-
-                        final int? selectedMarkerIndex =
-                            _selectedChangeMarkerTime != null
-                            ? _changeMarkerIndexAt(_selectedChangeMarkerTime!)
-                            : null;
-                        var markerBar = 0;
-                        var markerBeat = 0;
-                        if (_selectedChangeMarkerTime != null &&
-                            state.measures.isNotEmpty) {
-                          final markerFlat =
-                              ((_selectedChangeMarkerTime! - firstOffset) / spb)
-                                  .round()
-                                  .clamp(0, state.measures.length * 4 - 1);
-                          markerBar = markerFlat ~/ 4;
-                          markerBeat = markerFlat % 4;
-                        }
-
-                        // Puntos rojos de cambios de acorde marcados con la
-                        // barra espaciadora (tocables para asignar acorde).
-                        final changeMarkerWidgets = <Widget>[];
-                        for (
-                          var markerIdx = 0;
-                          markerIdx < _changeMarkerTimes.length;
-                          markerIdx++
-                        ) {
-                          final markerTime = _changeMarkerTimes[markerIdx];
-                          final markerX =
-                              playheadX +
-                              (markerTime - playheadTime) *
-                                  ui.pixelsPerSecond;
-                          if (markerX < -12 || markerX > trackWidth + 12) {
-                            continue;
-                          }
-                          final bool isMarkerSelected =
-                              selectedMarkerIndex == markerIdx;
-                          changeMarkerWidgets.add(
-                            Positioned(
-                              left: markerX - 7,
-                              bottom: 22,
-                              child: GestureDetector(
-                                key: ValueKey(
-                                  'floating_timeline_change_marker_$markerIdx',
-                                ),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  setState(() {
-                                    _selectedChangeMarkerTime = markerTime;
-                                    _multiSelectedChordKeys.clear();
-                                    _selectedChordBar = null;
-                                    _selectedChordBeat = null;
-                                  });
-                                  seekToTime(markerTime);
-                                },
-                                child: Tooltip(
-                                  message:
-                                      'Cambio de acorde en ${_formatSecondsMillis(markerTime)} · toca para asignar un acorde',
-                                  child: Container(
-                                    width: isMarkerSelected ? 14 : 12,
-                                    height: isMarkerSelected ? 14 : 12,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDC2626),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white,
-                                        width: isMarkerSelected ? 2.4 : 1.5,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.30,
-                                          ),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        return Listener(
-                          onPointerSignal: (event) {
-                            if (event is PointerScrollEvent &&
-                                !state.isPlayingAudio) {
-                              final deltaSec =
-                                  (event.scrollDelta.dy / ui.pixelsPerSecond) *
-                                  0.8;
-                              seekToTime(playheadTime + deltaSec);
-                            }
-                          },
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.translucent,
-                            onTapDown: (d) {
-                              final targetSec =
-                                  playheadTime +
-                                  (d.localPosition.dx - playheadX) /
-                                      ui.pixelsPerSecond;
-                              seekToTime(targetSec);
-                            },
-                            child: ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                bottom: Radius.circular(13),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: CustomPaint(
-                                      size: Size(trackWidth, trackHeight),
-                                      painter: _TimelineBandPainter(
-                                        measures: state.measures,
-                                        waveformPeaks: waveformPeaks,
-                                        totalDuration: totalDuration,
-                                        playheadTime: playheadTime,
-                                        secondsPerBeat: spb,
-                                        firstBeatOffset: firstOffset,
-                                        pixelsPerSecond: ui.pixelsPerSecond,
-                                        activeBarIndex: activeBarIdx,
-                                        activeSegmentColor: activeSegmentColor,
-                                        dragPreviewX: dragPreviewX,
-                                        loopStartSec: state.loopStartSec,
-                                        loopEndSec: state.loopEndSec,
-                                        isLoopAbEnabled: state.isLoopAbEnabled,
-                                      ),
-                                    ),
-                                  ),
-                                  ...draggableBadges,
-                                  if (dragPreviewX != null &&
-                                      _dragChordLabel != null)
-                                    Positioned(
-                                      left: (dragPreviewX - 2).clamp(
-                                        0.0,
-                                        (trackWidth - 78).clamp(
-                                          0.0,
-                                          trackWidth,
-                                        ),
-                                      ),
-                                      top: 48,
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 3,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: switch (_dragBellows) {
-                                              BellowsMode.pull => const Color(
-                                                0xFF16A34A,
-                                              ),
-                                              BellowsMode.push => const Color(
-                                                0xFFDC2626,
-                                              ),
-                                              _ => const Color(0xFF0284C7),
-                                            },
-                                            borderRadius: BorderRadius.circular(
-                                              5,
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.white,
-                                              width: 1.8,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(
-                                                  alpha: 0.35,
-                                                ),
-                                                blurRadius: 8,
-                                              ),
-                                            ],
-                                          ),
-                                          child: Text(
-                                            dragPreviewDest != null
-                                                ? '$_dragChordLabel → C${dragPreviewDest.bar + 1}.${dragPreviewDest.beat + 1}'
-                                                : _dragChordLabel!,
-                                            style: const TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w900,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-
-                                  // ── Scrollbar horizontal de la onda ──
-                                  Positioned(
-                                    top: 0,
-                                    left: 0,
-                                    width: trackWidth,
-                                    height: 8,
-                                    child: GestureDetector(
-                                      key: const ValueKey(
-                                        'floating_timeline_wave_scrollbar',
-                                      ),
-                                      behavior: HitTestBehavior.opaque,
-                                      onHorizontalDragStart: (_) {
-                                        _scrubAnchorTime = playheadTime;
-                                      },
-                                      onHorizontalDragUpdate: (details) {
-                                        final anchor =
-                                            _scrubAnchorTime ?? playheadTime;
-                                        final next =
-                                            anchor +
-                                            details.delta.dx /
-                                                ui.pixelsPerSecond;
-                                        _scrubAnchorTime = next;
-                                        seekToTime(next);
-                                      },
-                                      onHorizontalDragEnd: (_) {
-                                        _scrubAnchorTime = null;
-                                      },
-                                      onHorizontalDragCancel: () {
-                                        _scrubAnchorTime = null;
-                                      },
-                                      onTapDown: (details) {
-                                        if (trackWidth <= 0) return;
-                                        final ratio =
-                                            (details.localPosition.dx /
-                                                    trackWidth)
-                                                .clamp(0.0, 1.0);
-                                        seekToTime(ratio * totalDuration);
-                                      },
-                                      child: Stack(
-                                        children: [
-                                          Positioned(
-                                            left: 0,
-                                            right: 0,
-                                            top: 2,
-                                            height: 3,
-                                            child: DecoratedBox(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                              alignment: Alignment.center,
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFE2E8F0),
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFF0284C7,
+                                                  ),
+                                                  width: 0.9,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const FaIcon(
+                                                    FontAwesomeIcons.plus,
+                                                    size: 8,
+                                                    color: Color(0xFF0284C7),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    chord,
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: Color(0xFF0F172A),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // ── 3. Barra de desplazamiento (Slider) debajo de los acordes y SOBRE los controles ──
+                      Container(
+                        height: 46,
+                        padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF8FAFC),
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Text(
+                                '0.000s',
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, sliderConstraints) {
+                                  const thumbMargin = 10.0;
+                                  const pillWidth = 66.0;
+                                  final usableW =
+                                      (sliderConstraints.maxWidth -
+                                              thumbMargin * 2)
+                                          .clamp(1.0, double.infinity);
+                                  final thumbCenterX =
+                                      thumbMargin + sliderRatio * usableW;
+                                  final pillLeft =
+                                      (thumbCenterX - pillWidth / 2).clamp(
+                                        0.0,
+                                        (sliderConstraints.maxWidth - pillWidth)
+                                            .clamp(0.0, double.infinity),
+                                      );
+
+                                  final loopA = state.loopStartSec;
+                                  final loopB = state.loopEndSec;
+
+                                  return Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      if (loopA != null &&
+                                          loopB != null &&
+                                          loopB > loopA &&
+                                          totalDuration > 0)
+                                        Positioned(
+                                          left:
+                                              thumbMargin +
+                                              (loopA / totalDuration).clamp(
+                                                    0.0,
+                                                    1.0,
+                                                  ) *
+                                                  usableW,
+                                          width:
+                                              (((loopB - loopA) / totalDuration)
+                                                  .clamp(0.0, 1.0)) *
+                                              usableW,
+                                          bottom: 9,
+                                          height: 4,
+                                          child: IgnorePointer(
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color: state.isLoopAbEnabled
+                                                    ? const Color(0xFFF59E0B)
+                                                    : const Color(
+                                                        0xFF0284C7,
+                                                      ).withValues(alpha: 0.45),
                                                 borderRadius:
                                                     BorderRadius.circular(2),
                                               ),
                                             ),
                                           ),
-                                          Positioned(
-                                            key: const ValueKey(
-                                              'floating_timeline_wave_scrollbar_thumb',
-                                            ),
-                                            top: 0,
-                                            left: waveScrollThumbLeft,
-                                            width: waveScrollThumbWidth,
-                                            height: 7,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF64748B),
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                            ),
+                                        ),
+                                      // Cabezal rojo móvil sobre el pulgar del slider:
+                                      // muestra solo el tiempo; el transporte vive en
+                                      // el cabezal de la línea roja de la onda.
+                                      Positioned(
+                                        left: pillLeft,
+                                        top: 0,
+                                        child: Container(
+                                          key: const ValueKey(
+                                            'floating_timeline_slider_head',
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-
-                                  // ── Cabezal del cabezal rojo de la onda ──
-                                  // Concentra tiempo, -5s, Play/Pausa y una
-                                  // manija inferior para arrastrar el cabezal.
-                                  Positioned(
-                                    top: 9,
-                                    left: waveHeadLeft,
-                                    width: waveHeadWidth,
-                                    child: Container(
-                                      key: const ValueKey(
-                                        'floating_timeline_wave_head',
-                                      ),
-                                      padding: const EdgeInsets.fromLTRB(
-                                        3,
-                                        2,
-                                        3,
-                                        3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDC2626),
-                                        borderRadius: BorderRadius.circular(5),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.22,
+                                          width: pillWidth,
+                                          height: 20,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFDC2626),
+                                            borderRadius: BorderRadius.circular(
+                                              5,
                                             ),
-                                            blurRadius: 4,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  _formatSecondsMillis(
-                                                    playheadTime,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.fade,
-                                                  softWrap: false,
-                                                  style: const TextStyle(
-                                                    fontSize: 8.5,
-                                                    fontFamily: 'monospace',
-                                                    fontWeight: FontWeight.w900,
-                                                    color: Colors.white,
-                                                  ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.18,
                                                 ),
-                                              ),
-                                              _HeadTransportButton(
-                                                key: const ValueKey(
-                                                  'floating_timeline_rewind_5s_btn',
-                                                ),
-                                                tooltip:
-                                                    'Retroceder 5 segundos',
-                                                icon:
-                                                    FontAwesomeIcons.backward,
-                                                onTap: () {
-                                                  final target =
-                                                      (playheadTime - 5.0)
-                                                          .clamp(
-                                                            0.0,
-                                                            totalDuration,
-                                                          );
-                                                  seekToTime(target);
-                                                },
-                                              ),
-                                              const SizedBox(width: 1),
-                                              _HeadTransportButton(
-                                                key: const ValueKey(
-                                                  'floating_timeline_play_pause_btn',
-                                                ),
-                                                tooltip:
-                                                    state.isPlayingAudio
-                                                    ? 'Pausar'
-                                                    : 'Reproducir',
-                                                icon:
-                                                    state.isPlayingAudio
-                                                    ? FontAwesomeIcons.pause
-                                                    : FontAwesomeIcons.play,
-                                                highlight:
-                                                    state.isPlayingAudio,
-                                                onTap:
-                                                    notifier.togglePlayAudio,
+                                                blurRadius: 3,
+                                                offset: const Offset(0, 1),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 2),
-                                          MouseRegion(
-                                            cursor: SystemMouseCursors
-                                                .resizeLeftRight,
-                                            child: GestureDetector(
-                                              key: const ValueKey(
-                                                'floating_timeline_wave_head_drag_handle',
-                                              ),
-                                              behavior: HitTestBehavior.opaque,
-                                              onHorizontalDragStart: (_) {
-                                                _scrubAnchorTime =
-                                                    playheadTime;
-                                              },
-                                              onHorizontalDragUpdate:
-                                                  (details) {
-                                                    final anchor =
-                                                        _scrubAnchorTime ??
-                                                        playheadTime;
-                                                    final next =
-                                                        anchor +
-                                                        details.delta.dx /
-                                                            ui.pixelsPerSecond;
-                                                    _scrubAnchorTime = next;
-                                                    seekToTime(next);
-                                                  },
-                                              onHorizontalDragEnd: (_) {
-                                                _scrubAnchorTime = null;
-                                              },
-                                              onHorizontalDragCancel: () {
-                                                _scrubAnchorTime = null;
-                                              },
-                                              child: Container(
-                                                width: 46,
-                                                height: 9,
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.28),
-                                                  borderRadius:
-                                                      BorderRadius.circular(3),
-                                                  border: Border.all(
-                                                    color: Colors.white
-                                                        .withValues(alpha: 0.6),
-                                                    width: 0.7,
-                                                  ),
-                                                ),
-                                                child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: List.generate(
-                                                    3,
-                                                    (_) => Container(
-                                                      width: 1.2,
-                                                      height: 5,
-                                                      margin:
-                                                          const EdgeInsets.symmetric(
-                                                            horizontal: 1,
-                                                          ),
-                                                      color: Colors.white
-                                                          .withValues(
-                                                            alpha: 0.9,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
+                                          child: Text(
+                                            _formatSecondsMillis(playheadTime),
+                                            maxLines: 1,
+                                            style: const TextStyle(
+                                              fontSize: 8.5,
+                                              fontFamily: 'monospace',
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        height: 22,
+                                        child: SliderTheme(
+                                          data: const SliderThemeData(
+                                            trackHeight: 4.0,
+                                            thumbShape: RoundSliderThumbShape(
+                                              enabledThumbRadius: 6.5,
+                                            ),
+                                            overlayShape:
+                                                RoundSliderOverlayShape(
+                                                  overlayRadius: 10,
+                                                ),
+                                            activeTrackColor: Color(0xFFDC2626),
+                                            inactiveTrackColor: Color(
+                                              0xFFCBD5E1,
+                                            ),
+                                            thumbColor: Color(0xFFDC2626),
+                                          ),
+                                          child: Slider(
+                                            key: const ValueKey(
+                                              'floating_timeline_slider',
+                                            ),
+                                            value: playheadTime.clamp(
+                                              0.0,
+                                              totalDuration,
+                                            ),
+                                            min: 0.0,
+                                            max: totalDuration,
+                                            onChanged: seekToTime,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Text(
+                                _formatSecondsMillis(totalDuration),
+                                style: const TextStyle(
+                                  fontSize: 9,
+                                  fontFamily: 'monospace',
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // ── 3b. Fila inferior al slider: Controles de transporte alineados a la izquierda + Deshacer/Rehacer + Loop A-B + Optimizar + Edición contextual ──
+                      Container(
+                        key: const ValueKey('floating_timeline_controls_row'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF1F5F9),
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFCBD5E1)),
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_stop_btn',
+                                ),
+                                tooltip: 'Detener y volver al inicio',
+                                icon: FontAwesomeIcons.stop,
+                                active: false,
+                                onTap: () {
+                                  notifier.stopAudio();
+                                  setState(_clearChordSelection);
+                                },
+                              ),
+                              Container(
+                                width: 1,
+                                height: 18,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                color: const Color(0xFFCBD5E1),
+                              ),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_undo_btn',
+                                ),
+                                tooltip: 'Deshacer último cambio',
+                                icon: FontAwesomeIcons.arrowRotateLeft,
+                                label: 'Deshacer',
+                                active: false,
+                                enabled: state.canUndoGrid,
+                                onTap: notifier.undoGrid,
+                              ),
+                              const SizedBox(width: 4),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_redo_btn',
+                                ),
+                                tooltip: 'Rehacer cambio',
+                                icon: FontAwesomeIcons.arrowRotateRight,
+                                label: 'Rehacer',
+                                active: false,
+                                enabled: state.canRedoGrid,
+                                onTap: notifier.redoGrid,
+                              ),
+                              Container(
+                                width: 1,
+                                height: 18,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                color: const Color(0xFFCBD5E1),
+                              ),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_set_a_btn',
+                                ),
+                                tooltip:
+                                    'Fijar inicio A del bucle en el cabezal',
+                                label: state.loopStartSec != null
+                                    ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
+                                    : 'A',
+                                active: state.loopStartSec != null,
+                                activeColor: const Color(0xFF0284C7),
+                                onTap: () =>
+                                    notifier.setLoopPointA(playheadTime),
+                              ),
+                              const SizedBox(width: 4),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_set_b_btn',
+                                ),
+                                tooltip: 'Fijar fin B del bucle en el cabezal',
+                                label: state.loopEndSec != null
+                                    ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
+                                    : 'B',
+                                active: state.loopEndSec != null,
+                                activeColor: const Color(0xFF0284C7),
+                                onTap: () =>
+                                    notifier.setLoopPointB(playheadTime),
+                              ),
+                              const SizedBox(width: 4),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_loop_ab_btn',
+                                ),
+                                tooltip: state.hasValidLoopAb
+                                    ? (state.isLoopAbEnabled
+                                          ? 'Desactivar bucle A-B'
+                                          : 'Activar bucle A-B')
+                                    : 'Define puntos A y B (A < B) para activar el bucle',
+                                icon: FontAwesomeIcons.repeat,
+                                label: 'Bucle',
+                                active: state.isLoopAbEnabled,
+                                enabled: state.hasValidLoopAb,
+                                activeColor: const Color(0xFFD97706),
+                                onTap: notifier.toggleLoopAb,
+                              ),
+                              if (state.loopStartSec != null ||
+                                  state.loopEndSec != null) ...[
+                                const SizedBox(width: 4),
+                                _TransportChipButton(
+                                  key: const ValueKey(
+                                    'floating_timeline_clear_ab_btn',
+                                  ),
+                                  tooltip: 'Limpiar intervalo A-B',
+                                  icon: FontAwesomeIcons.xmark,
+                                  active: false,
+                                  onTap: notifier.clearLoopAb,
+                                ),
+                              ],
+                              const SizedBox(width: 6),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_optimize_segment_btn',
+                                ),
+                                tooltip: canOptimizeSegment
+                                    ? 'Detectar y optimizar acordes solo en el intervalo seleccionado'
+                                    : 'Define un intervalo A-B o selecciona un acorde',
+                                icon: _isOptimizingSegment
+                                    ? FontAwesomeIcons.spinner
+                                    : FontAwesomeIcons.wandMagicSparkles,
+                                label: _isOptimizingSegment
+                                    ? 'Optimizando...'
+                                    : 'Optimizar segmento',
+                                active: canOptimizeSegment,
+                                enabled:
+                                    canOptimizeSegment && !_isOptimizingSegment,
+                                activeColor: const Color(0xFF7C3AED),
+                                onTap: handleOptimizeSegment,
+                              ),
+
+                              // Panel contextual de selección múltiple (Ctrl+Clic)
+                              if (hasMultiSelection) ...[
+                                const SizedBox(width: 10),
+                                Container(
+                                  key: const ValueKey(
+                                    'floating_timeline_multi_selection_chip',
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFFBEB),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: const Color(0xFFF59E0B),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const FaIcon(
+                                        FontAwesomeIcons.checkDouble,
+                                        size: 10,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${multiSelectedEntries.length} acordes: ${multiSelectionSummary()}',
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF92400E),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _TransportChipButton(
+                                        key: const ValueKey(
+                                          'floating_timeline_delete_selected_chords_btn',
+                                        ),
+                                        tooltip:
+                                            'Eliminar los ${multiSelectedEntries.length} acordes seleccionados',
+                                        icon: FontAwesomeIcons.trashCan,
+                                        label: 'Eliminar',
+                                        active: true,
+                                        activeColor: const Color(0xFFDC2626),
+                                        onTap: deleteSelectedChords,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      _TransportChipButton(
+                                        key: const ValueKey(
+                                          'floating_timeline_clear_multi_selection_btn',
+                                        ),
+                                        tooltip: 'Limpiar selección múltiple',
+                                        icon: FontAwesomeIcons.xmark,
+                                        active: false,
+                                        onTap: () =>
+                                            setState(_clearChordSelection),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+
+                              // Panel contextual de edición de acorde seleccionado
+                              if (!hasMultiSelection &&
+                                  selectedChordCell != null &&
+                                  ctxBar != null &&
+                                  ctxBeat != null) ...[
+                                const SizedBox(width: 10),
+                                Container(
+                                  key: const ValueKey(
+                                    'floating_timeline_chord_context_panel',
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: const Color(0xFF94A3B8),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _TransportChipButton(
+                                        key: const ValueKey(
+                                          'floating_timeline_edit_chord_btn',
+                                        ),
+                                        tooltip: 'Editar atributos del acorde',
+                                        icon: FontAwesomeIcons.penToSquare,
+                                        label: 'Editar',
+                                        active: true,
+                                        activeColor: const Color(0xFF0284C7),
+                                        onTap: () => openChordEditorDialog(
+                                          ctxBar!,
+                                          ctxBeat!,
+                                          selectedChordCell!,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      _TransportChipButton(
+                                        key: const ValueKey(
+                                          'floating_timeline_delete_chord_btn',
+                                        ),
+                                        tooltip:
+                                            'Eliminar acorde de la secuencia',
+                                        icon: FontAwesomeIcons.trashCan,
+                                        label: 'Eliminar',
+                                        active: true,
+                                        activeColor: const Color(0xFFDC2626),
+                                        onTap: () {
+                                          notifier.updateMeasureBeat(
+                                            ctxBar!,
+                                            ctxBeat!,
+                                            '',
+                                          );
+                                          setState(_clearChordSelection);
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // ── 4. Banda blanca con segmento de compás activo coloreado, onda, acordes dragueables y línea roja ──
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final trackWidth = constraints.maxWidth;
+                            final trackHeight = constraints.maxHeight;
+                            final playheadX = trackWidth * 0.24;
+
+                            final minTime =
+                                playheadTime -
+                                (playheadX / ui.pixelsPerSecond) -
+                                spb;
+                            final maxTime =
+                                playheadTime +
+                                ((trackWidth - playheadX) /
+                                    ui.pixelsPerSecond) +
+                                spb;
+                            final totalBeats = state.measures.length * 4;
+                            final firstVis = totalBeats > 0
+                                ? ((minTime - firstOffset) / spb).floor().clamp(
+                                    0,
+                                    totalBeats - 1,
+                                  )
+                                : 0;
+                            final lastVis = totalBeats > 0
+                                ? ((maxTime - firstOffset) / spb).ceil().clamp(
+                                    0,
+                                    totalBeats - 1,
+                                  )
+                                : -1;
+
+                            final draggableBadges = <Widget>[];
+                            for (var flat = firstVis; flat <= lastVis; flat++) {
+                              final bIdx = flat ~/ 4;
+                              final sIdx = flat % 4;
+                              if (bIdx < 0 || bIdx >= state.measures.length) {
+                                continue;
+                              }
+                              final beat = state.measures[bIdx].beats[sIdx];
+                              final raw = beat.chord.trim();
+                              if (raw.isEmpty) continue;
+
+                              final beatTime = firstOffset + flat * spb;
+                              final x =
+                                  playheadX +
+                                  (beatTime - playheadTime) *
+                                      ui.pixelsPerSecond;
+                              final label = ChordCatalog.formatChordForNotation(
+                                raw,
+                                state.notation,
+                              );
+                              final isBeingDragged =
+                                  _dragFromBar == bIdx && _dragFromBeat == sIdx;
+                              final isSelectedBadge =
+                                  ctxBar == bIdx && ctxBeat == sIdx;
+                              final isMultiSelectedBadge =
+                                  _multiSelectedChordKeys.contains(flat);
+
+                              final Color badgeBg = switch (beat.bellows) {
+                                BellowsMode.pull => const Color(0xFF16A34A),
+                                BellowsMode.push => const Color(0xFFDC2626),
+                                BellowsMode.both => const Color(0xFF0284C7),
+                              };
+
+                              draggableBadges.add(
+                                Positioned(
+                                  left: (x - 2).clamp(-40.0, trackWidth + 40.0),
+                                  top: 48,
+                                  child: GestureDetector(
+                                    key: ValueKey(
+                                      'floating_timeline_chord_badge_${bIdx}_$sIdx',
+                                    ),
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      final flatKey = bIdx * 4 + sIdx;
+                                      final isMultiSelect =
+                                          _isMultiSelectModifierPressed;
+                                      setState(() {
+                                        _selectedChangeMarkerTime = null;
+                                        if (isMultiSelect) {
+                                          // Ctrl+Clic: agrega o quita la etiqueta
+                                          // de la selección múltiple.
+                                          if (!_multiSelectedChordKeys.add(
+                                            flatKey,
+                                          )) {
+                                            _multiSelectedChordKeys.remove(
+                                              flatKey,
+                                            );
+                                          }
+                                          if (_multiSelectedChordKeys.isEmpty) {
+                                            _selectedChordBar = null;
+                                            _selectedChordBeat = null;
+                                          } else {
+                                            final anchor =
+                                                _multiSelectedChordKeys
+                                                    .contains(flatKey)
+                                                ? flatKey
+                                                : _multiSelectedChordKeys.last;
+                                            _selectedChordBar = anchor ~/ 4;
+                                            _selectedChordBeat = anchor % 4;
+                                          }
+                                        } else {
+                                          _multiSelectedChordKeys.clear();
+                                          _selectedChordBar = bIdx;
+                                          _selectedChordBeat = sIdx;
+                                        }
+                                      });
+                                      // En Ctrl+Clic no movemos el cabezal ni la
+                                      // selección simple de la cuadrícula.
+                                      if (!isMultiSelect) {
+                                        seekToTime(beatTime);
+                                        notifier.selectBeat(bIdx, sIdx);
+                                      }
+                                    },
+                                    onPanStart: (_) {
+                                      setState(() {
+                                        _dragFromBar = bIdx;
+                                        _dragFromBeat = sIdx;
+                                        _dragChordLabel = label;
+                                        _dragBellows = beat.bellows;
+                                        _dragCurrentX = x;
+                                      });
+                                    },
+                                    onPanUpdate: (details) {
+                                      setState(() {
+                                        _dragCurrentX =
+                                            ((_dragCurrentX ?? x) +
+                                                    details.delta.dx)
+                                                .clamp(0.0, trackWidth);
+                                      });
+                                    },
+                                    onPanEnd: (_) {
+                                      final dropX = _dragCurrentX;
+                                      final fromBar = _dragFromBar;
+                                      final fromBeat = _dragFromBeat;
+                                      setState(() {
+                                        _dragFromBar = null;
+                                        _dragFromBeat = null;
+                                        _dragChordLabel = null;
+                                        _dragBellows = null;
+                                        _dragCurrentX = null;
+                                      });
+                                      if (dropX != null &&
+                                          fromBar != null &&
+                                          fromBeat != null) {
+                                        final dest = beatAtLocalX(
+                                          dropX,
+                                          trackWidth,
+                                        );
+                                        if (dest != null) {
+                                          notifier.moveMeasureBeatChord(
+                                            fromBar: fromBar,
+                                            fromBeat: fromBeat,
+                                            toBar: dest.bar,
+                                            toBeat: dest.beat,
+                                          );
+                                        }
+                                      }
+                                    },
+                                    child: Tooltip(
+                                      message:
+                                          'Arrastra $label para moverlo en la línea de tiempo · Ctrl+Clic para seleccionar varios',
+                                      child: Opacity(
+                                        opacity: isBeingDragged ? 0.35 : 1.0,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: badgeBg,
+                                            borderRadius: BorderRadius.circular(
+                                              5,
+                                            ),
+                                            border: Border.all(
+                                              color: isMultiSelectedBadge
+                                                  ? const Color(0xFFF59E0B)
+                                                  : (isSelectedBadge
+                                                        ? const Color(
+                                                            0xFF0F172A,
+                                                          )
+                                                        : Colors.white),
+                                              width:
+                                                  (isMultiSelectedBadge ||
+                                                      isSelectedBadge)
+                                                  ? 2.2
+                                                  : 1.3,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.22,
+                                                ),
+                                                blurRadius: 3,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (isMultiSelectedBadge) ...[
+                                                Container(
+                                                  key: ValueKey(
+                                                    'floating_timeline_chord_selected_marker_${bIdx}_$sIdx',
+                                                  ),
+                                                  width: 5,
+                                                  height: 5,
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color: Color(
+                                                          0xFFFDE68A,
+                                                        ),
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                ),
+                                                const SizedBox(width: 3),
+                                              ],
+                                              Text(
+                                                label,
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
+                                ),
+                              );
+                            }
 
-                                  // ── Puntos rojos de cambios de acorde ──
-                                  ...changeMarkerWidgets,
+                            final dragPreviewX = _dragCurrentX;
+                            final dragPreviewDest = dragPreviewX != null
+                                ? beatAtLocalX(dragPreviewX, trackWidth)
+                                : null;
 
-                                  // ── Panel para asignar acorde al punto rojo ──
-                                  if (_selectedChangeMarkerTime != null)
-                                    Positioned(
-                                      right: 8,
-                                      top: 9,
+                            // Ventana temporal visible de la onda para la scrollbar
+                            // horizontal superior.
+                            final double waveWindowStart =
+                                (playheadTime - playheadX / ui.pixelsPerSecond)
+                                    .clamp(0.0, totalDuration);
+                            final double waveWindowEnd =
+                                (playheadTime +
+                                        (trackWidth - playheadX) /
+                                            ui.pixelsPerSecond)
+                                    .clamp(0.0, totalDuration);
+                            final double waveWindowFrac =
+                                ((waveWindowEnd - waveWindowStart) /
+                                        totalDuration)
+                                    .clamp(0.08, 1.0);
+                            var waveScrollThumbLeft =
+                                (waveWindowStart / totalDuration) * trackWidth;
+                            var waveScrollThumbWidth =
+                                waveWindowFrac * trackWidth;
+                            if (waveScrollThumbLeft + waveScrollThumbWidth >
+                                trackWidth) {
+                              waveScrollThumbLeft =
+                                  (trackWidth - waveScrollThumbWidth).clamp(
+                                    0.0,
+                                    trackWidth,
+                                  );
+                            }
+
+                            const double waveHeadWidth = 116.0;
+                            final double waveHeadLeft =
+                                (playheadX - waveHeadWidth / 2).clamp(
+                                  2.0,
+                                  (trackWidth - waveHeadWidth - 2).clamp(
+                                    2.0,
+                                    trackWidth,
+                                  ),
+                                );
+
+                            final int? selectedMarkerIndex =
+                                _selectedChangeMarkerTime != null
+                                ? _changeMarkerIndexAt(
+                                    _selectedChangeMarkerTime!,
+                                  )
+                                : null;
+                            var markerBar = 0;
+                            var markerBeat = 0;
+                            if (_selectedChangeMarkerTime != null &&
+                                state.measures.isNotEmpty) {
+                              final markerFlat =
+                                  ((_selectedChangeMarkerTime! - firstOffset) /
+                                          spb)
+                                      .round()
+                                      .clamp(0, state.measures.length * 4 - 1);
+                              markerBar = markerFlat ~/ 4;
+                              markerBeat = markerFlat % 4;
+                            }
+
+                            // Puntos rojos de cambios de acorde marcados con la
+                            // barra espaciadora (tocables para asignar acorde).
+                            final changeMarkerWidgets = <Widget>[];
+                            for (
+                              var markerIdx = 0;
+                              markerIdx < _changeMarkerTimes.length;
+                              markerIdx++
+                            ) {
+                              final markerTime = _changeMarkerTimes[markerIdx];
+                              final markerX =
+                                  playheadX +
+                                  (markerTime - playheadTime) *
+                                      ui.pixelsPerSecond;
+                              if (markerX < -12 || markerX > trackWidth + 12) {
+                                continue;
+                              }
+                              final bool isMarkerSelected =
+                                  selectedMarkerIndex == markerIdx;
+                              changeMarkerWidgets.add(
+                                Positioned(
+                                  left: markerX - 7,
+                                  bottom: 22,
+                                  child: GestureDetector(
+                                    key: ValueKey(
+                                      'floating_timeline_change_marker_$markerIdx',
+                                    ),
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedChangeMarkerTime = markerTime;
+                                        _multiSelectedChordKeys.clear();
+                                        _selectedChordBar = null;
+                                        _selectedChordBeat = null;
+                                      });
+                                      seekToTime(markerTime);
+                                    },
+                                    child: Tooltip(
+                                      message:
+                                          'Cambio de acorde en ${_formatSecondsMillis(markerTime)} · toca para asignar un acorde',
                                       child: Container(
-                                        key: const ValueKey(
-                                          'floating_timeline_change_marker_panel',
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 3,
-                                        ),
+                                        width: isMarkerSelected ? 14 : 12,
+                                        height: isMarkerSelected ? 14 : 12,
                                         decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
+                                          color: const Color(0xFFDC2626),
+                                          shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: const Color(0xFFDC2626),
-                                            width: 1.0,
+                                            color: Colors.white,
+                                            width: isMarkerSelected ? 2.4 : 1.5,
                                           ),
                                           boxShadow: [
                                             BoxShadow(
                                               color: Colors.black.withValues(
-                                                alpha: 0.18,
+                                                alpha: 0.30,
                                               ),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
+                                              blurRadius: 4,
+                                              offset: const Offset(0, 1),
                                             ),
                                           ],
                                         ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              'Cambio ${_formatSecondsMillis(_selectedChangeMarkerTime!)} → C${markerBar + 1}.${markerBeat + 1}',
-                                              style: const TextStyle(
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w900,
-                                                color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            return Listener(
+                              onPointerSignal: (event) {
+                                if (event is PointerScrollEvent &&
+                                    !state.isPlayingAudio) {
+                                  final deltaSec =
+                                      (event.scrollDelta.dy /
+                                          ui.pixelsPerSecond) *
+                                      0.8;
+                                  seekToTime(playheadTime + deltaSec);
+                                }
+                              },
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.translucent,
+                                onTapDown: (d) {
+                                  final targetSec =
+                                      playheadTime +
+                                      (d.localPosition.dx - playheadX) /
+                                          ui.pixelsPerSecond;
+                                  seekToTime(targetSec);
+                                },
+                                child: ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(
+                                    bottom: Radius.circular(13),
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: CustomPaint(
+                                          size: Size(trackWidth, trackHeight),
+                                          painter: _TimelineBandPainter(
+                                            measures: state.measures,
+                                            waveformPeaks: waveformPeaks,
+                                            totalDuration: totalDuration,
+                                            playheadTime: playheadTime,
+                                            secondsPerBeat: spb,
+                                            firstBeatOffset: firstOffset,
+                                            pixelsPerSecond: ui.pixelsPerSecond,
+                                            activeBarIndex: activeBarIdx,
+                                            activeSegmentColor:
+                                                activeSegmentColor,
+                                            dragPreviewX: dragPreviewX,
+                                            loopStartSec: state.loopStartSec,
+                                            loopEndSec: state.loopEndSec,
+                                            isLoopAbEnabled:
+                                                state.isLoopAbEnabled,
+                                          ),
+                                        ),
+                                      ),
+                                      ...draggableBadges,
+                                      if (dragPreviewX != null &&
+                                          _dragChordLabel != null)
+                                        Positioned(
+                                          left: (dragPreviewX - 2).clamp(
+                                            0.0,
+                                            (trackWidth - 78).clamp(
+                                              0.0,
+                                              trackWidth,
+                                            ),
+                                          ),
+                                          top: 48,
+                                          child: IgnorePointer(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: switch (_dragBellows) {
+                                                  BellowsMode.pull =>
+                                                    const Color(0xFF16A34A),
+                                                  BellowsMode.push =>
+                                                    const Color(0xFFDC2626),
+                                                  _ => const Color(0xFF0284C7),
+                                                },
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                                border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 1.8,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.black
+                                                        .withValues(
+                                                          alpha: 0.35,
+                                                        ),
+                                                    blurRadius: 8,
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Text(
+                                                dragPreviewDest != null
+                                                    ? '$_dragChordLabel → C${dragPreviewDest.bar + 1}.${dragPreviewDest.beat + 1}'
+                                                    : _dragChordLabel!,
+                                                style: const TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Colors.white,
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(width: 5),
-                                            _WaveActionChip(
-                                              key: const ValueKey(
-                                                'floating_timeline_assign_chord_to_marker_btn',
+                                          ),
+                                        ),
+
+                                      // ── Scrollbar horizontal de la onda ──
+                                      Positioned(
+                                        top: 0,
+                                        left: 0,
+                                        width: trackWidth,
+                                        height: 8,
+                                        child: GestureDetector(
+                                          key: const ValueKey(
+                                            'floating_timeline_wave_scrollbar',
+                                          ),
+                                          behavior: HitTestBehavior.opaque,
+                                          onHorizontalDragStart: (_) {
+                                            _scrubAnchorTime = playheadTime;
+                                          },
+                                          onHorizontalDragUpdate: (details) {
+                                            final anchor =
+                                                _scrubAnchorTime ??
+                                                playheadTime;
+                                            final next =
+                                                anchor +
+                                                details.delta.dx /
+                                                    ui.pixelsPerSecond;
+                                            _scrubAnchorTime = next;
+                                            seekToTime(next);
+                                          },
+                                          onHorizontalDragEnd: (_) {
+                                            _scrubAnchorTime = null;
+                                          },
+                                          onHorizontalDragCancel: () {
+                                            _scrubAnchorTime = null;
+                                          },
+                                          onTapDown: (details) {
+                                            if (trackWidth <= 0) return;
+                                            final ratio =
+                                                (details.localPosition.dx /
+                                                        trackWidth)
+                                                    .clamp(0.0, 1.0);
+                                            seekToTime(ratio * totalDuration);
+                                          },
+                                          child: Stack(
+                                            children: [
+                                              Positioned(
+                                                left: 0,
+                                                right: 0,
+                                                top: 2,
+                                                height: 3,
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFFE2E8F0,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          2,
+                                                        ),
+                                                  ),
+                                                ),
                                               ),
-                                              icon: FontAwesomeIcons
-                                                  .penToSquare,
-                                              label: 'Asignar acorde',
-                                              color: const Color(0xFF0284C7),
-                                              onTap: () =>
-                                                  _openMarkerChordDialog(
+                                              Positioned(
+                                                key: const ValueKey(
+                                                  'floating_timeline_wave_scrollbar_thumb',
+                                                ),
+                                                top: 0,
+                                                left: waveScrollThumbLeft,
+                                                width: waveScrollThumbWidth,
+                                                height: 7,
+                                                child: DecoratedBox(
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(
+                                                      0xFF64748B,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          4,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+
+                                      // ── Cabezal del cabezal rojo de la onda ──
+                                      // Concentra tiempo, -5s, Play/Pausa y una
+                                      // manija inferior para arrastrar el cabezal.
+                                      Positioned(
+                                        top: 9,
+                                        left: waveHeadLeft,
+                                        width: waveHeadWidth,
+                                        child: Container(
+                                          key: const ValueKey(
+                                            'floating_timeline_wave_head',
+                                          ),
+                                          padding: const EdgeInsets.fromLTRB(
+                                            3,
+                                            2,
+                                            3,
+                                            3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFDC2626),
+                                            borderRadius: BorderRadius.circular(
+                                              5,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.22,
+                                                ),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      _formatSecondsMillis(
+                                                        playheadTime,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.fade,
+                                                      softWrap: false,
+                                                      style: const TextStyle(
+                                                        fontSize: 8.5,
+                                                        fontFamily: 'monospace',
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                        color: Colors.white,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  _HeadTransportButton(
+                                                    key: const ValueKey(
+                                                      'floating_timeline_rewind_5s_btn',
+                                                    ),
+                                                    tooltip:
+                                                        'Retroceder 5 segundos',
+                                                    icon: FontAwesomeIcons
+                                                        .backward,
+                                                    onTap: () {
+                                                      final target =
+                                                          (playheadTime - 5.0)
+                                                              .clamp(
+                                                                0.0,
+                                                                totalDuration,
+                                                              );
+                                                      seekToTime(target);
+                                                    },
+                                                  ),
+                                                  const SizedBox(width: 1),
+                                                  _HeadTransportButton(
+                                                    key: const ValueKey(
+                                                      'floating_timeline_play_pause_btn',
+                                                    ),
+                                                    tooltip:
+                                                        state.isPlayingAudio
+                                                        ? 'Pausar'
+                                                        : 'Reproducir',
+                                                    icon: state.isPlayingAudio
+                                                        ? FontAwesomeIcons.pause
+                                                        : FontAwesomeIcons.play,
+                                                    highlight:
+                                                        state.isPlayingAudio,
+                                                    onTap: notifier
+                                                        .togglePlayAudio,
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 2),
+                                              MouseRegion(
+                                                cursor: SystemMouseCursors
+                                                    .resizeLeftRight,
+                                                child: GestureDetector(
+                                                  key: const ValueKey(
+                                                    'floating_timeline_wave_head_drag_handle',
+                                                  ),
+                                                  behavior:
+                                                      HitTestBehavior.opaque,
+                                                  onHorizontalDragStart: (_) {
+                                                    _scrubAnchorTime =
+                                                        playheadTime;
+                                                  },
+                                                  onHorizontalDragUpdate:
+                                                      (details) {
+                                                        final anchor =
+                                                            _scrubAnchorTime ??
+                                                            playheadTime;
+                                                        final next =
+                                                            anchor +
+                                                            details.delta.dx /
+                                                                ui.pixelsPerSecond;
+                                                        _scrubAnchorTime = next;
+                                                        seekToTime(next);
+                                                      },
+                                                  onHorizontalDragEnd: (_) {
+                                                    _scrubAnchorTime = null;
+                                                  },
+                                                  onHorizontalDragCancel: () {
+                                                    _scrubAnchorTime = null;
+                                                  },
+                                                  child: Container(
+                                                    width: 46,
+                                                    height: 9,
+                                                    alignment: Alignment.center,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                            alpha: 0.28,
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            3,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: 0.6,
+                                                            ),
+                                                        width: 0.7,
+                                                      ),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: List.generate(
+                                                        3,
+                                                        (_) => Container(
+                                                          width: 1.2,
+                                                          height: 5,
+                                                          margin:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 1,
+                                                              ),
+                                                          color: Colors.white
+                                                              .withValues(
+                                                                alpha: 0.9,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+
+                                      // ── Puntos rojos de cambios de acorde ──
+                                      ...changeMarkerWidgets,
+
+                                      // ── Panel para asignar acorde al punto rojo ──
+                                      if (_selectedChangeMarkerTime != null)
+                                        Positioned(
+                                          right: 8,
+                                          top: 9,
+                                          child: Container(
+                                            key: const ValueKey(
+                                              'floating_timeline_change_marker_panel',
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: const Color(0xFFDC2626),
+                                                width: 1.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.18),
+                                                  blurRadius: 6,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  'Cambio ${_formatSecondsMillis(_selectedChangeMarkerTime!)} → C${markerBar + 1}.${markerBeat + 1}',
+                                                  style: const TextStyle(
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w900,
+                                                    color: Color(0xFF0F172A),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 5),
+                                                _WaveActionChip(
+                                                  key: const ValueKey(
+                                                    'floating_timeline_assign_chord_to_marker_btn',
+                                                  ),
+                                                  icon: FontAwesomeIcons
+                                                      .penToSquare,
+                                                  label: 'Asignar acorde',
+                                                  color: const Color(
+                                                    0xFF0284C7,
+                                                  ),
+                                                  onTap: () =>
+                                                      _openMarkerChordDialog(
+                                                        _selectedChangeMarkerTime!,
+                                                      ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                _WaveActionChip(
+                                                  key: const ValueKey(
+                                                    'floating_timeline_remove_change_marker_btn',
+                                                  ),
+                                                  icon: FontAwesomeIcons.xmark,
+                                                  label: 'Quitar',
+                                                  color: const Color(
+                                                    0xFFDC2626,
+                                                  ),
+                                                  onTap: () => _removeChangeMarker(
                                                     _selectedChangeMarkerTime!,
                                                   ),
+                                                ),
+                                              ],
                                             ),
-                                            const SizedBox(width: 4),
-                                            _WaveActionChip(
-                                              key: const ValueKey(
-                                                'floating_timeline_remove_change_marker_btn',
-                                              ),
-                                              icon: FontAwesomeIcons.xmark,
-                                              label: 'Quitar',
-                                              color: const Color(0xFFDC2626),
-                                              onTap: () => _removeChangeMarker(
-                                                _selectedChangeMarkerTime!,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
-                                    ),
 
-                                  // ── Borrar todos los acordes marcados ──
-                                  if (multiSelectedEntries.isNotEmpty ||
-                                      ctxBar != null)
-                                    Positioned(
-                                      left: 8,
-                                      bottom: 4,
-                                      child: _WaveActionChip(
-                                        key: const ValueKey(
-                                          'floating_timeline_wave_delete_marked_btn',
+                                      // ── Borrar todos los acordes marcados ──
+                                      if (multiSelectedEntries.isNotEmpty ||
+                                          ctxBar != null)
+                                        Positioned(
+                                          left: 8,
+                                          bottom: 4,
+                                          child: _WaveActionChip(
+                                            key: const ValueKey(
+                                              'floating_timeline_wave_delete_marked_btn',
+                                            ),
+                                            icon: FontAwesomeIcons.trashCan,
+                                            label:
+                                                multiSelectedEntries.isNotEmpty
+                                                ? 'Eliminar ${multiSelectedEntries.length} marcados'
+                                                : 'Eliminar acorde',
+                                            color: const Color(0xFFDC2626),
+                                            onTap: () {
+                                              if (multiSelectedEntries
+                                                  .isNotEmpty) {
+                                                deleteSelectedChords();
+                                              } else if (ctxBar != null &&
+                                                  ctxBeat != null) {
+                                                notifier.updateMeasureBeat(
+                                                  ctxBar!,
+                                                  ctxBeat!,
+                                                  '',
+                                                );
+                                                setState(_clearChordSelection);
+                                              }
+                                            },
+                                          ),
                                         ),
-                                        icon: FontAwesomeIcons.trashCan,
-                                        label: multiSelectedEntries.isNotEmpty
-                                            ? 'Eliminar ${multiSelectedEntries.length} marcados'
-                                            : 'Eliminar acorde',
-                                        color: const Color(0xFFDC2626),
-                                        onTap: () {
-                                          if (multiSelectedEntries
-                                              .isNotEmpty) {
-                                            deleteSelectedChords();
-                                          } else if (ctxBar != null &&
-                                              ctxBeat != null) {
-                                            notifier.updateMeasureBeat(
-                                              ctxBar!,
-                                              ctxBeat!,
-                                              '',
-                                            );
-                                            setState(_clearChordSelection);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                ],
+                                    ],
+                                  ),
+                                ),
                               ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // ── Asa de redimensionamiento en la esquina inferior derecha ──
+                  if (!ui.isMaximized)
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                        child: GestureDetector(
+                          key: const ValueKey(
+                            'resize_floating_timeline_handle',
+                          ),
+                          behavior: HitTestBehavior.opaque,
+                          onPanUpdate: (details) {
+                            final nextW = (cardWidth + details.delta.dx).clamp(
+                              520.0,
+                              (screen.width - clampedX - 8.0).clamp(
+                                520.0,
+                                double.infinity,
+                              ),
+                            );
+                            final nextH = (cardHeight + details.delta.dy).clamp(
+                              300.0,
+                              (screen.height - clampedY - 8.0).clamp(
+                                300.0,
+                                double.infinity,
+                              ),
+                            );
+                            uiCtrl.setCustomSize(Size(nextW, nextH));
+                          },
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.bottomRight,
+                            padding: const EdgeInsets.all(3),
+                            child: const FaIcon(
+                              FontAwesomeIcons.upRightAndDownLeftFromCenter,
+                              size: 9,
+                              color: Color(0xFF64748B),
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              // ── Asa de redimensionamiento en la esquina inferior derecha ──
-              if (!ui.isMaximized)
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.resizeUpLeftDownRight,
-                    child: GestureDetector(
-                      key: const ValueKey('resize_floating_timeline_handle'),
-                      behavior: HitTestBehavior.opaque,
-                      onPanUpdate: (details) {
-                        final nextW = (cardWidth + details.delta.dx).clamp(
-                          520.0,
-                          (screen.width - clampedX - 8.0).clamp(
-                            520.0,
-                            double.infinity,
-                          ),
-                        );
-                        final nextH = (cardHeight + details.delta.dy).clamp(
-                          300.0,
-                          (screen.height - clampedY - 8.0).clamp(
-                            300.0,
-                            double.infinity,
-                          ),
-                        );
-                        uiCtrl.setCustomSize(Size(nextW, nextH));
-                      },
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        alignment: Alignment.bottomRight,
-                        padding: const EdgeInsets.all(3),
-                        child: const FaIcon(
-                          FontAwesomeIcons.upRightAndDownLeftFromCenter,
-                          size: 9,
-                          color: Color(0xFF64748B),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
