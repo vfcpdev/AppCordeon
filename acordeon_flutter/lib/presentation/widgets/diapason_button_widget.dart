@@ -130,7 +130,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 7.5,
                     fontWeight: FontWeight.w900,
-                    color: context.palette.surface,
+                    color: context.palette.onSolidAccent,
                     letterSpacing: 0.6,
                   ),
                 ),

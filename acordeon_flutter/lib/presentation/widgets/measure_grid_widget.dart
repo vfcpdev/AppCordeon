@@ -3612,7 +3612,7 @@ class _BeatMarkCheckbox extends StatelessWidget {
                     child: FaIcon(
                       FontAwesomeIcons.check,
                       size: 8,
-                      color: context.palette.surface,
+                      color: context.palette.onSolidAccent,
                     ),
                   )
                 : null,
@@ -3744,7 +3744,9 @@ class _ClearMarksButton extends StatelessWidget {
             child: FaIcon(
               FontAwesomeIcons.squareXmark,
               size: 13.5,
-              color: context.palette.surface,
+              color: isEnabled
+                  ? context.palette.onSolidAccent
+                  : context.palette.tintAmberText,
             ),
           ),
         ),

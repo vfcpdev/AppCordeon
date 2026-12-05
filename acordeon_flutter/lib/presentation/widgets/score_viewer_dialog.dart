@@ -221,7 +221,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                     Text(
                       doc?.title ?? 'Visor de Partitura y Tablatura',
                       style: TextStyle(
-                        color: context.palette.surface,
+                        color: context.palette.onSolidAccent,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -601,7 +601,7 @@ class _ModeChipButton extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: context.palette.surface,
+                color: context.palette.onSolidAccent,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),

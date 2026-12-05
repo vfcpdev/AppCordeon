@@ -638,12 +638,12 @@ class BassPanelWidget extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFF0E7490),
                           shape: BoxShape.circle,
-                          border: Border.all(color: context.palette.surface, width: 1.4),
+                          border: Border.all(color: context.palette.onSolidAccent, width: 1.4),
                         ),
                         child: Text(
                           '$fingerNumber',
                           style: TextStyle(
-                            color: context.palette.surface,
+                            color: context.palette.onSolidAccent,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
                           ),
@@ -695,7 +695,7 @@ class BassPanelWidget extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 8.7,
                             fontWeight: FontWeight.w900,
-                            color: context.palette.surface,
+                            color: context.palette.onSolidAccent,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -1060,7 +1060,7 @@ class BassPanelWidget extends ConsumerWidget {
                         ? Icon(
                             Icons.check,
                             size: 11.5,
-                            color: context.palette.surface,
+                            color: context.palette.onSolidAccent,
                           )
                         : null,
                   ),

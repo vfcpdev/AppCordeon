@@ -733,7 +733,7 @@ class _FloatingTimelineCompasWidgetState
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w900,
-                                    color: context.palette.surface,
+                                    color: context.palette.onSolidAccent,
                                   ),
                                 ),
                               ),
@@ -1070,7 +1070,7 @@ class _FloatingTimelineCompasWidgetState
                                               fontSize: 8.5,
                                               fontFamily: 'monospace',
                                               fontWeight: FontWeight.w900,
-                                              color: context.palette.surface,
+                                              color: context.palette.onSolidAccent,
                                             ),
                                           ),
                                         ),
@@ -1604,7 +1604,7 @@ class _FloatingTimelineCompasWidgetState
                                                         ? const Color(
                                                             0xFF0F172A,
                                                           )
-                                                        : context.palette.surface),
+                                                        : context.palette.onSolidAccent),
                                               width:
                                                   (isMultiSelectedBadge ||
                                                       isSelectedBadge)
@@ -1646,7 +1646,7 @@ class _FloatingTimelineCompasWidgetState
                                                 style: TextStyle(
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w900,
-                                                  color: context.palette.surface,
+                                                  color: context.palette.onSolidAccent,
                                                 ),
                                               ),
                                             ],
@@ -2130,12 +2130,12 @@ class _FloatingTimelineCompasWidgetState
                                                 height: 9,
                                                 alignment: Alignment.center,
                                                 decoration: BoxDecoration(
-                                                  color: context.palette.surface
+                                                  color: context.palette.onSolidAccent
                                                       .withValues(alpha: 0.28),
                                                   borderRadius:
                                                       BorderRadius.circular(3),
                                                   border: Border.all(
-                                                    color: context.palette.surface
+                                                    color: context.palette.onSolidAccent
                                                         .withValues(alpha: 0.6),
                                                     width: 0.7,
                                                   ),
@@ -2152,7 +2152,7 @@ class _FloatingTimelineCompasWidgetState
                                                           const EdgeInsets.symmetric(
                                                             horizontal: 1,
                                                           ),
-                                                      color: context.palette.surface
+                                                      color: context.palette.onSolidAccent
                                                           .withValues(
                                                             alpha: 0.9,
                                                           ),
@@ -2460,7 +2460,7 @@ class _TimelineBandPainter extends CustomPainter {
             style: TextStyle(
               fontSize: 8.5,
               fontWeight: FontWeight.w900,
-              color: palette.surface,
+              color: palette.onSolidAccent,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -2489,7 +2489,7 @@ class _TimelineBandPainter extends CustomPainter {
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
       final wavePaintActiveSeg = Paint()
-        ..color = palette.surface.withValues(alpha: 0.60)
+        ..color = palette.onSolidAccent.withValues(alpha: 0.65)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
 
@@ -2562,7 +2562,7 @@ class _TimelineBandPainter extends CustomPainter {
             Offset(x, baselineY + 4),
             Paint()
               ..color = inActiveBar
-                  ? palette.surface.withValues(alpha: 0.65)
+                  ? palette.onSolidAccent.withValues(alpha: 0.65)
                   : palette.border
               ..strokeWidth = 1.2,
           );
@@ -2573,7 +2573,7 @@ class _TimelineBandPainter extends CustomPainter {
               style: TextStyle(
                 fontSize: 9.0,
                 fontWeight: FontWeight.w800,
-                color: inActiveBar ? palette.surface : palette.textSecondary,
+                color: inActiveBar ? palette.onSolidAccent : palette.textSecondary,
                 fontFamily: 'monospace',
               ),
             ),
@@ -2586,7 +2586,7 @@ class _TimelineBandPainter extends CustomPainter {
             Offset(x, baselineY + 3),
             Paint()
               ..color = inActiveBar
-                  ? palette.surface.withValues(alpha: 0.45)
+                  ? palette.onSolidAccent.withValues(alpha: 0.45)
                   : palette.borderSubtle
               ..strokeWidth = 0.9,
           );
@@ -2597,7 +2597,7 @@ class _TimelineBandPainter extends CustomPainter {
         if (beat.chord.trim().isEmpty) continue;
 
         final Color lineColor = inActiveBar
-            ? palette.surface
+            ? palette.onSolidAccent
             : switch (beat.bellows) {
                 BellowsMode.pull => const Color(0xFF16A34A),
                 BellowsMode.push => const Color(0xFFDC2626),
@@ -2792,7 +2792,7 @@ class _TransportChipButton extends StatelessWidget {
         : (active ? activeColor : context.palette.surface);
     final fg = !enabled
         ? context.palette.textFaint
-        : (active ? Colors.white : context.palette.surfaceMuted);
+        : (active ? context.palette.onSolidAccent : context.palette.textPrimary);
     final border = !enabled
         ? context.palette.border
         : (active ? activeColor : context.palette.border);
@@ -2971,7 +2971,7 @@ class _TimelineChordEditorDialogState
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: context.palette.surface,
+                    color: context.palette.onSolidAccent,
                   ),
                 ),
               ),

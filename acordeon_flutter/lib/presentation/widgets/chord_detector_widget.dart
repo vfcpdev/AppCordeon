@@ -118,7 +118,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                       child: FaIcon(
                         FontAwesomeIcons.powerOff,
                         size: 8.5,
-                        color: context.palette.surface,
+                        color: context.palette.onSolidAccent,
                       ),
                     ),
                   ),
@@ -503,7 +503,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                       style: TextStyle(
                                         fontSize: 7.5,
                                         fontWeight: FontWeight.bold,
-                                        color: context.palette.surface,
+                                        color: context.palette.onSolidAccent,
                                       ),
                                     ),
                                   ],
@@ -549,7 +549,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                         style: TextStyle(
                                           fontSize: 7.5,
                                           fontWeight: FontWeight.bold,
-                                          color: context.palette.surface,
+                                          color: context.palette.onSolidAccent,
                                         ),
                                       ),
                                     ],

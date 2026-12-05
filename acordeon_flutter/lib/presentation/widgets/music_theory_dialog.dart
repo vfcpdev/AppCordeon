@@ -84,16 +84,18 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: context.palette.surface,
+                            color: context.palette.onSolidAccent,
                             letterSpacing: -0.2,
                           ),
                         ),
-                        SizedBox(height: 1),
+                        const SizedBox(height: 1),
                         Text(
                           'De los fundamentos del pentagrama a la armonía y progresiones tradicionales',
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: context.palette.textFaint,
+                            color: context.palette.onSolidAccent.withValues(
+                              alpha: 0.78,
+                            ),
                           ),
                         ),
                       ],
