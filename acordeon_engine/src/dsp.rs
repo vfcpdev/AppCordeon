@@ -191,7 +191,15 @@ pub struct Biquad {
 
 impl Biquad {
     pub fn bypass() -> Self {
-        Self { b0: 1.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0, z1: 0.0, z2: 0.0 }
+        Self {
+            b0: 1.0,
+            b1: 0.0,
+            b2: 0.0,
+            a1: 0.0,
+            a2: 0.0,
+            z1: 0.0,
+            z2: 0.0,
+        }
     }
 
     pub fn lowpass(sample_rate: f32, freq: f32, q: f32) -> Self {
@@ -258,7 +266,7 @@ impl Biquad {
 pub struct CabinetFilter {
     body: Biquad,
     nasal: Biquad,
-    box: Biquad,
+    box_filter: Biquad,
     sample_rate: f32,
 }
 
@@ -267,7 +275,7 @@ impl CabinetFilter {
         let mut f = Self {
             body: Biquad::bypass(),
             nasal: Biquad::bypass(),
-            box: Biquad::bypass(),
+            box_filter: Biquad::bypass(),
             sample_rate: 44_100.0,
         };
         f.set_sample_rate(sample_rate);
@@ -292,20 +300,20 @@ impl CabinetFilter {
             tuning::NASAL_Q,
             tuning::NASAL_GAIN_DB,
         );
-        self.box = Biquad::lowpass(self.sample_rate, tuning::BOX_LP_HZ, 0.707);
+        self.box_filter = Biquad::lowpass(self.sample_rate, tuning::BOX_LP_HZ, 0.707);
     }
 
     #[inline]
     pub fn process(&mut self, x: f32) -> f32 {
         let s = self.body.process(x);
         let s = self.nasal.process(s);
-        self.box.process(s)
+        self.box_filter.process(s)
     }
 
     pub fn reset(&mut self) {
         self.body.reset();
         self.nasal.reset();
-        self.box.reset();
+        self.box_filter.reset();
     }
 }
 
@@ -469,39 +477,42 @@ impl ReedSet {
         }
         let energy: f32 = amps.iter().map(|a| a * a * 0.5).sum();
         let rms = if energy > 1e-9 { energy.sqrt() } else { 1.0 };
-        Self { amplitudes: amps.into_boxed_slice(), gain: rms.recip() }
+        Self {
+            amplitudes: amps.into_boxed_slice(),
+            gain: rms.recip(),
+        }
     }
 
     /// Perfil "lengüeta metálica libre": armónicos pares e impares con un
     /// zumbido meso-agudo (5–11) característico.
     pub fn metallic() -> Self {
         Self::from_amplitudes(&[
-            1.00, 0.62, 0.58, 0.34, 0.30, 0.20, 0.24, 0.14, 0.18, 0.13, 0.15, 0.10, 0.09,
-            0.06, 0.05, 0.035, 0.03, 0.022, 0.018, 0.012, 0.009, 0.006,
+            1.00, 0.62, 0.58, 0.34, 0.30, 0.20, 0.24, 0.14, 0.18, 0.13, 0.15, 0.10, 0.09, 0.06,
+            0.05, 0.035, 0.03, 0.022, 0.018, 0.012, 0.009, 0.006,
         ])
     }
 
     /// Perfil cálido (cassotto) para el registro de bajos.
     pub fn warm() -> Self {
         Self::from_amplitudes(&[
-            1.00, 0.55, 0.42, 0.28, 0.20, 0.13, 0.12, 0.09, 0.07, 0.05, 0.035, 0.025, 0.02,
-            0.015, 0.012, 0.009, 0.007, 0.005, 0.004, 0.003, 0.002, 0.002,
+            1.00, 0.55, 0.42, 0.28, 0.20, 0.13, 0.12, 0.09, 0.07, 0.05, 0.035, 0.025, 0.02, 0.015,
+            0.012, 0.009, 0.007, 0.005, 0.004, 0.003, 0.002, 0.002,
         ])
     }
 
     /// Perfil brillante (piccolo) con más contenido superior.
     pub fn bright() -> Self {
         Self::from_amplitudes(&[
-            0.35, 0.60, 0.52, 0.46, 0.40, 0.34, 0.28, 0.23, 0.19, 0.15, 0.12, 0.10, 0.08,
-            0.06, 0.05, 0.04, 0.03, 0.025, 0.02, 0.015, 0.012, 0.01,
+            0.35, 0.60, 0.52, 0.46, 0.40, 0.34, 0.28, 0.23, 0.19, 0.15, 0.12, 0.10, 0.08, 0.06,
+            0.05, 0.04, 0.03, 0.025, 0.02, 0.015, 0.012, 0.01,
         ])
     }
 
     /// Perfil musette secundario (más cálido, batimento limpio).
     pub fn musette() -> Self {
         Self::from_amplitudes(&[
-            1.00, 0.58, 0.40, 0.26, 0.19, 0.13, 0.12, 0.09, 0.08, 0.06, 0.05, 0.04, 0.03,
-            0.025, 0.02, 0.015, 0.012, 0.01, 0.008, 0.006, 0.005, 0.004,
+            1.00, 0.58, 0.40, 0.26, 0.19, 0.13, 0.12, 0.09, 0.08, 0.06, 0.05, 0.04, 0.03, 0.025,
+            0.02, 0.015, 0.012, 0.01, 0.008, 0.006, 0.005, 0.004,
         ])
     }
 
@@ -586,8 +597,7 @@ impl ReedOscillator {
             .clamp(tuning::MIN_REED_HZ, tuning::MAX_REED_HZ);
         self.inc = (freq as f64) / self.sample_rate as f64;
         let limit = self.sample_rate * tuning::NYQUIST_MARGIN;
-        self.max_harmonics = (limit / freq.max(tuning::MIN_REED_HZ))
-            .max(1.0) as usize;
+        self.max_harmonics = (limit / freq.max(tuning::MIN_REED_HZ)).max(1.0) as usize;
         self.max_harmonics = self.max_harmonics.min(self.harmonics);
     }
 
@@ -691,7 +701,10 @@ mod tests {
             out_high = lp.process((2.0 * PI * 10_000.0 * t).sin());
         }
         assert!(out_low.is_finite() && out_high.is_finite());
-        assert!(out_high.abs() < 0.05, "10 kHz debe quedar atenuado: {out_high}");
+        assert!(
+            out_high.abs() < 0.05,
+            "10 kHz debe quedar atenuado: {out_high}"
+        );
     }
 
     #[test]

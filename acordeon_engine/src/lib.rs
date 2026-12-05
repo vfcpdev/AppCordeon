@@ -1,6 +1,7 @@
 pub mod audio_analysis;
 pub mod audio_driver;
 pub mod chord_detector;
+pub mod dsp;
 pub mod pitch_shifter;
 pub mod synth;
 pub mod voice;

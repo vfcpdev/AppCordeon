@@ -1,6 +1,32 @@
-use crate::voice::AccordionVoice;
+//! Mezclador polifónico del acordeón.
+//!
+//! El [`AccordionSynth`] es el único punto que conoce a todas las voces: decide
+//! cuántas lengüetas están abiertas, reparte el aire del fuelle (*air
+//! starvation*), separa la reverberación de la mano izquierda (bajos Stradella)
+//! y aplica el limitador cálido de salida.
+//!
+//! ### Flujo por muestra
+//! 1. [`BellowsDynamics`] convierte la presión → `(amplitud, cents, brillo)`.
+//! 2. [`MechanicalNoise`] dispara el clic de válvula al abrir/cerrar teclas.
+//! 3. Total de lengüetas abiertas = Σ `active_reed_count()` → sag global.
+//! 4. Cada voz se renderiza (perfil × detune × envolvente) y aporta a:
+//!    - bus de melodía (mano derecha) o
+//!    - bus de bajos (mano izquierda), con realce `BASS_BOOST_DB` en 80–300 Hz.
+//! 5. Luces de la onda de la pista + metrónomo.
+//! 6. Mezcla, `tanh` de saturación acústica y hard-clip de seguridad.
+//!
+//! Nada de este módulo reserva memoria dentro de [`DspRenderer::process_interleaved`].
 
+use crate::dsp::{tuning, BellowsDynamics, Biquad, MechanicalNoise};
+use crate::voice::{AccordionVoice, ReedBank};
+
+/// Máximo de voces simultáneas (notas de las dos manos).
 pub const MAX_POLYPHONY: usize = 32;
+
+/// Ganancia de los bajos Stradella (mano izquierda) en la banda 80–300 Hz.
+const BASS_BOOST_DB: f32 = 3.0;
+/// Ganancia general de las voces antes del limitador.
+const VOICE_GAIN: f32 = 0.50;
 
 /// Segregación de Interfaz para recepción de eventos MIDI (ISP).
 pub trait MidiReceiver {
@@ -17,10 +43,34 @@ pub trait DspRenderer {
     }
 }
 
+/// Cola de mensajes MIDI sin asignaciones (productor/consumidor por índices).
+#[derive(Clone, Copy, Debug)]
+pub enum SynthCommand {
+    NoteOn(u8),
+    NoteOff(u8),
+    AllNotesOff,
+    SetBank(ReedBank),
+    SetBellows(f32),
+}
+
+/// Capacidad de la cola de eventos entre el hilo UI y el hilo de audio.
+pub const COMMAND_QUEUE_SIZE: usize = 64;
+
 pub struct AccordionSynth {
     pub sample_rate: f32,
     pub master_volume: f32,
     voices: Vec<AccordionVoice>,
+
+    /// Presión objetivo del fuelle `0..1` (la fija la UI o la expresión).
+    bellows_target: f32,
+    bellows: BellowsDynamics,
+    key_click: MechanicalNoise,
+
+    /// Efecto relegado a la mano izquierda (bajos): realce 80–300 Hz.
+    bass_body: Biquad,
+    bass_presence: Biquad,
+
+    // ── Metrónomo y pista de audio (funcionalidad del producto existente) ──
     click_samples_left: usize,
     click_total_samples: usize,
     click_gain: f32,
@@ -49,7 +99,11 @@ pub struct AccordionSynth {
 
 impl AccordionSynth {
     pub fn new(sample_rate: f32) -> Self {
-        let safe_sr = if sample_rate <= 0.0 { 44100.0 } else { sample_rate };
+        let safe_sr = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
         let mut voices = Vec::with_capacity(MAX_POLYPHONY);
         for _ in 0..MAX_POLYPHONY {
             voices.push(AccordionVoice::new(safe_sr));
@@ -58,6 +112,11 @@ impl AccordionSynth {
             sample_rate: safe_sr,
             master_volume: 0.85,
             voices,
+            bellows_target: 0.0,
+            bellows: BellowsDynamics::new(safe_sr),
+            key_click: MechanicalNoise::new(0xC1C1_A5A5),
+            bass_body: Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB),
+            bass_presence: Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6),
             click_samples_left: 0,
             click_total_samples: 1,
             click_gain: 0.0,
@@ -75,7 +134,7 @@ impl AccordionSynth {
             track_first_beat_sec: 0.0,
             track_original_samples: Vec::new(),
             track_samples: Vec::new(),
-            track_sample_rate: 44100.0,
+            track_sample_rate: 44_100.0,
             track_playing: false,
             track_pos: 0.0,
             track_volume: 0.8,
@@ -85,6 +144,72 @@ impl AccordionSynth {
         }
     }
 
+    // ─────────────────────────── Expresión / fuelle ───────────────────────────
+
+    /// Presión del fuelle objetivo (`0.0` cerrado, `1.0` máxima).
+    /// El motor la suaviza internamente, así que se puede llamar por frame.
+    pub fn set_bellows_pressure(&mut self, pressure: f32) {
+        self.bellows_target = if pressure.is_finite() {
+            pressure.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+
+    /// Presión suavizada actual (útil para tests y UI).
+    pub fn bellows_pressure(&self) -> f32 {
+        self.bellows.current()
+    }
+
+    /// Cambia el registro de lengüetas de todas las voces (8', 16', musette…).
+    pub fn set_bank(&mut self, bank: ReedBank) {
+        for v in &mut self.voices {
+            v.set_bank(bank);
+        }
+    }
+
+    /// Aplica comandos encolados por el hilo de UI (sin locks innecesarios).
+    pub fn apply_command(&mut self, cmd: SynthCommand) {
+        match cmd {
+            SynthCommand::NoteOn(n) => self.note_on(n),
+            SynthCommand::NoteOff(n) => self.note_off(n),
+            SynthCommand::AllNotesOff => self.all_notes_off(),
+            SynthCommand::SetBank(b) => self.set_bank(b),
+            SynthCommand::SetBellows(p) => self.set_bellows_pressure(p),
+        }
+    }
+
+    pub fn set_sample_rate(&mut self, sample_rate: f32) {
+        let safe_sr = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
+        self.sample_rate = safe_sr;
+        for v in &mut self.voices {
+            v.set_sample_rate(safe_sr);
+        }
+        self.bellows.set_sample_rate(safe_sr);
+        self.key_click.set_sample_rate(safe_sr);
+        self.bass_body = Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB);
+        self.bass_presence = Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6);
+    }
+
+    pub fn set_volume(&mut self, vol: f32) {
+        self.master_volume = if vol.is_finite() {
+            vol.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+
+    /// Número total de lengüetas abiertas (fuente del sag / compresión física).
+    pub fn open_reed_count(&self) -> usize {
+        self.voices.iter().map(|v| v.active_reed_count()).sum()
+    }
+
+    // ─────────────────────────── Pista de audio ───────────────────────────
+
     pub fn track_load_pcm(&mut self, samples: Vec<f32>, sample_rate: f32) -> f64 {
         self.track_original_samples = samples.clone();
         self.track_samples = if self.track_pitch_semitones != 0 {
@@ -92,7 +217,11 @@ impl AccordionSynth {
         } else {
             samples
         };
-        self.track_sample_rate = if sample_rate > 0.0 { sample_rate } else { 44100.0 };
+        self.track_sample_rate = if sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
         self.track_pos = 0.0;
         self.track_playing = false;
         self.track_grain_phase = 0.0;
@@ -136,7 +265,11 @@ impl AccordionSynth {
     }
 
     pub fn track_set_rate(&mut self, rate: f32) {
-        self.track_rate = if rate.is_finite() { rate.clamp(0.25, 3.0) } else { 1.0 };
+        self.track_rate = if rate.is_finite() {
+            rate.clamp(0.25, 3.0)
+        } else {
+            1.0
+        };
     }
 
     pub fn track_set_pitch(&mut self, semitones: i32) {
@@ -208,15 +341,25 @@ impl AccordionSynth {
         }
         let frac = (pos - idx as f64) as f32;
         let s0 = self.track_samples[idx];
-        let s1 = if idx + 1 < len { self.track_samples[idx + 1] } else { s0 };
+        let s1 = if idx + 1 < len {
+            self.track_samples[idx + 1]
+        } else {
+            s0
+        };
         s0 + (s1 - s0) * frac
     }
 
-    /// Configura el reloj del metrónomo con precisión de muestra (sample-accurate) en Rust.
+    // ─────────────────────────── Metrónomo ───────────────────────────
+
+    /// Configura el reloj del metrónomo con precisión de muestra en Rust.
     pub fn set_metronome(&mut self, active: bool, bpm: f32, volume: f32) {
         let was_active = self.metronome_active;
         self.metronome_active = active;
-        self.metronome_bpm = if bpm.is_finite() && bpm >= 20.0 { bpm } else { 120.0 };
+        self.metronome_bpm = if bpm.is_finite() && bpm >= 20.0 {
+            bpm
+        } else {
+            120.0
+        };
         self.metronome_volume = volume.clamp(0.0, 1.0);
         if active && !was_active {
             self.metronome_sample_pos = 0.0;
@@ -230,22 +373,24 @@ impl AccordionSynth {
         }
     }
 
-    /// Ajusta el desplazamiento del primer beat (`first_beat_offset + beatNudgeOffset` en segundos)
-    /// para enganchar el metrónomo muestra-a-muestra con la pista en reproducción.
+    /// Ajusta el desplazamiento del primer beat en segundos.
     pub fn set_metronome_offset(&mut self, offset_sec: f64) {
-        self.metronome_offset_sec = if offset_sec.is_finite() { offset_sec } else { 0.0 };
+        self.metronome_offset_sec = if offset_sec.is_finite() {
+            offset_sec
+        } else {
+            0.0
+        };
         self.metronome_last_track_beat = i64::MIN;
     }
 
-    /// Registra los tiempos dinámicos exactos de cada beat del audio en segundos para seguir
-    /// variaciones de velocidad y tempos irregulares muestra-a-muestra sin retardo.
+    /// Registra los tiempos exactos de cada beat del audio (segundos).
     pub fn set_track_beat_times(&mut self, beats: Vec<f64>) {
         self.track_first_beat_sec = beats.first().copied().unwrap_or(0.0);
         self.track_beat_times = beats;
         self.metronome_last_track_beat = i64::MIN;
     }
 
-    /// Dispara un chasquido seco de metrónomo (18 ms) en el mezclador Rust.
+    /// Dispara un chasquido seco de metrónomo (18 ms).
     pub fn play_click(&mut self, is_downbeat: bool, volume: f32) {
         let total = (0.018 * self.sample_rate).round().max(64.0) as usize;
         self.click_total_samples = total;
@@ -256,50 +401,72 @@ impl AccordionSynth {
         self.click_seed = if is_downbeat { 1337 } else { 7331 };
     }
 
-    pub fn set_sample_rate(&mut self, sample_rate: f32) {
-        let safe_sr = if sample_rate <= 0.0 { 44100.0 } else { sample_rate };
-        self.sample_rate = safe_sr;
-        for v in &mut self.voices {
-            v.set_sample_rate(safe_sr);
+    #[inline]
+    fn next_click_sample(&mut self) -> f32 {
+        if self.click_samples_left == 0 {
+            return 0.0;
         }
+        let elapsed = (self.click_total_samples - self.click_samples_left) as f32;
+        let env = (-(elapsed / self.click_total_samples as f32) * 6.5).exp();
+        self.click_seed = self
+            .click_seed
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
+        let noise = ((self.click_seed >> 16) as f32 / 32768.0) - 1.0;
+        self.click_phase = (self.click_phase
+            + 2.0 * std::f32::consts::PI * self.click_freq / self.sample_rate)
+            .fract();
+        let snap = (noise * 0.65 + (self.click_phase * std::f32::consts::TAU).sin() * 0.35)
+            * env
+            * self.click_gain;
+        self.click_samples_left -= 1;
+        snap
     }
 
-    pub fn set_volume(&mut self, vol: f32) {
-        self.master_volume = vol.clamp(0.0, 1.0);
+    // ─────────────────────────── Voces ───────────────────────────
+
+    /// Voces activas con `midi_note` (para tests de mezcla).
+    pub fn active_notes(&self) -> impl Iterator<Item = u8> + '_ {
+        self.voices
+            .iter()
+            .filter(|v| v.is_active)
+            .map(|v| v.midi_note)
     }
 }
 
 impl MidiReceiver for AccordionSynth {
-    /// Activa una nota MIDI implementando asignación de voz y robo inteligente (Voice Stealing).
+    /// Activa una nota MIDI con robo inteligente de voz (Least Audible).
     ///
     /// # Tripla de Hoare:
     /// - {P}: `midi_note <= 127`.
-    /// - {Q}: Al menos una voz en `self.voices` está activa con `midi_note`.
+    /// - {Q}: Al menos una voz de `self.voices` está activa con `midi_note`.
     fn note_on(&mut self, midi_note: u8) {
-        // 1. Si ya está sonando, refrescarla
+        // 1. Si ya está sonando, re-dispara la fase (legato/retrigger).
         for v in &mut self.voices {
             if v.is_active && v.midi_note == midi_note {
                 v.note_on(midi_note);
+                self.key_click.trigger(0.8);
                 return;
             }
         }
 
-        // 2. Asignar a la primera voz inactiva disponible
+        // 2. Primera voz inactiva.
         for v in &mut self.voices {
             if !v.is_active {
                 v.note_on(midi_note);
+                self.key_click.trigger(0.8);
                 return;
             }
         }
 
-        // 3. Robo inteligente de voz (Least Audible Stealing):
-        // Robar la voz que tenga el nivel de envolvente más bajo en lugar de siempre la primera.
-        if let Some(quietest) = self
-            .voices
-            .iter_mut()
-            .min_by(|a, b| a.envelope.partial_cmp(&b.envelope).unwrap_or(std::cmp::Ordering::Equal))
-        {
+        // 3. Robo de la voz menos audible.
+        if let Some(quietest) = self.voices.iter_mut().min_by(|a, b| {
+            a.envelope_level()
+                .partial_cmp(&b.envelope_level())
+                .unwrap_or(std::cmp::Ordering::Equal)
+        }) {
             quietest.note_on(midi_note);
+            self.key_click.trigger(0.8);
         }
     }
 
@@ -307,6 +474,7 @@ impl MidiReceiver for AccordionSynth {
         for v in &mut self.voices {
             if v.is_active && v.midi_note == midi_note {
                 v.note_off();
+                self.key_click.trigger(0.5);
             }
         }
     }
@@ -319,13 +487,12 @@ impl MidiReceiver for AccordionSynth {
 }
 
 impl DspRenderer for AccordionSynth {
-    /// Rellena el buffer estéreo o multicanal PCM intercalado.
+    /// Rellena el buffer PCM intercalado (mono o multicanal, mismo contenido).
     ///
     /// # Tripla de Hoare:
-    /// - {P}: `out_buffer` es mutable y `channels > 0`.
-    /// - {Q}: Todos los valores en `out_buffer` están estrictamente acotados `[-1.0, 1.0]`
-    ///        sin desbordamiento ni `NaN`.
-    /// - {I}: Cero asignaciones de memoria dinámica (`no-alloc`) en tiempo real.
+    /// - {P}: `out_buffer` no vacío y `channels > 0`.
+    /// - {Q}: Todos los valores quedan en `[-1.0, 1.0]` y son finitos.
+    /// - {I}: Cero asignaciones de memoria dinámica (`no-alloc`).
     fn process_interleaved(&mut self, out_buffer: &mut [f32], channels: usize) {
         if channels == 0 || out_buffer.is_empty() {
             return;
@@ -334,18 +501,21 @@ impl DspRenderer for AccordionSynth {
         let num_frames = out_buffer.len() / channels;
         let track_synced_metronome =
             self.metronome_active && self.track_playing && !self.track_samples.is_empty();
-        let samples_per_beat = if self.metronome_active && !track_synced_metronome && self.metronome_bpm > 0.0 {
-            let eff_bpm = (self.metronome_bpm as f64) * (self.track_rate as f64);
-            (self.sample_rate as f64) * 60.0 / eff_bpm.max(20.0)
-        } else {
-            0.0
-        };
+        let samples_per_beat =
+            if self.metronome_active && !track_synced_metronome && self.metronome_bpm > 0.0 {
+                let eff_bpm = (self.metronome_bpm as f64) * (self.track_rate as f64);
+                (self.sample_rate as f64) * 60.0 / eff_bpm.max(20.0)
+            } else {
+                0.0
+            };
         let track_beat_dur = if track_synced_metronome && self.metronome_bpm > 0.0 {
             60.0 / (self.metronome_bpm as f64)
         } else {
             0.0
         };
+
         for frame in 0..num_frames {
+            // ── Metrónomo ──────────────────────────────────────────────────
             if track_synced_metronome && !self.track_beat_times.is_empty() {
                 let track_sec = self.track_pos / (self.track_sample_rate as f64);
                 let nudge = self.metronome_offset_sec - self.track_first_beat_sec;
@@ -356,7 +526,8 @@ impl DspRenderer for AccordionSynth {
                     if beat_idx != self.metronome_last_track_beat {
                         let pos_in_beat = target_t - self.track_beat_times[count - 1];
                         if self.metronome_last_track_beat != i64::MIN || pos_in_beat < 0.025 {
-                            self.play_click(beat_idx.rem_euclid(4) == 0, self.metronome_volume);
+                            let downbeat = beat_idx.rem_euclid(4) == 0;
+                            self.play_click(downbeat, self.metronome_volume);
                         }
                         self.metronome_last_track_beat = beat_idx;
                     }
@@ -372,7 +543,8 @@ impl DspRenderer for AccordionSynth {
                     if beat_idx != self.metronome_last_track_beat {
                         let pos_in_beat = rel_pos - (beat_idx as f64) * track_beat_dur;
                         if self.metronome_last_track_beat != i64::MIN || pos_in_beat < 0.025 {
-                            self.play_click(beat_idx.rem_euclid(4) == 0, self.metronome_volume);
+                            let downbeat = beat_idx.rem_euclid(4) == 0;
+                            self.play_click(downbeat, self.metronome_volume);
                         }
                         self.metronome_last_track_beat = beat_idx;
                     }
@@ -384,30 +556,41 @@ impl DspRenderer for AccordionSynth {
                 if self.metronome_sample_pos >= samples_per_beat {
                     self.metronome_sample_pos -= samples_per_beat;
                     self.metronome_beat = (self.metronome_beat + 1) % 4;
-                    self.play_click(self.metronome_beat == 0, self.metronome_volume);
+                    let downbeat = self.metronome_beat == 0;
+                    self.play_click(downbeat, self.metronome_volume);
                 }
             }
-            let mut sum = 0.0f32;
+
+            // ── Fuelle + clic de válvula ──────────────────────────────────
+            let bellows_state = self.bellows.process(self.bellows_target);
+            let click = self.key_click.next_sample();
+
+            // ── Voces: sag global proporcional a las lengüetas abiertas ───
+            let open_reeds = self.open_reed_count();
+            let mut melody = 0.0f32;
+            let mut bass = 0.0f32;
             for v in &mut self.voices {
                 if v.is_active {
-                    sum += v.next_sample();
+                    let s = v.next_sample(&bellows_state, open_reeds);
+                    if v.is_bass_side {
+                        bass += s;
+                    } else {
+                        melody += s;
+                    }
                 }
             }
 
-            if self.click_samples_left > 0 {
-                let elapsed = (self.click_total_samples - self.click_samples_left) as f32;
-                let progress = elapsed / self.click_total_samples as f32;
-                let env = (-progress * 6.5).exp();
-                self.click_seed = self.click_seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                let noise = ((self.click_seed >> 16) as f32 / 32768.0) - 1.0;
-                self.click_phase += 2.0 * std::f32::consts::PI * self.click_freq / self.sample_rate;
-                let snap = (noise * 0.65 + self.click_phase.sin() * 0.35) * env * self.click_gain;
-                sum += snap;
-                self.click_samples_left -= 1;
-            }
+            // Bajos Stradella: cuerpo en 80–300 Hz (caja izquierda del instrumento).
+            let bass_shaped = self.bass_presence.process(bass) + self.bass_body.process(bass) * 0.5;
+
+            // ── Pista, metrónomo y clic mecánico ──────────────────────────
+            let mut sum = (melody + bass_shaped) * VOICE_GAIN;
+            sum += click;
+            sum += self.next_click_sample();
 
             if self.track_playing && !self.track_samples.is_empty() {
-                let step = (self.track_rate as f64) * (self.track_sample_rate as f64) / (self.sample_rate as f64);
+                let step = (self.track_rate as f64) * (self.track_sample_rate as f64)
+                    / (self.sample_rate as f64);
                 let sample = self.sample_track_at(self.track_pos);
                 sum += sample * self.track_volume * 1.8;
                 self.track_pos += step;
@@ -417,13 +600,94 @@ impl DspRenderer for AccordionSynth {
                 }
             }
 
-            // Saturación armónica suave (soft-clipping) simulando la resonancia de la caja acústica:
-            // Invariante matemático: tanh(x) \in (-1.0, 1.0) para todo x real.
-            let out = (sum * self.master_volume * 0.45).tanh();
+            // Saturación acústica cálida: tanh(x) ∈ (−1, 1) para todo x real.
+            let out = ((sum * self.master_volume).tanh()).clamp(-1.0, 1.0);
 
             for ch in 0..channels {
                 out_buffer[frame * channels + ch] = out;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(synth: &mut AccordionSynth, frames: usize) -> Vec<f32> {
+        let mut buf = vec![0.0f32; frames];
+        synth.process_buffer(&mut buf);
+        buf
+    }
+
+    fn peak(buf: &[f32]) -> f32 {
+        buf.iter().fold(0.0f32, |acc, s| acc.max(s.abs()))
+    }
+
+    #[test]
+    fn silence_when_no_notes() {
+        let mut synth = AccordionSynth::new(48_000.0);
+        synth.set_bellows_pressure(0.9);
+        let buf = render(&mut synth, 4_096);
+        assert!(buf.iter().all(|s| s.is_finite()));
+        assert!(peak(&buf) < 1e-3);
+    }
+
+    #[test]
+    fn single_note_with_bellows_expression_sounds() {
+        let mut synth = AccordionSynth::new(48_000.0);
+        synth.set_bank(ReedBank::Master);
+        synth.set_bellows_pressure(0.8);
+        synth.note_on(69);
+        let buf = render(&mut synth, 24_000);
+        assert!(peak(&buf) > 0.02, "la nota debe ser audible");
+        assert!(buf.iter().all(|s| s.abs() <= 1.0));
+    }
+
+    #[test]
+    fn chord_is_not_harsher_than_single_note() {
+        let mut single = AccordionSynth::new(48_000.0);
+        single.set_bellows_pressure(0.9);
+        single.note_on(60);
+        let p_single = peak(&render(&mut single, 24_000));
+
+        let mut chord = AccordionSynth::new(48_000.0);
+        chord.set_bellows_pressure(0.9);
+        for n in [60, 64, 67] {
+            chord.note_on(n);
+        }
+        let p_chord = peak(&render(&mut chord, 24_000));
+
+        assert!(p_chord <= 1.0);
+        // El sag reduce el pico por voz: el acorde no debe saturar notablemente.
+        assert!(
+            p_chord < p_single * 2.2,
+            "acorde ({p_chord}) desproporcionado frente a nota ({p_single})"
+        );
+        assert_eq!(chord.open_reed_count(), 3);
+    }
+
+    #[test]
+    fn all_notes_off_returns_to_silence() {
+        let mut synth = AccordionSynth::new(48_000.0);
+        synth.set_bellows_pressure(0.8);
+        synth.note_on(60);
+        synth.note_on(64);
+        render(&mut synth, 8_000);
+        synth.all_notes_off();
+        render(&mut synth, 48_000);
+        let tail = render(&mut synth, 4_096);
+        assert!(peak(&tail) < 0.01, "pico residual {}", peak(&tail));
+    }
+
+    #[test]
+    fn commands_drive_the_synth() {
+        let mut synth = AccordionSynth::new(44_100.0);
+        synth.apply_command(SynthCommand::SetBellows(0.7));
+        synth.apply_command(SynthCommand::SetBank(ReedBank::Musette));
+        synth.apply_command(SynthCommand::NoteOn(55));
+        let buf = render(&mut synth, 8_192);
+        assert!(peak(&buf) > 0.01);
+        synth.apply_command(SynthCommand::NoteOff(55));
     }
 }
