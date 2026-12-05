@@ -420,7 +420,7 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
                                     ? FaIcon(
                                         FontAwesomeIcons.check,
                                         size: 9.5,
-                                        color: context.palette.surface,
+                                        color: context.palette.onSolidAccent,
                                       )
                                     : null,
                               ),

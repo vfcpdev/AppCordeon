@@ -361,7 +361,7 @@ class HomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ],
@@ -371,11 +371,11 @@ class HomeScreen extends ConsumerWidget {
                         child: InkWell(
                           onTap: onDock,
                           child: Padding(
-                            padding: EdgeInsets.all(2.0),
+                            padding: const EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ),
@@ -470,7 +470,7 @@ class HomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ],
@@ -480,11 +480,11 @@ class HomeScreen extends ConsumerWidget {
                         child: InkWell(
                           onTap: onDock,
                           child: Padding(
-                            padding: EdgeInsets.all(2.0),
+                            padding: const EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ),
@@ -575,7 +575,7 @@ class HomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ],
@@ -585,11 +585,11 @@ class HomeScreen extends ConsumerWidget {
                         child: InkWell(
                           onTap: onDock,
                           child: Padding(
-                            padding: EdgeInsets.all(2.0),
+                            padding: const EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: context.palette.surface,
+                              color: context.palette.onSolidAccent,
                             ),
                           ),
                         ),

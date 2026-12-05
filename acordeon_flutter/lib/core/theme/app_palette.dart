@@ -54,6 +54,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color tintRedBorder;
   final Color tintPurpleBorder;
 
+  /// Texto/ícono de alto contraste sobre fondos de tinte suave (`tint*`).
+  final Color tintBlueText;
+  final Color tintGreenText;
+  final Color tintAmberText;
+  final Color tintRedText;
+  final Color tintPurpleText;
+
+  /// Texto/ícono blanco garantizado sobre botones/badges de color sólido
+  /// (`#0284C7`, `#16A34A`, `#DC2626`, `#7C3AED`, `#D97706`, `#0F172A`, etc.)
+  /// en ambos temas (claro y oscuro).
+  final Color onSolidAccent;
+
   const AppPalette({
     required this.surface,
     required this.surfaceMuted,
@@ -75,9 +87,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.tintAmberBorder,
     required this.tintRedBorder,
     required this.tintPurpleBorder,
+    this.tintBlueText = const Color(0xFF0369A1),
+    this.tintGreenText = const Color(0xFF047857),
+    this.tintAmberText = const Color(0xFFB45309),
+    this.tintRedText = const Color(0xFFB91C1C),
+    this.tintPurpleText = const Color(0xFF6D28D9),
+    this.onSolidAccent = const Color(0xFFFFFFFF),
   });
 
-  /// Paleta del tema claro: reproduce exactamente los colores previos.
+  /// Paleta del tema claro: reproduce exactamente los colores previos con contraste AA/AAA.
   static const AppPalette light = AppPalette(
     surface: Color(0xFFFFFFFF),
     surfaceMuted: Color(0xFFF8FAFC),
@@ -85,9 +103,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     border: Color(0xFFCBD5E1),
     borderSubtle: Color(0xFFE2E8F0),
     textPrimary: Color(0xFF0F172A),
-    textSecondary: Color(0xFF475569),
-    textMuted: Color(0xFF64748B),
-    textFaint: Color(0xFF94A3B8),
+    textSecondary: Color(0xFF334155),
+    textMuted: Color(0xFF475569),
+    textFaint: Color(0xFF64748B),
     shadow: Color(0xFF000000),
     tintBlue: Color(0xFFE0F2FE),
     tintGreen: Color(0xFFECFDF5),
@@ -99,9 +117,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintAmberBorder: Color(0xFFFDE68A),
     tintRedBorder: Color(0xFFFCA5A5),
     tintPurpleBorder: Color(0xFFDDD6FE),
+    tintBlueText: Color(0xFF0369A1),
+    tintGreenText: Color(0xFF047857),
+    tintAmberText: Color(0xFF92400E),
+    tintRedText: Color(0xFFB91C1C),
+    tintPurpleText: Color(0xFF6D28D9),
+    onSolidAccent: Color(0xFFFFFFFF),
   );
 
-  /// Paleta del tema oscuro: superficies pizarra profundas y texto claro.
+  /// Paleta del tema oscuro: superficies pizarra profundas y texto claro con contraste AA/AAA.
   static const AppPalette dark = AppPalette(
     surface: Color(0xFF1E293B),
     surfaceMuted: Color(0xFF172334),
@@ -111,7 +135,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: Color(0xFFF1F5F9),
     textSecondary: Color(0xFFCBD5E1),
     textMuted: Color(0xFF94A3B8),
-    textFaint: Color(0xFF64748B),
+    textFaint: Color(0xFF8B9BB2),
     shadow: Color(0xFF000000),
     tintBlue: Color(0xFF0B2A44),
     tintGreen: Color(0xFF0B2F26),
@@ -123,6 +147,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintAmberBorder: Color(0xFF6B4E12),
     tintRedBorder: Color(0xFF6E2A2A),
     tintPurpleBorder: Color(0xFF4C2E73),
+    tintBlueText: Color(0xFF7DD3FC),
+    tintGreenText: Color(0xFF6EE7B7),
+    tintAmberText: Color(0xFFFCD34D),
+    tintRedText: Color(0xFFFCA5A5),
+    tintPurpleText: Color(0xFFD8B4FE),
+    onSolidAccent: Color(0xFFFFFFFF),
   );
 
   @override
@@ -147,6 +177,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? tintAmberBorder,
     Color? tintRedBorder,
     Color? tintPurpleBorder,
+    Color? tintBlueText,
+    Color? tintGreenText,
+    Color? tintAmberText,
+    Color? tintRedText,
+    Color? tintPurpleText,
+    Color? onSolidAccent,
   }) {
     return AppPalette(
       surface: surface ?? this.surface,
@@ -169,6 +205,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
       tintAmberBorder: tintAmberBorder ?? this.tintAmberBorder,
       tintRedBorder: tintRedBorder ?? this.tintRedBorder,
       tintPurpleBorder: tintPurpleBorder ?? this.tintPurpleBorder,
+      tintBlueText: tintBlueText ?? this.tintBlueText,
+      tintGreenText: tintGreenText ?? this.tintGreenText,
+      tintAmberText: tintAmberText ?? this.tintAmberText,
+      tintRedText: tintRedText ?? this.tintRedText,
+      tintPurpleText: tintPurpleText ?? this.tintPurpleText,
+      onSolidAccent: onSolidAccent ?? this.onSolidAccent,
     );
   }
 
@@ -197,6 +239,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
       tintAmberBorder: mix(tintAmberBorder, other.tintAmberBorder),
       tintRedBorder: mix(tintRedBorder, other.tintRedBorder),
       tintPurpleBorder: mix(tintPurpleBorder, other.tintPurpleBorder),
+      tintBlueText: mix(tintBlueText, other.tintBlueText),
+      tintGreenText: mix(tintGreenText, other.tintGreenText),
+      tintAmberText: mix(tintAmberText, other.tintAmberText),
+      tintRedText: mix(tintRedText, other.tintRedText),
+      tintPurpleText: mix(tintPurpleText, other.tintPurpleText),
+      onSolidAccent: mix(onSolidAccent, other.onSolidAccent),
     );
   }
 }

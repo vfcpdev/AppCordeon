@@ -112,15 +112,15 @@ class AppHeaderWidget extends ConsumerWidget {
                         FaIcon(
                           FontAwesomeIcons.graduationCap,
                           size: 12,
-                          color: context.palette.surface,
+                          color: palette.onSolidAccent,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
                           'Teoría Musical',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: context.palette.surface,
+                            color: palette.onSolidAccent,
                             letterSpacing: 0.2,
                           ),
                         ),
