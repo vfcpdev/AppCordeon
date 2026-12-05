@@ -4,6 +4,7 @@ import 'package:acordeon_flutter/domain/models/audio_analysis_models.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/floating_timeline_compas_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -267,5 +268,106 @@ void main() {
         isNotEmpty,
       );
     });
+
+    testWidgets(
+      'Ctrl+Clic selecciona varias etiquetas de acordes y permite eliminarlas juntas',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(floatingTimelineProvider.notifier).toggle();
+
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.updateMeasureBeat(0, 0, 'Do');
+        notifier.updateMeasureBeat(0, 1, 'Sol');
+        notifier.updateMeasureBeat(0, 2, 'Re');
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: Stack(children: [FloatingTimelineCompasWidget()]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final badge00 = find.byKey(
+          const ValueKey('floating_timeline_chord_badge_0_0'),
+        );
+        final badge01 = find.byKey(
+          const ValueKey('floating_timeline_chord_badge_0_1'),
+        );
+        final badge02 = find.byKey(
+          const ValueKey('floating_timeline_chord_badge_0_2'),
+        );
+        expect(badge00, findsOneWidget);
+        expect(badge01, findsOneWidget);
+        expect(badge02, findsOneWidget);
+
+        // Selección múltiple manteniendo Control pulsado.
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.tap(badge00);
+        await tester.pumpAndSettle();
+        await tester.tap(badge01);
+        await tester.pumpAndSettle();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
+            const ValueKey('floating_timeline_chord_selected_marker_0_0'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey('floating_timeline_chord_selected_marker_0_1'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey('floating_timeline_chord_selected_marker_0_2'),
+          ),
+          findsNothing,
+        );
+
+        final multiChip = find.byKey(
+          const ValueKey('floating_timeline_multi_selection_chip'),
+        );
+        expect(multiChip, findsOneWidget);
+        expect(
+          find.descendant(
+            of: multiChip,
+            matching: find.textContaining('2 acordes'),
+          ),
+          findsOneWidget,
+        );
+
+        // El botón elimina únicamente los acordes seleccionados.
+        final deleteSelected = find.byKey(
+          const ValueKey('floating_timeline_delete_selected_chords_btn'),
+        );
+        await tester.ensureVisible(deleteSelected);
+        await tester.pumpAndSettle();
+        await tester.tap(deleteSelected);
+        await tester.pumpAndSettle();
+
+        final updated = container.read(accordionSimulatorProvider);
+        expect(updated.measures[0].beats[0].chord, isEmpty);
+        expect(updated.measures[0].beats[1].chord, isEmpty);
+        expect(updated.measures[0].beats[2].chord, isNotEmpty);
+        expect(
+          find.byKey(const ValueKey('floating_timeline_multi_selection_chip')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

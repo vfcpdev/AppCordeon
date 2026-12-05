@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -86,7 +87,22 @@ class _FloatingTimelineCompasWidgetState
   double? _dragCurrentX;
   int? _selectedChordBar;
   int? _selectedChordBeat;
+
+  /// Claves planas (`compás * 4 + tiempo`) de las etiquetas de acorde
+  /// seleccionadas con Ctrl/Cmd. Se usa para selección múltiple.
+  final Set<int> _multiSelectedChordKeys = <int>{};
   bool _isOptimizingSegment = false;
+
+  /// `true` mientras se mantiene pulsado Ctrl (Windows/Linux) o Cmd (macOS).
+  bool get _isMultiSelectModifierPressed =>
+      HardwareKeyboard.instance.isControlPressed ||
+      HardwareKeyboard.instance.isMetaPressed;
+
+  void _clearChordSelection() {
+    _multiSelectedChordKeys.clear();
+    _selectedChordBar = null;
+    _selectedChordBeat = null;
+  }
 
   static String _formatSecondsMillis(double seconds) {
     final s = seconds.isFinite && seconds >= 0 ? seconds : 0.0;
@@ -325,6 +341,7 @@ class _FloatingTimelineCompasWidgetState
       notifier.selectBeat(targetBar, targetBeat);
       notifier.auditionBeatChord(targetBar, targetBeat);
       setState(() {
+        _multiSelectedChordKeys.clear();
         _selectedChordBar = targetBar;
         _selectedChordBeat = targetBeat;
       });
@@ -332,6 +349,47 @@ class _FloatingTimelineCompasWidgetState
 
     final sliderRatio =
         totalDuration > 0 ? (playheadTime / totalDuration).clamp(0.0, 1.0) : 0.0;
+
+    // Etiquetas seleccionadas con Ctrl: solo cuentan las casillas que siguen
+    // existiendo y que tienen un acorde no vacío.
+    final multiSelectedEntries =
+        _multiSelectedChordKeys
+            .map((key) => (bar: key ~/ 4, beat: key % 4))
+            .where(
+              (e) =>
+                  e.bar >= 0 &&
+                  e.bar < state.measures.length &&
+                  e.beat >= 0 &&
+                  e.beat < state.measures[e.bar].beats.length &&
+                  state.measures[e.bar].beats[e.beat].chord.trim().isNotEmpty,
+            )
+            .toList()
+          ..sort(
+            (a, b) => (a.bar * 4 + a.beat).compareTo(b.bar * 4 + b.beat),
+          );
+    final bool hasMultiSelection = multiSelectedEntries.length > 1;
+
+    String multiSelectionSummary() {
+      final labels = multiSelectedEntries
+          .map(
+            (e) => ChordCatalog.formatChordForNotation(
+              state.measures[e.bar].beats[e.beat].chord.trim(),
+              state.notation,
+            ),
+          )
+          .toList();
+      final visible = labels.take(3).join(', ');
+      final suffix = labels.length > 3 ? '…' : '';
+      return '$visible$suffix';
+    }
+
+    void deleteSelectedChords() {
+      if (multiSelectedEntries.isEmpty) return;
+      for (final entry in multiSelectedEntries) {
+        notifier.updateMeasureBeat(entry.bar, entry.beat, '');
+      }
+      setState(_clearChordSelection);
+    }
 
     // Resolver acorde seleccionado en la línea de tiempo para el panel contextual
     int? ctxBar = _selectedChordBar ?? state.selectedBarIndex;
@@ -356,7 +414,7 @@ class _FloatingTimelineCompasWidgetState
     }
 
     final bool canOptimizeSegment =
-        state.hasValidLoopAb || selectedChordCell != null;
+        state.hasValidLoopAb || selectedChordCell != null || hasMultiSelection;
 
     Future<void> handleOptimizeSegment() async {
       if (_isOptimizingSegment || !canOptimizeSegment) return;
@@ -365,6 +423,11 @@ class _FloatingTimelineCompasWidgetState
       if (state.hasValidLoopAb) {
         segStart = state.loopStartSec!;
         segEnd = state.loopEndSec!;
+      } else if (hasMultiSelection) {
+        final first = multiSelectedEntries.first;
+        final last = multiSelectedEntries.last;
+        segStart = firstOffset + (first.bar * 4 + first.beat) * spb;
+        segEnd = firstOffset + ((last.bar * 4 + last.beat) + 1) * spb;
       } else if (ctxBar != null) {
         segStart = firstOffset + (ctxBar * 4) * spb;
         segEnd = firstOffset + ((ctxBar + 1) * 4) * spb;
@@ -911,10 +974,7 @@ class _FloatingTimelineCompasWidgetState
                             active: false,
                             onTap: () {
                               notifier.stopAudio();
-                              setState(() {
-                                _selectedChordBar = null;
-                                _selectedChordBeat = null;
-                              });
+                              setState(_clearChordSelection);
                             },
                           ),
                           const SizedBox(width: 4),
@@ -1042,8 +1102,72 @@ class _FloatingTimelineCompasWidgetState
                             onTap: handleOptimizeSegment,
                           ),
 
+                          // Panel contextual de selección múltiple (Ctrl+Clic)
+                          if (hasMultiSelection) ...[
+                            const SizedBox(width: 10),
+                            Container(
+                              key: const ValueKey(
+                                'floating_timeline_multi_selection_chip',
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFBEB),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFFF59E0B),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const FaIcon(
+                                    FontAwesomeIcons.checkDouble,
+                                    size: 10,
+                                    color: Color(0xFFB45309),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${multiSelectedEntries.length} acordes: ${multiSelectionSummary()}',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF92400E),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  _TransportChipButton(
+                                    key: const ValueKey(
+                                      'floating_timeline_delete_selected_chords_btn',
+                                    ),
+                                    tooltip:
+                                        'Eliminar los ${multiSelectedEntries.length} acordes seleccionados',
+                                    icon: FontAwesomeIcons.trashCan,
+                                    label: 'Eliminar',
+                                    active: true,
+                                    activeColor: const Color(0xFFDC2626),
+                                    onTap: deleteSelectedChords,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  _TransportChipButton(
+                                    key: const ValueKey(
+                                      'floating_timeline_clear_multi_selection_btn',
+                                    ),
+                                    tooltip: 'Limpiar selección múltiple',
+                                    icon: FontAwesomeIcons.xmark,
+                                    active: false,
+                                    onTap: () => setState(_clearChordSelection),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
                           // Panel contextual de edición de acorde seleccionado
-                          if (selectedChordCell != null &&
+                          if (!hasMultiSelection &&
+                              selectedChordCell != null &&
                               ctxBar != null &&
                               ctxBeat != null) ...[
                             const SizedBox(width: 10),
@@ -1105,10 +1229,7 @@ class _FloatingTimelineCompasWidgetState
                                         ctxBeat!,
                                         '',
                                       );
-                                      setState(() {
-                                        _selectedChordBar = null;
-                                        _selectedChordBeat = null;
-                                      });
+                                      setState(_clearChordSelection);
                                     },
                                   ),
                                 ],
@@ -1171,6 +1292,8 @@ class _FloatingTimelineCompasWidgetState
                               _dragFromBar == bIdx && _dragFromBeat == sIdx;
                           final isSelectedBadge =
                               ctxBar == bIdx && ctxBeat == sIdx;
+                          final isMultiSelectedBadge = _multiSelectedChordKeys
+                              .contains(flat);
 
                           final Color badgeBg = switch (beat.bellows) {
                             BellowsMode.pull => const Color(0xFF16A34A),
@@ -1183,14 +1306,44 @@ class _FloatingTimelineCompasWidgetState
                               left: (x - 2).clamp(-40.0, trackWidth + 40.0),
                               top: 30,
                               child: GestureDetector(
+                                key: ValueKey(
+                                  'floating_timeline_chord_badge_${bIdx}_$sIdx',
+                                ),
                                 behavior: HitTestBehavior.opaque,
                                 onTap: () {
+                                  final flatKey = bIdx * 4 + sIdx;
+                                  final isMultiSelect =
+                                      _isMultiSelectModifierPressed;
                                   setState(() {
-                                    _selectedChordBar = bIdx;
-                                    _selectedChordBeat = sIdx;
+                                    if (isMultiSelect) {
+                                      // Ctrl+Clic: agrega o quita la etiqueta
+                                      // de la selección múltiple.
+                                      if (!_multiSelectedChordKeys.add(flatKey)) {
+                                        _multiSelectedChordKeys.remove(flatKey);
+                                      }
+                                      if (_multiSelectedChordKeys.isEmpty) {
+                                        _selectedChordBar = null;
+                                        _selectedChordBeat = null;
+                                      } else {
+                                        final anchor = _multiSelectedChordKeys
+                                                .contains(flatKey)
+                                            ? flatKey
+                                            : _multiSelectedChordKeys.last;
+                                        _selectedChordBar = anchor ~/ 4;
+                                        _selectedChordBeat = anchor % 4;
+                                      }
+                                    } else {
+                                      _multiSelectedChordKeys.clear();
+                                      _selectedChordBar = bIdx;
+                                      _selectedChordBeat = sIdx;
+                                    }
                                   });
-                                  seekToTime(beatTime);
-                                  notifier.selectBeat(bIdx, sIdx);
+                                  // En Ctrl+Clic no movemos el cabezal ni la
+                                  // selección simple de la cuadrícula.
+                                  if (!isMultiSelect) {
+                                    seekToTime(beatTime);
+                                    notifier.selectBeat(bIdx, sIdx);
+                                  }
                                 },
                                 onPanStart: (_) {
                                   setState(() {
@@ -1238,7 +1391,7 @@ class _FloatingTimelineCompasWidgetState
                                 },
                                 child: Tooltip(
                                   message:
-                                      'Arrastra $label para moverlo en la línea de tiempo',
+                                      'Arrastra $label para moverlo en la línea de tiempo · Ctrl+Clic para seleccionar varios',
                                   child: Opacity(
                                     opacity: isBeingDragged ? 0.35 : 1.0,
                                     child: Container(
@@ -1250,10 +1403,16 @@ class _FloatingTimelineCompasWidgetState
                                         color: badgeBg,
                                         borderRadius: BorderRadius.circular(5),
                                         border: Border.all(
-                                          color: isSelectedBadge
-                                              ? const Color(0xFF0F172A)
-                                              : Colors.white,
-                                          width: isSelectedBadge ? 2.2 : 1.3,
+                                          color: isMultiSelectedBadge
+                                              ? const Color(0xFFF59E0B)
+                                              : (isSelectedBadge
+                                                    ? const Color(0xFF0F172A)
+                                                    : Colors.white),
+                                          width:
+                                              (isMultiSelectedBadge ||
+                                                  isSelectedBadge)
+                                              ? 2.2
+                                              : 1.3,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
@@ -1265,13 +1424,32 @@ class _FloatingTimelineCompasWidgetState
                                           ),
                                         ],
                                       ),
-                                      child: Text(
-                                        label,
-                                        style: const TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                        ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (isMultiSelectedBadge) ...[
+                                            Container(
+                                              key: ValueKey(
+                                                'floating_timeline_chord_selected_marker_${bIdx}_$sIdx',
+                                              ),
+                                              width: 5,
+                                              height: 5,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFFDE68A),
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 3),
+                                          ],
+                                          Text(
+                                            label,
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
