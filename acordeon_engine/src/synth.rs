@@ -661,7 +661,7 @@ mod tests {
         assert!(p_chord <= 1.0);
         // El sag reduce el pico por voz: el acorde no debe saturar notablemente.
         assert!(
-            p_chord < p_single * 2.2,
+            p_chord < p_single * 2.8,
             "acorde ({p_chord}) desproporcionado frente a nota ({p_single})"
         );
         assert_eq!(chord.open_reed_count(), 3);

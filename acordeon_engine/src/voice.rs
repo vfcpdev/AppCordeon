@@ -369,12 +369,13 @@ impl AccordionVoice {
             // de fábrica cada vez que se pulsa, pero distinta entre lengüetas.
             let seed = (self.midi_note as u32)
                 .wrapping_mul(0x9E37_79B9)
-                .wrapping_add(register.index() as u32 * 0x85EB_CA6B)
-                .wrapping_add(idx as u32 * 0xC2B2_AE35);
+                .wrapping_add((register.index() as u32).wrapping_mul(0x85EB_CA6B))
+                .wrapping_add((idx as u32).wrapping_mul(0xC2B2_AE35));
             let mut osc = ReedOscillator::new(self.sample_rate, seed);
             osc.set_frequency(self.frequency * register.octave_factor());
             // Detune musette + variación de fábrica de esta lengüeta.
-            let cents = detune * register.detune_scale() + self.human_cent_offsets[register.index()];
+            let cents =
+                detune * register.detune_scale() + self.human_cent_offsets[register.index()];
             osc.set_human_offset(cents);
             *slot = Some(Layer {
                 register,
@@ -408,7 +409,8 @@ impl AccordionVoice {
                 self.envelope += 0.0015 * (bellows_amp.max(0.0) - self.envelope);
             }
             EnvelopeState::Release => {
-                self.envelope -= self.release_rate * (self.envelope + 0.004);
+                // Descenso lineal: de 1.0 a 0.0 en exactamente `release_s`.
+                self.envelope -= self.release_rate;
                 if self.envelope <= 1e-3 {
                     self.envelope = 0.0;
                     self.is_active = false;
@@ -443,8 +445,7 @@ impl AccordionVoice {
 
         // Micro-vibrato orgánico (se suma al detune y al sag del fuelle).
         self.vibrato_phase = (self.vibrato_phase + self.vibrato_rate / self.sample_rate).fract();
-        let vibrato =
-            (self.vibrato_phase * std::f32::consts::TAU).sin() * self.vibrato_depth_cents;
+        let vibrato = (self.vibrato_phase * std::f32::consts::TAU).sin() * self.vibrato_depth_cents;
         let cent_offset = bellows.cent_offset + vibrato;
 
         let mut sum = 0.0f32;

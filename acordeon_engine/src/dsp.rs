@@ -693,14 +693,16 @@ mod tests {
     fn biquad_lowpass_is_stable_and_attenuates_high_freq() {
         let sr = 44_100.0;
         let mut lp = Biquad::lowpass(sr, 1_000.0, 0.707);
+        let mut lp_high = Biquad::lowpass(sr, 1_000.0, 0.707);
         let mut out_low = 0.0f32;
         let mut out_high = 0.0f32;
         for n in 0..8_000 {
             let t = n as f32 / sr;
             out_low = lp.process((2.0 * PI * 100.0 * t).sin());
-            out_high = lp.process((2.0 * PI * 10_000.0 * t).sin());
+            out_high = lp_high.process((2.0 * PI * 10_000.0 * t).sin());
         }
         assert!(out_low.is_finite() && out_high.is_finite());
+        assert!(out_low.abs() > 0.5, "100 Hz debe pasar: {out_low}");
         assert!(
             out_high.abs() < 0.05,
             "10 kHz debe quedar atenuado: {out_high}"
