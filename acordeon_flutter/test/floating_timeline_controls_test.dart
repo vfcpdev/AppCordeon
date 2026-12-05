@@ -451,8 +451,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(markerFinder, findsNothing);
 
-        // Al reproducir, la barra espaciadora coloca un punto rojo.
-        notifier.togglePlayAudio();
+        // Al reproducir (con el botón del cabezal), la barra espaciadora
+        // coloca un punto rojo sin perder el foco de la banda.
+        await tester.tap(
+          find.byKey(const ValueKey('floating_timeline_play_pause_btn')),
+        );
         await tester.pump();
         expect(
           container.read(accordionSimulatorProvider).isPlayingAudio,
@@ -492,6 +495,12 @@ void main() {
             .expand((row) => row.beats)
             .any((beat) => beat.chord.trim().isNotEmpty);
         expect(assigned, isTrue);
+
+        // Detener la reproducción para cancelar el temporizador del transporte.
+        if (container.read(accordionSimulatorProvider).isPlayingAudio) {
+          notifier.togglePlayAudio();
+          await tester.pump();
+        }
       },
     );
 

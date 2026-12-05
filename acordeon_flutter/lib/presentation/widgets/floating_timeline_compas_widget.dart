@@ -2667,6 +2667,9 @@ class _HeadTransportButton extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onTap,
+        // El foco permanece en la banda para que la barra espaciadora siga
+        // marcando cambios de acorde durante la reproducción.
+        canRequestFocus: false,
         borderRadius: BorderRadius.circular(4),
         child: Container(
           width: 22,
@@ -2965,6 +2968,7 @@ class _TimelineChordEditorDialogState
             DropdownButtonFormField<int>(
               initialValue: _rootIdx,
               isDense: true,
+              isExpanded: true,
               items: List.generate(
                 12,
                 (i) => DropdownMenuItem(value: i, child: Text(names[i])),
@@ -2982,6 +2986,7 @@ class _TimelineChordEditorDialogState
             DropdownButtonFormField<String>(
               initialValue: _qualityCode,
               isDense: true,
+              isExpanded: true,
               items: _qualities
                   .map(
                     (q) =>
@@ -3001,6 +3006,7 @@ class _TimelineChordEditorDialogState
             DropdownButtonFormField<int?>(
               initialValue: _bassIdx,
               isDense: true,
+              isExpanded: true,
               items: [
                 const DropdownMenuItem<int?>(
                   value: null,
