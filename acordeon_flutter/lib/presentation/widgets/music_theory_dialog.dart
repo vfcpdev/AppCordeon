@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+úmero de la octava que representa la Nota. D4, etcimport 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/theory/music_theory_topics.dart';
@@ -365,7 +365,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                             pt,
                             style: TextStyle(
                               fontSize: 10.5,
-                              color: context.palette.surfaceMuted,
+                              color: context.palette.textPrimary,
                               height: 1.35,
                             ),
                           ),

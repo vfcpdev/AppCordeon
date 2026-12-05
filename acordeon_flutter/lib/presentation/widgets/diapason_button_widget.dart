@@ -43,13 +43,13 @@ class DiapasonButtonWidget extends StatelessWidget {
     final pushName = MusicTheory.midiToName(
       pushMidi,
       notation: notation,
-      ignoreOctave: true,
+      ignoreOctave: false,
       tuningOffset: tuningOffset,
     );
     final pullName = MusicTheory.midiToName(
       pullMidi,
       notation: notation,
-      ignoreOctave: true,
+      ignoreOctave: false,
       tuningOffset: tuningOffset,
     );
 
