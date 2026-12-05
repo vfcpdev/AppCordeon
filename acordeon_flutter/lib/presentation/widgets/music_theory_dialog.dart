@@ -55,7 +55,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               decoration: BoxDecoration(
-                color: context.palette.textPrimary, // Slate oscuro elegante
+                color: context.palette.surfaceMuted,
                 border: Border(bottom: BorderSide(color: context.palette.borderSubtle)),
               ),
               child: Row(
@@ -84,7 +84,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: context.palette.onSolidAccent,
+                            color: context.palette.textPrimary,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -93,9 +93,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           'De los fundamentos del pentagrama a la armonía y progresiones tradicionales',
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: context.palette.onSolidAccent.withValues(
-                              alpha: 0.78,
-                            ),
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -165,7 +163,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                                       FaIcon(
                                         topic.icon,
                                         size: 13,
-                                        color: isSelected ? const Color(0xFF1D4ED8) : context.palette.textMuted,
+                                        color: isSelected ? context.palette.tintBlueText : context.palette.textMuted,
                                       ),
                                       const SizedBox(width: 9),
                                       Expanded(
@@ -322,7 +320,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w900,
-                    color: context.palette.surfaceMuted,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
@@ -387,13 +385,13 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: context.palette.textPrimary, // Terminal oscuro
+                color: context.palette.surfaceSunken,
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 children: [
-                  const FaIcon(FontAwesomeIcons.music, size: 11, color: Color(0xFF38BDF8)),
+                  FaIcon(FontAwesomeIcons.music, size: 11, color: context.palette.tintBlueText),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -402,7 +400,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                         fontFamily: 'Courier',
                         fontSize: 10.2,
                         fontWeight: FontWeight.w700,
-                        color: context.palette.borderSubtle,
+                        color: context.palette.textPrimary,
                         letterSpacing: 0.4,
                       ),
                     ),
@@ -486,19 +484,19 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                     child: RichText(
                       text: TextSpan(
                         children: [
-                          const TextSpan(
+                          TextSpan(
                             text: 'Aplicación en el Acordeón: ',
                             style: TextStyle(
                               fontSize: 10.0,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFFB45309),
+                              color: context.palette.tintAmberText,
                             ),
                           ),
                           TextSpan(
                             text: sec.accordionTip!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.0,
-                              color: Color(0xFF78350F),
+                              color: context.palette.tintAmberText,
                               height: 1.35,
                             ),
                           ),
