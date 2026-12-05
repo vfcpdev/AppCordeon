@@ -6223,12 +6223,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  /// Devuelve `true` si la nota MIDI exacta existe en alguna hilera del diapasón actual.
+  /// Devuelve `true` si la nota MIDI exacta (o su clase de altura en otra octava,
+  /// ej. Si3 cuando falta Si4) existe en alguna hilera del diapasón actual.
   bool isMidiAvailableOnTreble(int midi) {
     final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
+    final pc = ((midi % 12) + 12) % 12;
     for (final buttons in trebleRows.values) {
       for (final btn in buttons) {
         if (btn.pull == midi || btn.push == midi) return true;
+        if (btn.pull % 12 == pc || btn.push % 12 == pc) return true;
       }
     }
     return false;
