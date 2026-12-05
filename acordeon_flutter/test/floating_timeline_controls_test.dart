@@ -306,6 +306,258 @@ void main() {
       },
     );
 
+    testWidgets(
+      'la scrollbar superior y la manija del cabezal desplazan el tiempo de la onda',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(floatingTimelineProvider.notifier).toggle();
+
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.loadAudioBytes(
+          _buildTestWavBytes(seconds: 12),
+          'timeline_scroll.wav',
+        );
+        notifier.setAudioReport(
+          const AudioAnalysisReport(
+            duration: 12.0,
+            bpm: 120,
+            bpmExact: 120.0,
+            firstBeatOffset: 0.0,
+            mainKey: KeyDetectionResult(
+              rootMod: 0,
+              mode: 'major',
+              keyNameLat: 'Do Mayor',
+              keyNameAle: 'C Major',
+              correlation: 0.95,
+              recommendedTuning: 'Colibrí',
+              recommendedOffset: 0,
+              recommendedRow: 'Medio',
+            ),
+            chords: [],
+          ),
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: Stack(children: [FloatingTimelineCompasWidget()]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scrollbarFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_scrollbar'),
+        );
+        expect(scrollbarFinder, findsOneWidget);
+
+        // Tocar la scrollbar en el 50 % del ancho salta a la mitad del audio.
+        final scrollbarRect = tester.getRect(scrollbarFinder);
+        await tester.tapAt(
+          Offset(
+            scrollbarRect.left + scrollbarRect.width * 0.5,
+            scrollbarRect.center.dy,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final afterScrollbar = container
+            .read(accordionSimulatorProvider)
+            .currentAudioTime;
+        expect(afterScrollbar, closeTo(6.0, 0.6));
+
+        // Arrastrar la manija del cabezal rojo avanza el tiempo.
+        final dragHandleFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_head_drag_handle'),
+        );
+        expect(dragHandleFinder, findsOneWidget);
+        await tester.drag(dragHandleFinder, const Offset(40, 0));
+        await tester.pumpAndSettle();
+        final afterDrag = container
+            .read(accordionSimulatorProvider)
+            .currentAudioTime;
+        expect(afterDrag, greaterThan(afterScrollbar + 0.1));
+        expect(afterDrag, lessThanOrEqualTo(12.0));
+      },
+    );
+
+    testWidgets(
+      'la barra espaciadora marca cambios de acorde y el punto permite asignar un acorde',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(floatingTimelineProvider.notifier).toggle();
+
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.loadAudioBytes(
+          _buildTestWavBytes(seconds: 12),
+          'timeline_markers.wav',
+        );
+        notifier.setAudioReport(
+          const AudioAnalysisReport(
+            duration: 12.0,
+            bpm: 120,
+            bpmExact: 120.0,
+            firstBeatOffset: 0.0,
+            mainKey: KeyDetectionResult(
+              rootMod: 0,
+              mode: 'major',
+              keyNameLat: 'Do Mayor',
+              keyNameAle: 'C Major',
+              correlation: 0.95,
+              recommendedTuning: 'Colibrí',
+              recommendedOffset: 0,
+              recommendedRow: 'Medio',
+            ),
+            chords: [],
+          ),
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: Stack(children: [FloatingTimelineCompasWidget()]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final markerFinder = find.byKey(
+          const ValueKey('floating_timeline_change_marker_0'),
+        );
+
+        // Sin reproducción la barra espaciadora no marca nada.
+        await tester.tapAt(
+          tester.getCenter(
+            find.byKey(const ValueKey('floating_timeline_wave_scrollbar')),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(markerFinder, findsNothing);
+
+        // Al reproducir, la barra espaciadora coloca un punto rojo.
+        notifier.togglePlayAudio();
+        await tester.pump();
+        expect(
+          container.read(accordionSimulatorProvider).isPlayingAudio,
+          isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(markerFinder, findsOneWidget);
+
+        // Repetir la pulsación en el mismo instante no duplica el punto.
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(markerFinder, findsOneWidget);
+
+        // El punto es seleccionable y abre el panel para asignar el acorde.
+        await tester.tap(markerFinder);
+        await tester.pump();
+        final assignFinder = find.byKey(
+          const ValueKey('floating_timeline_assign_chord_to_marker_btn'),
+        );
+        expect(
+          find.byKey(const ValueKey('floating_timeline_change_marker_panel')),
+          findsOneWidget,
+        );
+        expect(assignFinder, findsOneWidget);
+
+        await tester.tap(assignFinder);
+        await tester.pumpAndSettle();
+        expect(find.text('Guardar'), findsOneWidget);
+        await tester.tap(find.text('Guardar'));
+        await tester.pumpAndSettle();
+
+        // El punto desaparece y el acorde queda asignado al beat del cambio.
+        expect(markerFinder, findsNothing);
+        final state = container.read(accordionSimulatorProvider);
+        final assigned = state.measures
+            .expand((row) => row.beats)
+            .any((beat) => beat.chord.trim().isNotEmpty);
+        expect(assigned, isTrue);
+      },
+    );
+
+    testWidgets(
+      'el chip de la onda elimina los acordes marcados con Ctrl+Clic',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(floatingTimelineProvider.notifier).toggle();
+
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.updateMeasureBeat(0, 0, 'Do');
+        notifier.updateMeasureBeat(0, 1, 'Sol');
+        notifier.updateMeasureBeat(0, 2, 'Re');
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: Stack(children: [FloatingTimelineCompasWidget()]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.tap(
+          find.byKey(const ValueKey('floating_timeline_chord_badge_0_0')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('floating_timeline_chord_badge_0_1')),
+        );
+        await tester.pumpAndSettle();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+
+        final waveDeleteFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_delete_marked_btn'),
+        );
+        expect(waveDeleteFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: waveDeleteFinder,
+            matching: find.textContaining('2 marcados'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(waveDeleteFinder);
+        await tester.pumpAndSettle();
+
+        final updated = container.read(accordionSimulatorProvider);
+        expect(updated.measures[0].beats[0].chord, isEmpty);
+        expect(updated.measures[0].beats[1].chord, isEmpty);
+        expect(updated.measures[0].beats[2].chord, isNotEmpty);
+        expect(waveDeleteFinder, findsNothing);
+      },
+    );
+
     test('rewindAudioSeconds retrocede 5s y hace clamp a 0.0 si es < 5s', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
