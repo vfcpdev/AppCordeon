@@ -22,6 +22,9 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final isFranjaMode = ref.watch(
+      floatingTimelineProvider.select((s) => s.isVisible),
+    );
 
     return Scaffold(
       backgroundColor: context.palette.surfaceSunken,
@@ -75,15 +78,17 @@ class HomeScreen extends ConsumerWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         if (state.showDiapason1) ...[
-                                          if (!state.isCompas1Undocked)
-                                            const MeasureGridWithChordQualityWidget(
-                                              accordionNumber: 1,
-                                              width:
-                                                  CompasCardMetrics.gridWidth,
-                                            )
-                                          else
-                                            _buildDockPlaceholder(context, 1, notifier),
-                                          const SizedBox(width: 6),
+                                          if (!isFranjaMode) ...[
+                                            if (!state.isCompas1Undocked)
+                                              const MeasureGridWithChordQualityWidget(
+                                                accordionNumber: 1,
+                                                width:
+                                                    CompasCardMetrics.gridWidth,
+                                              )
+                                            else
+                                              _buildDockPlaceholder(context, 1, notifier),
+                                            const SizedBox(width: 6),
+                                          ],
                                           const SizedBox(
                                             width: 76,
                                             child: FreeChordWidget(),
