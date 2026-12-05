@@ -23,8 +23,9 @@
 //! - *Sustain*: nivel sostenido por la presión del fuelle.
 //! - *Release*: 35–80 ms (la válvula de cuero se cierra y amortigua la lengüeta).
 //!
-//! Los perfiles espectrales ([`ReedSet`]) se construyen **una sola vez** en
-//! [`AccordionVoice::new`] y viven en la propia voz: ninguna llamada de audio
+//! Los perfiles espectrales ([`ReedSet`]) viven en un `OnceLock` global: se
+//! construyen con la primera voz y todas las voces los comparten en lectura. La
+//! única reserva de memoria ocurre en `new()`; ninguna llamada de audio
 //! (`next_sample`) reserva memoria.
 
 use crate::dsp::{tuning, AirNoise, BellowsState, CabinetFilter, ReedOscillator, ReedSet, Rng};
