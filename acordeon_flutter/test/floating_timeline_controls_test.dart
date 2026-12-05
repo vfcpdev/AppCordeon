@@ -47,7 +47,7 @@ Uint8List _buildTestWavBytes({int seconds = 6, int sampleRate = 44100}) {
 void main() {
   group('FloatingTimelineCompasWidget - Controles, Loop A-B y Edición', () {
     testWidgets(
-      'renderiza Play/Pausa y -5s en el cabezal móvil sobre el slider y conserva el resto de controles',
+      'renderiza Play/Pausa y -5s en el cabezal de la onda, con scrollbar y manija de arrastre',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -94,10 +94,9 @@ void main() {
         final rowRect = tester.getRect(controlsRowFinder);
         expect(rowRect.top, greaterThanOrEqualTo(sliderRect.bottom - 1));
 
-        // El Play/Pausa y el -5s viven en el cabezal rojo que se mueve con
-        // el pulgar del slider.
-        final headFinder = find.byKey(
-          const ValueKey('floating_timeline_slider_head'),
+        // El Play/Pausa y el -5s ahora viven en el cabezal rojo de la onda.
+        final waveHeadFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_head'),
         );
         final playPauseFinder = find.byKey(
           const ValueKey('floating_timeline_play_pause_btn'),
@@ -105,22 +104,58 @@ void main() {
         final rewindFinder = find.byKey(
           const ValueKey('floating_timeline_rewind_5s_btn'),
         );
-        expect(headFinder, findsOneWidget);
+        final dragHandleFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_head_drag_handle'),
+        );
+        final scrollbarFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_scrollbar'),
+        );
+        final scrollbarThumbFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_scrollbar_thumb'),
+        );
+        expect(waveHeadFinder, findsOneWidget);
         expect(playPauseFinder, findsOneWidget);
         expect(rewindFinder, findsOneWidget);
+        expect(dragHandleFinder, findsOneWidget);
+        expect(scrollbarFinder, findsOneWidget);
+        expect(scrollbarThumbFinder, findsOneWidget);
         expect(
-          find.descendant(of: headFinder, matching: playPauseFinder),
+          find.descendant(of: waveHeadFinder, matching: playPauseFinder),
           findsOneWidget,
         );
         expect(
-          find.descendant(of: headFinder, matching: rewindFinder),
+          find.descendant(of: waveHeadFinder, matching: rewindFinder),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: waveHeadFinder, matching: dragHandleFinder),
           findsOneWidget,
         );
 
-        final headRect = tester.getRect(headFinder);
-        expect(headRect.bottom, lessThanOrEqualTo(sliderRect.top + 1));
-        expect(headRect.left, greaterThanOrEqualTo(sliderRect.left - 1));
-        expect(headRect.right, lessThanOrEqualTo(sliderRect.right + 1));
+        final waveHeadRect = tester.getRect(waveHeadFinder);
+        final scrollbarRect = tester.getRect(scrollbarFinder);
+        final dragHandleRect = tester.getRect(dragHandleFinder);
+        final playPauseRect = tester.getRect(playPauseFinder);
+
+        // La scrollbar está en la parte superior de la onda y el cabezal
+        // queda justo debajo; la manija de arrastre va debajo de los botones.
+        expect(scrollbarRect.bottom, lessThanOrEqualTo(waveHeadRect.top + 1));
+        expect(dragHandleRect.top, greaterThanOrEqualTo(playPauseRect.bottom - 1));
+        expect(waveHeadRect.top, greaterThan(rowRect.bottom - 1));
+
+        // El cabezal del slider ya no aloja el transporte.
+        final sliderHeadFinder = find.byKey(
+          const ValueKey('floating_timeline_slider_head'),
+        );
+        expect(sliderHeadFinder, findsOneWidget);
+        expect(
+          find.descendant(of: sliderHeadFinder, matching: playPauseFinder),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: sliderHeadFinder, matching: rewindFinder),
+          findsNothing,
+        );
 
         // Ya no hay botones Play y Pause separados en la fila de controles.
         expect(
@@ -170,7 +205,7 @@ void main() {
     );
 
     testWidgets(
-      'el botón Play/Pausa alterna su icono y avanza con el cabezal rojo del slider',
+      'el botón Play/Pausa del cabezal de la onda alterna su icono sin moverse del cabezal',
       (tester) async {
         tester.view.physicalSize = const Size(1600, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -213,13 +248,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final headFinder = find.byKey(
-          const ValueKey('floating_timeline_slider_head'),
+        final waveHeadFinder = find.byKey(
+          const ValueKey('floating_timeline_wave_head'),
         );
         final playPauseFinder = find.byKey(
           const ValueKey('floating_timeline_play_pause_btn'),
         );
-        expect(headFinder, findsOneWidget);
+        expect(waveHeadFinder, findsOneWidget);
         expect(
           find.descendant(
             of: playPauseFinder,
@@ -228,7 +263,7 @@ void main() {
           findsOneWidget,
         );
 
-        final startX = tester.getCenter(headFinder).dx;
+        final startX = tester.getCenter(waveHeadFinder).dx;
 
         // El mismo botón pasa de Play a Pausa.
         await tester.tap(playPauseFinder);
@@ -245,11 +280,11 @@ void main() {
           findsOneWidget,
         );
 
-        // Durante la reproducción el cabezal (y su botón) avanzan con el tiempo.
-        notifier.seekAudio(90.0);
+        // El cabezal de la línea roja permanece anclado en la onda.
+        notifier.seekAudio(6.0);
         await tester.pump();
-        final advancedX = tester.getCenter(headFinder).dx;
-        expect(advancedX, greaterThan(startX + 100));
+        final movedX = tester.getCenter(waveHeadFinder).dx;
+        expect((movedX - startX).abs(), lessThan(2.0));
 
         // Y vuelve a Play al pausar.
         await tester.tap(playPauseFinder);
