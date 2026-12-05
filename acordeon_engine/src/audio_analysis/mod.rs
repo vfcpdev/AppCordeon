@@ -1,4 +1,5 @@
 pub mod bpm;
+pub mod chord_mlp;
 pub mod chords;
 pub mod chroma;
 pub mod decoder;

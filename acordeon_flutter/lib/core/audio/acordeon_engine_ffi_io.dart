@@ -614,4 +614,44 @@ class AcordeonEngineFFI {
       }
     }
   }
+
+  /// Inicia la captura de micrófono en Windows para detectar notas/acordes de un acordeón real.
+  bool startMicCapture() {
+    if (!_isAvailable || _lib == null) return false;
+    try {
+      final fn = _lib!.lookupFunction<Bool Function(), bool Function()>(
+        'acordeon_engine_mic_start',
+      );
+      return fn();
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] startMicCapture falló: $e');
+      return false;
+    }
+  }
+
+  /// Detiene la captura de micrófono en Windows.
+  void stopMicCapture() {
+    if (!_isAvailable || _lib == null) return;
+    try {
+      final fn = _lib!.lookupFunction<Void Function(), void Function()>(
+        'acordeon_engine_mic_stop',
+      );
+      fn();
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] stopMicCapture falló: $e');
+    }
+  }
+
+  /// Consulta el estado actual de detección del micrófono en JSON.
+  String? pollMicDetectionJson() {
+    if (!_isAvailable || _lib == null) return null;
+    try {
+      final fn = _lib!.lookupFunction<Pointer<Utf8> Function(),
+          Pointer<Utf8> Function()>('acordeon_engine_mic_poll_json');
+      return _takeCString(fn());
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] pollMicDetectionJson falló: $e');
+      return null;
+    }
+  }
 }

@@ -7,8 +7,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use serde::Serialize;
 
 use super::audio_analysis::chord_mlp::ChordMlpModel;
-use super::audio_analysis::chroma::{build_chroma_filterbank, extract_chroma_frame};
-use super::audio_analysis::fft::{fft_radix2, hann_window};
+use super::audio_analysis::fft::{fft_radix2, generate_hann_window};
 
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
@@ -165,7 +164,7 @@ pub fn poll_mic_detection() -> MicDetectionState {
     }
 
     const WIN: usize = 4096;
-    let win = hann_window(WIN);
+    let win = generate_hann_window(WIN);
     let mut real = vec![0.0_f32; WIN];
     let mut imag = vec![0.0_f32; WIN];
     for i in 0..WIN {
@@ -195,11 +194,27 @@ pub fn poll_mic_detection() -> MicDetectionState {
     let note_name = format!("{}{}", NOTE_NAMES_LAT[pc], oct);
 
     // 2. Acorde mediante el mini-modelo MLP sobre el cromagrama
-    let filterbank = build_chroma_filterbank(WIN, sr);
     let mut bass = [0.0_f32; 12];
     let mut harm = [0.0_f32; 12];
-    let mut comb = [0.0_f32; 12];
-    extract_chroma_frame(&real, &imag, &filterbank, &mut bass, &mut harm, &mut comb);
+    let min_c_bin = (45.0 / bin_hz).ceil() as usize;
+    let max_c_bin = ((2400.0 / bin_hz).floor() as usize).min(WIN / 2 - 1);
+    for k in min_c_bin..=max_c_bin {
+        let f = k as f32 * bin_hz;
+        let mag = (real[k] * real[k] + imag[k] * imag[k]).sqrt();
+        let m = 12.0 * (f / 440.0).log2() + 69.0;
+        let p = ((m.round() as i32 % 12) + 12) as usize % 12;
+        if f < 260.0 {
+            bass[p] += mag;
+        } else {
+            harm[p] += mag;
+        }
+    }
+    let norm_b = bass.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+    let norm_h = harm.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+    for p in 0..12 {
+        bass[p] /= norm_b;
+        harm[p] /= norm_h;
+    }
 
     let probs = ChordMlpModel::predict_probs(&harm, &bass);
     let mut best_cls = 0usize;

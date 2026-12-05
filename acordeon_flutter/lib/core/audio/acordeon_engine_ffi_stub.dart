@@ -85,4 +85,8 @@ class AcordeonEngineFFI {
     required String title,
   }) =>
       null;
+
+  bool startMicCapture() => false;
+  void stopMicCapture() {}
+  String? pollMicDetectionJson() => null;
 }

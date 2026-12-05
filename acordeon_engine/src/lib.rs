@@ -2,6 +2,7 @@ pub mod audio_analysis;
 pub mod audio_driver;
 pub mod chord_detector;
 pub mod dsp;
+pub mod mic_capture;
 pub mod pitch_shifter;
 pub mod synth;
 pub mod voice;
@@ -716,4 +717,31 @@ pub extern "C" fn acordeon_transcribe_encoded_musicxml_ffi(
             "Excepción interna capturada al transcribir archivo a MusicXML".to_string(),
         ))
     })
+}
+
+/// Inicia la captura en tiempo real del micrófono en Windows para detectar notas o acordes de un acordeón real.
+#[no_mangle]
+pub extern "C" fn acordeon_engine_mic_start() -> bool {
+    catch_unwind(AssertUnwindSafe(|| mic_capture::start_mic_capture().is_ok())).unwrap_or(false)
+}
+
+/// Detiene la captura del micrófono.
+#[no_mangle]
+pub extern "C" fn acordeon_engine_mic_stop() {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        mic_capture::stop_mic_capture();
+    }));
+}
+
+/// Devuelve en JSON el estado actual de detección del micrófono (`active`, `level`, `midi`, `noteName`, `chordSymbol`, `chordName`).
+#[no_mangle]
+pub extern "C" fn acordeon_engine_mic_poll_json() -> *mut c_char {
+    let res = catch_unwind(AssertUnwindSafe(|| {
+        let st = mic_capture::poll_mic_detection();
+        serde_json::to_string(&st).map_err(|e| format!("Error serializando mic: {}", e))
+    }));
+    match res {
+        Ok(inner) => json_c_string_or_error(inner),
+        Err(_) => json_c_string_or_error(Err("Excepción al consultar micrófono".to_string())),
+    }
 }
