@@ -323,6 +323,11 @@ class _FloatingTimelineCompasWidgetState
       final targetBeat = flat % 4;
       notifier.updateMeasureBeat(targetBar, targetBeat, chordSymbol);
       notifier.selectBeat(targetBar, targetBeat);
+      notifier.auditionBeatChord(targetBar, targetBeat);
+      setState(() {
+        _selectedChordBar = targetBar;
+        _selectedChordBeat = targetBeat;
+      });
     }
 
     final sliderRatio =
@@ -396,6 +401,7 @@ class _FloatingTimelineCompasWidgetState
               chord: newChord,
               bellows: newBellows,
             );
+            notifier.auditionBeatChord(barIdx, beatIdx);
           },
         ),
       );

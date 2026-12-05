@@ -1015,13 +1015,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     updated[toBar] = MeasureRow(barNumber: dstRow.barNumber, beats: dstBeats);
 
+    final nextMarked = Set<int>.from(state.markedBeats);
+    if (nextMarked.isNotEmpty) {
+      nextMarked.remove(beatKey(fromBar, fromBeat));
+      nextMarked.add(beatKey(toBar, toBeat));
+    }
+
     state = state.copyWith(
       measures: updated,
+      markedBeats: nextMarked,
       selectedBarIndex: toBar,
       selectedBeatIndex: toBeat,
       canUndoGrid: _gridHistory.canUndo,
       canRedoGrid: _gridHistory.canRedo,
     );
+    _persistMeasuresState();
+  }
+
+  void _persistMeasuresState() {
+    try {
+      final jsonStr = MeasureJsonSerializer.exportToJson(
+        state.measures,
+        bpm: state.audioReport?.bpm,
+        tuning: state.tuning1.name,
+        markedBeats: state.markedBeats,
+      );
+      savePersistedMeasuresJson(jsonStr);
+    } catch (_) {
+      // Ignorar errores de serialización/almacenamiento.
+    }
+  }
+
+  Set<int> _syncMarkedBeatOnChordEdit(
+    Set<int> current,
+    int barIndex,
+    int beatIndex,
+    String chord,
+  ) {
+    if (current.isEmpty) return current;
+    final next = Set<int>.from(current);
+    final key = beatKey(barIndex, beatIndex);
+    if (chord.trim().isNotEmpty) {
+      next.add(key);
+    } else {
+      next.remove(key);
+    }
+    return next;
+  }
+
+  /// Ejecuta/audiciona inmediatamente el acorde de un cuadro específico.
+  void auditionBeatChord(int barIndex, int beatIndex) {
+    _playBeatChord(barIndex, beatIndex);
   }
 
   /// Identificador de la carga vigente. Sirve para descartar hidrataciones de
@@ -1076,6 +1120,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         canUndoGrid: _gridHistory.canUndo,
         canRedoGrid: _gridHistory.canRedo,
       );
+      _persistMeasuresState();
       return true;
     }
     return false;
@@ -1098,6 +1143,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         canUndoGrid: _gridHistory.canUndo,
         canRedoGrid: _gridHistory.canRedo,
       );
+      _persistMeasuresState();
       return true;
     }
     return false;
@@ -1132,7 +1178,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     });
 
     // Generar compases iniciales por defecto (8 compases con 4 tiempos)
-    final initialMeasures = List.generate(8, (bIdx) {
+    var initialMeasures = List.generate(8, (bIdx) {
       return MeasureRow(
         barNumber: bIdx + 1,
         beats: List.generate(4, (beatIdx) {
@@ -1147,6 +1193,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         }),
       );
     });
+
+    final savedMeasuresJson = loadPersistedMeasuresJson();
+    if (savedMeasuresJson != null) {
+      try {
+        final parsed = MeasureJsonSerializer.parseJsonData(savedMeasuresJson);
+        if (parsed.measures.isNotEmpty) {
+          initialMeasures = parsed.measures;
+        }
+      } catch (_) {}
+    }
 
     final savedVisibility = loadAccordionVisibility();
 
@@ -3036,8 +3092,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final shouldSyncConstructor =
         !state.isFreeChordBeingEdited && chordSelection != null;
 
+    final nextMarked = _syncMarkedBeatOnChordEdit(
+      state.markedBeats,
+      barIndex,
+      beatIndex,
+      chord,
+    );
+
     state = state.copyWith(
       measures: updatedMeasures,
+      markedBeats: nextMarked,
       selectedBarIndex: barIndex,
       selectedBeatIndex: beatIndex,
       bellows1: bellows,
@@ -3056,6 +3120,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? chordSelection.structure
           : state.freeChordScaleHarmonicMode,
     );
+    _persistMeasuresState();
   }
 
   /// Optimiza y detecta acordes exclusivamente dentro del rango `[startSec, endSec]`
@@ -3199,11 +3264,26 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     if (updatedCount > 0) {
+      final nextMarked = Set<int>.from(state.markedBeats);
+      if (nextMarked.isNotEmpty) {
+        for (var bIdx = 0; bIdx < updatedMeasures.length; bIdx++) {
+          for (var sIdx = 0; sIdx < 4; sIdx++) {
+            final beatMid =
+                firstOffset + (bIdx * 4 + sIdx) * spb + spb * 0.5;
+            if (beatMid < startSec || beatMid > endSec) continue;
+            if (updatedMeasures[bIdx].beats[sIdx].chord.trim().isNotEmpty) {
+              nextMarked.add(beatKey(bIdx, sIdx));
+            }
+          }
+        }
+      }
       state = state.copyWith(
         measures: updatedMeasures,
+        markedBeats: nextMarked,
         canUndoGrid: _gridHistory.canUndo,
         canRedoGrid: _gridHistory.canRedo,
       );
+      _persistMeasuresState();
     }
     return updatedCount;
   }
@@ -5294,8 +5374,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final chordSelection = ChordCatalog.constructorSelectionForSymbol(chord);
     final shouldSyncConstructor = !state.isFreeChordBeingEdited && chordSelection != null;
 
+    final nextMarked = _syncMarkedBeatOnChordEdit(
+      state.markedBeats,
+      barIndex,
+      beatIndex,
+      chord,
+    );
+
     state = state.copyWith(
       measures: updatedMeasures,
+      markedBeats: nextMarked,
       selectedBarIndex: barIndex,
       selectedBeatIndex: beatIndex,
       bellows1: nextBellows,
@@ -5308,6 +5396,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       freeChordScaleHarmonicMode: shouldSyncConstructor ? chordSelection.structure : state.freeChordScaleHarmonicMode,
       isFreeChordBeingEdited: state.isFreeChordBeingEdited,
     );
+    _persistMeasuresState();
   }
 
   /// Edita y sincroniza formalmente los tiempos de inicio y fin de un compás/cuadro (Hoare Triples + SRP).

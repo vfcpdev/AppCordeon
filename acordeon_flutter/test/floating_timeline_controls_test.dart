@@ -241,5 +241,31 @@ void main() {
         isEmpty,
       );
     });
+
+    test('Acordes agregados se sincronizan con markedBeats y se ejecutan', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      // Simular compás con otros beats marcados previamente
+      notifier.toggleBeatMark(0, 0);
+      expect(
+        container.read(accordionSimulatorProvider).markedBeats.contains(0),
+        isTrue,
+      );
+
+      // Agregar acorde en (0, 2)
+      notifier.updateMeasureBeat(0, 2, 'Do');
+      expect(
+        container.read(accordionSimulatorProvider).markedBeats.contains(2),
+        isTrue,
+      );
+
+      notifier.auditionBeatChord(0, 2);
+      expect(
+        container.read(accordionSimulatorProvider).playingChordNotes,
+        isNotEmpty,
+      );
+    });
   });
 }
