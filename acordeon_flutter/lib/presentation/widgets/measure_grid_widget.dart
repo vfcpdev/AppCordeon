@@ -1513,70 +1513,66 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               ),
                             ),
                             const SizedBox(width: 5),
-                            Tooltip(
-                              message: state.isPlayingScale &&
-                                      state.isScaleFullRange
-                                  ? 'Detener escala completa'
-                                  : 'Continuar escala en el diapasón hasta el tope agudo',
-                              child: GestureDetector(
-                                key: ValueKey(
-                                  'scale_continue_btn_${widget.accordionNumber}',
-                                ),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (state.isPlayingScale &&
-                                      state.isScaleFullRange) {
-                                    notifier.stopScaleSequence();
-                                  } else {
-                                    notifier.playScaleSequence(fullRange: true);
-                                  }
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: state.isPlayingScale &&
-                                            state.isScaleFullRange
-                                        ? const Color(0xFF059669)
-                                        : context.palette.tintGreen,
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: const Color(0xFF10B981),
-                                      width: 0.8,
+                            Builder(
+                              builder: (_) {
+                                final maxOct = notifier.getMaxScaleOctaves();
+                                final currentOct =
+                                    state.scaleOctaveCount.clamp(1, maxOct);
+                                return Tooltip(
+                                  message:
+                                      'Límite de octavas según el tono (hasta $maxOct oct.)',
+                                  child: Container(
+                                    height: 24,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FaIcon(
-                                        state.isPlayingScale &&
-                                                state.isScaleFullRange
-                                            ? FontAwesomeIcons.stop
-                                            : FontAwesomeIcons.forward,
-                                        size: 8.5,
-                                        color: state.isPlayingScale &&
-                                                state.isScaleFullRange
-                                            ? context.palette.onSolidAccent
-                                            : context.palette.tintGreenText,
+                                    decoration: BoxDecoration(
+                                      color: context.palette.surface,
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: context.palette.border,
+                                        width: 0.8,
                                       ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Continuar',
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<int>(
+                                        key: ValueKey(
+                                          'scale_octave_dropdown_${widget.accordionNumber}',
+                                        ),
+                                        value: currentOct,
+                                        isDense: true,
+                                        dropdownColor: context.palette.surface,
+                                        iconSize: 14,
                                         style: TextStyle(
                                           fontSize: 9.0,
                                           fontWeight: FontWeight.w800,
-                                          color: state.isPlayingScale &&
-                                                  state.isScaleFullRange
-                                              ? context.palette.onSolidAccent
-                                              : context.palette.tintGreenText,
+                                          color: context.palette.textPrimary,
                                         ),
+                                        items: List.generate(
+                                          maxOct,
+                                          (idx) => DropdownMenuItem<int>(
+                                            value: idx + 1,
+                                            child: Text(
+                                              '${idx + 1} Oct',
+                                              style: TextStyle(
+                                                fontSize: 9.0,
+                                                fontWeight: FontWeight.w800,
+                                                color:
+                                                    context.palette.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        onChanged: (val) {
+                                          if (val != null) {
+                                            notifier.setScaleOctaveCount(val);
+                                          }
+                                        },
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                             const SizedBox(width: 8),
                             FaIcon(

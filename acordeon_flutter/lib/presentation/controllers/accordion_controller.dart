@@ -297,6 +297,9 @@ class AccordionSimulatorState {
   /// Velocidad de reproducción de la secuencia de escala (`0.3x` a `2.5x`, default `1.0x`).
   final double scaleSpeed;
 
+  /// Cantidad máxima de octavas a recorrer en la escala (1..maxOctavas, incluso si la última es incompleta).
+  final int scaleOctaveCount;
+
   final bool canUndoGrid;
   final bool canRedoGrid;
 
@@ -570,6 +573,7 @@ class AccordionSimulatorState {
     this.isPlayingScale = false,
     this.activeScaleStepIndex,
     this.scaleSpeed = 1.0,
+    this.scaleOctaveCount = 1,
     this.freeChord = const FreeChordState(),
     required this.detectorMode,
     required this.detectorDirection,
@@ -669,6 +673,7 @@ class AccordionSimulatorState {
     int? activeScaleStepIndex,
     bool clearActiveScaleStep = false,
     double? scaleSpeed,
+    int? scaleOctaveCount,
     FreeChordState? freeChord,
     int? freeChordRoot,
     String? freeChordType,
@@ -817,6 +822,7 @@ class AccordionSimulatorState {
           ? null
           : (activeScaleStepIndex ?? this.activeScaleStepIndex),
       scaleSpeed: scaleSpeed ?? this.scaleSpeed,
+      scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
       freeChord: mergedFreeChord,
       detectorMode: detectorMode ?? this.detectorMode,
       detectorDirection: detectorDirection ?? this.detectorDirection,
@@ -6175,18 +6181,46 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final orderedIntervals = isMinor
         ? const [0, 2, 3, 5, 7, 8, 10]
         : const [0, 2, 4, 5, 7, 9, 11];
-    if (!useFull) {
-      return [...orderedIntervals, 12].map((iv) => baseMidi + iv).toList();
-    }
     final maxMidi = fromBase.isNotEmpty ? fromBase.last : baseMidi + 24;
+    final octaves = useFull ? getMaxScaleOctaves() : state.scaleOctaveCount;
+    final limitMidi = math.min(maxMidi, baseMidi + octaves * 12);
     final result = <int>[];
     for (var octave = 0; ; octave++) {
       for (final iv in orderedIntervals) {
         final m = baseMidi + octave * 12 + iv;
-        if (m > maxMidi) return result;
+        if (m > limitMidi) return result;
         result.add(m);
       }
     }
+  }
+
+  /// Devuelve la cantidad máxima de octavas posibles según el tono actual y el tope agudo del diapasón.
+  int getMaxScaleOctaves() {
+    final rootMod = state.freeChordRoot;
+    if (rootMod < 0) return 1;
+    final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
+    final availableMidis = <int>{};
+    for (final buttons in trebleRows.values) {
+      for (final btn in buttons) {
+        availableMidis.add(btn.pull);
+        availableMidis.add(btn.push);
+      }
+    }
+    if (availableMidis.isEmpty) return 1;
+    final sorted = availableMidis.toList()..sort();
+    final baseIdx = sorted.indexWhere((m) => m % 12 == rootMod);
+    if (baseIdx < 0) return 1;
+    final span = sorted.last - sorted[baseIdx];
+    return (span / 12.0).ceil().clamp(1, 5);
+  }
+
+  void setScaleOctaveCount(int count) {
+    final maxOct = getMaxScaleOctaves();
+    final clamped = count.clamp(1, maxOct);
+    state = state.copyWith(
+      scaleOctaveCount: clamped,
+      isScaleFullRange: clamped > 1,
+    );
   }
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
