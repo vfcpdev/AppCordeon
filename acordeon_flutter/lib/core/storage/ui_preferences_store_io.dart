@@ -50,3 +50,38 @@ void saveAccordionVisibility({
     // Ignorar errores de E/S en entornos restringidos.
   }
 }
+
+File? _measuresFile() {
+  if (Platform.environment.containsKey('FLUTTER_TEST')) return null;
+  final baseDir =
+      Platform.environment['APPDATA'] ??
+      Platform.environment['LOCALAPPDATA'] ??
+      Platform.environment['HOME'];
+  if (baseDir == null || baseDir.isEmpty) return null;
+  final sep = Platform.pathSeparator;
+  return File('$baseDir${sep}AppCordeon${sep}persisted_measures.json');
+}
+
+/// Carga los compases persistidos de la última sesión.
+String? loadPersistedMeasuresJson() {
+  try {
+    final file = _measuresFile();
+    if (file == null || !file.existsSync()) return null;
+    final raw = file.readAsStringSync();
+    return raw.trim().isEmpty ? null : raw;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Guarda en disco el JSON de compases y acordes actuales.
+void savePersistedMeasuresJson(String jsonContent) {
+  try {
+    final file = _measuresFile();
+    if (file == null) return;
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(jsonContent);
+  } catch (_) {
+    // Ignorar errores de E/S en entornos restringidos.
+  }
+}

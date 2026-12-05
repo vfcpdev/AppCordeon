@@ -855,7 +855,7 @@ class _FloatingTimelineCompasWidgetState
                     ),
                   ),
 
-                  // ── 3b. Fila inferior al slider: Controles de transporte alineados a la izquierda + Loop A-B + Optimizar + Edición contextual ──
+                  // ── 3b. Fila inferior al slider: Controles de transporte alineados a la izquierda + Deshacer/Rehacer + Loop A-B + Optimizar + Edición contextual ──
                   Container(
                     key: const ValueKey('floating_timeline_controls_row'),
                     width: double.infinity,
@@ -869,253 +869,248 @@ class _FloatingTimelineCompasWidgetState
                         bottom: BorderSide(color: Color(0xFFCBD5E1)),
                       ),
                     ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 5,
-                      children: [
-                        // Grupo izquierdo: Play, Pause, Stop, -5s, Loop A-B, Optimizar segmento
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_play_btn',
-                              ),
-                              tooltip: 'Reproducir',
-                              icon: FontAwesomeIcons.play,
-                              active: state.isPlayingAudio,
-                              activeColor: const Color(0xFF16A34A),
-                              onTap: notifier.playAudio,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_play_btn',
                             ),
+                            tooltip: 'Reproducir',
+                            icon: FontAwesomeIcons.play,
+                            active: state.isPlayingAudio,
+                            activeColor: const Color(0xFF16A34A),
+                            onTap: notifier.playAudio,
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_pause_btn',
+                            ),
+                            tooltip: 'Pausar',
+                            icon: FontAwesomeIcons.pause,
+                            active: false,
+                            onTap: notifier.pauseAudio,
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_stop_btn',
+                            ),
+                            tooltip: 'Detener y volver al inicio',
+                            icon: FontAwesomeIcons.stop,
+                            active: false,
+                            onTap: () {
+                              notifier.stopAudio();
+                              setState(() {
+                                _selectedChordBar = null;
+                                _selectedChordBeat = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_rewind_5s_btn',
+                            ),
+                            tooltip: 'Retroceder 5 segundos',
+                            icon: FontAwesomeIcons.backward,
+                            label: '-5s',
+                            active: false,
+                            onTap: () {
+                              final target =
+                                  (playheadTime - 5.0).clamp(0.0, totalDuration);
+                              seekToTime(target);
+                            },
+                          ),
+                          Container(
+                            width: 1,
+                            height: 18,
+                            margin: const EdgeInsets.symmetric(horizontal: 6),
+                            color: const Color(0xFFCBD5E1),
+                          ),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_undo_btn',
+                            ),
+                            tooltip: 'Deshacer último cambio',
+                            icon: FontAwesomeIcons.arrowRotateLeft,
+                            label: 'Deshacer',
+                            active: false,
+                            enabled: state.canUndoGrid,
+                            onTap: notifier.undoGrid,
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_redo_btn',
+                            ),
+                            tooltip: 'Rehacer cambio',
+                            icon: FontAwesomeIcons.arrowRotateRight,
+                            label: 'Rehacer',
+                            active: false,
+                            enabled: state.canRedoGrid,
+                            onTap: notifier.redoGrid,
+                          ),
+                          Container(
+                            width: 1,
+                            height: 18,
+                            margin: const EdgeInsets.symmetric(horizontal: 6),
+                            color: const Color(0xFFCBD5E1),
+                          ),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_set_a_btn',
+                            ),
+                            tooltip: 'Fijar inicio A del bucle en el cabezal',
+                            label: state.loopStartSec != null
+                                ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
+                                : 'A',
+                            active: state.loopStartSec != null,
+                            activeColor: const Color(0xFF0284C7),
+                            onTap: () => notifier.setLoopPointA(playheadTime),
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_set_b_btn',
+                            ),
+                            tooltip: 'Fijar fin B del bucle en el cabezal',
+                            label: state.loopEndSec != null
+                                ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
+                                : 'B',
+                            active: state.loopEndSec != null,
+                            activeColor: const Color(0xFF0284C7),
+                            onTap: () => notifier.setLoopPointB(playheadTime),
+                          ),
+                          const SizedBox(width: 4),
+                          _TransportChipButton(
+                            key: const ValueKey(
+                              'floating_timeline_loop_ab_btn',
+                            ),
+                            tooltip: state.hasValidLoopAb
+                                ? (state.isLoopAbEnabled
+                                    ? 'Desactivar bucle A-B'
+                                    : 'Activar bucle A-B')
+                                : 'Define puntos A y B (A < B) para activar el bucle',
+                            icon: FontAwesomeIcons.repeat,
+                            label: 'Bucle',
+                            active: state.isLoopAbEnabled,
+                            enabled: state.hasValidLoopAb,
+                            activeColor: const Color(0xFFD97706),
+                            onTap: notifier.toggleLoopAb,
+                          ),
+                          if (state.loopStartSec != null ||
+                              state.loopEndSec != null) ...[
                             const SizedBox(width: 4),
                             _TransportChipButton(
                               key: const ValueKey(
-                                'floating_timeline_pause_btn',
+                                'floating_timeline_clear_ab_btn',
                               ),
-                              tooltip: 'Pausar',
-                              icon: FontAwesomeIcons.pause,
+                              tooltip: 'Limpiar intervalo A-B',
+                              icon: FontAwesomeIcons.xmark,
                               active: false,
-                              onTap: notifier.pauseAudio,
-                            ),
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_stop_btn',
-                              ),
-                              tooltip: 'Detener y volver al inicio',
-                              icon: FontAwesomeIcons.stop,
-                              active: false,
-                              onTap: () {
-                                notifier.stopAudio();
-                                setState(() {
-                                  _selectedChordBar = null;
-                                  _selectedChordBeat = null;
-                                });
-                              },
-                            ),
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_rewind_5s_btn',
-                              ),
-                              tooltip: 'Retroceder 5 segundos',
-                              icon: FontAwesomeIcons.backward,
-                              label: '-5s',
-                              active: false,
-                              onTap: () {
-                                final target =
-                                    (playheadTime - 5.0).clamp(0.0, totalDuration);
-                                seekToTime(target);
-                              },
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 1,
-                              height: 18,
-                              color: const Color(0xFFCBD5E1),
-                            ),
-                            const SizedBox(width: 8),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_undo_btn',
-                              ),
-                              tooltip: 'Deshacer último cambio',
-                              icon: FontAwesomeIcons.arrowRotateLeft,
-                              label: 'Deshacer',
-                              active: false,
-                              enabled: state.canUndoGrid,
-                              onTap: notifier.undoGrid,
-                            ),
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_redo_btn',
-                              ),
-                              tooltip: 'Rehacer cambio',
-                              icon: FontAwesomeIcons.arrowRotateRight,
-                              label: 'Rehacer',
-                              active: false,
-                              enabled: state.canRedoGrid,
-                              onTap: notifier.redoGrid,
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 1,
-                              height: 18,
-                              color: const Color(0xFFCBD5E1),
-                            ),
-                            const SizedBox(width: 8),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_set_a_btn',
-                              ),
-                              tooltip: 'Fijar inicio A del bucle en el cabezal',
-                              label: state.loopStartSec != null
-                                  ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
-                                  : 'A',
-                              active: state.loopStartSec != null,
-                              activeColor: const Color(0xFF0284C7),
-                              onTap: () => notifier.setLoopPointA(playheadTime),
-                            ),
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_set_b_btn',
-                              ),
-                              tooltip: 'Fijar fin B del bucle en el cabezal',
-                              label: state.loopEndSec != null
-                                  ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
-                                  : 'B',
-                              active: state.loopEndSec != null,
-                              activeColor: const Color(0xFF0284C7),
-                              onTap: () => notifier.setLoopPointB(playheadTime),
-                            ),
-                            const SizedBox(width: 4),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_loop_ab_btn',
-                              ),
-                              tooltip: state.hasValidLoopAb
-                                  ? (state.isLoopAbEnabled
-                                      ? 'Desactivar bucle A-B'
-                                      : 'Activar bucle A-B')
-                                  : 'Define puntos A y B (A < B) para activar el bucle',
-                              icon: FontAwesomeIcons.repeat,
-                              label: 'Bucle',
-                              active: state.isLoopAbEnabled,
-                              enabled: state.hasValidLoopAb,
-                              activeColor: const Color(0xFFD97706),
-                              onTap: notifier.toggleLoopAb,
-                            ),
-                            if (state.loopStartSec != null ||
-                                state.loopEndSec != null) ...[
-                              const SizedBox(width: 3),
-                              _TransportChipButton(
-                                key: const ValueKey(
-                                  'floating_timeline_clear_ab_btn',
-                                ),
-                                tooltip: 'Limpiar intervalo A-B',
-                                icon: FontAwesomeIcons.xmark,
-                                active: false,
-                                onTap: notifier.clearLoopAb,
-                              ),
-                            ],
-                            const SizedBox(width: 8),
-                            _TransportChipButton(
-                              key: const ValueKey(
-                                'floating_timeline_optimize_segment_btn',
-                              ),
-                              tooltip: canOptimizeSegment
-                                  ? 'Detectar y optimizar acordes solo en el intervalo seleccionado'
-                                  : 'Define un intervalo A-B o selecciona un acorde',
-                              icon: _isOptimizingSegment
-                                  ? FontAwesomeIcons.spinner
-                                  : FontAwesomeIcons.wandMagicSparkles,
-                              label: _isOptimizingSegment
-                                  ? 'Optimizando...'
-                                  : 'Optimizar segmento',
-                              active: canOptimizeSegment,
-                              enabled: canOptimizeSegment && !_isOptimizingSegment,
-                              activeColor: const Color(0xFF7C3AED),
-                              onTap: handleOptimizeSegment,
+                              onTap: notifier.clearLoopAb,
                             ),
                           ],
-                        ),
-
-                        // Panel contextual de edición de acorde seleccionado
-                        if (selectedChordCell != null &&
-                            ctxBar != null &&
-                            ctxBeat != null)
-                          Container(
+                          const SizedBox(width: 6),
+                          _TransportChipButton(
                             key: const ValueKey(
-                              'floating_timeline_chord_context_panel',
+                              'floating_timeline_optimize_segment_btn',
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: const Color(0xFF94A3B8),
+                            tooltip: canOptimizeSegment
+                                ? 'Detectar y optimizar acordes solo en el intervalo seleccionado'
+                                : 'Define un intervalo A-B o selecciona un acorde',
+                            icon: _isOptimizingSegment
+                                ? FontAwesomeIcons.spinner
+                                : FontAwesomeIcons.wandMagicSparkles,
+                            label: _isOptimizingSegment
+                                ? 'Optimizando...'
+                                : 'Optimizar segmento',
+                            active: canOptimizeSegment,
+                            enabled: canOptimizeSegment && !_isOptimizingSegment,
+                            activeColor: const Color(0xFF7C3AED),
+                            onTap: handleOptimizeSegment,
+                          ),
+
+                          // Panel contextual de edición de acorde seleccionado
+                          if (selectedChordCell != null &&
+                              ctxBar != null &&
+                              ctxBeat != null) ...[
+                            const SizedBox(width: 10),
+                            Container(
+                              key: const ValueKey(
+                                'floating_timeline_chord_context_panel',
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF0F172A),
-                                  ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: const Color(0xFF94A3B8),
                                 ),
-                                const SizedBox(width: 6),
-                                _TransportChipButton(
-                                  key: const ValueKey(
-                                    'floating_timeline_edit_chord_btn',
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF0F172A),
+                                    ),
                                   ),
-                                  tooltip: 'Editar atributos del acorde',
-                                  icon: FontAwesomeIcons.penToSquare,
-                                  label: 'Editar',
-                                  active: true,
-                                  activeColor: const Color(0xFF0284C7),
-                                  onTap: () => openChordEditorDialog(
-                                    ctxBar!,
-                                    ctxBeat!,
-                                    selectedChordCell!,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                _TransportChipButton(
-                                  key: const ValueKey(
-                                    'floating_timeline_delete_chord_btn',
-                                  ),
-                                  tooltip: 'Eliminar acorde de la secuencia',
-                                  icon: FontAwesomeIcons.trashCan,
-                                  label: 'Eliminar',
-                                  active: true,
-                                  activeColor: const Color(0xFFDC2626),
-                                  onTap: () {
-                                    notifier.updateMeasureBeat(
+                                  const SizedBox(width: 6),
+                                  _TransportChipButton(
+                                    key: const ValueKey(
+                                      'floating_timeline_edit_chord_btn',
+                                    ),
+                                    tooltip: 'Editar atributos del acorde',
+                                    icon: FontAwesomeIcons.penToSquare,
+                                    label: 'Editar',
+                                    active: true,
+                                    activeColor: const Color(0xFF0284C7),
+                                    onTap: () => openChordEditorDialog(
                                       ctxBar!,
                                       ctxBeat!,
-                                      '',
-                                    );
-                                    setState(() {
-                                      _selectedChordBar = null;
-                                      _selectedChordBeat = null;
-                                    });
-                                  },
-                                ),
-                              ],
+                                      selectedChordCell!,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  _TransportChipButton(
+                                    key: const ValueKey(
+                                      'floating_timeline_delete_chord_btn',
+                                    ),
+                                    tooltip: 'Eliminar acorde de la secuencia',
+                                    icon: FontAwesomeIcons.trashCan,
+                                    label: 'Eliminar',
+                                    active: true,
+                                    activeColor: const Color(0xFFDC2626),
+                                    onTap: () {
+                                      notifier.updateMeasureBeat(
+                                        ctxBar!,
+                                        ctxBeat!,
+                                        '',
+                                      );
+                                      setState(() {
+                                        _selectedChordBar = null;
+                                        _selectedChordBeat = null;
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
+                          ],
+                        ],
+                      ),
                     ),
                   ),
 
