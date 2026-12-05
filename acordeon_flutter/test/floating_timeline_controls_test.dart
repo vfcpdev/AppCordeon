@@ -266,6 +266,13 @@ void main() {
           findsOneWidget,
         );
 
+        // Tocar el transporte del cabezal no debe hacer seek en la base de la
+        // onda: el tiempo se conserva al pulsar Play/Pausa.
+        notifier.seekAudio(6.0);
+        await tester.pump();
+        final beforePlayTime = container
+            .read(accordionSimulatorProvider)
+            .currentAudioTime;
         final startX = tester.getCenter(waveHeadFinder).dx;
 
         // El mismo botón pasa de Play a Pausa.
@@ -276,6 +283,10 @@ void main() {
           isTrue,
         );
         expect(
+          container.read(accordionSimulatorProvider).currentAudioTime,
+          closeTo(beforePlayTime, 0.2),
+        );
+        expect(
           find.descendant(
             of: playPauseFinder,
             matching: find.byIcon(FontAwesomeIcons.pause.data),
@@ -284,8 +295,6 @@ void main() {
         );
 
         // El cabezal de la línea roja permanece anclado en la onda.
-        notifier.seekAudio(6.0);
-        await tester.pump();
         final movedX = tester.getCenter(waveHeadFinder).dx;
         expect((movedX - startX).abs(), lessThan(2.0));
 
