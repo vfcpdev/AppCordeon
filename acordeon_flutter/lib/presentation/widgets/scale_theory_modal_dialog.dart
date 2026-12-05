@@ -771,6 +771,8 @@ class _ScaleTheoryModalDialogState
                               onTap: () {
                                 setState(() => _selectedRootPc = pc);
                                 notifier.setFreeChordRoot(pc);
+                                notifier.setFreeChordType('maj');
+                                notifier.playFreeChord();
                               },
                               borderRadius: BorderRadius.circular(16),
                               child: Container(
@@ -841,10 +843,21 @@ class _ScaleTheoryModalDialogState
                       runSpacing: 6,
                       children: majorDegrees
                           .map(
-                            (d) => _DegreeChip(
-                              degree: d.$1,
-                              chord: '${names[(_selectedRootPc + d.$2) % 12]}${d.$3}',
-                              palette: palette,
+                            (d) => InkWell(
+                              onTap: () {
+                                final pc = (_selectedRootPc + d.$2) % 12;
+                                notifier.setFreeChordRoot(pc);
+                                notifier.setFreeChordType(
+                                  d.$3.isEmpty ? 'maj' : (d.$3 == 'm' ? 'min' : 'dim'),
+                                );
+                                notifier.playFreeChord();
+                              },
+                              borderRadius: BorderRadius.circular(6),
+                              child: _DegreeChip(
+                                degree: d.$1,
+                                chord: '${names[(_selectedRootPc + d.$2) % 12]}${d.$3}',
+                                palette: palette,
+                              ),
                             ),
                           )
                           .toList(),
@@ -864,10 +877,21 @@ class _ScaleTheoryModalDialogState
                       runSpacing: 6,
                       children: minorDegrees
                           .map(
-                            (d) => _DegreeChip(
-                              degree: d.$1,
-                              chord: '${names[(_selectedRootPc + d.$2) % 12]}${d.$3}',
-                              palette: palette,
+                            (d) => InkWell(
+                              onTap: () {
+                                final pc = (_selectedRootPc + d.$2) % 12;
+                                notifier.setFreeChordRoot(pc);
+                                notifier.setFreeChordType(
+                                  d.$3.isEmpty ? 'maj' : (d.$3 == 'm' ? 'min' : 'dim'),
+                                );
+                                notifier.playFreeChord();
+                              },
+                              borderRadius: BorderRadius.circular(6),
+                              child: _DegreeChip(
+                                degree: d.$1,
+                                chord: '${names[(_selectedRootPc + d.$2) % 12]}${d.$3}',
+                                palette: palette,
+                              ),
                             ),
                           )
                           .toList(),
@@ -897,7 +921,20 @@ class _ScaleTheoryModalDialogState
         final spelled = f.semitones
             .map((s) => names[(_selectedRootPc + s) % 12])
             .join(' - ');
-        return Container(
+        return InkWell(
+          onTap: () {
+            notifier.setFreeChordRoot(_selectedRootPc);
+            final type = switch (f.symbolSuffix) {
+              'm' || 'm7' || 'm(maj7)' => 'min',
+              'dim' || 'dim7' || 'm7b5' => 'dim',
+              'aug' || 'aug7' => 'aug',
+              _ => 'maj',
+            };
+            notifier.setFreeChordType(type);
+            notifier.playFreeChord();
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: palette.surfaceMuted,
@@ -939,8 +976,14 @@ class _ScaleTheoryModalDialogState
                   ),
                 ),
               ),
+              FaIcon(
+                FontAwesomeIcons.volumeHigh,
+                size: 11,
+                color: palette.tintBlueText,
+              ),
             ],
           ),
+        ),
         );
       },
     );
