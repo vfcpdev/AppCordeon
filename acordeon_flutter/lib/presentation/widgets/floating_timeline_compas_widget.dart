@@ -921,7 +921,7 @@ class _FloatingTimelineCompasWidgetState
                                 'floating_timeline_rewind_5s_btn',
                               ),
                               tooltip: 'Retroceder 5 segundos',
-                              icon: FontAwesomeIcons.rotateLeft,
+                              icon: FontAwesomeIcons.backward,
                               label: '-5s',
                               active: false,
                               onTap: () {
@@ -929,6 +929,36 @@ class _FloatingTimelineCompasWidgetState
                                     (playheadTime - 5.0).clamp(0.0, totalDuration);
                                 seekToTime(target);
                               },
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 1,
+                              height: 18,
+                              color: const Color(0xFFCBD5E1),
+                            ),
+                            const SizedBox(width: 8),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_undo_btn',
+                              ),
+                              tooltip: 'Deshacer último cambio',
+                              icon: FontAwesomeIcons.arrowRotateLeft,
+                              label: 'Deshacer',
+                              active: false,
+                              enabled: state.canUndoGrid,
+                              onTap: notifier.undoGrid,
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_redo_btn',
+                              ),
+                              tooltip: 'Rehacer cambio',
+                              icon: FontAwesomeIcons.arrowRotateRight,
+                              label: 'Rehacer',
+                              active: false,
+                              enabled: state.canRedoGrid,
+                              onTap: notifier.redoGrid,
                             ),
                             const SizedBox(width: 8),
                             Container(

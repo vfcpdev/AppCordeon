@@ -105,6 +105,14 @@ void main() {
           findsOneWidget,
         );
         expect(
+          find.byKey(const ValueKey('floating_timeline_undo_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('floating_timeline_redo_btn')),
+          findsOneWidget,
+        );
+        expect(
           find.byKey(const ValueKey('floating_timeline_set_a_btn')),
           findsOneWidget,
         );
