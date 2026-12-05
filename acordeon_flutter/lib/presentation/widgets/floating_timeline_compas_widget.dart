@@ -49,7 +49,8 @@ class FloatingTimelineController extends Notifier<FloatingTimelineState> {
   void setPosition(Offset pos) => state = state.copyWith(position: pos);
   void setCustomSize(Size size) =>
       state = state.copyWith(customSize: size, isMaximized: false);
-  void toggleMaximize() => state = state.copyWith(isMaximized: !state.isMaximized);
+  void toggleMaximize() =>
+      state = state.copyWith(isMaximized: !state.isMaximized);
   void zoomIn() => state = state.copyWith(
     pixelsPerSecond: (state.pixelsPerSecond + 22.0).clamp(48.0, 280.0),
   );
@@ -68,8 +69,9 @@ final floatingTimelineProvider =
 /// - Fondo blanco general; resalta únicamente el segmento del compás activo en la banda
 ///   (Verde = Abre, Rojo = Cierra, Azul = No definido) con texto blanco.
 /// - Orden vertical: Cabecera → Acordes reconocidos del audio → Slider con tiempo sobre el círculo → Banda.
-/// - Muestra el tiempo en segundos y milisegundos en el cabezote de la línea roja,
-///   sobre el círculo del slider y junto al número de cada compás (`N [tiempo]`).
+/// - El cabezote rojo que avanza con el círculo del slider concentra el tiempo,
+///   el Play/Pausa y el retroceso de 5 segundos; el tiempo también aparece junto
+///   al número de cada compás (`N [tiempo]`).
 class FloatingTimelineCompasWidget extends ConsumerStatefulWidget {
   const FloatingTimelineCompasWidget({super.key});
 
@@ -158,7 +160,10 @@ class _FloatingTimelineCompasWidgetState
       for (final beat in row.beats) {
         final c = beat.chord.trim();
         if (c.isEmpty) continue;
-        final formatted = ChordCatalog.formatChordForNotation(c, state.notation);
+        final formatted = ChordCatalog.formatChordForNotation(
+          c,
+          state.notation,
+        );
         if (seen.add(formatted)) {
           out.add(formatted);
         }
@@ -217,17 +222,17 @@ class _FloatingTimelineCompasWidgetState
     final measuresDuration = state.measures.isNotEmpty
         ? firstOffset + (state.measures.length * 4) * spb
         : 60.0;
-    final totalDuration = (state.totalAudioDuration > 0
-            ? state.totalAudioDuration
-            : (state.audioReport?.duration ?? measuresDuration))
-        .clamp(1.0, double.infinity);
+    final totalDuration =
+        (state.totalAudioDuration > 0
+                ? state.totalAudioDuration
+                : (state.audioReport?.duration ?? measuresDuration))
+            .clamp(1.0, double.infinity);
 
     final double playheadTime;
     if (state.isPlayingAudio) {
-      playheadTime = (state.isAudioCoupled
-              ? state.currentAudioTime
-              : state.compasTime)
-          .clamp(0.0, totalDuration);
+      playheadTime =
+          (state.isAudioCoupled ? state.currentAudioTime : state.compasTime)
+              .clamp(0.0, totalDuration);
     } else if (state.selectedBarIndex != null && state.measures.isNotEmpty) {
       final bIdx = state.selectedBarIndex!.clamp(0, state.measures.length - 1);
       final sIdx = (state.selectedBeatIndex ?? 0).clamp(0, 3);
@@ -239,25 +244,23 @@ class _FloatingTimelineCompasWidgetState
       playheadTime = state.compasTime.clamp(0.0, totalDuration);
     }
 
-    final int currentFlatBeat =
-        ((playheadTime - firstOffset) / spb).floor().clamp(
-          0,
-          (state.measures.length * 4 - 1).clamp(0, 100000),
-        );
+    final int currentFlatBeat = ((playheadTime - firstOffset) / spb)
+        .floor()
+        .clamp(0, (state.measures.length * 4 - 1).clamp(0, 100000));
     final int activeBarIdx = state.isPlayingAudio
         ? (state.measures.isNotEmpty ? currentFlatBeat ~/ 4 : 0)
         : (state.selectedBarIndex != null &&
-                state.selectedBarIndex! >= 0 &&
-                state.selectedBarIndex! < state.measures.length
-            ? state.selectedBarIndex!
-            : (state.measures.isNotEmpty ? currentFlatBeat ~/ 4 : 0));
+                  state.selectedBarIndex! >= 0 &&
+                  state.selectedBarIndex! < state.measures.length
+              ? state.selectedBarIndex!
+              : (state.measures.isNotEmpty ? currentFlatBeat ~/ 4 : 0));
     final int activeBeatIdx = state.isPlayingAudio
         ? (currentFlatBeat % 4)
         : (state.selectedBeatIndex != null &&
-                state.selectedBeatIndex! >= 0 &&
-                state.selectedBeatIndex! < 4
-            ? state.selectedBeatIndex!
-            : (currentFlatBeat % 4));
+                  state.selectedBeatIndex! >= 0 &&
+                  state.selectedBeatIndex! < 4
+              ? state.selectedBeatIndex!
+              : (currentFlatBeat % 4));
 
     final MeasureBeat? activeBeat =
         state.measures.isNotEmpty &&
@@ -294,12 +297,12 @@ class _FloatingTimelineCompasWidgetState
     final activeSegmentColor = _activeSegmentColor(effectiveMeasureBeat);
     final activeChordLabel =
         effectiveMeasureBeat != null &&
-                effectiveMeasureBeat.chord.trim().isNotEmpty
-            ? ChordCatalog.formatChordForNotation(
-                effectiveMeasureBeat.chord.trim(),
-                state.notation,
-              )
-            : '—';
+            effectiveMeasureBeat.chord.trim().isNotEmpty
+        ? ChordCatalog.formatChordForNotation(
+            effectiveMeasureBeat.chord.trim(),
+            state.notation,
+          )
+        : '—';
 
     final recognized = _recognizedChords(state);
     final waveformPeaks = notifier.getAudioWaveformPeaks(bins: 720);
@@ -347,8 +350,9 @@ class _FloatingTimelineCompasWidgetState
       });
     }
 
-    final sliderRatio =
-        totalDuration > 0 ? (playheadTime / totalDuration).clamp(0.0, 1.0) : 0.0;
+    final sliderRatio = totalDuration > 0
+        ? (playheadTime / totalDuration).clamp(0.0, 1.0)
+        : 0.0;
 
     // Etiquetas seleccionadas con Ctrl: solo cuentan las casillas que siguen
     // existiendo y que tienen un acorde no vacío.
@@ -364,9 +368,7 @@ class _FloatingTimelineCompasWidgetState
                   state.measures[e.bar].beats[e.beat].chord.trim().isNotEmpty,
             )
             .toList()
-          ..sort(
-            (a, b) => (a.bar * 4 + a.beat).compareTo(b.bar * 4 + b.beat),
-          );
+          ..sort((a, b) => (a.bar * 4 + a.beat).compareTo(b.bar * 4 + b.beat));
     final bool hasMultiSelection = multiSelectedEntries.length > 1;
 
     String multiSelectionSummary() {
@@ -652,7 +654,9 @@ class _FloatingTimelineCompasWidgetState
                           Tooltip(
                             message: 'Cerrar banda flotante',
                             child: InkWell(
-                              key: const ValueKey('close_floating_timeline_btn'),
+                              key: const ValueKey(
+                                'close_floating_timeline_btn',
+                              ),
                               onTap: uiCtrl.close,
                               borderRadius: BorderRadius.circular(5),
                               child: const Padding(
@@ -731,8 +735,9 @@ class _FloatingTimelineCompasWidgetState
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                             color: Colors.white,
-                                            borderRadius:
-                                                BorderRadius.circular(6),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
                                             border: Border.all(
                                               color: const Color(0xFF0284C7),
                                               width: 0.9,
@@ -769,7 +774,7 @@ class _FloatingTimelineCompasWidgetState
 
                   // ── 3. Barra de desplazamiento (Slider) debajo de los acordes y SOBRE los controles ──
                   Container(
-                    height: 42,
+                    height: 46,
                     padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
@@ -797,14 +802,14 @@ class _FloatingTimelineCompasWidgetState
                           child: LayoutBuilder(
                             builder: (context, sliderConstraints) {
                               const thumbMargin = 10.0;
-                              const pillWidth = 66.0;
+                              const pillWidth = 118.0;
                               final usableW =
                                   (sliderConstraints.maxWidth - thumbMargin * 2)
                                       .clamp(1.0, double.infinity);
                               final thumbCenterX =
                                   thumbMargin + sliderRatio * usableW;
-                              final pillLeft =
-                                  (thumbCenterX - pillWidth / 2).clamp(
+                              final pillLeft = (thumbCenterX - pillWidth / 2)
+                                  .clamp(
                                     0.0,
                                     (sliderConstraints.maxWidth - pillWidth)
                                         .clamp(0.0, double.infinity),
@@ -821,11 +826,15 @@ class _FloatingTimelineCompasWidgetState
                                       loopB > loopA &&
                                       totalDuration > 0)
                                     Positioned(
-                                      left: thumbMargin +
-                                          (loopA / totalDuration)
-                                                  .clamp(0.0, 1.0) *
+                                      left:
+                                          thumbMargin +
+                                          (loopA / totalDuration).clamp(
+                                                0.0,
+                                                1.0,
+                                              ) *
                                               usableW,
-                                      width: (((loopB - loopA) / totalDuration)
+                                      width:
+                                          (((loopB - loopA) / totalDuration)
                                               .clamp(0.0, 1.0)) *
                                           usableW,
                                       bottom: 9,
@@ -835,38 +844,90 @@ class _FloatingTimelineCompasWidgetState
                                           decoration: BoxDecoration(
                                             color: state.isLoopAbEnabled
                                                 ? const Color(0xFFF59E0B)
-                                                : const Color(0xFF0284C7)
-                                                    .withValues(alpha: 0.45),
-                                            borderRadius:
-                                                BorderRadius.circular(2),
+                                                : const Color(
+                                                    0xFF0284C7,
+                                                  ).withValues(alpha: 0.45),
+                                            borderRadius: BorderRadius.circular(
+                                              2,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  // Tiempo flotando directamente SOBRE el círculo del slider
+                                  // Cabezal rojo móvil sobre el pulgar del slider:
+                                  // muestra el tiempo y aloja Play/Pausa + -5s.
                                   Positioned(
                                     left: pillLeft,
                                     top: 0,
-                                    child: IgnorePointer(
-                                      child: Container(
-                                        width: pillWidth,
-                                        height: 16,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFDC2626),
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          _formatSecondsMillis(playheadTime),
-                                          maxLines: 1,
-                                          style: const TextStyle(
-                                            fontSize: 8.5,
-                                            fontFamily: 'monospace',
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
+                                    child: Container(
+                                      key: const ValueKey(
+                                        'floating_timeline_slider_head',
+                                      ),
+                                      width: pillWidth,
+                                      height: 20,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDC2626),
+                                        borderRadius: BorderRadius.circular(5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.18,
+                                            ),
+                                            blurRadius: 3,
+                                            offset: const Offset(0, 1),
                                           ),
-                                        ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Center(
+                                              child: Text(
+                                                _formatSecondsMillis(
+                                                  playheadTime,
+                                                ),
+                                                maxLines: 1,
+                                                style: const TextStyle(
+                                                  fontSize: 8.5,
+                                                  fontFamily: 'monospace',
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          _HeadTransportButton(
+                                            key: const ValueKey(
+                                              'floating_timeline_rewind_5s_btn',
+                                            ),
+                                            tooltip: 'Retroceder 5 segundos',
+                                            icon: FontAwesomeIcons.backward,
+                                            onTap: () {
+                                              final target =
+                                                  (playheadTime - 5.0).clamp(
+                                                    0.0,
+                                                    totalDuration,
+                                                  );
+                                              seekToTime(target);
+                                            },
+                                          ),
+                                          _HeadTransportButton(
+                                            key: const ValueKey(
+                                              'floating_timeline_play_pause_btn',
+                                            ),
+                                            tooltip: state.isPlayingAudio
+                                                ? 'Pausar'
+                                                : 'Reproducir',
+                                            icon: state.isPlayingAudio
+                                                ? FontAwesomeIcons.pause
+                                                : FontAwesomeIcons.play,
+                                            highlight: state.isPlayingAudio,
+                                            onTap: notifier.togglePlayAudio,
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -945,51 +1006,13 @@ class _FloatingTimelineCompasWidgetState
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_play_btn',
-                            ),
-                            tooltip: 'Reproducir',
-                            icon: FontAwesomeIcons.play,
-                            active: state.isPlayingAudio,
-                            activeColor: const Color(0xFF16A34A),
-                            onTap: notifier.playAudio,
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_pause_btn',
-                            ),
-                            tooltip: 'Pausar',
-                            icon: FontAwesomeIcons.pause,
-                            active: false,
-                            onTap: notifier.pauseAudio,
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_stop_btn',
-                            ),
+                            key: const ValueKey('floating_timeline_stop_btn'),
                             tooltip: 'Detener y volver al inicio',
                             icon: FontAwesomeIcons.stop,
                             active: false,
                             onTap: () {
                               notifier.stopAudio();
                               setState(_clearChordSelection);
-                            },
-                          ),
-                          const SizedBox(width: 4),
-                          _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_rewind_5s_btn',
-                            ),
-                            tooltip: 'Retroceder 5 segundos',
-                            icon: FontAwesomeIcons.backward,
-                            label: '-5s',
-                            active: false,
-                            onTap: () {
-                              final target =
-                                  (playheadTime - 5.0).clamp(0.0, totalDuration);
-                              seekToTime(target);
                             },
                           ),
                           Container(
@@ -999,9 +1022,7 @@ class _FloatingTimelineCompasWidgetState
                             color: const Color(0xFFCBD5E1),
                           ),
                           _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_undo_btn',
-                            ),
+                            key: const ValueKey('floating_timeline_undo_btn'),
                             tooltip: 'Deshacer último cambio',
                             icon: FontAwesomeIcons.arrowRotateLeft,
                             label: 'Deshacer',
@@ -1011,9 +1032,7 @@ class _FloatingTimelineCompasWidgetState
                           ),
                           const SizedBox(width: 4),
                           _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_redo_btn',
-                            ),
+                            key: const ValueKey('floating_timeline_redo_btn'),
                             tooltip: 'Rehacer cambio',
                             icon: FontAwesomeIcons.arrowRotateRight,
                             label: 'Rehacer',
@@ -1028,9 +1047,7 @@ class _FloatingTimelineCompasWidgetState
                             color: const Color(0xFFCBD5E1),
                           ),
                           _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_set_a_btn',
-                            ),
+                            key: const ValueKey('floating_timeline_set_a_btn'),
                             tooltip: 'Fijar inicio A del bucle en el cabezal',
                             label: state.loopStartSec != null
                                 ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
@@ -1041,9 +1058,7 @@ class _FloatingTimelineCompasWidgetState
                           ),
                           const SizedBox(width: 4),
                           _TransportChipButton(
-                            key: const ValueKey(
-                              'floating_timeline_set_b_btn',
-                            ),
+                            key: const ValueKey('floating_timeline_set_b_btn'),
                             tooltip: 'Fijar fin B del bucle en el cabezal',
                             label: state.loopEndSec != null
                                 ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
@@ -1059,8 +1074,8 @@ class _FloatingTimelineCompasWidgetState
                             ),
                             tooltip: state.hasValidLoopAb
                                 ? (state.isLoopAbEnabled
-                                    ? 'Desactivar bucle A-B'
-                                    : 'Activar bucle A-B')
+                                      ? 'Desactivar bucle A-B'
+                                      : 'Activar bucle A-B')
                                 : 'Define puntos A y B (A < B) para activar el bucle',
                             icon: FontAwesomeIcons.repeat,
                             label: 'Bucle',
@@ -1097,7 +1112,8 @@ class _FloatingTimelineCompasWidgetState
                                 ? 'Optimizando...'
                                 : 'Optimizar segmento',
                             active: canOptimizeSegment,
-                            enabled: canOptimizeSegment && !_isOptimizingSegment,
+                            enabled:
+                                canOptimizeSegment && !_isOptimizingSegment,
                             activeColor: const Color(0xFF7C3AED),
                             onTap: handleOptimizeSegment,
                           ),
@@ -1259,14 +1275,16 @@ class _FloatingTimelineCompasWidgetState
                             spb;
                         final totalBeats = state.measures.length * 4;
                         final firstVis = totalBeats > 0
-                            ? ((minTime - firstOffset) / spb)
-                                .floor()
-                                .clamp(0, totalBeats - 1)
+                            ? ((minTime - firstOffset) / spb).floor().clamp(
+                                0,
+                                totalBeats - 1,
+                              )
                             : 0;
                         final lastVis = totalBeats > 0
-                            ? ((maxTime - firstOffset) / spb)
-                                .ceil()
-                                .clamp(0, totalBeats - 1)
+                            ? ((maxTime - firstOffset) / spb).ceil().clamp(
+                                0,
+                                totalBeats - 1,
+                              )
                             : -1;
 
                         final draggableBadges = <Widget>[];
@@ -1318,15 +1336,19 @@ class _FloatingTimelineCompasWidgetState
                                     if (isMultiSelect) {
                                       // Ctrl+Clic: agrega o quita la etiqueta
                                       // de la selección múltiple.
-                                      if (!_multiSelectedChordKeys.add(flatKey)) {
+                                      if (!_multiSelectedChordKeys.add(
+                                        flatKey,
+                                      )) {
                                         _multiSelectedChordKeys.remove(flatKey);
                                       }
                                       if (_multiSelectedChordKeys.isEmpty) {
                                         _selectedChordBar = null;
                                         _selectedChordBeat = null;
                                       } else {
-                                        final anchor = _multiSelectedChordKeys
-                                                .contains(flatKey)
+                                        final anchor =
+                                            _multiSelectedChordKeys.contains(
+                                              flatKey,
+                                            )
                                             ? flatKey
                                             : _multiSelectedChordKeys.last;
                                         _selectedChordBar = anchor ~/ 4;
@@ -1356,9 +1378,10 @@ class _FloatingTimelineCompasWidgetState
                                 },
                                 onPanUpdate: (details) {
                                   setState(() {
-                                    _dragCurrentX = ((_dragCurrentX ?? x) +
-                                            details.delta.dx)
-                                        .clamp(0.0, trackWidth);
+                                    _dragCurrentX =
+                                        ((_dragCurrentX ?? x) +
+                                                details.delta.dx)
+                                            .clamp(0.0, trackWidth);
                                   });
                                 },
                                 onPanEnd: (_) {
@@ -1540,8 +1563,9 @@ class _FloatingTimelineCompasWidgetState
                                               ),
                                               _ => const Color(0xFF0284C7),
                                             },
-                                            borderRadius:
-                                                BorderRadius.circular(5),
+                                            borderRadius: BorderRadius.circular(
+                                              5,
+                                            ),
                                             border: Border.all(
                                               color: Colors.white,
                                               width: 1.8,
@@ -1789,9 +1813,10 @@ class _TimelineBandPainter extends CustomPainter {
       for (double x = 0; x <= size.width; x += stepPx) {
         final t = playheadTime + (x - playheadX) / pixelsPerSecond;
         if (t < 0 || t > totalDuration) continue;
-        final binIdx = ((t / totalDuration) * (nBins - 1))
-            .round()
-            .clamp(0, nBins - 1);
+        final binIdx = ((t / totalDuration) * (nBins - 1)).round().clamp(
+          0,
+          nBins - 1,
+        );
         final amp = waveformPeaks[binIdx];
         final halfH = (amp * waveMaxHalfH).clamp(2.0, waveMaxHalfH);
         final inActiveSeg = x >= activeSegLeft && x <= activeSegRight;
@@ -1993,6 +2018,48 @@ class _TimelineBandPainter extends CustomPainter {
   }
 }
 
+class _HeadTransportButton extends StatelessWidget {
+  final String tooltip;
+  final FaIconData icon;
+  final VoidCallback onTap;
+  final bool highlight;
+
+  const _HeadTransportButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.highlight = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          width: 22,
+          height: 18,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: highlight
+                ? Colors.white.withValues(alpha: 0.24)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.35),
+              width: 0.7,
+            ),
+          ),
+          child: FaIcon(icon, size: 9, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
 class _TransportChipButton extends StatelessWidget {
   final String tooltip;
   final FaIconData? icon;
@@ -2032,9 +2099,7 @@ class _TransportChipButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(5),
         child: Container(
           height: 24,
-          padding: EdgeInsets.symmetric(
-            horizontal: label != null ? 7 : 8,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: label != null ? 7 : 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: bg,
@@ -2044,8 +2109,7 @@ class _TransportChipButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null)
-                FaIcon(icon, size: 10, color: fg),
+              if (icon != null) FaIcon(icon, size: 10, color: fg),
               if (icon != null && label != null) const SizedBox(width: 4),
               if (label != null)
                 Text(
@@ -2089,10 +2153,32 @@ class _TimelineChordEditorDialog extends StatefulWidget {
 class _TimelineChordEditorDialogState
     extends State<_TimelineChordEditorDialog> {
   static const _rootsAle = [
-    'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B',
+    'C',
+    'C#',
+    'D',
+    'Eb',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'G#',
+    'A',
+    'Bb',
+    'B',
   ];
   static const _rootsLat = [
-    'Do', 'Do#', 'Re', 'Mib', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'Sib', 'Si',
+    'Do',
+    'Do#',
+    'Re',
+    'Mib',
+    'Mi',
+    'Fa',
+    'Fa#',
+    'Sol',
+    'Sol#',
+    'La',
+    'Sib',
+    'Si',
   ];
   static const _qualities = <({String code, String label})>[
     (code: '', label: 'Mayor'),
@@ -2115,7 +2201,9 @@ class _TimelineChordEditorDialogState
   void initState() {
     super.initState();
     _bellows = widget.initialBellows;
-    final parsed = ChordCatalog.constructorSelectionForSymbol(widget.initialChord);
+    final parsed = ChordCatalog.constructorSelectionForSymbol(
+      widget.initialChord,
+    );
     if (parsed != null) {
       _rootIdx = parsed.root % 12;
       _qualityCode = switch (parsed.type) {
@@ -2142,8 +2230,9 @@ class _TimelineChordEditorDialogState
 
   @override
   Widget build(BuildContext context) {
-    final names =
-        widget.notation == NotationMode.alemana ? _rootsAle : _rootsLat;
+    final names = widget.notation == NotationMode.alemana
+        ? _rootsAle
+        : _rootsLat;
     final rawSymbol =
         '${_rootsAle[_rootIdx]}$_qualityCode${_bassIdx != null ? '/${_rootsAle[_bassIdx!]}' : ''}';
     final preview = ChordCatalog.formatChordForNotation(
@@ -2164,7 +2253,10 @@ class _TimelineChordEditorDialogState
           children: [
             Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(8),
@@ -2207,10 +2299,8 @@ class _TimelineChordEditorDialogState
               isDense: true,
               items: _qualities
                   .map(
-                    (q) => DropdownMenuItem(
-                      value: q.code,
-                      child: Text(q.label),
-                    ),
+                    (q) =>
+                        DropdownMenuItem(value: q.code, child: Text(q.label)),
                   )
                   .toList(),
               onChanged: (v) {
@@ -2249,18 +2339,9 @@ class _TimelineChordEditorDialogState
             const SizedBox(height: 6),
             SegmentedButton<BellowsMode>(
               segments: const [
-                ButtonSegment(
-                  value: BellowsMode.pull,
-                  label: Text('Abre'),
-                ),
-                ButtonSegment(
-                  value: BellowsMode.push,
-                  label: Text('Cierra'),
-                ),
-                ButtonSegment(
-                  value: BellowsMode.both,
-                  label: Text('N/D'),
-                ),
+                ButtonSegment(value: BellowsMode.pull, label: Text('Abre')),
+                ButtonSegment(value: BellowsMode.push, label: Text('Cierra')),
+                ButtonSegment(value: BellowsMode.both, label: Text('N/D')),
               ],
               selected: {_bellows},
               onSelectionChanged: (s) => setState(() => _bellows = s.first),

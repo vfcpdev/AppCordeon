@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 Uint8List _buildTestWavBytes({int seconds = 6, int sampleRate = 44100}) {
   final numSamples = seconds * sampleRate;
@@ -46,7 +47,7 @@ Uint8List _buildTestWavBytes({int seconds = 6, int sampleRate = 44100}) {
 void main() {
   group('FloatingTimelineCompasWidget - Controles, Loop A-B y Edición', () {
     testWidgets(
-      'renderiza Play, Pause, Stop, -5s, Loop A-B y Optimizar debajo del slider alineados a la izquierda',
+      'renderiza Play/Pausa y -5s en el cabezal móvil sobre el slider y conserva el resto de controles',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -63,7 +64,9 @@ void main() {
                         // Activar banda flotante
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (!ref.read(floatingTimelineProvider).isVisible) {
-                            ref.read(floatingTimelineProvider.notifier).toggle();
+                            ref
+                                .read(floatingTimelineProvider.notifier)
+                                .toggle();
                           }
                         });
                         return const SizedBox.shrink();
@@ -78,7 +81,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final sliderFinder = find.byKey(const ValueKey('floating_timeline_slider'));
+        final sliderFinder = find.byKey(
+          const ValueKey('floating_timeline_slider'),
+        );
         final controlsRowFinder = find.byKey(
           const ValueKey('floating_timeline_controls_row'),
         );
@@ -89,20 +94,46 @@ void main() {
         final rowRect = tester.getRect(controlsRowFinder);
         expect(rowRect.top, greaterThanOrEqualTo(sliderRect.bottom - 1));
 
+        // El Play/Pausa y el -5s viven en el cabezal rojo que se mueve con
+        // el pulgar del slider.
+        final headFinder = find.byKey(
+          const ValueKey('floating_timeline_slider_head'),
+        );
+        final playPauseFinder = find.byKey(
+          const ValueKey('floating_timeline_play_pause_btn'),
+        );
+        final rewindFinder = find.byKey(
+          const ValueKey('floating_timeline_rewind_5s_btn'),
+        );
+        expect(headFinder, findsOneWidget);
+        expect(playPauseFinder, findsOneWidget);
+        expect(rewindFinder, findsOneWidget);
+        expect(
+          find.descendant(of: headFinder, matching: playPauseFinder),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: headFinder, matching: rewindFinder),
+          findsOneWidget,
+        );
+
+        final headRect = tester.getRect(headFinder);
+        expect(headRect.bottom, lessThanOrEqualTo(sliderRect.top + 1));
+        expect(headRect.left, greaterThanOrEqualTo(sliderRect.left - 1));
+        expect(headRect.right, lessThanOrEqualTo(sliderRect.right + 1));
+
+        // Ya no hay botones Play y Pause separados en la fila de controles.
         expect(
           find.byKey(const ValueKey('floating_timeline_play_btn')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.byKey(const ValueKey('floating_timeline_pause_btn')),
-          findsOneWidget,
+          findsNothing,
         );
+
         expect(
           find.byKey(const ValueKey('floating_timeline_stop_btn')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('floating_timeline_rewind_5s_btn')),
           findsOneWidget,
         );
         expect(
@@ -130,11 +161,110 @@ void main() {
           findsOneWidget,
         );
 
-        // El botón Play está alineado al borde izquierdo de la fila de controles
-        final playRect = tester.getRect(
-          find.byKey(const ValueKey('floating_timeline_play_btn')),
+        // Stop queda alineado al borde izquierdo de la fila de controles.
+        final stopRect = tester.getRect(
+          find.byKey(const ValueKey('floating_timeline_stop_btn')),
         );
-        expect(playRect.left - rowRect.left, lessThan(24.0));
+        expect(stopRect.left - rowRect.left, lessThan(24.0));
+      },
+    );
+
+    testWidgets(
+      'el botón Play/Pausa alterna su icono y avanza con el cabezal rojo del slider',
+      (tester) async {
+        tester.view.physicalSize = const Size(1600, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(floatingTimelineProvider.notifier).toggle();
+
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.setAudioReport(
+          const AudioAnalysisReport(
+            duration: 12.0,
+            bpm: 120,
+            bpmExact: 120.0,
+            firstBeatOffset: 0.0,
+            mainKey: KeyDetectionResult(
+              rootMod: 0,
+              mode: 'major',
+              keyNameLat: 'Do Mayor',
+              keyNameAle: 'C Major',
+              correlation: 0.95,
+              recommendedTuning: 'Colibrí',
+              recommendedOffset: 0,
+              recommendedRow: 'Medio',
+            ),
+            chords: [],
+          ),
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: Stack(children: [FloatingTimelineCompasWidget()]),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final headFinder = find.byKey(
+          const ValueKey('floating_timeline_slider_head'),
+        );
+        final playPauseFinder = find.byKey(
+          const ValueKey('floating_timeline_play_pause_btn'),
+        );
+        expect(headFinder, findsOneWidget);
+        expect(
+          find.descendant(
+            of: playPauseFinder,
+            matching: find.byIcon(FontAwesomeIcons.play.data),
+          ),
+          findsOneWidget,
+        );
+
+        final startX = tester.getCenter(headFinder).dx;
+
+        // El mismo botón pasa de Play a Pausa.
+        await tester.tap(playPauseFinder);
+        await tester.pump();
+        expect(
+          container.read(accordionSimulatorProvider).isPlayingAudio,
+          isTrue,
+        );
+        expect(
+          find.descendant(
+            of: playPauseFinder,
+            matching: find.byIcon(FontAwesomeIcons.pause.data),
+          ),
+          findsOneWidget,
+        );
+
+        // Durante la reproducción el cabezal (y su botón) avanzan con el tiempo.
+        notifier.seekAudio(90.0);
+        await tester.pump();
+        final advancedX = tester.getCenter(headFinder).dx;
+        expect(advancedX, greaterThan(startX + 100));
+
+        // Y vuelve a Play al pausar.
+        await tester.tap(playPauseFinder);
+        await tester.pump();
+        expect(
+          container.read(accordionSimulatorProvider).isPlayingAudio,
+          isFalse,
+        );
+        expect(
+          find.descendant(
+            of: playPauseFinder,
+            matching: find.byIcon(FontAwesomeIcons.play.data),
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -163,85 +293,97 @@ void main() {
       );
     });
 
-    test('Loop A-B y optimizeChordsInInterval procesan el rango delimitado', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+    test(
+      'Loop A-B y optimizeChordsInInterval procesan el rango delimitado',
+      () async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      final notifier = container.read(accordionSimulatorProvider.notifier);
-      notifier.loadAudioBytes(_buildTestWavBytes(seconds: 8), 'loop_test.wav');
-      notifier.setAudioReport(
-        const AudioAnalysisReport(
-          duration: 8.0,
-          bpm: 120,
-          bpmExact: 120.0,
-          firstBeatOffset: 0.0,
-          mainKey: KeyDetectionResult(
-            rootMod: 0,
-            mode: 'major',
-            keyNameLat: 'Do Mayor',
-            keyNameAle: 'C Major',
-            correlation: 0.95,
-            recommendedTuning: 'Colibrí',
-            recommendedOffset: 0,
-            recommendedRow: 'Medio',
-          ),
-          chords: [
-            DetectedChordSegment(
-              startTime: 0.0,
-              endTime: 2.0,
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.loadAudioBytes(
+          _buildTestWavBytes(seconds: 8),
+          'loop_test.wav',
+        );
+        notifier.setAudioReport(
+          const AudioAnalysisReport(
+            duration: 8.0,
+            bpm: 120,
+            bpmExact: 120.0,
+            firstBeatOffset: 0.0,
+            mainKey: KeyDetectionResult(
               rootMod: 0,
-              quality: 'maj',
-              chordName: 'Do Mayor',
-              chordSymbol: 'C',
-              noteMods: [0, 4, 7],
-              playbackMidis: [48, 52, 55],
-              confidence: 0.95,
+              mode: 'major',
+              keyNameLat: 'Do Mayor',
+              keyNameAle: 'C Major',
+              correlation: 0.95,
+              recommendedTuning: 'Colibrí',
+              recommendedOffset: 0,
+              recommendedRow: 'Medio',
             ),
-            DetectedChordSegment(
-              startTime: 2.0,
-              endTime: 4.0,
-              rootMod: 7,
-              quality: 'dom7',
-              chordName: 'Sol 7ma',
-              chordSymbol: 'G7',
-              noteMods: [7, 11, 2, 5],
-              playbackMidis: [55, 59, 62, 65],
-              confidence: 0.95,
-            ),
-          ],
-        ),
-      );
+            chords: [
+              DetectedChordSegment(
+                startTime: 0.0,
+                endTime: 2.0,
+                rootMod: 0,
+                quality: 'maj',
+                chordName: 'Do Mayor',
+                chordSymbol: 'C',
+                noteMods: [0, 4, 7],
+                playbackMidis: [48, 52, 55],
+                confidence: 0.95,
+              ),
+              DetectedChordSegment(
+                startTime: 2.0,
+                endTime: 4.0,
+                rootMod: 7,
+                quality: 'dom7',
+                chordName: 'Sol 7ma',
+                chordSymbol: 'G7',
+                noteMods: [7, 11, 2, 5],
+                playbackMidis: [55, 59, 62, 65],
+                confidence: 0.95,
+              ),
+            ],
+          ),
+        );
 
-      notifier.setLoopPointA(2.0);
-      notifier.setLoopPointB(4.0);
-      expect(container.read(accordionSimulatorProvider).hasValidLoopAb, isTrue);
+        notifier.setLoopPointA(2.0);
+        notifier.setLoopPointB(4.0);
+        expect(
+          container.read(accordionSimulatorProvider).hasValidLoopAb,
+          isTrue,
+        );
 
-      notifier.toggleLoopAb();
-      expect(container.read(accordionSimulatorProvider).isLoopAbEnabled, isTrue);
+        notifier.toggleLoopAb();
+        expect(
+          container.read(accordionSimulatorProvider).isLoopAbEnabled,
+          isTrue,
+        );
 
-      final updated = await notifier.optimizeChordsInInterval(2.0, 4.0);
-      expect(updated, greaterThan(0));
+        final updated = await notifier.optimizeChordsInInterval(2.0, 4.0);
+        expect(updated, greaterThan(0));
 
-      // Edición y eliminación contextual de acorde
-      notifier.updateBeatChordAndBellows(
-        barIndex: 0,
-        beatIndex: 0,
-        chord: 'Sol7',
-        bellows: BellowsMode.push,
-      );
-      final cell = container
-          .read(accordionSimulatorProvider)
-          .measures[0]
-          .beats[0];
-      expect(cell.chord, 'Sol7');
-      expect(cell.bellows, BellowsMode.push);
+        // Edición y eliminación contextual de acorde
+        notifier.updateBeatChordAndBellows(
+          barIndex: 0,
+          beatIndex: 0,
+          chord: 'Sol7',
+          bellows: BellowsMode.push,
+        );
+        final cell = container
+            .read(accordionSimulatorProvider)
+            .measures[0]
+            .beats[0];
+        expect(cell.chord, 'Sol7');
+        expect(cell.bellows, BellowsMode.push);
 
-      notifier.updateMeasureBeat(0, 0, '');
-      expect(
-        container.read(accordionSimulatorProvider).measures[0].beats[0].chord,
-        isEmpty,
-      );
-    });
+        notifier.updateMeasureBeat(0, 0, '');
+        expect(
+          container.read(accordionSimulatorProvider).measures[0].beats[0].chord,
+          isEmpty,
+        );
+      },
+    );
 
     test('Acordes agregados se sincronizan con markedBeats y se ejecutan', () {
       final container = ProviderContainer();
