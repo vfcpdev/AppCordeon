@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/constants/layout_constants.dart';
 import 'chord_quality_selector_widget.dart';
 import 'measure_grid_widget.dart';

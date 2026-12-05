@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -43,17 +44,17 @@ class ChordDetectorWidget extends ConsumerWidget {
       width: cardWidth,
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: state.detectorMode
               ? const Color(0xFFC084FC)
-              : const Color(0xFFCBD5E1),
+              : context.palette.border,
           width: state.detectorMode ? 1.2 : 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: context.palette.shadow.withValues(alpha: 0.03),
             blurRadius: 4,
             offset: const Offset(0, 1),
           ),
@@ -114,10 +115,10 @@ class ChordDetectorWidget extends ConsumerWidget {
                         ],
                       ),
                       alignment: Alignment.center,
-                      child: const FaIcon(
+                      child: FaIcon(
                         FontAwesomeIcons.powerOff,
                         size: 8.5,
-                        color: Colors.white,
+                        color: context.palette.surface,
                       ),
                     ),
                   ),
@@ -137,14 +138,14 @@ class ChordDetectorWidget extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: hasSelection
                             ? const Color(0xFF0284C7)
-                            : const Color(0xFFE2E8F0),
+                            : context.palette.borderSubtle,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       alignment: Alignment.center,
                       child: FaIcon(
                         FontAwesomeIcons.play,
                         size: 8.5,
-                        color: hasSelection ? Colors.white : const Color(0xFF94A3B8),
+                        color: hasSelection ? Colors.white : context.palette.textFaint,
                       ),
                     ),
                   ),
@@ -164,14 +165,14 @@ class ChordDetectorWidget extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: hasSelection
                             ? const Color(0xFF059669)
-                            : const Color(0xFFE2E8F0),
+                            : context.palette.borderSubtle,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       alignment: Alignment.center,
                       child: FaIcon(
                         FontAwesomeIcons.music,
                         size: 8.5,
-                        color: hasSelection ? Colors.white : const Color(0xFF94A3B8),
+                        color: hasSelection ? Colors.white : context.palette.textFaint,
                       ),
                     ),
                   ),
@@ -190,8 +191,8 @@ class ChordDetectorWidget extends ConsumerWidget {
                       height: 18,
                       decoration: BoxDecoration(
                         color: hasSelection
-                            ? const Color(0xFFFEE2E2)
-                            : const Color(0xFFF1F5F9),
+                            ? context.palette.tintRed
+                            : context.palette.surfaceSunken,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       alignment: Alignment.center,
@@ -200,7 +201,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                         size: 8.5,
                         color: hasSelection
                             ? const Color(0xFFDC2626)
-                            : const Color(0xFFCBD5E1),
+                            : context.palette.border,
                       ),
                     ),
                   ),
@@ -221,13 +222,13 @@ class ChordDetectorWidget extends ConsumerWidget {
                       height: 18,
                       decoration: BoxDecoration(
                         color: state.isChordDetectorUndocked
-                            ? const Color(0xFFEFF6FF)
-                            : const Color(0xFFF1F5F9),
+                            ? context.palette.tintBlue
+                            : context.palette.surfaceSunken,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
                           color: state.isChordDetectorUndocked
                               ? const Color(0xFF3B82F6)
-                              : const Color(0xFFCBD5E1),
+                              : context.palette.border,
                           width: 0.8,
                         ),
                       ),
@@ -239,7 +240,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                         size: 8.0,
                         color: state.isChordDetectorUndocked
                             ? const Color(0xFF2563EB)
-                            : const Color(0xFF64748B),
+                            : context.palette.textMuted,
                       ),
                     ),
                   ),
@@ -255,17 +256,17 @@ class ChordDetectorWidget extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(5),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.borderSubtle),
               ),
               child: Text(
                 state.detectorMode
                     ? 'Toca 2 o más botones en el diapasón para identificar el acorde.'
                     : 'Activa el botón verde para seleccionar botones en el diapasón.',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 7.8,
-                  color: Color(0xFF64748B),
+                  color: context.palette.textMuted,
                   fontStyle: FontStyle.italic,
                   height: 1.2,
                 ),
@@ -292,7 +293,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF3E8FF),
+                        color: context.palette.tintPurple,
                         borderRadius: BorderRadius.circular(3),
                       ),
                       child: Text(
@@ -315,9 +316,9 @@ class ChordDetectorWidget extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAF5FF),
+                color: context.palette.tintPurple,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE9D5FF)),
+                border: Border.all(color: context.palette.tintPurple),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +338,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                             fontWeight: FontWeight.w900,
                             color: chord != null
                                 ? const Color(0xFF581C87)
-                                : const Color(0xFF94A3B8),
+                                : context.palette.textFaint,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -346,7 +347,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.palette.surface,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: const Color(0xFFD8B4FE)),
                           ),
@@ -405,13 +406,13 @@ class ChordDetectorWidget extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
                               decoration: BoxDecoration(
                                 color: availability.isCompletePull
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFFEF3C7),
+                                    ? context.palette.tintGreen
+                                    : context.palette.tintAmber,
                                 borderRadius: BorderRadius.circular(3),
                                 border: Border.all(
                                   color: availability.isCompletePull
                                       ? const Color(0xFF86EFAC)
-                                      : const Color(0xFFFDE68A),
+                                      : context.palette.tintAmberBorder,
                                   width: 0.8,
                                 ),
                               ),
@@ -436,13 +437,13 @@ class ChordDetectorWidget extends ConsumerWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1.5),
                               decoration: BoxDecoration(
                                 color: availability.isCompletePush
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFFEF3C7),
+                                    ? context.palette.tintGreen
+                                    : context.palette.tintAmber,
                                 borderRadius: BorderRadius.circular(3),
                                 border: Border.all(
                                   color: availability.isCompletePush
                                       ? const Color(0xFF86EFAC)
-                                      : const Color(0xFFFDE68A),
+                                      : context.palette.tintAmberBorder,
                                   width: 0.8,
                                 ),
                               ),
@@ -490,7 +491,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               alignment: Alignment.center,
-                              child: const FittedBox(
+                              child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -502,7 +503,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                       style: TextStyle(
                                         fontSize: 7.5,
                                         fontWeight: FontWeight.bold,
-                                        color: Colors.white,
+                                        color: context.palette.surface,
                                       ),
                                     ),
                                   ],
@@ -536,7 +537,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 alignment: Alignment.center,
-                                child: const FittedBox(
+                                child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -548,7 +549,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                                         style: TextStyle(
                                           fontSize: 7.5,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.white,
+                                          color: context.palette.surface,
                                         ),
                                       ),
                                     ],
@@ -565,9 +566,9 @@ class ChordDetectorWidget extends ConsumerWidget {
                       const SizedBox(height: 3),
                       Text(
                         'Alt: ${chord.alternatives.join(", ")}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 7.2,
-                          color: Color(0xFF64748B),
+                          color: context.palette.textMuted,
                           fontWeight: FontWeight.bold,
                         ),
                         overflow: TextOverflow.ellipsis,

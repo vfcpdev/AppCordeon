@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/di/providers.dart';
@@ -197,7 +198,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
     );
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
@@ -213,7 +214,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE0F2FE),
+                      color: context.palette.tintBlue,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const FaIcon(
@@ -223,7 +224,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -232,14 +233,14 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                            color: context.palette.textPrimary,
                           ),
                         ),
                         Text(
                           'Guarda versiones vinculadas al audio y abre su partitura',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: context.palette.textMuted,
                           ),
                         ),
                       ],
@@ -247,10 +248,10 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const FaIcon(
+                    icon: FaIcon(
                       FontAwesomeIcons.xmark,
                       size: 15,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                     tooltip: 'Cerrar',
                   ),
@@ -262,9 +263,9 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: context.palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: context.palette.borderSubtle),
                 ),
                 child: Row(
                   children: [
@@ -279,10 +280,10 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                         _folderPath,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontFamily: 'monospace',
-                          color: Color(0xFF475569),
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ),
@@ -295,9 +296,9 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F9FF),
+                  color: context.palette.tintBlue,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFBAE6FD)),
+                  border: Border.all(color: context.palette.tintBlueBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,11 +344,11 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                             key: const ValueKey('compas_save_audio_name_field'),
                             controller: _nameController,
                             style: const TextStyle(fontSize: 12),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Nombre del audio / compás',
                               isDense: true,
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: context.palette.surface,
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -363,12 +364,12 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                             key: const ValueKey('compas_save_version_field'),
                             controller: _versionController,
                             style: const TextStyle(fontSize: 12),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Versión',
                               hintText: 'v1',
                               isDense: true,
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: context.palette.surface,
                               border: OutlineInputBorder(),
                               contentPadding: EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -399,8 +400,8 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF0284C7),
                               foregroundColor: Colors.white,
-                              disabledBackgroundColor: const Color(0xFFCBD5E1),
-                              disabledForegroundColor: const Color(0xFF64748B),
+                              disabledBackgroundColor: context.palette.border,
+                              disabledForegroundColor: context.palette.textMuted,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 11,
@@ -423,10 +424,10 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                 children: [
                   Text(
                     'Compases guardados (${_items.length})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF334155),
+                      color: context.palette.textSecondary,
                     ),
                   ),
                   const Spacer(),
@@ -465,17 +466,17 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                     ? Container(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: context.palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: context.palette.borderSubtle),
                         ),
-                        child: const Column(
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             FaIcon(
                               FontAwesomeIcons.fileCode,
                               size: 24,
-                              color: Color(0xFF94A3B8),
+                              color: context.palette.textFaint,
                             ),
                             SizedBox(height: 8),
                             Text(
@@ -483,7 +484,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF64748B),
+                                color: context.palette.textMuted,
                               ),
                             ),
                             SizedBox(height: 2),
@@ -491,7 +492,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                               'Usa el formulario superior para guardar tu primera versión.',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                color: Color(0xFF94A3B8),
+                                color: context.palette.textFaint,
                               ),
                             ),
                           ],
@@ -513,10 +514,10 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: context.palette.surfaceMuted,
                               borderRadius: BorderRadius.circular(9),
                               border: Border.all(
-                                color: const Color(0xFFCBD5E1),
+                                color: context.palette.border,
                               ),
                             ),
                             child: Row(
@@ -533,10 +534,10 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                               item.audioName,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF0F172A),
+                                                color: context.palette.textPrimary,
                                               ),
                                             ),
                                           ),
@@ -547,7 +548,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                               vertical: 1.5,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFE0F2FE),
+                                              color: context.palette.tintBlue,
                                               borderRadius:
                                                   BorderRadius.circular(5),
                                               border: Border.all(
@@ -568,9 +569,9 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                       const SizedBox(height: 3),
                                       Text(
                                         '${item.measureCount} compases · ${item.chordCount} acordes · ${item.bpm.round()} BPM · ${_formatDate(item.savedAt)}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10,
-                                          color: Color(0xFF64748B),
+                                          color: context.palette.textMuted,
                                         ),
                                       ),
                                       if (item.linkedAudioFile.isNotEmpty)
@@ -615,7 +616,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                       size: 13,
                                       color: hasScore
                                           ? const Color(0xFF7C3AED)
-                                          : const Color(0xFFCBD5E1),
+                                          : context.palette.border,
                                     ),
                                     constraints: const BoxConstraints(
                                       minWidth: 32,
@@ -656,8 +657,8 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                   ),
                   decoration: BoxDecoration(
                     color: _statusIsError
-                        ? const Color(0xFFFEF2F2)
-                        : const Color(0xFFF0FDF4),
+                        ? context.palette.tintRed
+                        : context.palette.tintGreen,
                     borderRadius: BorderRadius.circular(7),
                     border: Border.all(
                       color: _statusIsError

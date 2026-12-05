@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
@@ -38,9 +39,9 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF1F5F9),
-        border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1), width: 0.8)),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceSunken,
+        border: Border(bottom: BorderSide(color: context.palette.border, width: 0.8)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -85,7 +86,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                       color: isSelected ? const Color(0xFF059669) : Colors.white,
                                       borderRadius: BorderRadius.circular(4),
                                       border: Border.all(
-                                        color: isSelected ? const Color(0xFF059669) : const Color(0xFFCBD5E1),
+                                        color: isSelected ? const Color(0xFF059669) : context.palette.border,
                                         width: isSelected ? 1.2 : 0.8,
                                       ),
                                       boxShadow: isSelected
@@ -108,7 +109,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w900,
                                             height: 1.0,
-                                            color: isSelected ? Colors.white : const Color(0xFF1E293B),
+                                            color: isSelected ? Colors.white : context.palette.surfaceMuted,
                                           ),
                                         ),
                                       ),
@@ -129,7 +130,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 2.0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const ChordQualitySelectorWidget(),

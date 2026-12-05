@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/bass_rhythm_pattern.dart';
@@ -38,12 +39,12 @@ class BassRhythmPatternLibraryWidget extends ConsumerWidget {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     if (patterns.isEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 6),
         child: Text(
           'Aún no hay patrones guardados.',
           key: ValueKey('bass_pattern_library_empty'),
-          style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 10, color: context.palette.textMuted),
         ),
       );
     }
@@ -54,22 +55,22 @@ class BassRhythmPatternLibraryWidget extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Patrones guardados',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF334155),
+                  color: context.palette.textSecondary,
                 ),
               ),
             ),
             Text(
               '${patterns.length}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF64748B),
+                color: context.palette.textMuted,
               ),
             ),
           ],
@@ -204,10 +205,10 @@ class _PatternRow extends StatelessWidget {
     return Material(
       key: ValueKey('bass_pattern_row_${pattern.id}'),
       color: isPlaying
-          ? const Color(0xFFDCFCE7)
+          ? context.palette.tintGreen
           : isSelected
-              ? const Color(0xFFE0F2FE)
-              : const Color(0xFFF8FAFC),
+              ? context.palette.tintBlue
+              : context.palette.surfaceMuted,
       borderRadius: BorderRadius.circular(7),
       child: InkWell(
         borderRadius: BorderRadius.circular(7),
@@ -221,7 +222,7 @@ class _PatternRow extends StatelessWidget {
                   ? const Color(0xFF16A34A)
                   : isSelected
                       ? const Color(0xFF0284C7)
-                      : const Color(0xFFE2E8F0),
+                      : context.palette.borderSubtle,
             ),
           ),
           child: Row(
@@ -259,16 +260,16 @@ class _PatternRow extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: isPlaying
                             ? const Color(0xFF15803D)
-                            : const Color(0xFF0F172A),
+                            : context.palette.textPrimary,
                       ),
                     ),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 8.5,
-                        color: Color(0xFF64748B),
+                        color: context.palette.textMuted,
                       ),
                     ),
                   ],
@@ -282,10 +283,10 @@ class _PatternRow extends StatelessWidget {
                 constraints: const BoxConstraints.tightFor(width: 22, height: 22),
                 padding: EdgeInsets.zero,
                 splashRadius: 11,
-                icon: const Icon(
+                icon: Icon(
                   Icons.edit_outlined,
                   size: 14,
-                  color: Color(0xFF64748B),
+                  color: context.palette.textMuted,
                 ),
               ),
               // Botón Duplicar (Create / Duplicate)
@@ -296,10 +297,10 @@ class _PatternRow extends StatelessWidget {
                 constraints: const BoxConstraints.tightFor(width: 22, height: 22),
                 padding: EdgeInsets.zero,
                 splashRadius: 11,
-                icon: const Icon(
+                icon: Icon(
                   Icons.copy_rounded,
                   size: 13,
-                  color: Color(0xFF64748B),
+                  color: context.palette.textMuted,
                 ),
               ),
               if (onDelete != null)

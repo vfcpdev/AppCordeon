@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/layout_constants.dart';
@@ -23,7 +24,7 @@ class HomeScreen extends ConsumerWidget {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: context.palette.surfaceSunken,
       // Stack EXTERIOR: separa el contenido scrolleable de los paneles
       // flotantes. Los flotantes NO participan del layout del scroll, así
       // abrir/cerrar la ventana de Compás no desplaza ningún elemento.
@@ -171,12 +172,12 @@ class HomeScreen extends ConsumerWidget {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: context.palette.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -217,10 +218,10 @@ class HomeScreen extends ConsumerWidget {
       width: CompasCardMetrics.gridWidth,
       height: 140,
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isPrimary ? const Color(0xFFBAE6FD) : const Color(0xFFA7F3D0),
+          color: isPrimary ? context.palette.tintBlueBorder : context.palette.tintGreenBorder,
           width: 1.5,
         ),
       ),
@@ -238,16 +239,16 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             isPrimary ? 'Compás flotante' : 'Compás A2 flotante',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.0,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF334155),
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          Text(
             'Ventana móvil activa',
-            style: TextStyle(fontSize: 8.0, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 8.0, color: context.palette.textMuted),
           ),
           const SizedBox(height: 8),
           ElevatedButton.icon(
@@ -300,11 +301,11 @@ class HomeScreen extends ConsumerWidget {
         child: Container(
           width: contentWidth + 40,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: context.palette.shadow.withValues(alpha: 0.25),
                 blurRadius: 16,
                 spreadRadius: 2,
                 offset: const Offset(0, 6),
@@ -353,10 +354,10 @@ class HomeScreen extends ConsumerWidget {
                           const SizedBox(width: 5),
                           Text(
                             isPrimary ? 'Compás (Móvil)' : 'Compás A2 (Móvil)',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ],
@@ -365,12 +366,12 @@ class HomeScreen extends ConsumerWidget {
                         message: 'Volver a acoplar',
                         child: InkWell(
                           onTap: onDock,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ),
@@ -414,11 +415,11 @@ class HomeScreen extends ConsumerWidget {
         child: Container(
           width: 220,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: context.palette.shadow.withValues(alpha: 0.25),
                 blurRadius: 16,
                 spreadRadius: 2,
                 offset: const Offset(0, 6),
@@ -451,7 +452,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           FaIcon(
@@ -465,7 +466,7 @@ class HomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ],
@@ -474,12 +475,12 @@ class HomeScreen extends ConsumerWidget {
                         message: 'Volver a acoplar',
                         child: InkWell(
                           onTap: onDock,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ),
@@ -519,11 +520,11 @@ class HomeScreen extends ConsumerWidget {
         child: Container(
           width: 360,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
+                color: context.palette.shadow.withValues(alpha: 0.25),
                 blurRadius: 16,
                 spreadRadius: 2,
                 offset: const Offset(0, 6),
@@ -556,7 +557,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           FaIcon(
@@ -570,7 +571,7 @@ class HomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ],
@@ -579,12 +580,12 @@ class HomeScreen extends ConsumerWidget {
                         message: 'Volver a acoplar',
                         child: InkWell(
                           onTap: onDock,
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(2.0),
                             child: FaIcon(
                               FontAwesomeIcons.compress,
                               size: 10,
-                              color: Colors.white,
+                              color: context.palette.surface,
                             ),
                           ),
                         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -15,12 +16,12 @@ class FreeChordWidget extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: context.palette.shadow.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -56,7 +57,7 @@ class FreeChordWidget extends ConsumerWidget {
                 );
               },
               borderRadius: BorderRadius.circular(6),
-              selectedColor: Colors.white,
+              selectedColor: context.palette.surface,
               fillColor: const Color(0xFF0284C7),
               constraints: const BoxConstraints.tightFor(width: 34, height: 34),
               children: const [
@@ -152,12 +153,12 @@ class FreeChordWidget extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 3),
-                  const Text(
+                  Text(
                     'Fijo',
                     style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF334155),
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -322,9 +323,9 @@ class FreeChordWidget extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
+            border: Border.all(color: context.palette.border),
           ),
           child: child,
         ),
@@ -391,10 +392,10 @@ class FreeChordWidget extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isActive ? activeColor : Colors.white,
+            color: isActive ? activeColor : context.palette.surface,
             borderRadius: BorderRadius.circular(5),
             border: Border.all(
-              color: isActive ? activeColor : const Color(0xFFCBD5E1),
+              color: isActive ? activeColor : context.palette.border,
             ),
           ),
           child: FittedBox(
@@ -406,7 +407,7 @@ class FreeChordWidget extends ConsumerWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w900,
                 height: 1.0,
-                color: isActive ? Colors.white : const Color(0xFF334155),
+                color: isActive ? Colors.white : context.palette.textSecondary,
               ),
             ),
           ),

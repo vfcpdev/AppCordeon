@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../controllers/accordion_controller.dart';
@@ -38,12 +39,12 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
     return Container(
       width: 270,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: context.palette.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -57,11 +58,11 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color: isPrimary ? const Color(0xFFE0F2FE) : const Color(0xFFD1FAE5),
+              color: isPrimary ? context.palette.tintBlue : context.palette.tintGreen,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
               border: Border(
                 bottom: BorderSide(
-                  color: isPrimary ? const Color(0xFFBAE6FD) : const Color(0xFFA7F3D0),
+                  color: isPrimary ? context.palette.tintBlueBorder : context.palette.tintGreenBorder,
                 ),
               ),
             ),
@@ -109,10 +110,10 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                             margin: const EdgeInsets.only(right: 3),
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                              color: isSelected ? context.palette.surfaceMuted : context.palette.surfaceSunken,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(
-                                color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1),
+                                color: isSelected ? context.palette.textPrimary : context.palette.border,
                               ),
                             ),
                             child: Text(
@@ -120,7 +121,7 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                               style: TextStyle(
                                 fontSize: 8.5,
                                 fontWeight: FontWeight.bold,
-                                color: isSelected ? Colors.white : const Color(0xFF475569),
+                                color: isSelected ? Colors.white : context.palette.textSecondary,
                               ),
                             ),
                           ),
@@ -130,9 +131,9 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: context.palette.surfaceSunken,
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                        border: Border.all(color: context.palette.border),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -140,21 +141,21 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                           InkWell(
                             onTap: () => _cycleOctave(-1),
                             borderRadius: BorderRadius.circular(2),
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.all(2.0),
-                              child: Icon(Icons.chevron_left, size: 11, color: Color(0xFF64748B)),
+                              child: Icon(Icons.chevron_left, size: 11, color: context.palette.textMuted),
                             ),
                           ),
                           Text(
                             _selectedOctave,
-                            style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                            style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: context.palette.textSecondary),
                           ),
                           InkWell(
                             onTap: () => _cycleOctave(1),
                             borderRadius: BorderRadius.circular(2),
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.all(2.0),
-                              child: Icon(Icons.chevron_right, size: 11, color: Color(0xFF64748B)),
+                              child: Icon(Icons.chevron_right, size: 11, color: context.palette.textMuted),
                             ),
                           ),
                         ],
@@ -227,13 +228,13 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
     required List<_ButtonBadge> h1Buttons,
   }) {
     final bannerColor = isPush ? const Color(0xFFDC2626) : const Color(0xFF2563EB);
-    final bannerBg = isPush ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF);
+    final bannerBg = isPush ? context.palette.tintRed : context.palette.tintBlue;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -262,7 +263,7 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                 ),
                 Text(
                   badgeText,
-                  style: const TextStyle(fontSize: 8, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 8, color: context.palette.textMuted, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -275,9 +276,9 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: _buildColumn('H3 (Ad)', h3Buttons, bannerColor)),
-                Container(width: 1, height: 90, color: const Color(0xFFE2E8F0)),
+                Container(width: 1, height: 90, color: context.palette.borderSubtle),
                 Expanded(child: _buildColumn('H2 (Med)', h2Buttons, bannerColor)),
-                Container(width: 1, height: 90, color: const Color(0xFFE2E8F0)),
+                Container(width: 1, height: 90, color: context.palette.borderSubtle),
                 Expanded(child: _buildColumn('H1 (Af)', h1Buttons, bannerColor)),
               ],
             ),
@@ -292,17 +293,17 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
       children: [
         Text(
           header,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 7.5,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF64748B),
+            color: context.palette.textMuted,
           ),
         ),
         const SizedBox(height: 4),
         if (buttons.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('-', style: TextStyle(fontSize: 10, color: Color(0xFFCBD5E1))),
+            child: Text('-', style: TextStyle(fontSize: 10, color: context.palette.border)),
           )
         else
           ...buttons.map((b) {
@@ -337,7 +338,7 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                       style: TextStyle(
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
-                        color: b.isActive ? accentColor : const Color(0xFF94A3B8),
+                        color: b.isActive ? accentColor : context.palette.textFaint,
                       ),
                     ),
                     const SizedBox(width: 2),
@@ -346,7 +347,7 @@ class _ChordSidebarWidgetState extends ConsumerState<ChordSidebarWidget> {
                       style: TextStyle(
                         fontSize: 8,
                         fontWeight: b.isActive ? FontWeight.w900 : FontWeight.normal,
-                        color: b.isActive ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1),
+                        color: b.isActive ? context.palette.textPrimary : context.palette.border,
                       ),
                     ),
                   ],

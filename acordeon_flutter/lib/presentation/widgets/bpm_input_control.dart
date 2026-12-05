@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 /// Control de BPM compacto y editable con cuadro de texto y flechas caret de incremento/decremento.
@@ -71,21 +72,21 @@ class _BpmInputControlState extends State<BpmInputControl> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 0.9),
+        border: Border.all(color: context.palette.border, width: 0.9),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!widget.compact) ...[
-            const Text(
+            Text(
               'BPM',
               style: TextStyle(
                 fontSize: 7.5,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF64748B),
+                color: context.palette.textMuted,
               ),
             ),
             const SizedBox(width: 2),
@@ -100,10 +101,10 @@ class _BpmInputControlState extends State<BpmInputControl> {
               focusNode: _focusNode,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: context.palette.textPrimary,
               ),
               decoration: const InputDecoration(
                 isDense: true,
@@ -119,23 +120,23 @@ class _BpmInputControlState extends State<BpmInputControl> {
             children: [
               InkWell(
                 onTap: () => _step(1),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 1),
                   child: FaIcon(
                     FontAwesomeIcons.caretUp,
                     size: 8,
-                    color: Color(0xFF475569),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
               InkWell(
                 onTap: () => _step(-1),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 1),
                   child: FaIcon(
                     FontAwesomeIcons.caretDown,
                     size: 8,
-                    color: Color(0xFF475569),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -146,4 +147,3 @@ class _BpmInputControlState extends State<BpmInputControl> {
     );
   }
 }
-

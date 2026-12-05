@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/enums.dart';
@@ -46,9 +47,9 @@ class BassPanelWidget extends ConsumerWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
+                  color: context.palette.borderSubtle,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Text(
                   'Bajos',
@@ -101,12 +102,12 @@ class BassPanelWidget extends ConsumerWidget {
       key: ValueKey('bass_panel_container_$accordionNumber'),
       margin: const EdgeInsets.only(right: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: context.palette.shadow.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -123,8 +124,8 @@ class BassPanelWidget extends ConsumerWidget {
               key: ValueKey('bass_panel_header_$accordionNumber'),
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE2E8F0),
+              decoration: BoxDecoration(
+                color: context.palette.borderSubtle,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(13),
                   topRight: Radius.circular(13),
@@ -156,10 +157,10 @@ class BassPanelWidget extends ConsumerWidget {
                         ),
                         padding: EdgeInsets.zero,
                         splashRadius: 12,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close,
                           size: 14,
-                          color: Color(0xFF64748B),
+                          color: context.palette.textMuted,
                         ),
                       ),
                     ],
@@ -192,11 +193,11 @@ class BassPanelWidget extends ConsumerWidget {
                     key: ValueKey('bass_panel_board_$accordionNumber'),
                     padding: const EdgeInsets.only(left: 14.0, right: 8.0, top: 8.0, bottom: 8.0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E293B),
+                      color: context.palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
+                          color: context.palette.shadow.withValues(alpha: 0.35),
                           blurRadius: 10,
                         ),
                       ],
@@ -258,18 +259,18 @@ class BassPanelWidget extends ConsumerWidget {
                         width: 29.0,
                         height: 29.0,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: context.palette.surfaceSunken,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: const Color(0xFFCBD5E1),
+                            color: context.palette.border,
                             width: 0.8,
                           ),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.library_music_outlined,
                             size: 16,
-                            color: Color(0xFF475569),
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ),
@@ -282,10 +283,10 @@ class BassPanelWidget extends ConsumerWidget {
             // Leyenda inferior y Control de BPM en el pie del panel
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFE2E8F0),
+              decoration: BoxDecoration(
+                color: context.palette.borderSubtle,
                 border: Border(
-                  top: BorderSide(color: Color(0xFFCBD5E1), width: 0.6),
+                  top: BorderSide(color: context.palette.border, width: 0.6),
                 ),
               ),
               child: Row(
@@ -304,12 +305,12 @@ class BassPanelWidget extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Text(
+                      Text(
                         'Exacto',
                         style: TextStyle(
                           fontSize: 8.0,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -322,12 +323,12 @@ class BassPanelWidget extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Text(
+                      Text(
                         'Cercano',
                         style: TextStyle(
                           fontSize: 8.0,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF475569),
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -422,8 +423,8 @@ class BassPanelWidget extends ConsumerWidget {
               height: 25.4,
               decoration: BoxDecoration(
                 color: isColumnEnabled
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFF1E293B),
+                    ? context.palette.textPrimary
+                    : context.palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(5.4),
                 border: Border.all(
                   color: isColumnEnabled
@@ -439,7 +440,7 @@ class BassPanelWidget extends ConsumerWidget {
                     fontWeight: FontWeight.w800,
                     color: isColumnEnabled
                         ? const Color(0xFF38BDF8)
-                        : const Color(0xFF64748B),
+                        : context.palette.textMuted,
                   ),
                 ),
               ),
@@ -574,14 +575,14 @@ class BassPanelWidget extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w900,
-                        color: Colors.white.withValues(alpha: 0.95),
-                        shadows: const [
+                        color: context.palette.surface.withValues(alpha: 0.95),
+                        shadows: [
                           Shadow(
-                            color: Colors.black,
+                            color: context.palette.textPrimary,
                             offset: Offset(0, 1),
                             blurRadius: 3,
                           ),
-                          Shadow(color: Colors.black87, blurRadius: 2),
+                          Shadow(color: context.palette.shadow, blurRadius: 2),
                         ],
                       ),
                     ),
@@ -633,12 +634,12 @@ class BassPanelWidget extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFF0E7490),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.4),
+                          border: Border.all(color: context.palette.surface, width: 1.4),
                         ),
                         child: Text(
                           '$fingerNumber',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.palette.surface,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
                           ),
@@ -687,10 +688,10 @@ class BassPanelWidget extends ConsumerWidget {
                           currentBellows == BellowsMode.push
                               ? 'CIERRA'
                               : 'ABRE',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 8.7,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: context.palette.surface,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -728,10 +729,10 @@ class BassPanelWidget extends ConsumerWidget {
       key: ValueKey('bass_rhythm_controls_$accordionNumber'),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: const BoxDecoration(
-        color: Color(0xFFE2E8F0),
+      decoration: BoxDecoration(
+        color: context.palette.borderSubtle,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFCBD5E1), width: 0.6),
+          bottom: BorderSide(color: context.palette.border, width: 0.6),
         ),
       ),
       child: Row(
@@ -748,15 +749,15 @@ class BassPanelWidget extends ConsumerWidget {
                 width: 29.0,
                 height: 29.0,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: context.palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                  border: Border.all(color: context.palette.border, width: 0.8),
                 ),
-                child: const Center(
+                child: Center(
                   child: FaIcon(
                     FontAwesomeIcons.backwardStep,
                     size: 13,
-                    color: Color(0xFF475569),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -779,13 +780,13 @@ class BassPanelWidget extends ConsumerWidget {
                 height: 29.0,
                 decoration: BoxDecoration(
                   color: isPatternPlaying
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFF1F5F9),
+                      ? context.palette.tintGreen
+                      : context.palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: isPatternPlaying
                         ? const Color(0xFF16A34A)
-                        : const Color(0xFFCBD5E1),
+                        : context.palette.border,
                     width: 0.8,
                   ),
                 ),
@@ -796,7 +797,7 @@ class BassPanelWidget extends ConsumerWidget {
                         : Icons.play_circle_fill,
                     size: 19,
                     color: !hasPatterns
-                        ? const Color(0xFF94A3B8)
+                        ? context.palette.textFaint
                         : isPatternPlaying
                             ? const Color(0xFF16A34A)
                             : const Color(0xFF0284C7),
@@ -816,15 +817,15 @@ class BassPanelWidget extends ConsumerWidget {
                 width: 29.0,
                 height: 29.0,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: context.palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                  border: Border.all(color: context.palette.border, width: 0.8),
                 ),
-                child: const Center(
+                child: Center(
                   child: FaIcon(
                     FontAwesomeIcons.forwardStep,
                     size: 13,
-                    color: Color(0xFF475569),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -843,15 +844,15 @@ class BassPanelWidget extends ConsumerWidget {
                 width: 29.0,
                 height: 29.0,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: context.palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+                  border: Border.all(color: context.palette.border, width: 0.8),
                 ),
-                child: const Center(
+                child: Center(
                   child: FaIcon(
                     FontAwesomeIcons.stop,
                     size: 13,
-                    color: Color(0xFF475569),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -872,13 +873,13 @@ class BassPanelWidget extends ConsumerWidget {
                 height: 29.0,
                 decoration: BoxDecoration(
                   color: isCapturing
-                      ? const Color(0xFFFEE2E2)
-                      : const Color(0xFFF1F5F9),
+                      ? context.palette.tintRed
+                      : context.palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: isCapturing
                         ? const Color(0xFFDC2626)
-                        : const Color(0xFFCBD5E1),
+                        : context.palette.border,
                     width: 0.8,
                   ),
                 ),
@@ -890,7 +891,7 @@ class BassPanelWidget extends ConsumerWidget {
                     size: 17,
                     color: isCapturing
                         ? const Color(0xFFDC2626)
-                        : const Color(0xFF334155),
+                        : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -936,7 +937,7 @@ class BassPanelWidget extends ConsumerWidget {
     BellowsMode bellows,
   ) {
     // Texto de las notas de los bajos en color negro para máxima nitidez y contraste.
-    const noteTextColor = Color(0xFF0F172A);
+    const noteTextColor = context.palette.textPrimary;
     const labelShadows = [
       Shadow(color: Colors.white70, offset: Offset(0, 0.6), blurRadius: 1.5),
     ];
@@ -990,7 +991,7 @@ class BassPanelWidget extends ConsumerWidget {
           Container(
             width: 2.0,
             height: _buttonSize * 0.5,
-            color: Colors.black26,
+            color: context.palette.textPrimary,
           ),
           Expanded(
             child: Center(
@@ -1045,15 +1046,15 @@ class BassPanelWidget extends ConsumerWidget {
                       border: Border.all(
                         color: isRowSelected
                             ? const Color(0xFF047857)
-                            : const Color(0xFF94A3B8),
+                            : context.palette.textFaint,
                         width: 1.3,
                       ),
                     ),
                     child: isRowSelected
-                        ? const Icon(
+                        ? Icon(
                             Icons.check,
                             size: 11.5,
-                            color: Colors.white,
+                            color: context.palette.surface,
                           )
                         : null,
                   ),
@@ -1119,7 +1120,7 @@ class BassPanelWidget extends ConsumerWidget {
                   Icon(
                     isCurrent ? Icons.check_circle : Icons.circle_outlined,
                     size: 14,
-                    color: isCurrent ? const Color(0xFF059669) : const Color(0xFF94A3B8),
+                    color: isCurrent ? const Color(0xFF059669) : context.palette.textFaint,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1171,17 +1172,17 @@ class BassPanelWidget extends ConsumerWidget {
               key: ValueKey('bass_rhythm_quick_label_$accordionNumber'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 9.0,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
+                color: context.palette.surfaceMuted,
               ),
             ),
           ),
-          const Icon(
+          Icon(
             Icons.arrow_drop_down,
             size: 14,
-            color: Color(0xFF64748B),
+            color: context.palette.textMuted,
           ),
         ],
       ),

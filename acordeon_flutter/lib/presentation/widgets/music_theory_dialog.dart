@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/theory/music_theory_topics.dart';
 
@@ -37,11 +38,11 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
         width: dialogWidth,
         height: dialogHeight,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: context.palette.shadow.withValues(alpha: 0.25),
               blurRadius: 25,
               offset: const Offset(0, 8),
             ),
@@ -53,9 +54,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
             // ─── CABECERA DEL MODAL ─────────────────────────────────────────
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0F172A), // Slate oscuro elegante
-                border: Border(bottom: BorderSide(color: Color(0xFF1E293B))),
+              decoration: BoxDecoration(
+                color: context.palette.textPrimary, // Slate oscuro elegante
+                border: Border(bottom: BorderSide(color: context.palette.borderSubtle)),
               ),
               child: Row(
                 children: [
@@ -73,7 +74,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -83,7 +84,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: context.palette.surface,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -92,7 +93,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           'De los fundamentos del pentagrama a la armonía y progresiones tradicionales',
                           style: TextStyle(
                             fontSize: 10.5,
-                            color: Color(0xFF94A3B8),
+                            color: context.palette.textFaint,
                           ),
                         ),
                       ],
@@ -100,7 +101,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Color(0xFF94A3B8), size: 20),
+                    icon: Icon(Icons.close, color: context.palette.textFaint, size: 20),
                     tooltip: 'Cerrar ventana',
                     splashRadius: 18,
                   ),
@@ -115,9 +116,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                   // Menú lateral izquierdo (230 px)
                   Container(
                     width: 230,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
-                      border: Border(right: BorderSide(color: Color(0xFFE2E8F0))),
+                    decoration: BoxDecoration(
+                      color: context.palette.surfaceMuted,
+                      border: Border(right: BorderSide(color: context.palette.borderSubtle)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,7 +130,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w900,
-                              color: const Color(0xFF64748B).withValues(alpha: 0.9),
+                              color: context.palette.textMuted.withValues(alpha: 0.9),
                               letterSpacing: 0.8,
                             ),
                           ),
@@ -150,7 +151,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                   decoration: BoxDecoration(
-                                    color: isSelected ? const Color(0xFFEFF6FF) : Colors.transparent,
+                                    color: isSelected ? context.palette.tintBlue : Colors.transparent,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
                                       color: isSelected ? const Color(0xFF93C5FD) : Colors.transparent,
@@ -162,7 +163,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                                       FaIcon(
                                         topic.icon,
                                         size: 13,
-                                        color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF64748B),
+                                        color: isSelected ? const Color(0xFF1D4ED8) : context.palette.textMuted,
                                       ),
                                       const SizedBox(width: 9),
                                       Expanded(
@@ -175,7 +176,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                                               style: TextStyle(
                                                 fontSize: 10.8,
                                                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                                                color: isSelected ? const Color(0xFF1E3A8A) : const Color(0xFF334155),
+                                                color: isSelected ? const Color(0xFF1E3A8A) : context.palette.textSecondary,
                                               ),
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -212,7 +213,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                   // Panel de contenido derecho (Expanded)
                   Expanded(
                     child: Container(
-                      color: Colors.white,
+                      color: context.palette.surface,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
                         child: Column(
@@ -240,18 +241,18 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                                     children: [
                                       Text(
                                         currentTopic.title,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w900,
-                                          color: Color(0xFF0F172A),
+                                          color: context.palette.textPrimary,
                                           letterSpacing: -0.3,
                                         ),
                                       ),
                                       Text(
                                         currentTopic.subtitle,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: Color(0xFF64748B),
+                                          color: context.palette.textMuted,
                                         ),
                                       ),
                                     ],
@@ -276,7 +277,7 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                               ],
                             ),
                             const SizedBox(height: 14),
-                            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                            Divider(height: 1, color: context.palette.borderSubtle),
                             const SizedBox(height: 14),
 
                             // Secciones del tema
@@ -316,10 +317,10 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
               Expanded(
                 child: Text(
                   sec.heading,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF1E293B),
+                    color: context.palette.surfaceMuted,
                   ),
                 ),
               ),
@@ -330,9 +331,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
           // Descripción explicativa
           Text(
             sec.description,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: Color(0xFF334155),
+              color: context.palette.textSecondary,
               height: 1.45,
             ),
           ),
@@ -343,9 +344,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: context.palette.borderSubtle),
               ),
               child: Column(
                 children: sec.bulletPoints!.map((pt) {
@@ -362,9 +363,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                         Expanded(
                           child: Text(
                             pt,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.5,
-                              color: Color(0xFF1E293B),
+                              color: context.palette.surfaceMuted,
                               height: 1.35,
                             ),
                           ),
@@ -384,9 +385,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A), // Terminal oscuro
+                color: context.palette.textPrimary, // Terminal oscuro
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: context.palette.border),
               ),
               child: Row(
                 children: [
@@ -395,11 +396,11 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                   Expanded(
                     child: Text(
                       sec.musicalDiagram!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Courier',
                         fontSize: 10.2,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFFE2E8F0),
+                        color: context.palette.borderSubtle,
                         letterSpacing: 0.4,
                       ),
                     ),
@@ -415,15 +416,15 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
             Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: context.palette.border),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: sec.tableData!.entries.map((entry) {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0), width: 0.8)),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: context.palette.borderSubtle, width: 0.8)),
                     ),
                     child: Row(
                       children: [
@@ -431,10 +432,10 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
                           flex: 4,
                           child: Text(
                             entry.key,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.2,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF0F172A),
+                              color: context.palette.textPrimary,
                             ),
                           ),
                         ),
@@ -463,9 +464,9 @@ class _MusicTheoryDialogState extends State<MusicTheoryDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB), // Ámbar suave
+                color: context.palette.tintAmber, // Ámbar suave
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: context.palette.tintAmberBorder),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

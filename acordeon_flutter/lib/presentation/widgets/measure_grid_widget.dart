@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -389,12 +390,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
               width: effectiveWidth,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.palette.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
+                border: Border.all(color: context.palette.border),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
+                    color: context.palette.shadow.withValues(alpha: 0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -412,13 +413,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     ),
                     decoration: BoxDecoration(
                       color: isPrimary
-                          ? const Color(0xFFF8FAFC)
-                          : const Color(0xFFECFDF5),
+                          ? context.palette.surfaceMuted
+                          : context.palette.tintGreen,
                       border: Border(
                         bottom: BorderSide(
                           color: isPrimary
-                              ? const Color(0xFFE2E8F0)
-                              : const Color(0xFFA7F3D0),
+                              ? context.palette.borderSubtle
+                              : context.palette.tintGreenBorder,
                         ),
                       ),
                     ),
@@ -496,7 +497,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           decoration: BoxDecoration(
                                             color: state.isOptimizeChordsActive
                                                 ? const Color(0xFF059669)
-                                                : const Color(0xFFECFDF5),
+                                                : context.palette.tintGreen,
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
@@ -568,23 +569,23 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
+                                            color: context.palette.surfaceSunken,
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
                                             border: Border.all(
-                                              color: const Color(0xFFCBD5E1),
+                                              color: context.palette.border,
                                               width: 0.8,
                                             ),
                                           ),
-                                          child: const Column(
+                                          child: Column(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
                                             children: [
                                               FaIcon(
                                                 FontAwesomeIcons.gear,
                                                 size: 13.5,
-                                                color: Color(0xFF334155),
+                                                color: context.palette.textSecondary,
                                               ),
                                               SizedBox(height: 3),
                                               FittedBox(
@@ -595,7 +596,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   style: TextStyle(
                                                     fontSize: 7.5,
                                                     fontWeight: FontWeight.w800,
-                                                    color: Color(0xFF334155),
+                                                    color: context.palette.textSecondary,
                                                   ),
                                                 ),
                                               ),
@@ -628,13 +629,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       padding: const EdgeInsets.all(3.0),
                                       decoration: BoxDecoration(
                                         color: isUndocked
-                                            ? const Color(0xFFEFF6FF)
-                                            : Colors.white,
+                                            ? context.palette.tintBlue
+                                            : context.palette.surface,
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
                                           color: isUndocked
                                               ? const Color(0xFF3B82F6)
-                                              : const Color(0xFFCBD5E1),
+                                              : context.palette.border,
                                           width: 0.8,
                                         ),
                                       ),
@@ -646,7 +647,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         size: 8.5,
                                         color: isUndocked
                                             ? const Color(0xFF2563EB)
-                                            : const Color(0xFF64748B),
+                                            : context.palette.textMuted,
                                       ),
                                     ),
                                   ),
@@ -697,9 +698,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             trackVisibility: true,
                             thickness: 8.0,
                             radius: const Radius.circular(4),
-                            thumbColor: const Color(0xFF94A3B8),
-                            trackColor: const Color(0xFFF1F5F9),
-                            trackBorderColor: const Color(0xFFE2E8F0),
+                            thumbColor: context.palette.textFaint,
+                            trackColor: context.palette.surfaceSunken,
+                            trackBorderColor: context.palette.borderSubtle,
                             padding: EdgeInsets.zero,
                             child: ListView.builder(
                               controller: _compasScrollController,
@@ -713,10 +714,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               margin: const EdgeInsets.only(bottom: 5),
                               clipBehavior: Clip.antiAlias,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: context.palette.surfaceMuted,
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: const Color(0xFFCBD5E1),
+                                  color: context.palette.border,
                                 ),
                               ),
                               child: Row(
@@ -726,11 +727,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   Container(
                                     width: 15,
                                     height: CompasCardMetrics.beatCellHeight,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFF1F5F9),
+                                    decoration: BoxDecoration(
+                                      color: context.palette.surfaceSunken,
                                       border: Border(
                                         right: BorderSide(
-                                          color: Color(0xFFE2E8F0),
+                                          color: context.palette.borderSubtle,
                                         ),
                                       ),
                                     ),
@@ -752,11 +753,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     height: CompasCardMetrics.beatCellHeight,
                                     decoration: BoxDecoration(
                                       color: state.mutedMeasures.contains(mIdx)
-                                          ? const Color(0xFFFEE2E2)
-                                          : const Color(0xFFF1F5F9),
-                                      border: const Border(
+                                          ? context.palette.tintRed
+                                          : context.palette.surfaceSunken,
+                                      border: Border(
                                         right: BorderSide(
-                                          color: Color(0xFFCBD5E1),
+                                          color: context.palette.border,
                                         ),
                                       ),
                                     ),
@@ -768,7 +769,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           fontWeight: FontWeight.w900,
                                           color: state.mutedMeasures.contains(mIdx)
                                               ? const Color(0xFFDC2626)
-                                              : const Color(0xFF0F172A),
+                                              : context.palette.textPrimary,
                                           decoration:
                                               state.mutedMeasures.contains(mIdx)
                                               ? TextDecoration.lineThrough
@@ -904,11 +905,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     // Minibarra de herramientas (ubicada debajo del grid de compases)
                   Container(
                     padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                    decoration: BoxDecoration(
+                      color: context.palette.surfaceMuted,
                       border: Border(
-                        top: BorderSide(color: Color(0xFFE2E8F0)),
-                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                        top: BorderSide(color: context.palette.borderSubtle),
+                        bottom: BorderSide(color: context.palette.borderSubtle),
                       ),
                     ),
                     child: FittedBox(
@@ -949,12 +950,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       decoration: BoxDecoration(
                                         color: state.sustainCompasChord
                                             ? const Color(0xFF0284C7)
-                                            : const Color(0xFFF1F5F9),
+                                            : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
                                           color: state.sustainCompasChord
                                               ? const Color(0xFF0369A1)
-                                              : const Color(0xFFCBD5E1),
+                                              : context.palette.border,
                                           width: 0.8,
                                         ),
                                       ),
@@ -966,7 +967,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           size: 13.0,
                                           color: state.sustainCompasChord
                                               ? Colors.white
-                                              : const Color(0xFF64748B),
+                                              : context.palette.textMuted,
                                         ),
                                       ),
                                     ),
@@ -1003,12 +1004,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       decoration: BoxDecoration(
                                         color: state.isMultiBeatAssignmentMode
                                             ? const Color(0xFF7C3AED)
-                                            : const Color(0xFFF1F5F9),
+                                            : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
                                           color: state.isMultiBeatAssignmentMode
                                               ? const Color(0xFF6D28D9)
-                                              : const Color(0xFFCBD5E1),
+                                              : context.palette.border,
                                           width: 0.8,
                                         ),
                                       ),
@@ -1020,7 +1021,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               ? (state.isMultiBeatAssignmentMode
                                                   ? Colors.white
                                                   : const Color(0xFF7C3AED))
-                                              : const Color(0xFF94A3B8),
+                                              : context.palette.textFaint,
                                         ),
                                       ),
                                     ),
@@ -1095,7 +1096,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         width: 29.0,
                                         height: 29.0,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFE0F2FE),
+                                          color: context.palette.tintBlue,
                                           borderRadius: BorderRadius.circular(6),
                                           border: Border.all(
                                             color: const Color(0xFF38BDF8),
@@ -1132,12 +1133,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         decoration: BoxDecoration(
                                           color: allMarked
                                               ? const Color(0xFF2563EB)
-                                              : const Color(0xFFF1F5F9),
+                                              : context.palette.surfaceSunken,
                                           borderRadius: BorderRadius.circular(6),
                                           border: Border.all(
                                             color: allMarked
                                                 ? const Color(0xFF1D4ED8)
-                                                : const Color(0xFFCBD5E1),
+                                                : context.palette.border,
                                             width: 0.8,
                                           ),
                                         ),
@@ -1311,8 +1312,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                         horizontal: 5,
                         vertical: 3,
                       ),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFEF9C3),
+                      decoration: BoxDecoration(
+                        color: context.palette.tintAmber,
                         border: Border(
                           bottom: BorderSide(color: Color(0xFFFDE047)),
                         ),
@@ -1360,7 +1361,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
+                                color: context.palette.tintBlue,
                                 borderRadius: BorderRadius.circular(3),
                                 border: Border.all(
                                   color: const Color(0xFF3B82F6),
@@ -1402,7 +1403,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 vertical: 1.5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFEF2F2),
+                                color: context.palette.tintRed,
                                 borderRadius: BorderRadius.circular(3),
                                 border: Border.all(
                                   color: const Color(0xFFEF4444),
@@ -1428,10 +1429,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       horizontal: 6,
                       vertical: 4,
                     ),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                    decoration: BoxDecoration(
+                      color: context.palette.surfaceMuted,
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                        bottom: BorderSide(color: context.palette.borderSubtle),
                       ),
                     ),
                     child: Column(
@@ -1469,7 +1470,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     color: state.isPlayingScale &&
                                             !state.isScaleFullRange
                                         ? const Color(0xFF0284C7)
-                                        : const Color(0xFFE0F2FE),
+                                        : context.palette.tintBlue,
                                     borderRadius: BorderRadius.circular(5),
                                     border: Border.all(
                                       color: const Color(0xFF0284C7),
@@ -1535,7 +1536,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     color: state.isPlayingScale &&
                                             state.isScaleFullRange
                                         ? const Color(0xFF059669)
-                                        : const Color(0xFFDCFCE7),
+                                        : context.palette.tintGreen,
                                     borderRadius: BorderRadius.circular(5),
                                     border: Border.all(
                                       color: const Color(0xFF10B981),
@@ -1574,10 +1575,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const FaIcon(
+                            FaIcon(
                               FontAwesomeIcons.gaugeHigh,
                               size: 9.5,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                             Expanded(
                               child: SizedBox(
@@ -1593,7 +1594,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           overlayRadius: 8,
                                         ),
                                     activeTrackColor: const Color(0xFF0284C7),
-                                    inactiveTrackColor: const Color(0xFFCBD5E1),
+                                    inactiveTrackColor: context.palette.border,
                                     thumbColor: const Color(0xFF0284C7),
                                   ),
                                   child: Slider(
@@ -1613,11 +1614,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               child: Text(
                                 '${state.scaleSpeed.toStringAsFixed(1)}x',
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 8.5,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'monospace',
-                                  color: Color(0xFF334155),
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
                             ),
@@ -1679,14 +1680,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           color:
                                               state.activeScaleStepIndex == i
                                               ? const Color(0xFF0284C7)
-                                              : Colors.white,
+                                              : context.palette.surface,
                                           borderRadius:
                                               BorderRadius.circular(4),
                                           border: Border.all(
                                             color:
                                                 state.activeScaleStepIndex == i
                                                 ? const Color(0xFF0369A1)
-                                                : const Color(0xFFCBD5E1),
+                                                : context.palette.border,
                                             width: 0.7,
                                           ),
                                         ),
@@ -1698,7 +1699,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             color:
                                                 state.activeScaleStepIndex == i
                                                 ? Colors.white
-                                                : const Color(0xFF1E293B),
+                                                : context.palette.surfaceMuted,
                                           ),
                                         ),
                                       ),
@@ -1715,8 +1716,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                   // Volumen propio del Compás (pista + acordes marcados)
                   Container(
                     padding: const EdgeInsets.fromLTRB(6, 1, 6, 4),
-                    decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: context.palette.borderSubtle)),
                     ),
                     child: Row(
                       children: [
@@ -1739,7 +1740,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   overlayRadius: 8,
                                 ),
                                 activeTrackColor: const Color(0xFF0284C7),
-                                inactiveTrackColor: const Color(0xFFCBD5E1),
+                                inactiveTrackColor: context.palette.border,
                                 thumbColor: const Color(0xFF0284C7),
                               ),
                               child: Slider(
@@ -1756,10 +1757,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                           child: Text(
                             '${(state.compasVolume * 100).toInt()}%',
                             textAlign: TextAlign.right,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                           ),
                         ),
@@ -1800,9 +1801,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       width: effectiveWidth,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -1810,7 +1811,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Row(
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 FaIcon(
@@ -1824,7 +1825,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                   style: TextStyle(
                     fontSize: 8.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF64748B),
+                    color: context.palette.textMuted,
                   ),
                 ),
               ],
@@ -1837,7 +1838,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
+                  color: context.palette.tintPurple,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
                     color: const Color(0xFFC4B5FD),
@@ -1957,11 +1958,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       width: cardWidth,
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: !hasTarget
-              ? const Color(0xFFCBD5E1)
+              ? context.palette.border
               : (currentIsComplete
                     ? const Color(0xFF86EFAC)
                     : const Color(0xFFFCA5A5)),
@@ -1969,7 +1970,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: context.palette.shadow.withValues(alpha: 0.03),
             blurRadius: 4,
             offset: const Offset(0, 1),
           ),
@@ -1989,18 +1990,18 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                   FontAwesomeIcons.circleInfo,
                   size: 9.5,
                   color: !hasTarget
-                      ? const Color(0xFF64748B)
+                      ? context.palette.textMuted
                       : (currentIsComplete
                             ? const Color(0xFF16A34A)
                             : const Color(0xFFDC2626)),
                 ),
                 const SizedBox(width: 4),
-                const Text(
+                Text(
                   'Estado del Acorde',
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: context.palette.textPrimary,
                   ),
                 ),
                 if (contextLabel.isNotEmpty) ...[
@@ -2011,15 +2012,15 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       contextLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 7.5,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ),
@@ -2029,13 +2030,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           ),
           const SizedBox(height: 4),
           if (!hasTarget)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 2),
               child: Text(
                 'Selecciona un compás o acorde para ver disponibilidad por fuelle.',
                 style: TextStyle(
                   fontSize: 8.0,
-                  color: Color(0xFF94A3B8),
+                  color: context.palette.textFaint,
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -2049,19 +2050,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                 children: [
                   Text(
                     'Acorde: $targetChord',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
+                      color: context.palette.textPrimary,
                     ),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '(${chordNoteNames.join('·')})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 8.0,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ],
@@ -2103,8 +2104,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         ? const Color(0xFFDC2626)
         : const Color(0xFF16A34A);
     final badgeBg = isComplete
-        ? const Color(0xFFDCFCE7)
-        : const Color(0xFFFEE2E2);
+        ? context.palette.tintGreen
+        : context.palette.tintRed;
     final badgeFg = isComplete
         ? const Color(0xFF15803D)
         : const Color(0xFFB91C1C);
@@ -2114,11 +2115,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
         color: isTargetBellows
-            ? (isPush ? const Color(0xFFFFF1F2) : const Color(0xFFF0FDF4))
-            : const Color(0xFFF8FAFC),
+            ? (isPush ? context.palette.tintRed : context.palette.tintGreen)
+            : context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(5),
         border: Border.all(
-          color: isTargetBellows ? accentColor : const Color(0xFFE2E8F0),
+          color: isTargetBellows ? accentColor : context.palette.borderSubtle,
           width: isTargetBellows ? 1.2 : 0.8,
         ),
       ),
@@ -2213,10 +2214,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           child: Container(
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.palette.surfaceSunken,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: isSynced ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+                color: isSynced ? const Color(0xFF0284C7) : context.palette.border,
                 width: isSynced ? 1.0 : 0.8,
               ),
             ),
@@ -2250,10 +2251,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
             duration: const Duration(milliseconds: 150),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isPlaying ? const Color(0xFF10B981) : const Color(0xFFF1F5F9),
+              color: isPlaying ? const Color(0xFF10B981) : context.palette.surfaceSunken,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: isPlaying ? const Color(0xFF059669) : const Color(0xFFCBD5E1),
+                color: isPlaying ? const Color(0xFF059669) : context.palette.border,
                 width: isPlaying ? 1.2 : 0.8,
               ),
               boxShadow: isPlaying
@@ -2307,19 +2308,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
             decoration: BoxDecoration(
               color: canInsertChord
                   ? const Color(0xFF059669)
-                  : const Color(0xFFF1F5F9),
+                  : context.palette.surfaceSunken,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: canInsertChord
                     ? const Color(0xFF047857)
-                    : const Color(0xFFCBD5E1),
+                    : context.palette.border,
                 width: 0.8,
               ),
             ),
             child: FaIcon(
               FontAwesomeIcons.plus,
               size: 14.5,
-              color: canInsertChord ? Colors.white : const Color(0xFF94A3B8),
+              color: canInsertChord ? Colors.white : context.palette.textFaint,
             ),
           ),
         ),
@@ -2981,9 +2982,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
             // radio siempre se admite sobre bordes uniformes.
             borderRadius: BorderRadius.circular(4),
             color: isAssignmentTarget
-                ? const Color(0xFFF3E8FF)
+                ? context.palette.tintPurple
                 : (isPlaying && hasChord
-                    ? Colors.black
+                    ? context.palette.textPrimary
                     : (hasChord
                         ? (widget.bellows == BellowsMode.pull
                             ? const Color(0xFF16A34A)
@@ -2991,18 +2992,18 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                 ? const Color(0xFFDC2626)
                                 : const Color(0xFFFEF08A)))
                         : (isBeatMatch
-                            ? const Color(0xFFBBF7D0)
+                            ? context.palette.tintGreen
                             : (isAudioBeat
                                 ? const Color(0xFFFEF08A)
                                 : (isBpmBeat
-                                    ? const Color(0xFFDCFCE7)
+                                    ? context.palette.tintGreen
                                     : (isCellSelected
-                                        ? const Color(0xFFDBEAFE)
+                                        ? context.palette.tintBlue
                                         : (isMarked
-                                            ? const Color(0xFFF0FDF4)
+                                            ? context.palette.tintGreen
                                             : (isPlaying
-                                                ? const Color(0xFFFEF3C7)
-                                                : Colors.white)))))))),
+                                                ? context.palette.tintAmber
+                                                : context.palette.surface)))))))),
             border: isAssignmentTarget
                 ? Border.all(color: const Color(0xFF7C3AED), width: 1.8)
                 : (isBeatMatch
@@ -3060,7 +3061,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                                 width: 1.2,
                                               )))
                                     : Border.all(
-                                        color: const Color(0xFFCBD5E1),
+                                        color: context.palette.border,
                                         width: 1.0,
                                       ))))))))),
             boxShadow: isAssignmentTarget
@@ -3180,7 +3181,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                         : const Color(0xFF78350F))
                                     : (isFocusedOrSelected
                                           ? const Color(0xFF1D4ED8)
-                                          : const Color(0xFF94A3B8)))),
+                                          : context.palette.textFaint))),
                   ),
                   cursorColor: (isPlaying && hasChord) ||
                           (hasChord &&
@@ -3198,7 +3199,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                               (widget.bellows == BellowsMode.pull ||
                                   widget.bellows == BellowsMode.push)
                           ? Colors.white70
-                          : const Color(0xFF94A3B8),
+                          : context.palette.textFaint,
                     ),
                     contentPadding: EdgeInsets.zero,
                     border: InputBorder.none,
@@ -3254,7 +3255,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                         ? const Color(0xFF92400E)
                                         : (isCellSelected
                                             ? const Color(0xFF1D4ED8)
-                                            : const Color(0xFF64748B))),
+                                            : context.palette.textMuted)),
                                 fontFamily: 'monospace',
                                 decoration: TextDecoration.underline,
                                 decorationStyle: TextDecorationStyle.dotted,
@@ -3295,7 +3296,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                     ? (isDarkCell
                                         ? Colors.white.withValues(alpha: 0.9)
                                         : const Color(0xFFDC2626))
-                                    : const Color(0xFFCBD5E1),
+                                    : context.palette.border,
                               ),
                             ),
                           ),
@@ -3325,7 +3326,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                         : const Color(0xFF0284C7))
                                     : (isDarkCell
                                         ? Colors.white30
-                                        : const Color(0xFFCBD5E1)),
+                                        : context.palette.border),
                               ),
                             ),
                           ),
@@ -3360,9 +3361,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Ajusta los segundos de inicio y fin para sincronizar exactamente con el audio.',
-              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 11, color: context.palette.textMuted),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -3468,14 +3469,14 @@ class _BeatBellowsArrows extends StatelessWidget {
                     width: 29.0,
                     height: 29.0,
                     decoration: BoxDecoration(
-                      color: isPull ? const Color(0xFF16A34A) : const Color(0xFFF1F5F9),
+                      color: isPull ? const Color(0xFF16A34A) : context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isPull
                             ? const Color(0xFF16A34A)
                             : (isCascadeActive
                                 ? const Color(0xFF2563EB)
-                                : const Color(0xFFCBD5E1)),
+                                : context.palette.border),
                         width: isCascadeActive ? 1.4 : 0.8,
                       ),
                     ),
@@ -3483,7 +3484,7 @@ class _BeatBellowsArrows extends StatelessWidget {
                       child: FaIcon(
                         FontAwesomeIcons.arrowLeft,
                         size: 13.5,
-                        color: isPull ? Colors.white : const Color(0xFF64748B),
+                        color: isPull ? Colors.white : context.palette.textMuted,
                       ),
                     ),
                   ),
@@ -3527,14 +3528,14 @@ class _BeatBellowsArrows extends StatelessWidget {
                     width: 29.0,
                     height: 29.0,
                     decoration: BoxDecoration(
-                      color: isPush ? const Color(0xFFDC2626) : const Color(0xFFF1F5F9),
+                      color: isPush ? const Color(0xFFDC2626) : context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isPush
                             ? const Color(0xFFDC2626)
                             : (isCascadeActive
                                 ? const Color(0xFF2563EB)
-                                : const Color(0xFFCBD5E1)),
+                                : context.palette.border),
                         width: isCascadeActive ? 1.4 : 0.8,
                       ),
                     ),
@@ -3542,7 +3543,7 @@ class _BeatBellowsArrows extends StatelessWidget {
                       child: FaIcon(
                         FontAwesomeIcons.arrowRight,
                         size: 13.5,
-                        color: isPush ? Colors.white : const Color(0xFF64748B),
+                        color: isPush ? Colors.white : context.palette.textMuted,
                       ),
                     ),
                   ),
@@ -3596,16 +3597,16 @@ class _BeatMarkCheckbox extends StatelessWidget {
               border: Border.all(
                 color: isChecked
                     ? const Color(0xFF059669)
-                    : const Color(0xFF94A3B8),
+                    : context.palette.textFaint,
                 width: 1.2,
               ),
             ),
             child: isChecked
-                ? const Center(
+                ? Center(
                     child: FaIcon(
                       FontAwesomeIcons.check,
                       size: 8,
-                      color: Colors.white,
+                      color: context.palette.surface,
                     ),
                   )
                 : null,
@@ -3726,18 +3727,18 @@ class _ClearMarksButton extends StatelessWidget {
           width: 29.0,
           height: 29.0,
           decoration: BoxDecoration(
-            color: isEnabled ? const Color(0xFFF59E0B) : const Color(0xFFFDE68A),
+            color: isEnabled ? const Color(0xFFF59E0B) : context.palette.tintAmberBorder,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: isEnabled ? const Color(0xFFF59E0B) : const Color(0xFFFDE68A),
+              color: isEnabled ? const Color(0xFFF59E0B) : context.palette.tintAmberBorder,
               width: 0.8,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: FaIcon(
               FontAwesomeIcons.squareXmark,
               size: 13.5,
-              color: Colors.white,
+              color: context.palette.surface,
             ),
           ),
         ),
@@ -3842,13 +3843,13 @@ class _CompleteChordsButton extends ConsumerWidget {
         height: 29.0,
         decoration: BoxDecoration(
           color: hasYellowDecisions
-              ? const Color(0xFFFEF9C3)
-              : const Color(0xFFF1F5F9),
+              ? context.palette.tintAmber
+              : context.palette.surfaceSunken,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: hasYellowDecisions
                 ? const Color(0xFFEAB308)
-                : const Color(0xFFCBD5E1),
+                : context.palette.border,
             width: hasYellowDecisions ? 1.0 : 0.8,
           ),
         ),
@@ -3903,7 +3904,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Auto-asigna unívocos y marca amarillos para decidir',
-                      style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
                     ),
                   ],
                 ),
@@ -3935,7 +3936,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Marca checkboxes de tiempos con notas completas',
-                      style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
                     ),
                   ],
                 ),
@@ -3967,7 +3968,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Resalta acordes que abren o cierran para elegir',
-                      style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
                     ),
                   ],
                 ),
@@ -4029,12 +4030,12 @@ class _CompleteChordsButton extends ConsumerWidget {
                 FaIcon(
                   FontAwesomeIcons.xmark,
                   size: 12,
-                  color: Color(0xFF94A3B8),
+                  color: context.palette.textFaint,
                 ),
                 SizedBox(width: 8),
                 Text(
                   'Limpiar marcas amarillas',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 11, color: context.palette.textMuted),
                 ),
               ],
             ),
@@ -4072,12 +4073,12 @@ class _MetronomeButton extends StatelessWidget {
           height: 40.0,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
-            color: isActive ? const Color(0xFF10B981) : const Color(0xFFF1F5F9),
+            color: isActive ? const Color(0xFF10B981) : context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isActive
                   ? const Color(0xFF059669)
-                  : const Color(0xFFCBD5E1),
+                  : context.palette.border,
               width: 0.8,
             ),
           ),
@@ -4087,7 +4088,7 @@ class _MetronomeButton extends StatelessWidget {
               FaIcon(
                 FontAwesomeIcons.stopwatch,
                 size: 13.0,
-                color: isActive ? Colors.white : const Color(0xFF64748B),
+                color: isActive ? Colors.white : context.palette.textMuted,
               ),
               const SizedBox(height: 3),
               FittedBox(
@@ -4098,7 +4099,7 @@ class _MetronomeButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 7.5,
                     fontWeight: FontWeight.w800,
-                    color: isActive ? Colors.white : const Color(0xFF475569),
+                    color: isActive ? Colors.white : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -4140,10 +4141,10 @@ class _AutoChordDetectButton extends StatelessWidget {
           width: 29.0,
           height: 29.0,
           decoration: BoxDecoration(
-            color: isActive ? activeBg : const Color(0xFFF1F5F9),
+            color: isActive ? activeBg : context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: isActive ? activeBorder : const Color(0xFFCBD5E1),
+              color: isActive ? activeBorder : context.palette.border,
               width: 0.8,
             ),
           ),
@@ -4151,7 +4152,7 @@ class _AutoChordDetectButton extends StatelessWidget {
             child: FaIcon(
               FontAwesomeIcons.bolt,
               size: 13.5,
-              color: isActive ? Colors.white : const Color(0xFF64748B),
+              color: isActive ? Colors.white : context.palette.textMuted,
             ),
           ),
         ),
@@ -4215,10 +4216,10 @@ class _BeatAdjustButton extends StatelessWidget {
           height: 28,
           child: Text(
             'Ajustes del Beat (Desfase: ${ms >= 0 ? "+" : ""}$ms ms)',
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 11,
-              color: Color(0xFF0F172A),
+              color: context.palette.textPrimary,
             ),
           ),
         ),
@@ -4325,10 +4326,10 @@ class _BeatAdjustButton extends StatelessWidget {
         width: 29.0,
         height: 29.0,
         decoration: BoxDecoration(
-          color: isNudged ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+          color: isNudged ? context.palette.tintBlue : context.palette.surfaceSunken,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isNudged ? const Color(0xFF3B82F6) : const Color(0xFFCBD5E1),
+            color: isNudged ? const Color(0xFF3B82F6) : context.palette.border,
             width: 0.8,
           ),
         ),
@@ -4338,7 +4339,7 @@ class _BeatAdjustButton extends StatelessWidget {
             size: 13.5,
             color: isNudged
                 ? const Color(0xFF1D4ED8)
-                : const Color(0xFF64748B),
+                : context.palette.textMuted,
           ),
         ),
       ),
@@ -4374,10 +4375,10 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
           height: 40.0,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
-            color: isOpen ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+            color: isOpen ? context.palette.textPrimary : context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: isOpen ? const Color(0xFF38BDF8) : const Color(0xFFCBD5E1),
+              color: isOpen ? const Color(0xFF38BDF8) : context.palette.border,
               width: 0.8,
             ),
           ),
@@ -4387,7 +4388,7 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
               FaIcon(
                 FontAwesomeIcons.timeline,
                 size: 13.0,
-                color: isOpen ? const Color(0xFF38BDF8) : const Color(0xFF475569),
+                color: isOpen ? const Color(0xFF38BDF8) : context.palette.textSecondary,
               ),
               const SizedBox(height: 3),
               FittedBox(
@@ -4398,7 +4399,7 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 7.5,
                     fontWeight: FontWeight.w800,
-                    color: isOpen ? Colors.white : const Color(0xFF334155),
+                    color: isOpen ? Colors.white : context.palette.textSecondary,
                   ),
                 ),
               ),

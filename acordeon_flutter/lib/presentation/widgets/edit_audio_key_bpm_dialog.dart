@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
@@ -83,7 +84,7 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
         width: 460,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -96,7 +97,7 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: context.palette.tintBlue,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const FaIcon(
@@ -106,13 +107,13 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Corregir Tono Principal y BPM',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
+                      color: context.palette.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -129,12 +130,12 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'NOTA PRINCIPAL (TÓNICA):',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFF64748B),
+                          color: context.palette.textMuted,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -143,9 +144,9 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                         height: 46,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: context.palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                          border: Border.all(color: context.palette.border),
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
@@ -156,10 +157,10 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                                 value: index,
                                 child: Text(
                                   noteNames[index],
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1E293B),
+                                    color: context.palette.surfaceMuted,
                                   ),
                                 ),
                               );
@@ -180,12 +181,12 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'TEMPO (BPM):',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFF64748B),
+                          color: context.palette.textMuted,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -196,10 +197,10 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                             child: TextField(
                               controller: _bpmController,
                               keyboardType: TextInputType.number,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
+                                color: context.palette.textPrimary,
                               ),
                               decoration: InputDecoration(
                                 contentPadding: const EdgeInsets.symmetric(
@@ -208,14 +209,14 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFCBD5E1),
+                                  borderSide: BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFCBD5E1),
+                                  borderSide: BorderSide(
+                                    color: context.palette.border,
                                   ),
                                 ),
                                 hintText: 'Ej. 128',
@@ -231,9 +232,9 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                               minWidth: 32,
                               minHeight: 32,
                             ),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.remove_circle_outline,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                             onPressed: () {
                               final current =
@@ -250,9 +251,9 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                               minWidth: 32,
                               minHeight: 32,
                             ),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.add_circle_outline,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                             onPressed: () {
                               final current =
@@ -282,9 +283,9 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text(
+                    child: Text(
                       'Cancelar',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: context.palette.textMuted),
                     ),
                   ),
                   ElevatedButton.icon(

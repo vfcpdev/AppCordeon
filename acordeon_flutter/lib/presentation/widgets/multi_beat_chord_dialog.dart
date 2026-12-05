@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -197,12 +198,12 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
         child: Container(
           width: 315,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+            border: Border.all(color: context.palette.border, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: context.palette.shadow.withValues(alpha: 0.12),
                 blurRadius: 16,
                 spreadRadius: 2,
                 offset: const Offset(0, 6),
@@ -223,10 +224,10 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF1F5F9),
+                  decoration: BoxDecoration(
+                    color: context.palette.surfaceSunken,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
-                    border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    border: Border(bottom: BorderSide(color: context.palette.borderSubtle)),
                   ),
                   child: Row(
                     children: [
@@ -236,13 +237,13 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                         color: Color(0xFF2563EB),
                       ),
                       const SizedBox(width: 7),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Asignar a Múltiples Compases',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: context.palette.textPrimary,
                           ),
                         ),
                       ),
@@ -253,10 +254,10 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                           borderRadius: BorderRadius.circular(4),
                           child: Container(
                             padding: const EdgeInsets.all(3),
-                            child: const FaIcon(
+                            child: FaIcon(
                               FontAwesomeIcons.xmark,
                               size: 11,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                           ),
                         ),
@@ -277,9 +278,9 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
+                        color: context.palette.tintBlue,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                        border: Border.all(color: context.palette.tintBlue),
                       ),
                       child: Row(
                         children: [
@@ -320,12 +321,12 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                     const SizedBox(height: 8),
 
                     // Explicación de formato
-                    const Text(
+                    Text(
                       'Cada compás tiene 4 cuadros: Compás.Cuadro\nEjemplo: 1.1 (compás 1, cuadro 1), 2.3 (compás 2, cuadro 3)',
                       style: TextStyle(
                         fontSize: 9.5,
                         height: 1.3,
-                        color: Color(0xFF475569),
+                        color: context.palette.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -335,26 +336,26 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                     TextField(
                       controller: _controller,
                       autofocus: true,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'monospace',
-                        color: Color(0xFF0F172A),
+                        color: context.palette.textPrimary,
                       ),
                       decoration: InputDecoration(
                         hintText: '1.1, 2.3, 5.2',
-                        hintStyle: const TextStyle(
+                        hintStyle: TextStyle(
                           fontSize: 10.5,
                           fontFamily: 'monospace',
-                          color: Color(0xFF94A3B8),
+                          color: context.palette.textFaint,
                         ),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                         filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: context.palette.surfaceMuted,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(6),
-                          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                          borderSide: BorderSide(color: context.palette.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(6),
@@ -399,9 +400,9 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: context.palette.surfaceMuted,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: context.palette.borderSubtle),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,13 +419,13 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'Definir tiempo de inicio y fin (Audio)',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1E293B),
+                                    color: context.palette.surfaceMuted,
                                   ),
                                 ),
                               ),
@@ -501,11 +502,11 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          child: const Text(
+                          child: Text(
                             'Cancelar',
                             style: TextStyle(
                               fontSize: 10.5,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -555,10 +556,10 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
         decoration: BoxDecoration(
-          color: isHighlight ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9),
+          color: isHighlight ? context.palette.tintBlue : context.palette.surfaceSunken,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: isHighlight ? const Color(0xFF3B82F6) : const Color(0xFFCBD5E1),
+            color: isHighlight ? const Color(0xFF3B82F6) : context.palette.border,
             width: isHighlight ? 1.0 : 0.8,
           ),
         ),
@@ -567,7 +568,7 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
           style: TextStyle(
             fontSize: 8.5,
             fontWeight: isHighlight ? FontWeight.w700 : FontWeight.w600,
-            color: isHighlight ? const Color(0xFF1D4ED8) : const Color(0xFF334155),
+            color: isHighlight ? const Color(0xFF1D4ED8) : context.palette.textSecondary,
           ),
         ),
       ),

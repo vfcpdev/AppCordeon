@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/enums.dart';
@@ -432,10 +433,10 @@ class _BassRhythmCapturePanelState
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFCBD5E1), width: 0.6),
+          bottom: BorderSide(color: context.palette.border, width: 0.6),
         ),
       ),
       child: _mode == CapturePanelMode.reviewAndEdit
@@ -449,7 +450,7 @@ class _BassRhythmCapturePanelState
     return Container(
       height: 26,
       decoration: BoxDecoration(
-        color: const Color(0xFFE2E8F0),
+        color: context.palette.borderSubtle,
         borderRadius: BorderRadius.circular(5),
       ),
       padding: const EdgeInsets.all(2),
@@ -509,7 +510,7 @@ class _BassRhythmCapturePanelState
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: context.palette.shadow.withValues(alpha: 0.08),
                     blurRadius: 2,
                     offset: const Offset(0, 1),
                   ),
@@ -522,8 +523,8 @@ class _BassRhythmCapturePanelState
             fontSize: 10.5,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: !enabled
-                ? const Color(0xFF94A3B8)
-                : (isSelected ? const Color(0xFF0F172A) : const Color(0xFF475569)),
+                ? context.palette.textFaint
+                : (isSelected ? context.palette.textPrimary : context.palette.textSecondary),
           ),
         ),
       ),
@@ -578,9 +579,9 @@ class _BassRhythmCapturePanelState
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Selecciona los bajos y tócalos en el panel mientras capturas',
-          style: TextStyle(fontSize: 10.5, color: Color(0xFF475569)),
+          style: TextStyle(fontSize: 10.5, color: context.palette.textSecondary),
         ),
         const SizedBox(height: 2),
         const Text(
@@ -604,9 +605,9 @@ class _BassRhythmCapturePanelState
         else
           Text(
             '$patterns patrón(es) disponible(s)',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10.5,
-              color: Color(0xFF64748B),
+              color: context.palette.textMuted,
             ),
           ),
         const SizedBox(height: 8),
@@ -681,10 +682,10 @@ class _BassRhythmCapturePanelState
               child: Text(
                 'Edición y Audición (${_draftHits.length} golpes)',
                 key: const ValueKey('capture_review_title'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: context.palette.textPrimary,
                 ),
               ),
             ),
@@ -710,9 +711,9 @@ class _BassRhythmCapturePanelState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Línea de tiempo (golpes capturados):',
-              style: TextStyle(fontSize: 10.0, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+              style: TextStyle(fontSize: 10.0, fontWeight: FontWeight.w700, color: context.palette.textSecondary),
             ),
             InkWell(
               key: const ValueKey('capture_timeline_add_hit_btn'),
@@ -721,7 +722,7 @@ class _BassRhythmCapturePanelState
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: context.palette.tintBlue,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: const Color(0xFF93C5FD), width: 0.6),
                 ),
@@ -741,9 +742,9 @@ class _BassRhythmCapturePanelState
         Container(
           height: 76,
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+            border: Border.all(color: context.palette.border, width: 0.8),
           ),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -766,7 +767,7 @@ class _BassRhythmCapturePanelState
             children: [
               Text(
                 '${_playbackQuarter.toStringAsFixed(1)}q',
-                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: context.palette.textMuted),
               ),
               Expanded(
                 child: SliderTheme(
@@ -780,7 +781,7 @@ class _BassRhythmCapturePanelState
                     min: 0.0,
                     max: totalQuarters > 0 ? totalQuarters : 4.0,
                     activeColor: const Color(0xFF16A34A),
-                    inactiveColor: const Color(0xFFCBD5E1),
+                    inactiveColor: context.palette.border,
                     onChanged: (val) {
                       setState(() {
                         _playbackQuarter = val;
@@ -791,7 +792,7 @@ class _BassRhythmCapturePanelState
               ),
               Text(
                 '${totalQuarters.toStringAsFixed(1)}q',
-                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: context.palette.textMuted),
               ),
             ],
           ),
@@ -803,9 +804,9 @@ class _BassRhythmCapturePanelState
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.0),
+            border: Border.all(color: context.palette.borderSubtle, width: 1.0),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -815,13 +816,13 @@ class _BassRhythmCapturePanelState
                 children: [
                   Text(
                     'Golpe #${_selectedHitIndex + 1}:',
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: context.palette.textPrimary),
                   ),
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
+                      color: context.palette.tintBlue,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: const Color(0xFF93C5FD), width: 0.6),
                     ),
@@ -880,7 +881,7 @@ class _BassRhythmCapturePanelState
                       icon: Icon(
                         Icons.delete_outline,
                         size: 15,
-                        color: _draftHits.length > 1 ? const Color(0xFFDC2626) : const Color(0xFFCBD5E1),
+                        color: _draftHits.length > 1 ? const Color(0xFFDC2626) : context.palette.border,
                       ),
                     ),
                   ),
@@ -891,7 +892,7 @@ class _BassRhythmCapturePanelState
               // Fila 2: Selector de Duración + Selector de Fila (Hilera 1 vs Hilera 2)
               Row(
                 children: [
-                  const Text('Duración:', style: TextStyle(fontSize: 9.0, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                  Text('Duración:', style: TextStyle(fontSize: 9.0, fontWeight: FontWeight.w700, color: context.palette.textMuted)),
                   const SizedBox(width: 4),
                   _buildDurationPill('0.25q', 0.25, selectedHit?.durationQuarterBeats ?? 0.5, 'capture_hit_duration_025_btn'),
                   const SizedBox(width: 3),
@@ -899,7 +900,7 @@ class _BassRhythmCapturePanelState
                   const SizedBox(width: 3),
                   _buildDurationPill('1.0q', 1.0, selectedHit?.durationQuarterBeats ?? 0.5, 'capture_hit_duration_100_btn'),
                   const Spacer(),
-                  const Text('Fila:', style: TextStyle(fontSize: 9.0, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+                  Text('Fila:', style: TextStyle(fontSize: 9.0, fontWeight: FontWeight.w700, color: context.palette.textMuted)),
                   const SizedBox(width: 4),
                   _buildRowPill('Fila 1 (7/4)', isSelected: fundBtn == 7, keyName: 'capture_hit_row1_btn', onTap: () => _setHitRow(1)),
                   const SizedBox(width: 3),
@@ -942,7 +943,7 @@ class _BassRhythmCapturePanelState
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Row(
@@ -965,7 +966,7 @@ class _BassRhythmCapturePanelState
                 onPressed: _stopPlayReview,
                 constraints: const BoxConstraints.tightFor(width: 26, height: 26),
                 padding: EdgeInsets.zero,
-                icon: const Icon(Icons.stop, size: 20, color: Color(0xFF64748B)),
+                icon: Icon(Icons.stop, size: 20, color: context.palette.textMuted),
               ),
               const SizedBox(width: 6),
               // Control de Tempo / BPM
@@ -981,7 +982,7 @@ class _BassRhythmCapturePanelState
                         max: 220.0,
                         divisions: 180,
                         activeColor: const Color(0xFF2563EB),
-                        inactiveColor: const Color(0xFFCBD5E1),
+                        inactiveColor: context.palette.border,
                         onChanged: (val) {
                           setState(() {
                             _bpm = val;
@@ -1057,10 +1058,10 @@ class _BassRhythmCapturePanelState
         width: 64,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected ? context.palette.tintBlue : context.palette.surface,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isSelected ? const Color(0xFF2563EB) : context.palette.border,
             width: isSelected ? 1.8 : 0.8,
           ),
           boxShadow: isSelected
@@ -1082,12 +1083,12 @@ class _BassRhythmCapturePanelState
               style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w900,
-                color: isSelected ? const Color(0xFF1D4ED8) : const Color(0xFF1E293B),
+                color: isSelected ? const Color(0xFF1D4ED8) : context.palette.surfaceMuted,
               ),
             ),
             Text(
               '${hit.onsetQuarterBeats.toStringAsFixed(1)}q',
-              style: const TextStyle(fontSize: 8, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 8, color: context.palette.textMuted),
             ),
             const SizedBox(height: 1),
             Container(
@@ -1126,16 +1127,16 @@ class _BassRhythmCapturePanelState
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 0.7),
+            border: Border.all(color: context.palette.border, width: 0.7),
           ),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 9.0,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF334155),
+              color: context.palette.textSecondary,
             ),
           ),
         ),
@@ -1157,10 +1158,10 @@ class _BassRhythmCapturePanelState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFF1F5F9),
+          color: isSelected ? const Color(0xFF2563EB) : context.palette.surfaceSunken,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFCBD5E1),
+            color: isSelected ? const Color(0xFF2563EB) : context.palette.border,
             width: 0.6,
           ),
         ),
@@ -1169,7 +1170,7 @@ class _BassRhythmCapturePanelState
           style: TextStyle(
             fontSize: 8.5,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.textSecondary,
           ),
         ),
       ),
@@ -1189,10 +1190,10 @@ class _BassRhythmCapturePanelState
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF059669) : const Color(0xFFF1F5F9),
+          color: isSelected ? const Color(0xFF059669) : context.palette.surfaceSunken,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: isSelected ? const Color(0xFF059669) : const Color(0xFFCBD5E1),
+            color: isSelected ? const Color(0xFF059669) : context.palette.border,
             width: 0.6,
           ),
         ),
@@ -1201,7 +1202,7 @@ class _BassRhythmCapturePanelState
           style: TextStyle(
             fontSize: 8.5,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : context.palette.textSecondary,
           ),
         ),
       ),
@@ -1223,10 +1224,10 @@ class _BassRhythmCapturePanelState
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+          color: isActive ? context.palette.tintGreen : context.palette.surfaceMuted,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isActive ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
+            color: isActive ? const Color(0xFF16A34A) : context.palette.border,
             width: isActive ? 1.4 : 0.8,
           ),
         ),
@@ -1242,7 +1243,7 @@ class _BassRhythmCapturePanelState
                   style: TextStyle(
                     fontSize: 8.0,
                     fontWeight: FontWeight.w700,
-                    color: isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                    color: isActive ? const Color(0xFF15803D) : context.palette.textMuted,
                   ),
                 ),
                 Text(
@@ -1250,7 +1251,7 @@ class _BassRhythmCapturePanelState
                   style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: isActive ? const Color(0xFF16A34A) : const Color(0xFF475569),
+                    color: isActive ? const Color(0xFF16A34A) : context.palette.textSecondary,
                   ),
                 ),
               ],
@@ -1260,7 +1261,7 @@ class _BassRhythmCapturePanelState
               decoration: BoxDecoration(
                 color: isActive
                     ? const Color(0xFF16A34A).withValues(alpha: 0.12)
-                    : const Color(0xFFE2E8F0),
+                    : context.palette.borderSubtle,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Row(
@@ -1269,7 +1270,7 @@ class _BassRhythmCapturePanelState
                   Icon(
                     isActive ? Icons.check_circle : Icons.remove_circle_outline,
                     size: 9,
-                    color: isActive ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+                    color: isActive ? const Color(0xFF16A34A) : context.palette.textFaint,
                   ),
                   const SizedBox(width: 3),
                   Text(
@@ -1277,7 +1278,7 @@ class _BassRhythmCapturePanelState
                     style: TextStyle(
                       fontSize: 8.0,
                       fontWeight: FontWeight.w900,
-                      color: isActive ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+                      color: isActive ? const Color(0xFF16A34A) : context.palette.textFaint,
                     ),
                   ),
                 ],
@@ -1300,10 +1301,10 @@ class _BassRhythmCapturePanelState
                 child: Center(
                   child: Text(
                     BassMatrixLayout.columnLabelFor(c),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF475569),
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ),
@@ -1320,10 +1321,10 @@ class _BassRhythmCapturePanelState
                   width: 40,
                   child: Text(
                     'Fila ${r + 1}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ),
@@ -1377,7 +1378,7 @@ class _BassMatrixCell extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 2.5),
       child: Material(
         key: ValueKey('bass_matrix_cell_$buttonNumber'),
-        color: isSelected ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+        color: isSelected ? context.palette.tintGreen : context.palette.surfaceSunken,
         borderRadius: BorderRadius.circular(6),
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
@@ -1389,7 +1390,7 @@ class _BassMatrixCell extends ConsumerWidget {
               border: Border.all(
                 color: isSelected
                     ? const Color(0xFF16A34A)
-                    : const Color(0xFFCBD5E1),
+                    : context.palette.border,
                 width: isSelected ? 1.5 : 0.8,
               ),
             ),
@@ -1406,7 +1407,7 @@ class _BassMatrixCell extends ConsumerWidget {
                         fontWeight: FontWeight.w900,
                         color: isSelected
                             ? const Color(0xFF15803D)
-                            : const Color(0xFF475569),
+                            : context.palette.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 3),
@@ -1417,7 +1418,7 @@ class _BassMatrixCell extends ConsumerWidget {
                       size: 10,
                       color: isSelected
                           ? const Color(0xFF16A34A)
-                          : const Color(0xFF94A3B8),
+                          : context.palette.textFaint,
                     ),
                   ],
                 ),

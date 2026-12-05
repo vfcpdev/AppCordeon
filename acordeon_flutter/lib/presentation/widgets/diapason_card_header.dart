@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/models/tuning.dart';
@@ -47,15 +48,15 @@ class DiapasonCardHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
-          const Divider(height: 8, color: Color(0xFFE2E8F0)),
+          Divider(height: 8, color: context.palette.borderSubtle),
 
           // Fila 2: Mirror
           Wrap(
@@ -70,9 +71,9 @@ class DiapasonCardHeader extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isMirror ? const Color(0xFF0284C7) : const Color(0xFFF1F5F9),
+                    color: isMirror ? const Color(0xFF0284C7) : context.palette.surfaceSunken,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                    border: Border.all(color: context.palette.border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -80,7 +81,7 @@ class DiapasonCardHeader extends StatelessWidget {
                       FaIcon(
                         FontAwesomeIcons.arrowsRotate,
                         size: 9,
-                        color: isMirror ? Colors.white : const Color(0xFF475569),
+                        color: isMirror ? Colors.white : context.palette.textSecondary,
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -88,7 +89,7 @@ class DiapasonCardHeader extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: isMirror ? Colors.white : const Color(0xFF475569),
+                          color: isMirror ? Colors.white : context.palette.textSecondary,
                         ),
                       ),
                     ],

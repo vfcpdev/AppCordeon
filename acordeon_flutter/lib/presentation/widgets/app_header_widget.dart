@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../controllers/accordion_controller.dart';
@@ -105,13 +106,13 @@ class AppHeaderWidget extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         FaIcon(
                           FontAwesomeIcons.graduationCap,
                           size: 12,
-                          color: Colors.white,
+                          color: context.palette.surface,
                         ),
                         SizedBox(width: 6),
                         Text(
@@ -119,7 +120,7 @@ class AppHeaderWidget extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: context.palette.surface,
                             letterSpacing: 0.2,
                           ),
                         ),
@@ -184,7 +185,7 @@ class AppHeaderWidget extends ConsumerWidget {
             FaIcon(
               icon,
               size: 10,
-              color: isActive ? Colors.white : const Color(0xFF64748B),
+              color: isActive ? Colors.white : context.palette.textMuted,
             ),
             const SizedBox(width: 4),
             Text(
@@ -192,7 +193,7 @@ class AppHeaderWidget extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: isActive ? Colors.white : const Color(0xFF64748B),
+                color: isActive ? Colors.white : context.palette.textMuted,
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 
 import 'bass_rhythm_pattern_library_widget.dart';
 

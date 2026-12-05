@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -150,7 +151,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
     final hasAudioReport = simState.audioReport != null;
 
     return Dialog(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: context.palette.surfaceSunken,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       child: ConstrainedBox(
@@ -183,8 +184,8 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
     final doc = _score;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0F172A),
+      decoration: BoxDecoration(
+        color: context.palette.textPrimary,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: Wrap(
@@ -219,8 +220,8 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                   children: [
                     Text(
                       doc?.title ?? 'Visor de Partitura y Tablatura',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.palette.surface,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
@@ -231,8 +232,8 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                       doc != null
                           ? '${doc.partName}${!_isExternalFile && !doc.partName.contains(simState.tuning1.name) ? ' (${simState.tuning1.name})' : ''} · ${doc.bpm.round()} BPM · ${doc.beatsPerBar}/${doc.beatType} · ${doc.totalNoteCount} notas'
                           : 'MusicXML 4.0 · Acordeón Diatónico (${simState.tuning1.name})',
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
+                      style: TextStyle(
+                        color: context.palette.textFaint,
                         fontSize: 11,
                       ),
                       maxLines: 1,
@@ -290,9 +291,9 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                 IconButton(
                   tooltip: 'Volver al inicio',
                   onPressed: notifier.stopAudio,
-                  icon: const FaIcon(
+                  icon: FaIcon(
                     FontAwesomeIcons.backwardStep,
-                    color: Color(0xFFCBD5E1),
+                    color: context.palette.border,
                     size: 14,
                   ),
                 ),
@@ -300,7 +301,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
               TextButton.icon(
                 key: const ValueKey('score_toggle_tab_btn'),
                 style: TextButton.styleFrom(
-                  foregroundColor: _showTablature ? const Color(0xFFFBBF24) : const Color(0xFF94A3B8),
+                  foregroundColor: _showTablature ? const Color(0xFFFBBF24) : context.palette.textFaint,
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: () => setState(() => _showTablature = !_showTablature),
@@ -310,22 +311,22 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
               IconButton(
                 tooltip: 'Alejar partitura',
                 onPressed: () => setState(() => _zoom = (_zoom - 0.12).clamp(0.72, 1.60)),
-                icon: const FaIcon(FontAwesomeIcons.magnifyingGlassMinus, color: Color(0xFFCBD5E1), size: 13),
+                icon: FaIcon(FontAwesomeIcons.magnifyingGlassMinus, color: context.palette.border, size: 13),
               ),
               Text(
                 '${(_zoom * 100).round()}%',
-                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.bold),
+                style: TextStyle(color: context.palette.borderSubtle, fontSize: 11, fontWeight: FontWeight.bold),
               ),
               IconButton(
                 tooltip: 'Acercar partitura',
                 onPressed: () => setState(() => _zoom = (_zoom + 0.12).clamp(0.72, 1.60)),
-                icon: const FaIcon(FontAwesomeIcons.magnifyingGlassPlus, color: Color(0xFFCBD5E1), size: 13),
+                icon: FaIcon(FontAwesomeIcons.magnifyingGlassPlus, color: context.palette.border, size: 13),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('score_open_file_btn'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFF475569)),
+                  side: BorderSide(color: context.palette.textSecondary),
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 ),
@@ -364,23 +365,23 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
   Widget _buildLegendBar(ScoreDocument doc) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFFE2E8F0),
-        border: Border(bottom: BorderSide(color: Color(0xFFCBD5E1))),
+      decoration: BoxDecoration(
+        color: context.palette.borderSubtle,
+        border: Border(bottom: BorderSide(color: context.palette.border)),
       ),
       child: Wrap(
         spacing: 16,
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Row(
+          Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              FaIcon(FontAwesomeIcons.handPointer, size: 11, color: Color(0xFF475569)),
+              FaIcon(FontAwesomeIcons.handPointer, size: 11, color: context.palette.textSecondary),
               SizedBox(width: 5),
               Text(
                 'Haz clic en cualquier compás para posicionar el reproductor en ese punto.',
-                style: TextStyle(fontSize: 11, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 11, color: context.palette.textSecondary, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -438,12 +439,12 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const FaIcon(FontAwesomeIcons.fileCircleExclamation, size: 36, color: Color(0xFF64748B)),
+              FaIcon(FontAwesomeIcons.fileCircleExclamation, size: 36, color: context.palette.textMuted),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 13.5, color: context.palette.textSecondary, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -522,7 +523,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFFEF9),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: context.palette.border),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x14000000),
@@ -585,10 +586,10 @@ class _ModeChipButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF0284C7) : const Color(0xFF1E293B),
+          color: active ? const Color(0xFF0284C7) : context.palette.surfaceMuted,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: active ? const Color(0xFF38BDF8) : const Color(0xFF334155),
+            color: active ? const Color(0xFF38BDF8) : context.palette.textSecondary,
           ),
         ),
         child: Row(
@@ -598,8 +599,8 @@ class _ModeChipButton extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.palette.surface,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
@@ -720,7 +721,7 @@ class _SheetMusicPainter extends CustomPainter {
       Offset(size.width / 2, 16 * z),
       fontSize: 17 * z,
       fontWeight: FontWeight.w900,
-      color: const Color(0xFF0F172A),
+      color: context.palette.textPrimary,
       center: true,
     );
     _drawText(
@@ -729,15 +730,15 @@ class _SheetMusicPainter extends CustomPainter {
       Offset(size.width / 2, 39 * z),
       fontSize: 11 * z,
       fontWeight: FontWeight.w600,
-      color: const Color(0xFF475569),
+      color: context.palette.textSecondary,
       center: true,
     );
 
     final staffLinePaint = Paint()
-      ..color = const Color(0xFF334155)
+      ..color = context.palette.textSecondary
       ..strokeWidth = 1.05;
     final barLinePaint = Paint()
-      ..color = const Color(0xFF0F172A)
+      ..color = context.palette.textPrimary
       ..strokeWidth = 1.35;
 
     final sp = geometry.lineSpacing;
@@ -761,7 +762,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(leftX, staffTopY - 16 * z),
         fontSize: 9.5 * z,
         fontWeight: FontWeight.w700,
-        color: const Color(0xFF64748B),
+        color: context.palette.textMuted,
       );
 
       // Dibujar las 5 líneas del pentagrama
@@ -843,7 +844,7 @@ class _SheetMusicPainter extends CustomPainter {
         // Barra divisoria derecha (doble barra final en el último compás)
         if (isLastGlobal) {
           final heavyPaint = Paint()
-            ..color = const Color(0xFF0F172A)
+            ..color = context.palette.textPrimary
             ..strokeWidth = 3.2 * z;
           canvas.drawLine(Offset(mRight - 4.5 * z, staffTopY), Offset(mRight - 4.5 * z, staffBottomY), barLinePaint);
           canvas.drawLine(Offset(mRight, staffTopY), Offset(mRight, staffBottomY), heavyPaint);
@@ -881,7 +882,7 @@ class _SheetMusicPainter extends CustomPainter {
           Offset(cursorX, y - 9 * z),
           fontSize: 13.5 * z,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFF0F172A),
+          color: context.palette.textPrimary,
         );
         cursorX += 9.2 * z;
       }
@@ -895,7 +896,7 @@ class _SheetMusicPainter extends CustomPainter {
           Offset(cursorX, y - 10 * z),
           fontSize: 14.0 * z,
           fontWeight: FontWeight.w800,
-          color: const Color(0xFF0F172A),
+          color: context.palette.textPrimary,
         );
         cursorX += 9.2 * z;
       }
@@ -909,7 +910,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(tsX, staffTopY - 1 * z),
         fontSize: 15.5 * z,
         fontWeight: FontWeight.w900,
-        color: const Color(0xFF0F172A),
+        color: context.palette.textPrimary,
         center: true,
       );
       _drawText(
@@ -918,7 +919,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(tsX, staffTopY + 2.0 * sp - 1 * z),
         fontSize: 15.5 * z,
         fontWeight: FontWeight.w900,
-        color: const Color(0xFF0F172A),
+        color: context.palette.textPrimary,
         center: true,
       );
     }
@@ -926,7 +927,7 @@ class _SheetMusicPainter extends CustomPainter {
 
   void _drawTrebleClefVector(Canvas canvas, Offset gLineCenter, double sp, double z) {
     final paint = Paint()
-      ..color = const Color(0xFF0F172A)
+      ..color = context.palette.textPrimary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.85 * z
       ..strokeCap = StrokeCap.round;
@@ -943,7 +944,7 @@ class _SheetMusicPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(x - 3.2 * z, yG + 1.85 * sp),
       2.1 * z,
-      Paint()..color = const Color(0xFF0F172A),
+      Paint()..color = context.palette.textPrimary,
     );
   }
 
@@ -975,7 +976,7 @@ class _SheetMusicPainter extends CustomPainter {
         Rect.fromLTWH(hx - 4 * z, staffTopY - 27 * z, tp.width + 8 * z, tp.height + 3 * z),
         Radius.circular(4 * z),
       );
-      canvas.drawRRect(boxRect, Paint()..color = const Color(0xFFE0F2FE));
+      canvas.drawRRect(boxRect, Paint()..color = context.palette.tintBlue);
       canvas.drawRRect(
         boxRect,
         Paint()
@@ -1001,7 +1002,7 @@ class _SheetMusicPainter extends CustomPainter {
 
       if (ev.pitches.isEmpty) continue;
 
-      final noteColor = isEventActive ? const Color(0xFF0284C7) : const Color(0xFF0F172A);
+      final noteColor = isEventActive ? const Color(0xFF0284C7) : context.palette.textPrimary;
 
       // Apoyaturas previas (<grace slash="yes"/>)
       if (ev.graceNotes.isNotEmpty) {
@@ -1026,7 +1027,7 @@ class _SheetMusicPainter extends CustomPainter {
 
       // Líneas adicionales (ledger lines) inferiores (<= C4 = 28) y superiores (>= A5 = 40)
       final ledgerPaint = Paint()
-        ..color = const Color(0xFF334155)
+        ..color = context.palette.textSecondary
         ..strokeWidth = 1.15 * z;
       if (minStep <= 28) {
         for (var s = 28; s >= minStep; s -= 2) {
@@ -1134,7 +1135,7 @@ class _SheetMusicPainter extends CustomPainter {
       // Píldora de tablatura física de acordeón (▼ Cerrando rojo / ▲ Abriendo verde)
       if (showTablature && ev.buttonTab != null && ev.buttonTab!.isNotEmpty) {
         final isPush = ev.isClosingBellows;
-        final bg = isPush ? const Color(0xFFFEE2E2) : const Color(0xFFD1FAE5);
+        final bg = isPush ? context.palette.tintRed : context.palette.tintGreen;
         final border = isPush ? const Color(0xFFF87171) : const Color(0xFF34D399);
         final fg = isPush ? const Color(0xFF991B1B) : const Color(0xFF065F46);
 
@@ -1243,7 +1244,7 @@ class _SheetMusicPainter extends CustomPainter {
     double sp,
     double z,
   ) {
-    final restColor = const Color(0xFF475569);
+    final restColor = context.palette.textSecondary;
     final paint = Paint()..color = restColor;
 
     if (noteType == 'whole') {

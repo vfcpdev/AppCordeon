@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
@@ -52,15 +53,15 @@ class TrackInfoCardWidget extends ConsumerWidget {
       margin: isFloating ? EdgeInsets.zero : const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isFloating ? const Color(0xFF38BDF8) : const Color(0xFFCBD5E1),
+          color: isFloating ? const Color(0xFF38BDF8) : context.palette.border,
           width: isFloating ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isFloating ? 0.16 : 0.05),
+            color: context.palette.shadow.withValues(alpha: isFloating ? 0.16 : 0.05),
             blurRadius: isFloating ? 14 : 6,
             offset: Offset(0, isFloating ? 6 : 2),
           ),
@@ -76,7 +77,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
             key: const ValueKey('track_toggle_a1_btn'),
             label: 'A1',
             isActive: state.showDiapason1,
-            activeBg: const Color(0xFFDCFCE7),
+            activeBg: context.palette.tintGreen,
             activeBorder: const Color(0xFF16A34A),
             activeText: const Color(0xFF15803D),
             onTap: notifier.toggleDiapason1,
@@ -86,7 +87,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
             key: const ValueKey('track_toggle_a2_btn'),
             label: 'A2',
             isActive: state.showDiapason2,
-            activeBg: const Color(0xFFE0F2FE),
+            activeBg: context.palette.tintBlue,
             activeBorder: const Color(0xFF0284C7),
             activeText: const Color(0xFF0369A1),
             onTap: notifier.toggleDiapason2,
@@ -109,8 +110,8 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: state.isAnalyzingAudio
-                      ? const Color(0xFFFEF3C7)
-                      : const Color(0xFFF0F9FF),
+                      ? context.palette.tintAmber
+                      : context.palette.tintBlue,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: state.isAnalyzingAudio
@@ -142,9 +143,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: context.palette.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,8 +163,8 @@ class TrackInfoCardWidget extends ConsumerWidget {
                         fontSize: 11.0,
                         fontWeight: FontWeight.w900,
                         color: hasAudio
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFF64748B),
+                            ? context.palette.textPrimary
+                            : context.palette.textMuted,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -178,7 +179,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
                       overlayShape: const RoundSliderOverlayShape(overlayRadius: 7.5),
                       activeTrackColor: const Color(0xFF0284C7),
-                      inactiveTrackColor: const Color(0xFFCBD5E1),
+                      inactiveTrackColor: context.palette.border,
                       thumbColor: const Color(0xFF0284C7),
                     ),
                     child: Slider(
@@ -289,17 +290,17 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: state.areChordsApplied
-                      ? const Color(0xFFDCFCE7)
+                      ? context.palette.tintGreen
                       : state.isAnalyzingAudio
-                          ? const Color(0xFFFEF3C7)
-                          : const Color(0xFFF8FAFC),
+                          ? context.palette.tintAmber
+                          : context.palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: state.areChordsApplied
                         ? const Color(0xFF16A34A)
                         : state.isAnalyzingAudio
                             ? const Color(0xFFF59E0B)
-                            : const Color(0xFFCBD5E1),
+                            : context.palette.border,
                     width: 1.2,
                   ),
                 ),
@@ -313,7 +314,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                           ? const Color(0xFF15803D)
                           : state.isAnalyzingAudio
                               ? const Color(0xFFD97706)
-                              : const Color(0xFF64748B),
+                              : context.palette.textMuted,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -329,7 +330,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                             ? const Color(0xFF15803D)
                             : state.isAnalyzingAudio
                                 ? const Color(0xFFB45309)
-                                : const Color(0xFF64748B),
+                                : context.palette.textMuted,
                       ),
                     ),
                   ],
@@ -347,12 +348,12 @@ class TrackInfoCardWidget extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: report != null
                     ? const Color(0xFF22C55E)
-                    : const Color(0xFFCBD5E1),
+                    : context.palette.border,
                 width: 1.2,
               ),
             ),
@@ -408,13 +409,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
                           child: Builder(
                             builder: (_) {
                               if (report == null) {
-                                return const Text(
+                                return Text(
                                   '--',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 14.2,
                                     fontWeight: FontWeight.w900,
-                                    color: Colors.black,
+                                    color: context.palette.textPrimary,
                                   ),
                                 );
                               }
@@ -446,10 +447,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
                                 textAlign: TextAlign.center,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14.2,
                                   fontWeight: FontWeight.w900,
-                                  color: Colors.black,
+                                  color: context.palette.textPrimary,
                                 ),
                               );
                             },
@@ -471,7 +472,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                             size: 9.5,
                             color: state.audioPitchSemitones != 0
                                 ? const Color(0xFF0284C7)
-                                : const Color(0xFF94A3B8),
+                                : context.palette.textFaint,
                           ),
                         ),
                       ),
@@ -506,12 +507,12 @@ class TrackInfoCardWidget extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: state.selectedHilera == h
                                 ? const Color(0xFF0284C7)
-                                : Colors.white,
+                                : context.palette.surface,
                             borderRadius: BorderRadius.circular(5),
                             border: Border.all(
                               color: state.selectedHilera == h
                                   ? const Color(0xFF0369A1)
-                                  : const Color(0xFFCBD5E1),
+                                  : context.palette.border,
                               width: 0.9,
                             ),
                           ),
@@ -526,7 +527,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                               fontWeight: FontWeight.w800,
                               color: state.selectedHilera == h
                                   ? Colors.white
-                                  : const Color(0xFF334155),
+                                  : context.palette.textSecondary,
                             ),
                           ),
                         ),
@@ -547,9 +548,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: context.palette.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: context.palette.borderSubtle),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -597,7 +598,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       min: AudioTransportConstants.minPlaybackRate,
                       max: AudioTransportConstants.maxPlaybackRate,
                       activeColor: const Color(0xFF0284C7),
-                      inactiveColor: const Color(0xFFE2E8F0),
+                      inactiveColor: context.palette.borderSubtle,
                       onChanged: notifier.setAudioPlaybackRate,
                     ),
                   ),
@@ -609,11 +610,11 @@ class TrackInfoCardWidget extends ConsumerWidget {
                     Text(
                       '${state.audioPlaybackRate.toStringAsFixed(2)}x',
                       key: const ValueKey('audio_speed_label'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'monospace',
-                        color: Color(0xFF334155),
+                        color: context.palette.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -630,7 +631,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                             size: 9.5,
                             color: (state.audioPlaybackRate - 1.0).abs() > 0.005
                                 ? const Color(0xFF0284C7)
-                                : const Color(0xFF94A3B8),
+                                : context.palette.textFaint,
                           ),
                         ),
                       ),
@@ -654,13 +655,13 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: state.isSongBarUndocked
-                      ? const Color(0xFFEFF6FF)
-                      : const Color(0xFFF8FAFC),
+                      ? context.palette.tintBlue
+                      : context.palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: state.isSongBarUndocked
                         ? const Color(0xFF3B82F6)
-                        : const Color(0xFFCBD5E1),
+                        : context.palette.border,
                   ),
                 ),
                 child: FaIcon(
@@ -670,7 +671,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                   size: 9.5,
                   color: state.isSongBarUndocked
                       ? const Color(0xFF2563EB)
-                      : const Color(0xFF64748B),
+                      : context.palette.textMuted,
                 ),
               ),
             ),
@@ -687,9 +688,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
                 height: AudioTransportConstants.loadAudioButtonSize,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: context.palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -698,12 +699,12 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'BPM COMPÁS',
                           style: TextStyle(
                             fontSize: 8.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: context.palette.textMuted,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -727,7 +728,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                               min: 40.0,
                               max: 240.0,
                               activeColor: const Color(0xFF0284C7),
-                              inactiveColor: const Color(0xFFE2E8F0),
+                              inactiveColor: context.palette.borderSubtle,
                               onChanged: (v) =>
                                   notifier.updateAudioBpm(v.round()),
                             ),
@@ -747,14 +748,14 @@ class TrackInfoCardWidget extends ConsumerWidget {
                             initialValue: '$currentBpm',
                             keyboardType: TextInputType.number,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
                               height: 1.0,
-                              color: Color(0xFF0F172A),
+                              color: context.palette.textPrimary,
                               fontFamily: 'monospace',
                             ),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               isDense: true,
                               contentPadding: EdgeInsets.symmetric(
                                 horizontal: 4,
@@ -762,7 +763,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
                               ),
                               border: OutlineInputBorder(
                                 borderSide: BorderSide(
-                                  color: Color(0xFFCBD5E1),
+                                  color: context.palette.border,
                                 ),
                               ),
                             ),
@@ -791,17 +792,17 @@ class TrackInfoCardWidget extends ConsumerWidget {
                                   height: 19,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: context.palette.surface,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                      color: const Color(0xFFCBD5E1),
+                                      color: context.palette.border,
                                       width: 0.8,
                                     ),
                                   ),
-                                  child: const FaIcon(
+                                  child: FaIcon(
                                     FontAwesomeIcons.minus,
                                     size: 9.5,
-                                    color: Color(0xFF334155),
+                                    color: context.palette.textSecondary,
                                   ),
                                 ),
                               ),
@@ -820,17 +821,17 @@ class TrackInfoCardWidget extends ConsumerWidget {
                                   height: 19,
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: context.palette.surface,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                      color: const Color(0xFFCBD5E1),
+                                      color: context.palette.border,
                                       width: 0.8,
                                     ),
                                   ),
-                                  child: const FaIcon(
+                                  child: FaIcon(
                                     FontAwesomeIcons.plus,
                                     size: 9.5,
-                                    color: Color(0xFF334155),
+                                    color: context.palette.textSecondary,
                                   ),
                                 ),
                               ),
@@ -873,30 +874,30 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
     final Color border;
     final Color fg;
     if (activeCount == 3) {
-      bg = const Color(0xFFDCFCE7);
+      bg = context.palette.tintGreen;
       border = const Color(0xFF16A34A);
       fg = const Color(0xFF15803D);
     } else if (activeCount > 0) {
-      bg = const Color(0xFFE0F2FE);
+      bg = context.palette.tintBlue;
       border = const Color(0xFF0284C7);
       fg = const Color(0xFF0369A1);
     } else {
-      bg = const Color(0xFFF8FAFC);
-      border = const Color(0xFFCBD5E1);
-      fg = const Color(0xFF64748B);
+      bg = context.palette.surfaceMuted;
+      border = context.palette.border;
+      fg = context.palette.textMuted;
     }
 
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
       style: MenuStyle(
-        backgroundColor: const WidgetStatePropertyAll(Colors.white),
+        backgroundColor: WidgetStatePropertyAll(context.palette.surface),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         elevation: const WidgetStatePropertyAll(8),
         padding: const WidgetStatePropertyAll(EdgeInsets.all(10)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFCBD5E1)),
+            side: BorderSide(color: context.palette.border),
           ),
         ),
       ),
@@ -919,13 +920,13 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                         color: Color(0xFF0369A1),
                       ),
                       const SizedBox(width: 6),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Sincronización',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                            color: context.palette.textPrimary,
                           ),
                         ),
                       ),
@@ -961,18 +962,18 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
+                        child: Text(
                           'Libre',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: context.palette.textMuted,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                  Divider(height: 12, color: context.palette.borderSubtle),
                   _SyncLinkTile(
                     tileKey: const ValueKey('sync_link_song_compas'),
                     title: 'Canción ↔ Compás',
@@ -1052,7 +1053,7 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: context.palette.surface.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -1098,10 +1099,10 @@ class _SyncLinkTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: value ? const Color(0xFFF0F9FF) : const Color(0xFFF8FAFC),
+          color: value ? context.palette.tintBlue : context.palette.surfaceMuted,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: value ? const Color(0xFF7DD3FC) : const Color(0xFFE2E8F0),
+            color: value ? const Color(0xFF7DD3FC) : context.palette.borderSubtle,
           ),
         ),
         child: Row(
@@ -1109,7 +1110,7 @@ class _SyncLinkTile extends StatelessWidget {
             FaIcon(
               value ? FontAwesomeIcons.link : FontAwesomeIcons.linkSlash,
               size: 12,
-              color: value ? const Color(0xFF0284C7) : const Color(0xFF94A3B8),
+              color: value ? const Color(0xFF0284C7) : context.palette.textFaint,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1123,15 +1124,15 @@ class _SyncLinkTile extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: value
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFF475569),
+                          ? context.palette.textPrimary
+                          : context.palette.textSecondary,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9.5,
-                      color: Color(0xFF64748B),
+                      color: context.palette.textMuted,
                     ),
                   ),
                 ],
@@ -1143,7 +1144,7 @@ class _SyncLinkTile extends StatelessWidget {
               child: Switch(
                 value: value,
                 onChanged: (_) => onTap(),
-                activeThumbColor: Colors.white,
+                activeThumbColor: context.palette.surface,
                 activeTrackColor: const Color(0xFF0284C7),
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -1274,9 +1275,9 @@ class _PlaybackMiniBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     final bgColor = isPrimary
         ? (isPlaying ? const Color(0xFFEF4444) : const Color(0xFF0284C7))
-        : Colors.white;
-    final iconColor = isPrimary ? Colors.white : const Color(0xFF475569);
-    final borderColor = isPrimary ? bgColor : const Color(0xFFCBD5E1);
+        : context.palette.surface;
+    final iconColor = isPrimary ? Colors.white : context.palette.textSecondary;
+    final borderColor = isPrimary ? bgColor : context.palette.border;
 
     return Tooltip(
       message: tooltip,
@@ -1400,10 +1401,10 @@ class _AccordionToggleSquareBtn extends StatelessWidget {
           height: AudioTransportConstants.loadAudioButtonSize,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isActive ? activeBg : const Color(0xFFF8FAFC),
+            color: isActive ? activeBg : context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isActive ? activeBorder : const Color(0xFFCBD5E1),
+              color: isActive ? activeBorder : context.palette.border,
               width: 1.2,
             ),
           ),
@@ -1425,7 +1426,7 @@ class _AccordionToggleSquareBtn extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
-                  color: isActive ? activeText : const Color(0xFF64748B),
+                  color: isActive ? activeText : context.palette.textMuted,
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/accordion_controller.dart';
 
@@ -54,7 +55,7 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
                         color: isSelected ? const Color(0xFF059669) : Colors.white,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isSelected ? const Color(0xFF059669) : const Color(0xFFCBD5E1),
+                          color: isSelected ? const Color(0xFF059669) : context.palette.border,
                           width: isSelected ? 1.2 : 0.8,
                         ),
                         boxShadow: isSelected
@@ -77,7 +78,7 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
                               fontSize: quality.symbol.length > 2 ? 8.5 : 10.0,
                               fontWeight: FontWeight.w900,
                               height: 1.0,
-                              color: isSelected ? Colors.white : const Color(0xFF1E293B),
+                              color: isSelected ? Colors.white : context.palette.surfaceMuted,
                             ),
                           ),
                         ),

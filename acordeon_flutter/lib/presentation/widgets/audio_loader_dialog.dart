@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../controllers/accordion_controller.dart';
@@ -15,7 +16,7 @@ class AudioLoaderDialog extends ConsumerWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       elevation: 16,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -54,13 +55,13 @@ class AudioLoaderDialog extends ConsumerWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text(
                           'Cargar Pista de Audio',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F172A),
+                            color: context.palette.textPrimary,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -68,7 +69,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                           'Carga audio y analiza tono, BPM y acordes cuando quieras',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: context.palette.textMuted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -77,7 +78,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
+                    icon: Icon(Icons.close, color: context.palette.textFaint),
                     tooltip: 'Cerrar',
                   ),
                 ],
@@ -90,7 +91,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
+                    color: context.palette.tintGreen,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFF86EFAC)),
                   ),
@@ -137,9 +138,9 @@ class AudioLoaderDialog extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: context.palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+                      border: Border.all(color: context.palette.border, width: 1.5),
                     ),
                     child: Row(
                       children: [
@@ -147,7 +148,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE0F2FE),
+                            color: context.palette.tintBlue,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Center(
@@ -158,24 +159,24 @@ class AudioLoaderDialog extends ConsumerWidget {
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
                                 'Explorar archivo local',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  color: context.palette.textPrimary,
                                 ),
                               ),
                               SizedBox(height: 3),
                               Text(
                                 'Soporta MP3, WAV, OGG, M4A, FLAC o AAC desde tu computadora.',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 12, color: context.palette.textMuted),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
+                        Icon(Icons.arrow_forward_ios, size: 14, color: context.palette.textFaint),
                       ],
                     ),
                   ),
@@ -197,8 +198,8 @@ class AudioLoaderDialog extends ConsumerWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFFEFF6FF),
-                          const Color(0xFFEEF2FF),
+                          context.palette.tintBlue,
+                          context.palette.tintBlue,
                         ],
                       ),
                       borderRadius: BorderRadius.circular(14),
@@ -210,7 +211,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDBEAFE),
+                            color: context.palette.tintBlue,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Center(
@@ -256,7 +257,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: context.palette.tintAmber,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFF59E0B)),
                     ),

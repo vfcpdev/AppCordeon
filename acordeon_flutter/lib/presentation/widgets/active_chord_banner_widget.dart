@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -92,9 +93,9 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       constraints: BoxConstraints(minHeight: height > 34.0 ? height : 34.0),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+        border: Border.all(color: context.palette.border, width: 0.8),
       ),
       child: Row(
         children: [
@@ -106,12 +107,12 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                 alignment: Alignment.centerLeft,
                 child: Text.rich(
                   chordLabel.isEmpty
-                      ? const TextSpan(
+                      ? TextSpan(
                           text: '—',
                           style: TextStyle(
                             fontSize: 15.8,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF94A3B8),
+                            color: context.palette.textFaint,
                           ),
                         )
                       : ChordCatalog.buildChordLabelSpans(
@@ -200,7 +201,7 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
           height: 20,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEA580C) : Colors.white,
+            color: isSelected ? const Color(0xFFEA580C) : context.palette.surface,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(
               color: isSelected
@@ -221,4 +222,3 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
     );
   }
 }
-

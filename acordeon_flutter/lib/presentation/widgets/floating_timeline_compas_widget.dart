@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -652,12 +653,12 @@ class _FloatingTimelineCompasWidgetState
           width: cardWidth,
           height: cardHeight,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFCBD5E1), width: 1.4),
+            border: Border.all(color: context.palette.border, width: 1.4),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.24),
+                color: context.palette.shadow.withValues(alpha: 0.24),
                 blurRadius: 20,
                 spreadRadius: 2,
                 offset: const Offset(0, 8),
@@ -692,29 +693,29 @@ class _FloatingTimelineCompasWidgetState
                             horizontal: 10,
                             vertical: 6,
                           ),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF8FAFC),
+                          decoration: BoxDecoration(
+                            color: context.palette.surfaceMuted,
                             borderRadius: BorderRadius.vertical(
                               top: Radius.circular(13),
                             ),
                             border: Border(
-                              bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                              bottom: BorderSide(color: context.palette.borderSubtle),
                             ),
                           ),
                           child: Row(
                             children: [
-                              const FaIcon(
+                              FaIcon(
                                 FontAwesomeIcons.gripVertical,
                                 size: 11,
-                                color: Color(0xFF94A3B8),
+                                color: context.palette.textFaint,
                               ),
                               const SizedBox(width: 7),
-                              const Text(
+                              Text(
                                 'Banda de Compás',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
+                                  color: context.palette.textPrimary,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -729,21 +730,21 @@ class _FloatingTimelineCompasWidgetState
                                 ),
                                 child: Text(
                                   activeChordLabel,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w900,
-                                    color: Colors.white,
+                                    color: context.palette.surface,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10.5,
                                   fontFamily: 'monospace',
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF334155),
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
                               const Spacer(),
@@ -758,13 +759,13 @@ class _FloatingTimelineCompasWidgetState
                                     height: 24,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: context.palette.borderSubtle,
                                       borderRadius: BorderRadius.circular(5),
                                     ),
-                                    child: const FaIcon(
+                                    child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassMinus,
                                       size: 10,
-                                      color: Color(0xFF334155),
+                                      color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -780,13 +781,13 @@ class _FloatingTimelineCompasWidgetState
                                     height: 24,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE2E8F0),
+                                      color: context.palette.borderSubtle,
                                       borderRadius: BorderRadius.circular(5),
                                     ),
-                                    child: const FaIcon(
+                                    child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassPlus,
                                       size: 10,
-                                      color: Color(0xFF334155),
+                                      color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -809,8 +810,8 @@ class _FloatingTimelineCompasWidgetState
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: ui.isMaximized
-                                          ? const Color(0xFFE0F2FE)
-                                          : const Color(0xFFE2E8F0),
+                                          ? context.palette.tintBlue
+                                          : context.palette.borderSubtle,
                                       borderRadius: BorderRadius.circular(5),
                                     ),
                                     child: FaIcon(
@@ -820,7 +821,7 @@ class _FloatingTimelineCompasWidgetState
                                       size: 10,
                                       color: ui.isMaximized
                                           ? const Color(0xFF0284C7)
-                                          : const Color(0xFF334155),
+                                          : context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -834,12 +835,12 @@ class _FloatingTimelineCompasWidgetState
                                   ),
                                   onTap: uiCtrl.close,
                                   borderRadius: BorderRadius.circular(5),
-                                  child: const Padding(
+                                  child: Padding(
                                     padding: EdgeInsets.all(4),
                                     child: FaIcon(
                                       FontAwesomeIcons.xmark,
                                       size: 13,
-                                      color: Color(0xFF475569),
+                                      color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -856,33 +857,33 @@ class _FloatingTimelineCompasWidgetState
                           horizontal: 10,
                           vertical: 4,
                         ),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
+                        decoration: BoxDecoration(
+                          color: context.palette.surfaceSunken,
                           border: Border(
-                            bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                            bottom: BorderSide(color: context.palette.borderSubtle),
                           ),
                         ),
                         child: Row(
                           children: [
-                            const Text(
+                            Text(
                               'Acordes del audio:',
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF475569),
+                                color: context.palette.textSecondary,
                               ),
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: recognized.isEmpty
-                                  ? const Text(
+                                  ? Text(
                                       'Analiza un audio para ver sus acordes aquí y tocarlos para insertarlos en la línea roja.',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontStyle: FontStyle.italic,
-                                        color: Color(0xFF64748B),
+                                        color: context.palette.textMuted,
                                       ),
                                     )
                                   : ListView.separated(
@@ -912,7 +913,7 @@ class _FloatingTimelineCompasWidgetState
                                                   ),
                                               alignment: Alignment.center,
                                               decoration: BoxDecoration(
-                                                color: Colors.white,
+                                                color: context.palette.surface,
                                                 borderRadius:
                                                     BorderRadius.circular(6),
                                                 border: Border.all(
@@ -933,11 +934,11 @@ class _FloatingTimelineCompasWidgetState
                                                   const SizedBox(width: 3),
                                                   Text(
                                                     chord,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 10.5,
                                                       fontWeight:
                                                           FontWeight.w900,
-                                                      color: Color(0xFF0F172A),
+                                                      color: context.palette.textPrimary,
                                                     ),
                                                   ),
                                                 ],
@@ -956,10 +957,10 @@ class _FloatingTimelineCompasWidgetState
                       Container(
                         height: 46,
                         padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF8FAFC),
+                        decoration: BoxDecoration(
+                          color: context.palette.surfaceMuted,
                           border: Border(
-                            bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                            bottom: BorderSide(color: context.palette.borderSubtle),
                           ),
                         ),
                         child: Row(
@@ -969,11 +970,11 @@ class _FloatingTimelineCompasWidgetState
                               padding: const EdgeInsets.only(bottom: 5),
                               child: Text(
                                 '0.000s',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 9,
                                   fontFamily: 'monospace',
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF64748B),
+                                  color: context.palette.textMuted,
                                 ),
                               ),
                             ),
@@ -1054,7 +1055,7 @@ class _FloatingTimelineCompasWidgetState
                                             ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.black.withValues(
+                                                color: context.palette.shadow.withValues(
                                                   alpha: 0.18,
                                                 ),
                                                 blurRadius: 3,
@@ -1065,11 +1066,11 @@ class _FloatingTimelineCompasWidgetState
                                           child: Text(
                                             _formatSecondsMillis(playheadTime),
                                             maxLines: 1,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 8.5,
                                               fontFamily: 'monospace',
                                               fontWeight: FontWeight.w900,
-                                              color: Colors.white,
+                                              color: context.palette.surface,
                                             ),
                                           ),
                                         ),
@@ -1119,11 +1120,11 @@ class _FloatingTimelineCompasWidgetState
                               padding: const EdgeInsets.only(bottom: 5),
                               child: Text(
                                 _formatSecondsMillis(totalDuration),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 9,
                                   fontFamily: 'monospace',
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF64748B),
+                                  color: context.palette.textMuted,
                                 ),
                               ),
                             ),
@@ -1139,10 +1140,10 @@ class _FloatingTimelineCompasWidgetState
                           horizontal: 10,
                           vertical: 5,
                         ),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF1F5F9),
+                        decoration: BoxDecoration(
+                          color: context.palette.surfaceSunken,
                           border: Border(
-                            bottom: BorderSide(color: Color(0xFFCBD5E1)),
+                            bottom: BorderSide(color: context.palette.border),
                           ),
                         ),
                         child: SingleChildScrollView(
@@ -1169,7 +1170,7 @@ class _FloatingTimelineCompasWidgetState
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                 ),
-                                color: const Color(0xFFCBD5E1),
+                                color: context.palette.border,
                               ),
                               _TransportChipButton(
                                 key: const ValueKey(
@@ -1200,7 +1201,7 @@ class _FloatingTimelineCompasWidgetState
                                 margin: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                 ),
-                                color: const Color(0xFFCBD5E1),
+                                color: context.palette.border,
                               ),
                               _TransportChipButton(
                                 key: const ValueKey(
@@ -1293,7 +1294,7 @@ class _FloatingTimelineCompasWidgetState
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
+                                    color: context.palette.tintAmber,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: const Color(0xFFF59E0B),
@@ -1360,10 +1361,10 @@ class _FloatingTimelineCompasWidgetState
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: context.palette.surface,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                      color: const Color(0xFF94A3B8),
+                                      color: context.palette.textFaint,
                                     ),
                                   ),
                                   child: Row(
@@ -1371,10 +1372,10 @@ class _FloatingTimelineCompasWidgetState
                                     children: [
                                       Text(
                                         'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w900,
-                                          color: Color(0xFF0F172A),
+                                          color: context.palette.textPrimary,
                                         ),
                                       ),
                                       const SizedBox(width: 6),
@@ -1603,7 +1604,7 @@ class _FloatingTimelineCompasWidgetState
                                                         ? const Color(
                                                             0xFF0F172A,
                                                           )
-                                                        : Colors.white),
+                                                        : context.palette.surface),
                                               width:
                                                   (isMultiSelectedBadge ||
                                                       isSelectedBadge)
@@ -1612,7 +1613,7 @@ class _FloatingTimelineCompasWidgetState
                                             ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.black.withValues(
+                                                color: context.palette.shadow.withValues(
                                                   alpha: 0.22,
                                                 ),
                                                 blurRadius: 3,
@@ -1642,10 +1643,10 @@ class _FloatingTimelineCompasWidgetState
                                               ],
                                               Text(
                                                 label,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w900,
-                                                  color: Colors.white,
+                                                  color: context.palette.surface,
                                                 ),
                                               ),
                                             ],
@@ -1771,14 +1772,14 @@ class _FloatingTimelineCompasWidgetState
                                               color: const Color(0xFFDC2626),
                                               shape: BoxShape.circle,
                                               border: Border.all(
-                                                color: Colors.white,
+                                                color: context.palette.surface,
                                                 width: isMarkerSelected
                                                     ? 2.4
                                                     : 1.5,
                                               ),
                                               boxShadow: [
                                                 BoxShadow(
-                                                  color: Colors.black
+                                                  color: context.palette.textPrimary
                                                       .withValues(alpha: 0.30),
                                                   blurRadius: 4,
                                                   offset: const Offset(0, 1),
@@ -1902,12 +1903,12 @@ class _FloatingTimelineCompasWidgetState
                                                             5,
                                                           ),
                                                       border: Border.all(
-                                                        color: Colors.white,
+                                                        color: context.palette.surface,
                                                         width: 1.8,
                                                       ),
                                                       boxShadow: [
                                                         BoxShadow(
-                                                          color: Colors.black
+                                                          color: context.palette.textPrimary
                                                               .withValues(
                                                                 alpha: 0.35,
                                                               ),
@@ -1919,11 +1920,11 @@ class _FloatingTimelineCompasWidgetState
                                                       dragPreviewDest != null
                                                           ? '$_dragChordLabel → C${dragPreviewDest.bar + 1}.${dragPreviewDest.beat + 1}'
                                                           : _dragChordLabel!,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 10.5,
                                                         fontWeight:
                                                             FontWeight.w900,
-                                                        color: Colors.white,
+                                                        color: context.palette.surface,
                                                       ),
                                                     ),
                                                   ),
@@ -1982,7 +1983,7 @@ class _FloatingTimelineCompasWidgetState
                                             height: 3,
                                             child: DecoratedBox(
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFE2E8F0),
+                                                color: context.palette.borderSubtle,
                                                 borderRadius:
                                                     BorderRadius.circular(2),
                                               ),
@@ -1998,7 +1999,7 @@ class _FloatingTimelineCompasWidgetState
                                                 'floating_timeline_wave_scrollbar_thumb',
                                               ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFF64748B),
+                                                color: context.palette.textMuted,
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
@@ -2031,7 +2032,7 @@ class _FloatingTimelineCompasWidgetState
                                         borderRadius: BorderRadius.circular(5),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withValues(
+                                            color: context.palette.shadow.withValues(
                                               alpha: 0.22,
                                             ),
                                             blurRadius: 4,
@@ -2052,11 +2053,11 @@ class _FloatingTimelineCompasWidgetState
                                                   maxLines: 1,
                                                   overflow: TextOverflow.fade,
                                                   softWrap: false,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 8.5,
                                                     fontFamily: 'monospace',
                                                     fontWeight: FontWeight.w900,
-                                                    color: Colors.white,
+                                                    color: context.palette.surface,
                                                   ),
                                                 ),
                                               ),
@@ -2128,12 +2129,12 @@ class _FloatingTimelineCompasWidgetState
                                                 height: 9,
                                                 alignment: Alignment.center,
                                                 decoration: BoxDecoration(
-                                                  color: Colors.white
+                                                  color: context.palette.surface
                                                       .withValues(alpha: 0.28),
                                                   borderRadius:
                                                       BorderRadius.circular(3),
                                                   border: Border.all(
-                                                    color: Colors.white
+                                                    color: context.palette.surface
                                                         .withValues(alpha: 0.6),
                                                     width: 0.7,
                                                   ),
@@ -2150,7 +2151,7 @@ class _FloatingTimelineCompasWidgetState
                                                           const EdgeInsets.symmetric(
                                                             horizontal: 1,
                                                           ),
-                                                      color: Colors.white
+                                                      color: context.palette.surface
                                                           .withValues(
                                                             alpha: 0.9,
                                                           ),
@@ -2182,7 +2183,7 @@ class _FloatingTimelineCompasWidgetState
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.white,
+                                          color: context.palette.surface,
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -2192,7 +2193,7 @@ class _FloatingTimelineCompasWidgetState
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.black.withValues(
+                                              color: context.palette.shadow.withValues(
                                                 alpha: 0.18,
                                               ),
                                               blurRadius: 6,
@@ -2205,10 +2206,10 @@ class _FloatingTimelineCompasWidgetState
                                           children: [
                                             Text(
                                               'Cambio ${_formatSecondsMillis(_selectedChangeMarkerTime!)} → C${markerBar + 1}.${markerBeat + 1}',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 9.5,
                                                 fontWeight: FontWeight.w900,
-                                                color: Color(0xFF0F172A),
+                                                color: context.palette.textPrimary,
                                               ),
                                             ),
                                             const SizedBox(width: 5),
@@ -2315,10 +2316,10 @@ class _FloatingTimelineCompasWidgetState
                             height: 20,
                             alignment: Alignment.bottomRight,
                             padding: const EdgeInsets.all(3),
-                            child: const FaIcon(
+                            child: FaIcon(
                               FontAwesomeIcons.upRightAndDownLeftFromCenter,
                               size: 9,
-                              color: Color(0xFF64748B),
+                              color: context.palette.textMuted,
                             ),
                           ),
                         ),
@@ -2393,7 +2394,7 @@ class _TimelineBandPainter extends CustomPainter {
     );
 
     // Fondo blanco limpio de toda la banda
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.drawRect(Offset.zero & size, Paint()..color = context.palette.surface);
 
     // 1. Segmento del compás activo coloreado (Verde / Rojo / Azul)
     double activeSegLeft = -1;
@@ -2453,10 +2454,10 @@ class _TimelineBandPainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
             text: tag,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 8.5,
               fontWeight: FontWeight.w900,
-              color: Colors.white,
+              color: context.palette.surface,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -2477,7 +2478,7 @@ class _TimelineBandPainter extends CustomPainter {
     if (waveformPeaks.isNotEmpty && totalDuration > 0) {
       final nBins = waveformPeaks.length;
       final wavePaintNormal = Paint()
-        ..color = const Color(0xFF94A3B8).withValues(alpha: 0.50)
+        ..color = context.palette.textFaint.withValues(alpha: 0.50)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
       final wavePaintPlayed = Paint()
@@ -2485,7 +2486,7 @@ class _TimelineBandPainter extends CustomPainter {
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
       final wavePaintActiveSeg = Paint()
-        ..color = Colors.white.withValues(alpha: 0.60)
+        ..color = context.palette.surface.withValues(alpha: 0.60)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
 
@@ -2515,14 +2516,14 @@ class _TimelineBandPainter extends CustomPainter {
       Offset(0, rulerTop),
       Offset(size.width, rulerTop),
       Paint()
-        ..color = const Color(0xFFE2E8F0)
+        ..color = context.palette.borderSubtle
         ..strokeWidth = 1.0,
     );
     canvas.drawLine(
       Offset(0, baselineY),
       Offset(size.width, baselineY),
       Paint()
-        ..color = const Color(0xFFCBD5E1)
+        ..color = context.palette.border
         ..strokeWidth = 1.4,
     );
 
@@ -2559,7 +2560,7 @@ class _TimelineBandPainter extends CustomPainter {
             Paint()
               ..color = inActiveBar
                   ? Colors.white.withValues(alpha: 0.65)
-                  : const Color(0xFFCBD5E1)
+                  : context.palette.border
               ..strokeWidth = 1.2,
           );
           final barTp = TextPainter(
@@ -2569,7 +2570,7 @@ class _TimelineBandPainter extends CustomPainter {
               style: TextStyle(
                 fontSize: 9.0,
                 fontWeight: FontWeight.w800,
-                color: inActiveBar ? Colors.white : const Color(0xFF334155),
+                color: inActiveBar ? Colors.white : context.palette.textSecondary,
                 fontFamily: 'monospace',
               ),
             ),
@@ -2583,7 +2584,7 @@ class _TimelineBandPainter extends CustomPainter {
             Paint()
               ..color = inActiveBar
                   ? Colors.white.withValues(alpha: 0.45)
-                  : const Color(0xFFE2E8F0)
+                  : context.palette.borderSubtle
               ..strokeWidth = 0.9,
           );
         }
@@ -2621,7 +2622,7 @@ class _TimelineBandPainter extends CustomPainter {
         Offset(dragPreviewX!, rulerTop),
         Offset(dragPreviewX!, baselineY),
         Paint()
-          ..color = const Color(0xFF0F172A)
+          ..color = context.palette.textPrimary
           ..strokeWidth = 2.0,
       );
     }
@@ -2633,7 +2634,7 @@ class _TimelineBandPainter extends CustomPainter {
       Offset(playheadX, 0),
       Offset(playheadX, size.height),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.78)
+        ..color = context.palette.surface.withValues(alpha: 0.78)
         ..strokeWidth = 6.2,
     );
     canvas.drawLine(
@@ -2694,7 +2695,7 @@ class _HeadTransportButton extends StatelessWidget {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(4),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.35),
+              color: context.palette.surface.withValues(alpha: 0.35),
               width: 0.7,
             ),
           ),
@@ -2729,12 +2730,12 @@ class _WaveActionChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(5),
             border: Border.all(color: color, width: 0.9),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: context.palette.shadow.withValues(alpha: 0.12),
                 blurRadius: 3,
                 offset: const Offset(0, 1),
               ),
@@ -2784,14 +2785,14 @@ class _TransportChipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = !enabled
-        ? const Color(0xFFE2E8F0)
-        : (active ? activeColor : Colors.white);
+        ? context.palette.borderSubtle
+        : (active ? activeColor : context.palette.surface);
     final fg = !enabled
-        ? const Color(0xFF94A3B8)
-        : (active ? Colors.white : const Color(0xFF1E293B));
+        ? context.palette.textFaint
+        : (active ? Colors.white : context.palette.surfaceMuted);
     final border = !enabled
-        ? const Color(0xFFCBD5E1)
-        : (active ? activeColor : const Color(0xFFCBD5E1));
+        ? context.palette.border
+        : (active ? activeColor : context.palette.border);
 
     return Tooltip(
       message: tooltip,
@@ -2959,15 +2960,15 @@ class _TimelineChordEditorDialogState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
+                  color: context.palette.textPrimary,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   preview,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: context.palette.surface,
                   ),
                 ),
               ),

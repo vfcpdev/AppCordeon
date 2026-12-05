@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
@@ -34,6 +35,7 @@ class TonicBarWidget extends ConsumerStatefulWidget {
     required String extension,
     bool latin = true,
     double fontSize = 9.0,
+    Color fallbackRootColor = const Color(0xFF000000),
   }) {
     if (root < 0 || root >= TonicBarWidget.roots.length) {
       return TextSpan(
@@ -41,7 +43,7 @@ class TonicBarWidget extends ConsumerStatefulWidget {
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.w900,
-          color: Colors.black,
+          color: fallbackRootColor,
         ),
       );
     }
@@ -72,7 +74,7 @@ class TonicBarWidget extends ConsumerStatefulWidget {
     final rootStyle = TextStyle(
       fontSize: fontSize,
       fontWeight: FontWeight.w900,
-      color: Colors.black,
+      color: context.palette.textPrimary,
       letterSpacing: 0.3,
     );
     final qualityStyle = TextStyle(
@@ -219,7 +221,7 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: const Color(0xFFCBD5E1),
+                color: context.palette.border,
                 width: 1.0,
               ),
             ),
@@ -245,15 +247,15 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: floating ? const Color(0xFF0284C7) : const Color(0xFFCBD5E1),
+          color: floating ? const Color(0xFF0284C7) : context.palette.border,
           width: floating ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: floating ? 0.20 : 0.05),
+            color: context.palette.shadow.withValues(alpha: floating ? 0.20 : 0.05),
             blurRadius: floating ? 14 : 8,
             offset: Offset(0, floating ? 6 : 2),
           ),
@@ -267,12 +269,12 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: context.palette.border),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
+                  color: context.palette.shadow.withValues(alpha: 0.04),
                   blurRadius: 3,
                   offset: const Offset(0, 1),
                 ),
@@ -315,8 +317,8 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
                   onPanUpdate: floating ? (details) => _moveFloating(details.delta) : null,
                   child: Container(
                     padding: const EdgeInsets.only(bottom: 5),
-                    decoration: const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+                    decoration: BoxDecoration(
+                      border: Border(bottom: BorderSide(color: context.palette.borderSubtle)),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -362,13 +364,13 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
                                 child: Container(
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
-                                    color: floating ? const Color(0xFF0284C7) : const Color(0xFFF1F5F9),
+                                    color: floating ? const Color(0xFF0284C7) : context.palette.surfaceSunken,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: FaIcon(
                                     floating ? FontAwesomeIcons.thumbtack : FontAwesomeIcons.upRightFromSquare,
                                     size: 8.5,
-                                    color: floating ? Colors.white : const Color(0xFF475569),
+                                    color: floating ? Colors.white : context.palette.textSecondary,
                                   ),
                                 ),
                               ),
@@ -404,21 +406,21 @@ class _TonicBarWidgetState extends ConsumerState<TonicBarWidget> {
                               decoration: BoxDecoration(
                                 color: state.showMultiBeatModal
                                     ? const Color(0xFF2563EB)
-                                    : const Color(0xFFF8FAFC),
+                                    : context.palette.surfaceMuted,
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
                                   color: state.showMultiBeatModal
                                       ? const Color(0xFF1D4ED8)
-                                      : const Color(0xFF94A3B8),
+                                      : context.palette.textFaint,
                                   width: 1.2,
                                 ),
                               ),
                               child: Center(
                                 child: state.showMultiBeatModal
-                                    ? const FaIcon(
+                                    ? FaIcon(
                                         FontAwesomeIcons.check,
                                         size: 9.5,
-                                        color: Colors.white,
+                                        color: context.palette.surface,
                                       )
                                     : null,
                               ),
