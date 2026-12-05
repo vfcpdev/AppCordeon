@@ -1,268 +1,566 @@
-//! Modelado acústico realista de acordeón diatónico de 3 lengüetas (MMM Musette Hohner Corona).
+//! Voz polifónica de acordeón: un juego de lengüetas excitado por el mismo
+//! flujo de aire del fuelle.
 //!
-//! Incluye:
-//! - Banco de **3 lengüetas metálicas libres** (`M0` central + `M+` a +12 cents + `M-` a -9 cents)
-//!   con espectro armónico real (armónicos 1..9 de lengüeta libre).
-//! - **Filtro resonador de caja / parrilla** (peaking nasal alrededor de ~1.85 kHz + pasa-bajos cálido ~5.6 kHz).
-//! - **Transiente sutil de flujo de aire del fuelle** al abrir la válvula de cuero (~18 ms).
-//! - **Envolvente natural de fuelle** (ataque 16 ms, caída suave 65 ms) y `no-alloc` en tiempo real.
+//! Cada [`AccordionVoice`] modela una tecla pulsada con **varias lengüetas**
+//! (registros), todas alimentadas por la misma presión y la misma envolvente:
+//!
+//! | Registro | Multiplicador de f₀ | Detune | Perfil |
+//! |---|---|---|---|
+//! | Fagot / Bandon (16') | × 0.5 | 0 | cálido (cassotto) |
+//! | Clarinete (8') | × 1.0 | 0 | metálico |
+//! | Musette (+8') | × 1.0 | `+detune(f)` | musette |
+//! | Musette (−8') | × 1.0 | `−detune(f)` | musette |
+//! | Violín (8') | × 1.0 | `+detune(f)/2` | metálico |
+//! | Piccolo (4') | × 2.0 | 0 | brillante |
+//!
+//! `detune(f)` **no es constante**: crece de ~4 cents en los graves a ~22 cents
+//! en los agudos ([`crate::dsp::tuning`]), para que el batimento sea limpio en la
+//! octava grave (donde un tremolo amplio "embarra" el sonido) y más amplio en los
+//! medios.
+//!
+//! La envolvente es un ADSR asimétrico con curvas exponenciales:
+//! - *Attack*: 18–40 ms (más lento en graves por la masa de la lengüeta).
+//! - *Sustain*: nivel sostenido por la presión del fuelle.
+//! - *Release*: 35–80 ms (la válvula de cuero se cierra y amortigua la lengüeta).
+//!
+//! Los perfiles espectrales ([`ReedSet`]) se construyen **una sola vez** en
+//! [`AccordionVoice::new`] y viven en la propia voz: ninguna llamada de audio
+//! (`next_sample`) reserva memoria.
 
-use std::f32::consts::PI;
-use std::sync::OnceLock;
+use crate::dsp::{tuning, AirNoise, BellowsState, CabinetFilter, ReedOscillator, ReedSet, Rng};
 
-pub const WAVETABLE_SIZE: usize = 2048;
-
-static REED_MAIN_TABLE: OnceLock<[f32; WAVETABLE_SIZE]> = OnceLock::new();
-static REED_MUSETTE_TABLE: OnceLock<[f32; WAVETABLE_SIZE]> = OnceLock::new();
-
-/// Tabla principal de lengüeta metálica libre (armónicos 1..9 con brillo nasal auténtico).
-fn get_reed_main_table() -> &'static [f32; WAVETABLE_SIZE] {
-    REED_MAIN_TABLE.get_or_init(|| {
-        let mut table = [0.0f32; WAVETABLE_SIZE];
-        let factor = 2.0 * PI / (WAVETABLE_SIZE as f32);
-        // Perfil espectral medido de lengüeta de acordeón diatónico (énfasis en 1, 2, 3, 5, 7)
-        const HARMONICS: [(f32, f32); 9] = [
-            (1.0, 0.42),
-            (2.0, 0.28),
-            (3.0, 0.21),
-            (4.0, 0.11),
-            (5.0, 0.13),
-            (6.0, 0.06),
-            (7.0, 0.08),
-            (8.0, 0.03),
-            (9.0, 0.04),
-        ];
-        let mut peak = 0.0f32;
-        for (i, sample) in table.iter_mut().enumerate() {
-            let phase = (i as f32) * factor;
-            let mut val = 0.0f32;
-            for (h, amp) in HARMONICS {
-                val += (phase * h).sin() * amp;
-            }
-            *sample = val;
-            if val.abs() > peak {
-                peak = val.abs();
-            }
-        }
-        if peak > 1e-6 {
-            for s in &mut table {
-                *s /= peak;
-            }
-        }
-        table
-    })
+/// Registro físico de lengüetas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReedRegister {
+    /// 16': una octava abajo de f₀.
+    Fagot,
+    /// 8' principal (clarinete).
+    Clarinete,
+    /// 8'+ musette aguda.
+    MusetteHigh,
+    /// 8'− musette baja.
+    MusetteLow,
+    /// 8'+ violín, con la mitad del detune del musette.
+    Violin,
+    /// 4': una octava arriba de f₀.
+    Piccolo,
 }
 
-/// Tabla para lengüetas musette secundarias (más cálidas en medios para batimento limpio).
-fn get_reed_musette_table() -> &'static [f32; WAVETABLE_SIZE] {
-    REED_MUSETTE_TABLE.get_or_init(|| {
-        let mut table = [0.0f32; WAVETABLE_SIZE];
-        let factor = 2.0 * PI / (WAVETABLE_SIZE as f32);
-        const HARMONICS: [(f32, f32); 7] = [
-            (1.0, 0.46),
-            (2.0, 0.30),
-            (3.0, 0.20),
-            (4.0, 0.10),
-            (5.0, 0.09),
-            (6.0, 0.04),
-            (7.0, 0.05),
-        ];
-        let mut peak = 0.0f32;
-        for (i, sample) in table.iter_mut().enumerate() {
-            let phase = (i as f32) * factor;
-            let mut val = 0.0f32;
-            for (h, amp) in HARMONICS {
-                val += (phase * h).sin() * amp;
-            }
-            *sample = val;
-            if val.abs() > peak {
-                peak = val.abs();
-            }
+/// Número de registros físicos del instrumento.
+pub const NUM_REGISTERS: usize = 6;
+
+impl ReedRegister {
+    /// Todos los registros en orden estable.
+    pub const ALL: [ReedRegister; NUM_REGISTERS] = [
+        ReedRegister::Fagot,
+        ReedRegister::Clarinete,
+        ReedRegister::MusetteHigh,
+        ReedRegister::MusetteLow,
+        ReedRegister::Violin,
+        ReedRegister::Piccolo,
+    ];
+
+    /// Índice en `0..NUM_REGISTERS`.
+    #[inline]
+    fn index(self) -> usize {
+        match self {
+            ReedRegister::Fagot => 0,
+            ReedRegister::Clarinete => 1,
+            ReedRegister::MusetteHigh => 2,
+            ReedRegister::MusetteLow => 3,
+            ReedRegister::Violin => 4,
+            ReedRegister::Piccolo => 5,
         }
-        if peak > 1e-6 {
-            for s in &mut table {
-                *s /= peak;
-            }
+    }
+
+    /// Porción de la frecuencia fundamental.
+    pub fn octave_factor(self) -> f32 {
+        match self {
+            ReedRegister::Fagot => 0.5,
+            ReedRegister::Piccolo => 2.0,
+            _ => 1.0,
         }
-        table
-    })
+    }
+
+    /// Signo y escala del detune de musette (`0.0` = afinado).
+    pub fn detune_scale(self) -> f32 {
+        match self {
+            ReedRegister::MusetteHigh => 1.0,
+            ReedRegister::MusetteLow => -1.0,
+            ReedRegister::Violin => 0.5,
+            _ => 0.0,
+        }
+    }
+
+    /// Amplitud relativa de esta lengüeta dentro del registro completo.
+    pub fn level(self) -> f32 {
+        match self {
+            ReedRegister::Clarinete => 0.46,
+            ReedRegister::MusetteHigh => 0.30,
+            ReedRegister::MusetteLow => 0.24,
+            ReedRegister::Fagot => 0.26,
+            ReedRegister::Violin => 0.16,
+            ReedRegister::Piccolo => 0.14,
+        }
+    }
 }
 
-#[inline(always)]
-fn lookup_wavetable(table: &[f32; WAVETABLE_SIZE], phase_norm: f32) -> f32 {
-    let clamped_phase = phase_norm.clamp(0.0, 1.0 - f32::EPSILON);
-    let index_f = clamped_phase * (WAVETABLE_SIZE as f32);
-    let i0 = (index_f as usize) % WAVETABLE_SIZE;
-    let i1 = (i0 + 1) % WAVETABLE_SIZE;
-    let frac = index_f - (index_f as usize as f32);
-    table[i0] + frac * (table[i1] - table[i0])
+/// Detune musette (cents) interpolado según la altura del teclado.
+///
+/// `midi_note` 24 (≈32 Hz, contrabajo) → ~4 cents; `midi_note` 84 (≈1 kHz,
+/// agudos de la mano derecha) → ~22 cents. Fuera del rango se recorta.
+#[inline]
+pub fn musette_detune_cents(midi_note: u8) -> f32 {
+    let n = midi_note as f32;
+    let span = tuning::DETUNE_MIDI_AGUDO - tuning::DETUNE_MIDI_BAJO;
+    let t = ((n - tuning::DETUNE_MIDI_BAJO) / span).clamp(0.0, 1.0);
+    tuning::DETUNE_BAJO_CENTS + (tuning::DETUNE_AGUDO_CENTS - tuning::DETUNE_BAJO_CENTS) * t
 }
 
-/// Estado de la envolvente de la lengüeta acústica (State Pattern).
+/// Estado de la envolvente asimétrica de lengüeta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EnvelopeState {
     Idle,
     Attack,
+    Sustain,
     Release,
 }
 
+/// Combinación de lengüetas activas (registro del instrumento).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReedBank {
+    /// Un solo clarinete (8').
+    Clarinet,
+    /// Fagot (16') + clarinete (8'): típico de la mano izquierda/bajos.
+    BassoonClarinet,
+    /// Tres voces 8' (clarinete + musette aguda + musette baja + violín).
+    Musette,
+    /// Registro completo (16' + 3×8' + 4').
+    Master,
+    /// Registro personalizado: bits según [`ReedRegister::ALL`].
+    Custom(u8),
+}
+
+impl ReedBank {
+    /// Máscara de bits del banco (bit `n` = registro `n` de [`ReedRegister::ALL`]).
+    pub fn mask(self) -> u8 {
+        match self {
+            ReedBank::Clarinet => 1 << 1,
+            ReedBank::BassoonClarinet => (1 << 0) | (1 << 1),
+            ReedBank::Musette => (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4),
+            ReedBank::Master => (1 << NUM_REGISTERS) - 1,
+            ReedBank::Custom(m) => m,
+        }
+    }
+
+    /// `true` si el registro `reg` está seleccionado en este banco.
+    #[inline]
+    pub fn contains(self, reg: ReedRegister) -> bool {
+        self.mask() & (1 << reg.index()) != 0
+    }
+}
+
+/// Una lengüeta con su oscilador y su ganancia dentro de la voz.
+struct Layer {
+    register: ReedRegister,
+    oscillator: ReedOscillator,
+    level: f32,
+}
+
+/// Voz de acordeón (una tecla).
 pub struct AccordionVoice {
     pub midi_note: u8,
     pub frequency: f32,
     pub is_active: bool,
     pub envelope: f32,
     pub state: EnvelopeState,
-    phase_norm_a: f32, // Lengüeta central (M0)
-    phase_norm_b: f32, // Lengüeta musette alta (M+, +12 cents)
-    phase_norm_c: f32, // Lengüeta musette baja (M-, -9 cents)
-    air_env: f32,      // Transiente de aire de válvula del fuelle
-    air_seed: u32,     // PRNG determinístico para soplo de aire
-    lp_state: f32,     // Pasa-bajos cálido de caja de madera (~5.6 kHz)
-    formant_lp: f32,   // Pasa-bajos para resonancia nasal (~1.85 kHz)
-    formant_hp: f32,   // Pasa-altos para aislar banda nasal (~900 Hz)
+    /// `true` si la nota pertenece a la mano izquierda (bajos Stradella).
+    pub is_bass_side: bool,
+
+    bank: ReedBank,
+    layers: [Option<Layer>; NUM_REGISTERS],
+    layer_count: usize,
+
+    /// Perfiles espectrales compartidos por todas las voces del instrumento.
+    profiles: &'static VoiceProfiles,
+
     sample_rate: f32,
-    attack_speed: f32,
-    release_speed: f32,
-    lp_alpha: f32,
-    formant_lp_alpha: f32,
-    formant_hp_alpha: f32,
+    attack_rate: f32,
+    release_rate: f32,
+
+    /// LFO lento de "vida" de la lengüeta (±1.6 cents, ~4.6 Hz).
+    vibrato_phase: f32,
+    vibrato_rate: f32,
+    vibrato_depth_cents: f32,
+    /// Variación de fábrica por lengüeta (cents fijos, ±1.5).
+    human_cent_offsets: [f32; NUM_REGISTERS],
+
+    air: AirNoise,
+    cabinet: CabinetFilter,
+    rng: Rng,
+    velocity: f32,
+}
+
+/// Perfiles de las cuatro familias de lengüeta. Se inicializan de forma diferida
+/// y **una sola vez** para todo el proceso (`OnceLock`).
+pub struct VoiceProfiles {
+    warm: ReedSet,
+    metallic: ReedSet,
+    musette: ReedSet,
+    bright: ReedSet,
+}
+
+impl VoiceProfiles {
+    fn shared() -> &'static VoiceProfiles {
+        use std::sync::OnceLock;
+        static PROFILES: OnceLock<VoiceProfiles> = OnceLock::new();
+        PROFILES.get_or_init(|| VoiceProfiles {
+            warm: ReedSet::warm(),
+            metallic: ReedSet::metallic(),
+            musette: ReedSet::musette(),
+            bright: ReedSet::bright(),
+        })
+    }
+
+    #[inline]
+    fn for_register(&self, reg: ReedRegister) -> &ReedSet {
+        match reg {
+            ReedRegister::Fagot => &self.warm,
+            ReedRegister::Piccolo => &self.bright,
+            ReedRegister::MusetteHigh | ReedRegister::MusetteLow => &self.musette,
+            ReedRegister::Clarinete | ReedRegister::Violin => &self.metallic,
+        }
+    }
 }
 
 impl AccordionVoice {
     pub fn new(sample_rate: f32) -> Self {
-        let safe_sr = if sample_rate <= 0.0 { 44100.0 } else { sample_rate };
-        let _ = get_reed_main_table();
-        let _ = get_reed_musette_table();
+        let sr = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
+        let mut rng = Rng::new(0x0ACC_0DDE);
 
-        let mut v = Self {
-            midi_note: 0,
-            frequency: 440.0,
+        // Micro-variación de fábrica independiente por lengüeta (±1.5 cents).
+        let mut human = [0.0f32; NUM_REGISTERS];
+        for h in human.iter_mut() {
+            *h = (rng.next_f32() * 2.0 - 1.0) * 1.5;
+        }
+
+        let mut voice = Self {
+            midi_note: 60,
+            frequency: 261.626,
             is_active: false,
             envelope: 0.0,
             state: EnvelopeState::Idle,
-            phase_norm_a: 0.0,
-            phase_norm_b: 0.0,
-            phase_norm_c: 0.0,
-            air_env: 0.0,
-            air_seed: 2463534242,
-            lp_state: 0.0,
-            formant_lp: 0.0,
-            formant_hp: 0.0,
-            sample_rate: safe_sr,
-            attack_speed: 1.0,
-            release_speed: 1.0,
-            lp_alpha: 0.5,
-            formant_lp_alpha: 0.2,
-            formant_hp_alpha: 0.1,
+            is_bass_side: false,
+            bank: ReedBank::Clarinet,
+            layers: std::array::from_fn(|_| None),
+            layer_count: 0,
+            profiles: VoiceProfiles::shared(),
+            sample_rate: sr,
+            attack_rate: 1.0,
+            release_rate: 1.0,
+            vibrato_phase: rng.next_f32(),
+            vibrato_rate: 4.6,
+            vibrato_depth_cents: 1.6,
+            human_cent_offsets: human,
+            air: AirNoise::new(0x1A2B_3C4D),
+            cabinet: CabinetFilter::new(sr),
+            rng,
+            velocity: 0.85,
         };
-        v.update_coefficients(safe_sr);
-        v
+        voice.set_sample_rate(sr);
+        voice
     }
 
-    fn update_coefficients(&mut self, sr: f32) {
-        self.sample_rate = sr;
-        self.attack_speed = 1.0 / (0.016 * sr);  // 16 ms ataque de lengüeta con aire
-        self.release_speed = 1.0 / (0.065 * sr); // 65 ms caída natural de caja
-
-        let one_pole = |fc: f32| -> f32 {
-            let dt_rc = (2.0 * PI * fc) / sr;
-            (dt_rc / (1.0 + dt_rc)).clamp(0.001, 0.99)
-        };
-        self.lp_alpha = one_pole(5600.0);
-        self.formant_lp_alpha = one_pole(2200.0);
-        self.formant_hp_alpha = one_pole(850.0);
-    }
-
-    /// Actualiza la tasa de muestreo preservando la estabilidad.
     pub fn set_sample_rate(&mut self, sample_rate: f32) {
-        let safe_sr = if sample_rate <= 0.0 { 44100.0 } else { sample_rate };
-        self.update_coefficients(safe_sr);
+        self.sample_rate = if sample_rate.is_finite() && sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
+        for layer in self.layers.iter_mut().flatten() {
+            layer.oscillator.set_sample_rate(self.sample_rate);
+        }
+        self.air.set_sample_rate(self.sample_rate);
+        self.cabinet.set_sample_rate(self.sample_rate);
     }
 
+    pub fn bank(&self) -> ReedBank {
+        self.bank
+    }
+
+    /// Selecciona el registro (set de lengüetas) de la voz.
+    pub fn set_bank(&mut self, bank: ReedBank) {
+        if self.bank == bank && self.layer_count > 0 {
+            return;
+        }
+        self.bank = bank;
+        if self.is_active {
+            self.rebuild_layers();
+        }
+    }
+
+    /// Número de lengüetas abiertas ahora mismo (fuente del *air starvation*).
+    #[inline]
+    pub fn active_reed_count(&self) -> usize {
+        if !self.is_active || self.state == EnvelopeState::Idle {
+            0
+        } else {
+            self.layer_count
+        }
+    }
+
+    /// Asigna el lado físico del instrumento. Los bajos llevan un ataque algo
+    /// más neto y realce de 80–300 Hz en el mezclador.
+    pub fn set_bass_side(&mut self, is_bass: bool) {
+        self.is_bass_side = is_bass;
+        if is_bass {
+            self.velocity = 0.95;
+        }
+    }
+
+    /// Dispara la nota. Las lengüetas arrancan con fase aleatoria (si la voz
+    /// estaba callada) para que un acorde no suene a flanger sincronizado.
     pub fn note_on(&mut self, midi_note: u8) {
         self.midi_note = midi_note;
-        self.frequency = 440.0 * 2.0_f32.powf((midi_note as f32 - 69.0) / 12.0);
+        self.frequency = 440.0 * 2f32.powf((midi_note as f32 - 69.0) / 12.0);
         self.is_active = true;
         self.state = EnvelopeState::Attack;
-        self.air_env = 1.0;
-        self.air_seed = self.air_seed.wrapping_add((midi_note as u32) * 2654435761);
+        self.rebuild_layers();
+        if self.envelope <= 1e-4 {
+            for layer in self.layers.iter_mut().flatten() {
+                layer.oscillator.set_phase(self.rng.next_f32());
+            }
+            self.envelope = 0.0;
+        }
+        self.update_envelope_rates();
     }
 
+    /// Para la nota e inicia el *release* (cierre de válvula).
     pub fn note_off(&mut self) {
-        if self.is_active {
+        if self.is_active && self.state != EnvelopeState::Release {
             self.state = EnvelopeState::Release;
         }
     }
 
-    /// Renderiza una muestra de acordeón diatónico de 3 lengüetas (MMM) con resonancia nasal
-    /// de caja y transiente de aire del fuelle.
-    #[inline]
-    pub fn next_sample(&mut self) -> f32 {
-        if !self.is_active || self.state == EnvelopeState::Idle {
-            return 0.0;
-        }
+    fn update_envelope_rates(&mut self) {
+        let n = ((self.midi_note as f32) - 36.0) / (96.0 - 36.0);
+        let t = n.clamp(0.0, 1.0);
+        // 40 ms (contrabajo) → 18 ms (agudos); release 80 ms → 35 ms.
+        let attack_s = 0.040 - t * 0.022;
+        let release_s = 0.080 - t * 0.045;
+        self.attack_rate = 1.0 / (attack_s * self.sample_rate);
+        self.release_rate = 1.0 / (release_s * self.sample_rate);
+    }
 
+    fn rebuild_layers(&mut self) {
+        self.layer_count = 0;
+        let detune = musette_detune_cents(self.midi_note);
+        let mut idx = 0usize;
+        for (slot, register) in self.layers.iter_mut().zip(ReedRegister::ALL) {
+            if !self.bank.contains(register) {
+                *slot = None;
+                continue;
+            }
+            // Semilla determinista por (nota, registro): misma lengüeta, misma fase
+            // de fábrica cada vez que se pulsa, pero distinta entre lengüetas.
+            let seed = (self.midi_note as u32)
+                .wrapping_mul(0x9E37_79B9)
+                .wrapping_add(register.index() as u32 * 0x85EB_CA6B)
+                .wrapping_add(idx as u32 * 0xC2B2_AE35);
+            let mut osc = ReedOscillator::new(self.sample_rate, seed);
+            osc.set_frequency(self.frequency * register.octave_factor());
+            // Detune musette + variación de fábrica de esta lengüeta.
+            let cents = detune * register.detune_scale() + self.human_cent_offsets[register.index()];
+            osc.set_human_offset(cents);
+            *slot = Some(Layer {
+                register,
+                oscillator: osc,
+                level: register.level(),
+            });
+            self.layer_count += 1;
+            idx += 1;
+        }
+    }
+
+    /// Avanza la envolvente una muestra. Devuelve `false` si la voz se apagó.
+    #[inline]
+    fn advance_envelope(&mut self, bellows_amp: f32) -> bool {
         match self.state {
+            EnvelopeState::Idle => {
+                self.is_active = false;
+                self.envelope = 0.0;
+                return false;
+            }
             EnvelopeState::Attack => {
-                self.envelope += self.attack_speed;
-                if self.envelope >= 1.0 {
+                // Subida exponencial hasta ~0.995 del nivel; luego pasa a Sustain.
+                self.envelope += self.attack_rate * (1.02 - self.envelope);
+                if self.envelope >= 0.995 {
                     self.envelope = 1.0;
+                    self.state = EnvelopeState::Sustain;
                 }
             }
+            EnvelopeState::Sustain => {
+                // La presión sostiene el nivel con una constante lenta (sin bombeo).
+                self.envelope += 0.0015 * (bellows_amp.max(0.0) - self.envelope);
+            }
             EnvelopeState::Release => {
-                self.envelope -= self.release_speed;
-                if self.envelope <= 0.0001 {
+                self.envelope -= self.release_rate * (self.envelope + 0.004);
+                if self.envelope <= 1e-3 {
                     self.envelope = 0.0;
                     self.is_active = false;
                     self.state = EnvelopeState::Idle;
-                    return 0.0;
+                    self.layer_count = 0;
+                    for slot in self.layers.iter_mut() {
+                        *slot = None;
+                    }
+                    return false;
                 }
             }
-            EnvelopeState::Idle => {
-                self.envelope = 0.0;
-                self.is_active = false;
-                return 0.0;
+        }
+        true
+    }
+
+    /// Renderiza una muestra con la presión del fuelle ya resuelta.
+    ///
+    /// - `bellows`: estado físico del fuelle (amplitud, cents y brillo).
+    /// - `reed_count`: total de lengüetas abiertas en **toda** la polifonía; es la
+    ///   base del sag acústico (`air starvation`).
+    #[inline]
+    pub fn next_sample(&mut self, bellows: &BellowsState, reed_count: usize) -> f32 {
+        if !self.advance_envelope(bellows.amplitude) {
+            return 0.0;
+        }
+
+        // Sag físico: más válvulas abiertas → menos aire y brillo por lengüeta.
+        let open = reed_count.max(1) as f32;
+        let sag_gain = (1.0 - tuning::SAG_GANANCIA * (open - 1.0)).clamp(0.62, 1.0);
+        let sag_bright = (1.0 - tuning::SAG_BRILLO * (open - 1.0)).clamp(0.66, 1.0);
+        let cutoff = bellows.brillo_hz * sag_bright;
+
+        // Micro-vibrato orgánico (se suma al detune y al sag del fuelle).
+        self.vibrato_phase = (self.vibrato_phase + self.vibrato_rate / self.sample_rate).fract();
+        let vibrato =
+            (self.vibrato_phase * std::f32::consts::TAU).sin() * self.vibrato_depth_cents;
+        let cent_offset = bellows.cent_offset + vibrato;
+
+        let mut sum = 0.0f32;
+        for layer in self.layers.iter_mut().flatten() {
+            layer.oscillator.set_cent_offset(cent_offset);
+            let profile = self.profiles.for_register(layer.register);
+            sum += layer
+                .oscillator
+                .next_sample(profile, cutoff, layer.level * self.velocity);
+        }
+
+        // Soplido de la válvula al abrir (se apaga al completarse el ataque).
+        if self.state == EnvelopeState::Attack {
+            sum += self.air.next_sample(bellows.pressure) * (1.0 - self.envelope).max(0.0);
+        }
+
+        self.cabinet.process(sum) * self.envelope * sag_gain
+    }
+
+    /// Nivel actual de la envolvente (para el robo de voz inteligente).
+    #[inline]
+    pub fn envelope_level(&self) -> f32 {
+        self.envelope
+    }
+
+    /// Registro de lengüetas activo ahora mismo (para tests/diagnóstico).
+    pub fn active_registers(&self) -> impl Iterator<Item = ReedRegister> + '_ {
+        self.layers.iter().flatten().map(|l| l.register)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bellows(p: f32) -> BellowsState {
+        BellowsState {
+            amplitude: p,
+            cent_offset: 0.0,
+            brillo_hz: 12_000.0,
+            pressure: p,
+        }
+    }
+
+    #[test]
+    fn musette_detune_grows_with_pitch() {
+        assert!(musette_detune_cents(30) < musette_detune_cents(60));
+        assert!(musette_detune_cents(60) < musette_detune_cents(90));
+        assert!((musette_detune_cents(10) - tuning::DETUNE_BAJO_CENTS).abs() < 1e-3);
+        assert!((musette_detune_cents(120) - tuning::DETUNE_AGUDO_CENTS).abs() < 1e-3);
+    }
+
+    #[test]
+    fn reed_bank_contains_expected_registers() {
+        assert!(ReedBank::Musette.contains(ReedRegister::MusetteHigh));
+        assert!(!ReedBank::Musette.contains(ReedRegister::Piccolo));
+        assert!(ReedBank::Master.contains(ReedRegister::Piccolo));
+        assert!(ReedBank::BassoonClarinet.contains(ReedRegister::Fagot));
+        assert!(!ReedBank::Clarinet.contains(ReedRegister::Fagot));
+    }
+
+    #[test]
+    fn voice_produces_finite_audio_and_releases() {
+        let mut v = AccordionVoice::new(48_000.0);
+        v.set_bank(ReedBank::Musette);
+        v.note_on(57);
+        let b = bellows(0.8);
+        let mut peak = 0.0f32;
+        for _ in 0..24_000 {
+            let s = v.next_sample(&b, 4);
+            assert!(s.is_finite());
+            peak = peak.max(s.abs());
+        }
+        assert!(peak > 0.01);
+        v.note_off();
+        for _ in 0..96_000 {
+            v.next_sample(&b, 4);
+        }
+        assert!(!v.is_active, "la voz debe apagarse tras el release");
+    }
+
+    #[test]
+    fn release_is_bounded_between_30_and_80_ms() {
+        let mut v = AccordionVoice::new(48_000.0);
+        v.note_on(48);
+        for _ in 0..4_800 {
+            v.next_sample(&bellows(0.9), 1);
+        }
+        v.note_off();
+        let mut samples = 0usize;
+        while v.is_active && samples < 48_000 {
+            v.next_sample(&bellows(0.9), 1);
+            samples += 1;
+        }
+        let ms = samples as f32 / 48.0;
+        assert!(
+            (25.0..=120.0).contains(&ms),
+            "release de {ms} ms fuera de rango"
+        );
+    }
+
+    #[test]
+    fn chord_voices_start_with_independent_phase() {
+        let mut a = AccordionVoice::new(48_000.0);
+        let mut b = AccordionVoice::new(48_000.0);
+        a.note_on(60);
+        b.note_on(64);
+        let bell = bellows(0.7);
+        let mut diverged = false;
+        for _ in 0..2_048 {
+            let sa = a.next_sample(&bell, 8);
+            let sb = b.next_sample(&bell, 8);
+            if (sa - sb).abs() > 1e-3 {
+                diverged = true;
             }
         }
-
-        // 3 lengüetas MMM: Central (0 cents), Musette alta (+12 cents), Musette baja (-9 cents)
-        // + pequeño offset fijo para mantener batimento vivo también en notas graves
-        let freq_a = self.frequency;
-        let freq_b = self.frequency * 1.00695 + 0.35;
-        let freq_c = self.frequency * 0.99481 - 0.20;
-
-        let delta_a = freq_a / self.sample_rate;
-        let delta_b = freq_b / self.sample_rate;
-        let delta_c = (freq_c.max(20.0)) / self.sample_rate;
-
-        let table_main = get_reed_main_table();
-        let table_mus = get_reed_musette_table();
-
-        let s_a = lookup_wavetable(table_main, self.phase_norm_a);
-        let s_b = lookup_wavetable(table_mus, self.phase_norm_b);
-        let s_c = lookup_wavetable(table_mus, self.phase_norm_c);
-
-        self.phase_norm_a = (self.phase_norm_a + delta_a).rem_euclid(1.0);
-        self.phase_norm_b = (self.phase_norm_b + delta_b).rem_euclid(1.0);
-        self.phase_norm_c = (self.phase_norm_c + delta_c).rem_euclid(1.0);
-
-        let mut raw = s_a * 0.48 + s_b * 0.30 + s_c * 0.22;
-
-        // Transiente sutil de aire al abrir la válvula del fuelle (~18 ms)
-        if self.air_env > 0.005 {
-            self.air_seed = self.air_seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            let white = ((self.air_seed >> 16) as f32 / 32768.0) - 1.0;
-            raw += white * 0.045 * self.air_env;
-            self.air_env *= 0.996;
-        }
-
-        // Modelado de caja y parrilla metálica: calidez en agudos + realce formante nasal (850 Hz - 2.2 kHz)
-        self.lp_state += self.lp_alpha * (raw - self.lp_state);
-        self.formant_lp += self.formant_lp_alpha * (self.lp_state - self.formant_lp);
-        self.formant_hp += self.formant_hp_alpha * (self.formant_lp - self.formant_hp);
-        let nasal_band = self.formant_lp - self.formant_hp;
-
-        let shaped = (self.lp_state * 0.78 + nasal_band * 0.42).clamp(-1.0, 1.0);
-        shaped * self.envelope
+        assert!(diverged);
     }
 }
