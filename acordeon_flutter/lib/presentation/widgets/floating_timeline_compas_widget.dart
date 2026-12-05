@@ -1815,6 +1815,14 @@ class _FloatingTimelineCompasWidgetState
                                     child: GestureDetector(
                                       behavior: HitTestBehavior.translucent,
                                       onTapDown: (d) {
+                                        // Buscar en la onda cierra el panel del
+                                        // punto de cambio seleccionado.
+                                        if (_selectedChangeMarkerTime != null) {
+                                          setState(
+                                            () => _selectedChangeMarkerTime =
+                                                null,
+                                          );
+                                        }
                                         final targetSec =
                                             playheadTime +
                                             (d.localPosition.dx - playheadX) /
