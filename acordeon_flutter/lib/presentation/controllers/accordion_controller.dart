@@ -6172,13 +6172,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final baseMidi = inScale[startIdx];
     final fromBase = inScale.sublist(startIdx);
     final useFull = fullRange ?? state.isScaleFullRange;
-    if (useFull) {
-      return fromBase;
-    }
     final orderedIntervals = isMinor
-        ? const [0, 2, 3, 5, 7, 8, 10, 12]
-        : const [0, 2, 4, 5, 7, 9, 11, 12];
-    return orderedIntervals.map((iv) => baseMidi + iv).toList();
+        ? const [0, 2, 3, 5, 7, 8, 10]
+        : const [0, 2, 4, 5, 7, 9, 11];
+    if (!useFull) {
+      return [...orderedIntervals, 12].map((iv) => baseMidi + iv).toList();
+    }
+    final maxMidi = fromBase.isNotEmpty ? fromBase.last : baseMidi + 24;
+    final result = <int>[];
+    for (var octave = 0; ; octave++) {
+      for (final iv in orderedIntervals) {
+        final m = baseMidi + octave * 12 + iv;
+        if (m > maxMidi) return result;
+        result.add(m);
+      }
+    }
   }
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
