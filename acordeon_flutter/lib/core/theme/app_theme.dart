@@ -48,13 +48,24 @@ class AppTheme {
     );
 
     return base.copyWith(
-      textTheme: GoogleFonts.interTextTheme(base.textTheme),
+      colorScheme: colorScheme.copyWith(onSurface: palette.textPrimary),
+      textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+        bodyColor: palette.textPrimary,
+        displayColor: palette.textPrimary,
+      ),
       extensions: <ThemeExtension<dynamic>>[palette],
       dialogTheme: DialogThemeData(backgroundColor: palette.surface),
       dividerColor: palette.borderSubtle,
       dividerTheme: DividerThemeData(color: palette.borderSubtle),
       canvasColor: palette.surface,
       cardColor: palette.surface,
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: TextStyle(color: palette.textPrimary),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(palette.surface),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: palette.textPrimary,
         contentTextStyle: TextStyle(color: palette.surface),

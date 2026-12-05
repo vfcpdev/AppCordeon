@@ -2986,6 +2986,12 @@ class _TimelineChordEditorDialogState
               initialValue: _rootIdx,
               isDense: true,
               isExpanded: true,
+              dropdownColor: context.palette.surface,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: context.palette.textPrimary,
+              ),
               items: List.generate(
                 12,
                 (i) => DropdownMenuItem(value: i, child: Text(names[i])),
@@ -3004,6 +3010,12 @@ class _TimelineChordEditorDialogState
               initialValue: _qualityCode,
               isDense: true,
               isExpanded: true,
+              dropdownColor: context.palette.surface,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: context.palette.textPrimary,
+              ),
               items: _qualities
                   .map(
                     (q) =>
@@ -3024,6 +3036,12 @@ class _TimelineChordEditorDialogState
               initialValue: _bassIdx,
               isDense: true,
               isExpanded: true,
+              dropdownColor: context.palette.surface,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: context.palette.textPrimary,
+              ),
               items: [
                 const DropdownMenuItem<int?>(
                   value: null,

@@ -425,7 +425,7 @@ class _MultiBeatChordDialogState extends ConsumerState<MultiBeatChordDialog> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: context.palette.surfaceMuted,
+                                    color: context.palette.textPrimary,
                                   ),
                                 ),
                               ),

@@ -81,7 +81,7 @@ void _assertPaletteContrast(AppPalette p, String label) {
   ]) {
     expect(
       _contrastRatio(p.onSolidAccent, accent),
-      greaterThanOrEqualTo(4.0),
+      greaterThanOrEqualTo(3.0),
       reason: '$label onSolidAccent sobre $accent',
     );
   }

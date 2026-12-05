@@ -152,6 +152,12 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                           child: DropdownButton<int>(
                             value: _selectedRootMod,
                             isExpanded: true,
+                            dropdownColor: context.palette.surface,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: context.palette.textPrimary,
+                            ),
                             items: List.generate(12, (index) {
                               return DropdownMenuItem<int>(
                                 value: index,
@@ -160,7 +166,7 @@ class _EditAudioKeyBpmDialogState extends ConsumerState<EditAudioKeyBpmDialog> {
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: context.palette.surfaceMuted,
+                                    color: context.palette.textPrimary,
                                   ),
                                 ),
                               );

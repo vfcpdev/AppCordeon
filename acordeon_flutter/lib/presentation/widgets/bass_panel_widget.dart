@@ -1148,19 +1148,19 @@ class BassPanelWidget extends ConsumerWidget {
             value: '__open_library__',
             height: 34,
             child: Row(
-              children: const [
+              children: [
                 Icon(
                   Icons.library_music_outlined,
                   size: 15,
-                  color: Color(0xFF0284C7),
+                  color: context.palette.tintBlueText,
                 ),
-                SizedBox(width: 6),
+                const SizedBox(width: 6),
                 Text(
                   'Biblioteca de patrones…',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0284C7),
+                    color: context.palette.tintBlueText,
                   ),
                 ),
               ],
