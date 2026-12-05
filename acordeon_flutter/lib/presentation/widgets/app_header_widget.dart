@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../controllers/accordion_controller.dart';
+import '../controllers/theme_controller.dart';
 import 'audio_load_feedback.dart';
 import 'music_theory_dialog.dart';
 
@@ -12,19 +13,21 @@ class AppHeaderWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1),
+        color: palette.surface,
+        border: Border(
+          bottom: BorderSide(color: palette.borderSubtle, width: 1),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: palette.shadow.withValues(alpha: isDark ? 0.35 : 0.04),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -50,12 +53,12 @@ class AppHeaderWidget extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
+              Text(
                 'AppCordeon',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF0F172A),
+                  color: palette.textPrimary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -64,9 +67,9 @@ class AppHeaderWidget extends ConsumerWidget {
               // Botones A1 y A2
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: palette.surfaceSunken,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                  border: Border.all(color: palette.border),
                 ),
                 padding: const EdgeInsets.all(2),
                 child: const SizedBox.shrink(),
@@ -121,6 +124,34 @@ class AppHeaderWidget extends ConsumerWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // Botón para alternar entre tema claro y oscuro
+              Tooltip(
+                message: isDark
+                    ? 'Cambiar a tema claro'
+                    : 'Cambiar a tema oscuro',
+                child: InkWell(
+                  key: const ValueKey('theme_toggle_btn'),
+                  onTap: () => ref
+                      .read(themeModeProvider.notifier)
+                      .toggle(Theme.of(context).brightness),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceSunken,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: FaIcon(
+                      isDark ? FontAwesomeIcons.sun : FontAwesomeIcons.moon,
+                      size: 12,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ),

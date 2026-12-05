@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'core/theme/app_theme.dart';
+import 'presentation/controllers/theme_controller.dart';
 import 'presentation/screens/home_screen.dart';
 
 void main() {
@@ -11,23 +12,19 @@ void main() {
   );
 }
 
-class AcordeonApp extends StatelessWidget {
+class AcordeonApp extends ConsumerWidget {
   const AcordeonApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: 'AppCordeon',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0284C7),
-          primary: const Color(0xFF0284C7),
-          surface: const Color(0xFFF1F5F9),
-        ),
-        textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme),
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       home: const HomeScreen(),
     );
   }
