@@ -140,7 +140,10 @@ void main() {
         // La scrollbar está en la parte superior de la onda y el cabezal
         // queda justo debajo; la manija de arrastre va debajo de los botones.
         expect(scrollbarRect.bottom, lessThanOrEqualTo(waveHeadRect.top + 1));
-        expect(dragHandleRect.top, greaterThanOrEqualTo(playPauseRect.bottom - 1));
+        expect(
+          dragHandleRect.top,
+          greaterThanOrEqualTo(playPauseRect.bottom - 1),
+        );
         expect(waveHeadRect.top, greaterThan(rowRect.bottom - 1));
 
         // El cabezal del slider ya no aloja el transporte.

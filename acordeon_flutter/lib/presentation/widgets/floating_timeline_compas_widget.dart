@@ -1949,14 +1949,14 @@ class _FloatingTimelineCompasWidgetState
                                                 ),
                                               ),
                                               Positioned(
-                                                key: const ValueKey(
-                                                  'floating_timeline_wave_scrollbar_thumb',
-                                                ),
                                                 top: 0,
                                                 left: waveScrollThumbLeft,
                                                 width: waveScrollThumbWidth,
                                                 height: 7,
                                                 child: DecoratedBox(
+                                                  key: const ValueKey(
+                                                    'floating_timeline_wave_scrollbar_thumb',
+                                                  ),
                                                   decoration: BoxDecoration(
                                                     color: const Color(
                                                       0xFF64748B,
