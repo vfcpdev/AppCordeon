@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
@@ -97,6 +98,8 @@ class _FloatingTimelineCompasWidgetState
   /// seleccionadas con Ctrl/Cmd. Se usa para selección múltiple.
   final Set<int> _multiSelectedChordKeys = <int>{};
   bool _isOptimizingSegment = false;
+  double? _waveSelectAnchorSec;
+  double? _waveSelectEdgeSec;
 
   /// Nodo de foco para capturar la barra espaciadora (marcar cambios de acorde)
   /// y Suprimir/Retroceso (borrar acordes marcados) mientras la banda está activa.
@@ -147,8 +150,57 @@ class _FloatingTimelineCompasWidgetState
   }
 
   KeyEventResult _handleTimelineKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
     final state = ref.read(accordionSimulatorProvider);
+
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      if (_waveSelectAnchorSec != null || state.hasValidLoopAb) {
+        setState(() {
+          _waveSelectAnchorSec = null;
+          _waveSelectEdgeSec = null;
+        });
+        ref.read(accordionSimulatorProvider.notifier).clearLoopAb();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+
+    if (HardwareKeyboard.instance.isShiftPressed &&
+        (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+            event.logicalKey == LogicalKeyboardKey.arrowLeft)) {
+      const stepSec = 0.050; // 50 ms de precisión sobre la onda
+      final delta = event.logicalKey == LogicalKeyboardKey.arrowRight
+          ? stepSec
+          : -stepSec;
+      final maxDur = state.totalAudioDuration > 0
+          ? state.totalAudioDuration
+          : (state.audioReport?.duration ?? 180.0);
+      final currentPos = _lastPlayheadTime.clamp(0.0, maxDur);
+      final anchor = _waveSelectAnchorSec ?? currentPos;
+      final nextEdge =
+          ((_waveSelectEdgeSec ?? currentPos) + delta).clamp(0.0, maxDur);
+
+      setState(() {
+        _waveSelectAnchorSec = anchor;
+        _waveSelectEdgeSec = nextEdge;
+      });
+
+      final notifier = ref.read(accordionSimulatorProvider.notifier);
+      final a = math.min(anchor, nextEdge);
+      final b = math.max(anchor, nextEdge);
+      if ((b - a) > 0.005) {
+        notifier.setLoopPointA(a);
+        notifier.setLoopPointB(b);
+      }
+      if (state.loadedAudioFileName != null) {
+        notifier.seekAudio(nextEdge);
+      }
+      return KeyEventResult.handled;
+    }
+
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
     if (event.logicalKey == LogicalKeyboardKey.space) {
       // Solo se marcan cambios mientras el audio se está reproduciendo.
@@ -498,9 +550,32 @@ class _FloatingTimelineCompasWidgetState
 
     void insertChordAtPlayhead(String chordSymbol) {
       if (state.measures.isEmpty) return;
+      final totalBeats = state.measures.length * 4;
+      if (state.hasValidLoopAb) {
+        final startFlat = ((state.loopStartSec! - firstOffset) / spb)
+            .floor()
+            .clamp(0, totalBeats - 1);
+        final endFlat = ((state.loopEndSec! - firstOffset) / spb)
+            .floor()
+            .clamp(startFlat, totalBeats - 1);
+        final targetBar = startFlat ~/ 4;
+        final targetBeat = startFlat % 4;
+        notifier.updateMeasureBeat(targetBar, targetBeat, chordSymbol);
+        for (var f = startFlat + 1; f <= endFlat; f++) {
+          notifier.updateMeasureBeat(f ~/ 4, f % 4, '');
+        }
+        notifier.selectBeat(targetBar, targetBeat);
+        notifier.auditionBeatChord(targetBar, targetBeat);
+        setState(() {
+          _selectedChordBar = targetBar;
+          _selectedChordBeat = targetBeat;
+        });
+        return;
+      }
+
       final flat = ((playheadTime - firstOffset) / spb).floor().clamp(
         0,
-        state.measures.length * 4 - 1,
+        totalBeats - 1,
       );
       final targetBar = flat ~/ 4;
       final targetBeat = flat % 4;
@@ -1296,6 +1371,78 @@ class _FloatingTimelineCompasWidgetState
                                 activeColor: const Color(0xFF0284C7),
                                 onTap: notifier.togglePlaybackAutoChordDetect,
                               ),
+                              if (state.hasValidLoopAb) ...[
+                                const SizedBox(width: 4),
+                                _TransportChipButton(
+                                  key: const ValueKey(
+                                    'floating_timeline_apply_chord_to_selection_btn',
+                                  ),
+                                  tooltip:
+                                      'Aplicar un acorde al rango seleccionado [${_formatSecondsMillis(state.loopStartSec!)} – ${_formatSecondsMillis(state.loopEndSec!)}]',
+                                  icon: FontAwesomeIcons.music,
+                                  label: 'Aplicar acorde',
+                                  active: true,
+                                  activeColor: const Color(0xFF059669),
+                                  onTap: () {
+                                    final totalBeats =
+                                        state.measures.length * 4;
+                                    if (totalBeats == 0) return;
+                                    final startFlat =
+                                        ((state.loopStartSec! - firstOffset) /
+                                                spb)
+                                            .floor()
+                                            .clamp(0, totalBeats - 1);
+                                    final targetBar = startFlat ~/ 4;
+                                    final targetBeat = startFlat % 4;
+                                    final cell = state
+                                        .measures[targetBar]
+                                        .beats[targetBeat];
+                                    showDialog<void>(
+                                      context: context,
+                                      builder: (_) =>
+                                          _TimelineChordEditorDialog(
+                                        initialChord: cell.chord.trim().isEmpty
+                                            ? 'Do'
+                                            : cell.chord.trim(),
+                                        initialBellows: cell.bellows,
+                                        notation: state.notation,
+                                        barNumber: targetBar + 1,
+                                        beatNumber: targetBeat + 1,
+                                        onApply: (newChord, newBellows) {
+                                          final endFlat =
+                                              ((state.loopEndSec! -
+                                                          firstOffset) /
+                                                      spb)
+                                                  .floor()
+                                                  .clamp(
+                                                    startFlat,
+                                                    totalBeats - 1,
+                                                  );
+                                          notifier.updateBeatChordAndBellows(
+                                            barIndex: targetBar,
+                                            beatIndex: targetBeat,
+                                            chord: newChord,
+                                            bellows: newBellows,
+                                          );
+                                          for (var f = startFlat + 1;
+                                              f <= endFlat;
+                                              f++) {
+                                            notifier.updateMeasureBeat(
+                                              f ~/ 4,
+                                              f % 4,
+                                              '',
+                                            );
+                                          }
+                                          notifier.auditionBeatChord(
+                                            targetBar,
+                                            targetBeat,
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
 
                               // Panel contextual de selección múltiple (Ctrl+Clic)
                               if (hasMultiSelection) ...[
