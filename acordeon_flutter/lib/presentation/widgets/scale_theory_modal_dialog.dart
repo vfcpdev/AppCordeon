@@ -379,34 +379,57 @@ class _ScaleTheoryModalDialogState
                         onPressed: () {
                           showDialog<void>(
                             context: context,
-                            builder: (_) => AlertDialog(
+                            builder: (_) => Dialog(
                               backgroundColor: palette.surface,
-                              title: Text(
-                                '${names[_selectedRootPc]} — ${activeScale.name}',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                  color: palette.textPrimary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: SizedBox(
+                                width: 360,
+                                height: 360,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${names[_selectedRootPc]} — ${activeScale.name}',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w900,
+                                          color: palette.textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Expanded(
+                                        child: SingleChildScrollView(
+                                          child: Text(
+                                            'Fórmula: ${activeScale.formula}\n\n'
+                                            '${activeScale.accordionTip}\n\n'
+                                            'En el acordeón diatónico cada botón produce dos notas distintas según la dirección del fuelle: '
+                                            'Cerrando (rojo) suele formar el acorde de Tónica (I), mientras que Abriendo (verde) '
+                                            'da los grados de Subdominante (IV) y Dominante (V7).',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              height: 1.45,
+                                              color: palette.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Align(
+                                        alignment: Alignment.bottomRight,
+                                        child: TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                          child: const Text('Cerrar'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              content: Text(
-                                'Fórmula: ${activeScale.formula}\n\n'
-                                '${activeScale.accordionTip}\n\n'
-                                'En el acordeón diatónico cada botón produce dos notas distintas según la dirección del fuelle: '
-                                'Cerrando (rojo) suele formar el acorde de Tónica (I), mientras que Abriendo (verde) '
-                                'da los grados de Subdominante (IV) y Dominante (V7).',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.45,
-                                  color: palette.textSecondary,
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: const Text('Cerrar'),
-                                ),
-                              ],
                             ),
                           );
                         },
