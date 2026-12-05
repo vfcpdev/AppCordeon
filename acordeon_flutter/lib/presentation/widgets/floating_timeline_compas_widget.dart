@@ -68,10 +68,11 @@ final floatingTimelineProvider =
 /// - Redimensionable desde la esquina inferior derecha y con botón Maximizar/Restaurar.
 /// - Fondo blanco general; resalta únicamente el segmento del compás activo en la banda
 ///   (Verde = Abre, Rojo = Cierra, Azul = No definido) con texto blanco.
-/// - Orden vertical: Cabecera → Acordes reconocidos del audio → Slider con tiempo sobre el círculo → Banda.
-/// - El cabezote rojo que avanza con el círculo del slider concentra el tiempo,
-///   el Play/Pausa y el retroceso de 5 segundos; el tiempo también aparece junto
-///   al número de cada compás (`N [tiempo]`).
+/// - Orden vertical: Cabecera → Acordes reconocidos del audio → Slider → Controles → Onda.
+/// - El cabezal rojo de la onda concentra el tiempo, Play/Pausa, -5 s y una
+///   manija de arrastre; sobre la onda hay una scrollbar horizontal.
+/// - La barra espaciadora marca cambios de acorde durante la reproducción
+///   (punto rojo) y luego el punto se puede seleccionar para asignarle un acorde.
 class FloatingTimelineCompasWidget extends ConsumerStatefulWidget {
   const FloatingTimelineCompasWidget({super.key});
 
@@ -2247,8 +2248,8 @@ class _FloatingTimelineCompasWidgetState
                                               } else if (ctxBar != null &&
                                                   ctxBeat != null) {
                                                 notifier.updateMeasureBeat(
-                                                  ctxBar!,
-                                                  ctxBeat!,
+                                                  ctxBar,
+                                                  ctxBeat,
                                                   '',
                                                 );
                                                 setState(_clearChordSelection);
