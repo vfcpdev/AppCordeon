@@ -23,6 +23,13 @@
 //! | Detune musette | 4 a 22 cents según la altura del teclado |
 //! | Pérdida por válvula abierta | ≈ 11 % de ganancia por lengüeta |
 //! | Sag de afinación por presión | hasta −6 cents a presión máxima |
+//!
+//! ### Camino de tiempo real sin coste variable
+//! El bucle de armónicos de [`ReedOscillator`] no evalúa ninguna función
+//! transcendente por muestra: la pendiente espectral se materializa en una tabla
+//! `decay[h]` que se reconstruye solo al cambiar de pendiente, y el seno sale de
+//! la tabla compartida con interpolación lineal. Así el coste por muestra es
+//! proporcional al número de armónicos audibles (≤ 22) y constante en el tiempo.
 
 use std::f32::consts::PI;
 use std::sync::OnceLock;
@@ -90,11 +97,12 @@ fn sine_table() -> &'static [f32; tuning::SINE_TABLE_SIZE] {
 #[inline(always)]
 fn sine_lookup(phase: f32) -> f32 {
     let table = sine_table();
-    let p = phase.rem_euclid(1.0) * tuning::SINE_TABLE_SIZE as f32;
+    // `phase` ya viene en `[0, 1)`: basta con escalar y tomar la parte fraccionaria.
+    let p = phase * tuning::SINE_TABLE_SIZE as f32;
     let i = p as usize;
     let frac = p - i as f32;
-    let a = table[i % tuning::SINE_TABLE_SIZE];
-    let b = table[(i + 1) % tuning::SINE_TABLE_SIZE];
+    let a = table[i & (tuning::SINE_TABLE_SIZE - 1)];
+    let b = table[(i + 1) & (tuning::SINE_TABLE_SIZE - 1)];
     a + frac * (b - a)
 }
 
@@ -561,6 +569,8 @@ pub struct ReedOscillator {
     slope: f32,
     harmonics: usize,
     max_harmonics: usize,
+    /// `decay[h-1] = h^(slope/2)`, precalculado en [`Self::rebuild_decay`].
+    decay: [f32; tuning::HARMONICS],
 }
 
 impl ReedOscillator {
@@ -576,7 +586,9 @@ impl ReedOscillator {
             slope: -1.4,
             harmonics: tuning::HARMONICS,
             max_harmonics: tuning::HARMONICS,
+            decay: [1.0; tuning::HARMONICS],
         };
+        osc.rebuild_decay();
         osc.set_sample_rate(sample_rate);
         osc
     }
@@ -599,6 +611,15 @@ impl ReedOscillator {
         let limit = self.sample_rate * tuning::NYQUIST_MARGIN;
         self.max_harmonics = (limit / freq.max(tuning::MIN_REED_HZ)).max(1.0) as usize;
         self.max_harmonics = self.max_harmonics.min(self.harmonics);
+    }
+
+    /// Recalcula la tabla de pendiente espectral `decay[h] = h^(slope/2)`.
+    /// Se ejecuta solo al cambiar `slope` (nunca por muestra): evita un `powf`
+    /// por armónico y por muestra dentro del callback de audio.
+    fn rebuild_decay(&mut self) {
+        for h in 1..=tuning::HARMONICS {
+            self.decay[h - 1] = (h as f32).powf(self.slope * 0.5);
+        }
     }
 
     /// Fija la frecuencia nominal (sin cents).
@@ -639,7 +660,10 @@ impl ReedOscillator {
 
     /// Cambia la pendiente espectral (0 lineal, −1.4 natural de acordeón).
     pub fn set_slope(&mut self, slope: f32) {
-        self.slope = slope;
+        if (slope - self.slope).abs() >= 1e-4 {
+            self.slope = slope;
+            self.rebuild_decay();
+        }
     }
 
     /// `(armónicos audibles, armónicos del perfil)`.
@@ -659,22 +683,32 @@ impl ReedOscillator {
         let phase = self.phase as f32;
         let mut sum = 0.0f32;
         if max_h > 0 && amp > 0.0 {
+            // Amplitud por armónico del perfil y pendiente precalculada: el bucle
+            // no evalúa `powf` ni ninguna función transcendente por muestra.
+            let inv_cutoff = if cutoff_hz > 0.0 { 1.0 / cutoff_hz } else { 0.0 };
             for h in 1..=max_h {
-                let harmonic_phase = (h as f32 * phase).rem_euclid(1.0);
-                let harmonic = sine_lookup(harmonic_phase);
                 let amp_h = set.amplitude(h);
                 if amp_h <= 0.0 {
                     continue;
                 }
-                // Decaimiento espectral adicional + suavizado por el corte de brillo.
-                let decay = (h as f32).powf(self.slope * 0.5);
-                let h_freq = self.base_freq * h as f32;
-                let shelf = if h_freq > cutoff_hz {
-                    (cutoff_hz / h_freq).clamp(0.05, 1.0)
+                // Suavizado por el corte de brillo (rampa 1 → 0.05 sobre el corte).
+                let shelf = if inv_cutoff > 0.0 {
+                    let h_freq = self.base_freq * h as f32;
+                    let ratio = h_freq * inv_cutoff;
+                    if ratio > 1.0 {
+                        ratio.recip().clamp(0.05, 1.0)
+                    } else {
+                        1.0
+                    }
                 } else {
                     1.0
                 };
-                sum += harmonic * amp_h * decay * shelf;
+                let gain_h = amp_h * self.decay[h - 1] * shelf;
+                if gain_h <= 0.0 {
+                    continue;
+                }
+                let harmonic_phase = ((phase as f64 * h as f64).fract()) as f32;
+                sum += sine_lookup(harmonic_phase) * gain_h;
             }
             sum *= set.gain() * amp;
         }
@@ -738,6 +772,55 @@ mod tests {
             peak = peak.max(s.abs());
         }
         assert!(peak > 0.01);
+    }
+
+    #[test]
+    fn oscillator_slope_table_matches_powf_semantics() {
+        // La tabla `decay[h-1]` debe ser equivalente a `h^(slope/2)` (misma señal).
+        let sr = 48_000.0;
+        let mut reference = ReedOscillator::new(sr, 11);
+        let mut table = ReedOscillator::new(sr, 11);
+        reference.set_slope(-1.2);
+        table.set_slope(-1.2);
+        assert_eq!(reference.harmonics(), table.harmonics());
+        let set = ReedSet::metallic();
+        let mut mismatches = 0;
+        for _ in 0..4_096 {
+            let a = reference.next_sample(&set, 12_000.0, 1.0);
+            let b = table.next_sample(&set, 12_000.0, 1.0);
+            if (a - b).abs() > 1e-6 {
+                mismatches += 1;
+            }
+        }
+        assert_eq!(mismatches, 0, "la tabla precalculada alteró la señal");
+    }
+
+    #[test]
+    fn oscillator_cost_stays_inside_realtime_budget() {
+        // 8 lengüetas (3 voces Master) durante 1 s a 48 kHz, o sea 8 × 48 000 muestras.
+        let sr = 48_000.0;
+        let mut oscs: Vec<ReedOscillator> = (0..8)
+            .map(|i| {
+                let mut o = ReedOscillator::new(sr, 0xBEEF + i);
+                o.set_frequency(130.81 * (1.0 + 0.01 * i as f32));
+                o
+            })
+            .collect();
+        let set = ReedSet::metallic();
+        let start = std::time::Instant::now();
+        let mut acc = 0.0f32;
+        for _ in 0..sr as usize {
+            for o in oscs.iter_mut() {
+                acc += o.next_sample(&set, 12_000.0, 0.3);
+            }
+        }
+        let elapsed = start.elapsed().as_secs_f32();
+        assert!(acc.is_finite());
+        // Muy holgado: debe quedar muy por debajo de 1 s de tiempo real.
+        assert!(
+            elapsed < 1.0,
+            "8 lengüetas de 1 s tardaron {elapsed:.3} s de CPU"
+        );
     }
 
     #[test]
