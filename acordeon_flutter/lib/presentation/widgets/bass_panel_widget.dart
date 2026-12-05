@@ -187,7 +187,7 @@ class BassPanelWidget extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildExteriorRowCheckboxes(state, notifier),
+                  _buildExteriorRowCheckboxes(context, state, notifier),
                   const SizedBox(width: 4),
                   Container(
                     key: ValueKey('bass_panel_board_$accordionNumber'),
@@ -207,6 +207,7 @@ class BassPanelWidget extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _buildBassColumn(
+                          context: context,
                           title: 'Exterior',
                           buttons: exteriorButtons,
                           state: state,
@@ -219,6 +220,7 @@ class BassPanelWidget extends ConsumerWidget {
                         ),
                         const SizedBox(width: 24.0),
                         _buildBassColumn(
+                          context: context,
                           title: 'Interior',
                           buttons: interiorButtons,
                           state: state,
@@ -363,6 +365,7 @@ class BassPanelWidget extends ConsumerWidget {
   }
 
   Widget _buildBassColumn({
+    required BuildContext context,
     required String title,
     required List<BassButtonModel> buttons,
     required AccordionSimulatorState state,
@@ -618,6 +621,7 @@ class BassPanelWidget extends ConsumerWidget {
                     onPointerUp: () =>
                         notifier.releaseButton(btn.id, midiToPlay),
                     child: _buildBassButtonLabel(
+                      context,
                       pushName,
                       pullName,
                       currentBellows,
@@ -932,19 +936,20 @@ class BassPanelWidget extends ConsumerWidget {
   }
 
   Widget _buildBassButtonLabel(
+    BuildContext context,
     String pushName,
     String pullName,
     BellowsMode bellows,
   ) {
     // Texto de las notas de los bajos en color negro para máxima nitidez y contraste.
-    const noteTextColor = context.palette.textPrimary;
+    final noteTextColor = context.palette.textPrimary;
     const labelShadows = [
       Shadow(color: Colors.white70, offset: Offset(0, 0.6), blurRadius: 1.5),
     ];
     if (bellows == BellowsMode.push) {
       return Text(
         pushName,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
           color: noteTextColor,
@@ -955,7 +960,7 @@ class BassPanelWidget extends ConsumerWidget {
     if (bellows == BellowsMode.pull) {
       return Text(
         pullName,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
           color: noteTextColor,
@@ -977,7 +982,7 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pullName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
                     color: noteTextColor,
@@ -999,7 +1004,7 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pushName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
                     color: noteTextColor,
@@ -1016,6 +1021,7 @@ class BassPanelWidget extends ConsumerWidget {
   }
 
   Widget _buildExteriorRowCheckboxes(
+    BuildContext context,
     AccordionSimulatorState state,
     AccordionSimulatorNotifier notifier,
   ) {

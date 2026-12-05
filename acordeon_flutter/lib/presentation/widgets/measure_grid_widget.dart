@@ -1235,6 +1235,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _buildClearHarmonicSelectionsSquareButton(
+                                    context: context,
                                     isSynced: state.isClearSynced,
                                     onTap: () {
                                       notifier.clearHarmonicSelections();
@@ -1256,6 +1257,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               ),
                               const SizedBox(height: 3),
                               _buildPlayContinuousChordSquareButton(
+                                context: context,
                                 isPlaying: state.isPlayingAudio,
                                 onTap: () {
                                   final isPlaying = notifier.togglePlayChordSequence();
@@ -1275,6 +1277,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               ),
                               const SizedBox(height: 3),
                               _buildAddChordSquareButton(
+                                context: context,
                                 canInsertChord: canInsertChord,
                                 isMultiBeatMode: state.isMultiBeatAssignmentMode,
                                 targetLabel: insertTargetLabel,
@@ -2195,6 +2198,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
 /// Control de BPM compacto y editable con cuadro de texto y botones de subir / bajar
 
   Widget _buildClearHarmonicSelectionsSquareButton({
+    required BuildContext context,
     required VoidCallback onTap,
     bool isSynced = false,
   }) {
@@ -2233,6 +2237,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
   }
 
   Widget _buildPlayContinuousChordSquareButton({
+    required BuildContext context,
     required bool isPlaying,
     required VoidCallback onTap,
   }) {
@@ -2279,6 +2284,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
   }
 
   Widget _buildAddChordSquareButton({
+    required BuildContext context,
     required bool canInsertChord,
     required bool isMultiBeatMode,
     required String targetLabel,
@@ -3880,7 +3886,7 @@ class _CompleteChordsButton extends ConsumerWidget {
         ),
       ),
       itemBuilder: (context) => [
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           key: ValueKey('assign_complete_chords_opt'),
           value: 'assign',
           child: Row(
@@ -3912,7 +3918,7 @@ class _CompleteChordsButton extends ConsumerWidget {
             ],
           ),
         ),
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           key: ValueKey('select_complete_chords_opt'),
           value: 'select',
           child: Row(
@@ -3944,7 +3950,7 @@ class _CompleteChordsButton extends ConsumerWidget {
             ],
           ),
         ),
-        const PopupMenuItem<String>(
+        PopupMenuItem<String>(
           key: ValueKey('mark_yellow_chords_opt'),
           value: 'mark_yellow',
           child: Row(
@@ -4000,7 +4006,7 @@ class _CompleteChordsButton extends ConsumerWidget {
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             key: ValueKey('apply_yellow_push_opt'),
             value: 'apply_push',
             child: Row(
@@ -4022,7 +4028,7 @@ class _CompleteChordsButton extends ConsumerWidget {
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             key: ValueKey('clear_yellow_opt'),
             value: 'clear_yellow',
             child: Row(

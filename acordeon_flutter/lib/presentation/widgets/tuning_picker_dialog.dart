@@ -124,7 +124,7 @@ class _TuningPickerDialogState extends State<_TuningPickerDialog> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -147,7 +147,7 @@ class _TuningPickerDialogState extends State<_TuningPickerDialog> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: _dp(context).muted, size: 18),
+                    icon: Icon(Icons.close_rounded, color: _dp(context).muted, size: 18),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                     tooltip: 'Cerrar',
@@ -207,7 +207,7 @@ class _TuningPickerDialogState extends State<_TuningPickerDialog> {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: _dp(context).line),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             FaIcon(FontAwesomeIcons.arrowRotateLeft, size: 8.5, color: _dp(context).muted),
@@ -228,7 +228,7 @@ class _TuningPickerDialogState extends State<_TuningPickerDialog> {
                 ),
               ),
             ),
-            const Divider(height: 1, color: _dp(context).line),
+            Divider(height: 1, color: _dp(context).line),
 
             // ── Lista reordenable con Drag & Drop ──────────────────────
             Flexible(
@@ -369,7 +369,7 @@ class _TuningListItem extends StatelessWidget {
                                 ? const Icon(Icons.check_rounded, color: Colors.white, size: 13)
                                 : Text(
                                     '${index + 1}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: FontWeight.w800,
                                       color: _dp(context).muted,
@@ -398,7 +398,7 @@ class _TuningListItem extends StatelessWidget {
                               const SizedBox(height: 1),
                               Text(
                                 tuning.rowsDescription,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w600,
                                   color: _dp(context).muted,

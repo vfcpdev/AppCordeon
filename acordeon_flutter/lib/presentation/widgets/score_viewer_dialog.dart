@@ -544,6 +544,7 @@ class _ScoreViewerDialogState extends ConsumerState<ScoreViewerDialog> {
                   child: CustomPaint(
                     size: Size(pageWidth, layout.totalHeight),
                     painter: _SheetMusicPainter(
+                      palette: context.palette,
                       doc: doc,
                       geometry: layout,
                       currentAudioTime: simState.currentAudioTime,
@@ -694,6 +695,7 @@ class _ScorePageGeometry {
 }
 
 class _SheetMusicPainter extends CustomPainter {
+  final AppPalette palette;
   final ScoreDocument doc;
   final _ScorePageGeometry geometry;
   final double currentAudioTime;
@@ -702,6 +704,7 @@ class _SheetMusicPainter extends CustomPainter {
   final String? tuningName;
 
   const _SheetMusicPainter({
+    required this.palette,
     required this.doc,
     required this.geometry,
     required this.currentAudioTime,
@@ -721,7 +724,7 @@ class _SheetMusicPainter extends CustomPainter {
       Offset(size.width / 2, 16 * z),
       fontSize: 17 * z,
       fontWeight: FontWeight.w900,
-      color: context.palette.textPrimary,
+      color: palette.textPrimary,
       center: true,
     );
     _drawText(
@@ -730,15 +733,15 @@ class _SheetMusicPainter extends CustomPainter {
       Offset(size.width / 2, 39 * z),
       fontSize: 11 * z,
       fontWeight: FontWeight.w600,
-      color: context.palette.textSecondary,
+      color: palette.textSecondary,
       center: true,
     );
 
     final staffLinePaint = Paint()
-      ..color = context.palette.textSecondary
+      ..color = palette.textSecondary
       ..strokeWidth = 1.05;
     final barLinePaint = Paint()
-      ..color = context.palette.textPrimary
+      ..color = palette.textPrimary
       ..strokeWidth = 1.35;
 
     final sp = geometry.lineSpacing;
@@ -762,7 +765,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(leftX, staffTopY - 16 * z),
         fontSize: 9.5 * z,
         fontWeight: FontWeight.w700,
-        color: context.palette.textMuted,
+        color: palette.textMuted,
       );
 
       // Dibujar las 5 líneas del pentagrama
@@ -844,7 +847,7 @@ class _SheetMusicPainter extends CustomPainter {
         // Barra divisoria derecha (doble barra final en el último compás)
         if (isLastGlobal) {
           final heavyPaint = Paint()
-            ..color = context.palette.textPrimary
+            ..color = palette.textPrimary
             ..strokeWidth = 3.2 * z;
           canvas.drawLine(Offset(mRight - 4.5 * z, staffTopY), Offset(mRight - 4.5 * z, staffBottomY), barLinePaint);
           canvas.drawLine(Offset(mRight, staffTopY), Offset(mRight, staffBottomY), heavyPaint);
@@ -882,7 +885,7 @@ class _SheetMusicPainter extends CustomPainter {
           Offset(cursorX, y - 9 * z),
           fontSize: 13.5 * z,
           fontWeight: FontWeight.w800,
-          color: context.palette.textPrimary,
+          color: palette.textPrimary,
         );
         cursorX += 9.2 * z;
       }
@@ -896,7 +899,7 @@ class _SheetMusicPainter extends CustomPainter {
           Offset(cursorX, y - 10 * z),
           fontSize: 14.0 * z,
           fontWeight: FontWeight.w800,
-          color: context.palette.textPrimary,
+          color: palette.textPrimary,
         );
         cursorX += 9.2 * z;
       }
@@ -910,7 +913,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(tsX, staffTopY - 1 * z),
         fontSize: 15.5 * z,
         fontWeight: FontWeight.w900,
-        color: context.palette.textPrimary,
+        color: palette.textPrimary,
         center: true,
       );
       _drawText(
@@ -919,7 +922,7 @@ class _SheetMusicPainter extends CustomPainter {
         Offset(tsX, staffTopY + 2.0 * sp - 1 * z),
         fontSize: 15.5 * z,
         fontWeight: FontWeight.w900,
-        color: context.palette.textPrimary,
+        color: palette.textPrimary,
         center: true,
       );
     }
@@ -927,7 +930,7 @@ class _SheetMusicPainter extends CustomPainter {
 
   void _drawTrebleClefVector(Canvas canvas, Offset gLineCenter, double sp, double z) {
     final paint = Paint()
-      ..color = context.palette.textPrimary
+      ..color = palette.textPrimary
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.85 * z
       ..strokeCap = StrokeCap.round;
@@ -944,7 +947,7 @@ class _SheetMusicPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(x - 3.2 * z, yG + 1.85 * sp),
       2.1 * z,
-      Paint()..color = context.palette.textPrimary,
+      Paint()..color = palette.textPrimary,
     );
   }
 
@@ -976,7 +979,7 @@ class _SheetMusicPainter extends CustomPainter {
         Rect.fromLTWH(hx - 4 * z, staffTopY - 27 * z, tp.width + 8 * z, tp.height + 3 * z),
         Radius.circular(4 * z),
       );
-      canvas.drawRRect(boxRect, Paint()..color = context.palette.tintBlue);
+      canvas.drawRRect(boxRect, Paint()..color = palette.tintBlue);
       canvas.drawRRect(
         boxRect,
         Paint()
@@ -1002,7 +1005,7 @@ class _SheetMusicPainter extends CustomPainter {
 
       if (ev.pitches.isEmpty) continue;
 
-      final noteColor = isEventActive ? const Color(0xFF0284C7) : context.palette.textPrimary;
+      final noteColor = isEventActive ? const Color(0xFF0284C7) : palette.textPrimary;
 
       // Apoyaturas previas (<grace slash="yes"/>)
       if (ev.graceNotes.isNotEmpty) {
@@ -1027,7 +1030,7 @@ class _SheetMusicPainter extends CustomPainter {
 
       // Líneas adicionales (ledger lines) inferiores (<= C4 = 28) y superiores (>= A5 = 40)
       final ledgerPaint = Paint()
-        ..color = context.palette.textSecondary
+        ..color = palette.textSecondary
         ..strokeWidth = 1.15 * z;
       if (minStep <= 28) {
         for (var s = 28; s >= minStep; s -= 2) {
@@ -1135,7 +1138,7 @@ class _SheetMusicPainter extends CustomPainter {
       // Píldora de tablatura física de acordeón (▼ Cerrando rojo / ▲ Abriendo verde)
       if (showTablature && ev.buttonTab != null && ev.buttonTab!.isNotEmpty) {
         final isPush = ev.isClosingBellows;
-        final bg = isPush ? context.palette.tintRed : context.palette.tintGreen;
+        final bg = isPush ? palette.tintRed : palette.tintGreen;
         final border = isPush ? const Color(0xFFF87171) : const Color(0xFF34D399);
         final fg = isPush ? const Color(0xFF991B1B) : const Color(0xFF065F46);
 
@@ -1244,7 +1247,7 @@ class _SheetMusicPainter extends CustomPainter {
     double sp,
     double z,
   ) {
-    final restColor = context.palette.textSecondary;
+    final restColor = palette.textSecondary;
     final paint = Paint()..color = restColor;
 
     if (noteType == 'whole') {

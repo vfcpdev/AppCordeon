@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
@@ -156,6 +155,7 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _buildButton(
+          context: context,
           label: '3',
           tooltip: 'Tríada: 3 notas',
           key: 'diapason_structure_triad',
@@ -164,6 +164,7 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
         ),
         const SizedBox(width: 2),
         _buildButton(
+          context: context,
           label: '4',
           tooltip: 'Cuatríada: 4 notas',
           key: 'diapason_structure_seventh',
@@ -172,6 +173,7 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
         ),
         const SizedBox(width: 2),
         _buildButton(
+          context: context,
           label: '5',
           tooltip: 'Acorde de cinco notas: 1, 3, 5, 7 y 9',
           key: 'diapason_structure_five',
@@ -183,6 +185,7 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
   }
 
   Widget _buildButton({
+    required BuildContext context,
     required String label,
     required String tooltip,
     required String key,

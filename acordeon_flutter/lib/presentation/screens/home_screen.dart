@@ -53,6 +53,7 @@ class HomeScreen extends ConsumerWidget {
                                 // DIAPASÓN 1 + BAJOS arriba a la izquierda
                                 if (state.showDiapason1) ...[
                                   _buildDiapasonColumn(
+                                    context: context,
                                     accordionNumber: 1,
                                     currentTuning: state.tuning1,
                                     onTuningChanged: (t) => t != null
@@ -81,7 +82,7 @@ class HomeScreen extends ConsumerWidget {
                                                   CompasCardMetrics.gridWidth,
                                             )
                                           else
-                                            _buildDockPlaceholder(1, notifier),
+                                            _buildDockPlaceholder(context, 1, notifier),
                                           const SizedBox(width: 6),
                                           const SizedBox(
                                             width: 76,
@@ -92,6 +93,7 @@ class HomeScreen extends ConsumerWidget {
                                         // DIAPASÓN 2 (Comparativo)
                                         if (state.showDiapason2) ...[
                                           _buildDiapasonColumn(
+                                            context: context,
                                             accordionNumber: 2,
                                             currentTuning: state.tuning2,
                                             onTuningChanged: (t) => t != null
@@ -106,7 +108,7 @@ class HomeScreen extends ConsumerWidget {
                                                   CompasCardMetrics.gridWidth,
                                             )
                                           else
-                                            _buildDockPlaceholder(2, notifier),
+                                            _buildDockPlaceholder(context, 2, notifier),
                                           const SizedBox(width: 10),
                                         ],
                                       ],
@@ -166,6 +168,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildDiapasonColumn({
+    required BuildContext context,
     required int accordionNumber,
     required dynamic currentTuning,
     required dynamic onTuningChanged,
@@ -210,6 +213,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   Widget _buildDockPlaceholder(
+    BuildContext context,
     int accordionNumber,
     AccordionSimulatorNotifier notifier,
   ) {

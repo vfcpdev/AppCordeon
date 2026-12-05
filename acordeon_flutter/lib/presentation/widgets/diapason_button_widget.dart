@@ -97,7 +97,7 @@ class DiapasonButtonWidget extends StatelessWidget {
             isChordPull: isChordPull,
             isChordPush: isChordPush,
             showGloss: showGloss,
-            child: _buildNoteContent(pushName, pullName, bodyTinted),
+            child: _buildNoteContent(context, pushName, pullName, bodyTinted),
           ),
 
           // Insignia flotante de fuelle al presionar (CSS .bellows-action-pill: Abre / Cierra)
@@ -141,7 +141,7 @@ class DiapasonButtonWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildNoteContent(String pushName, String pullName, bool bodyTinted) {
+  Widget _buildNoteContent(BuildContext context, String pushName, String pullName, bool bodyTinted) {
     final useWhite = bodyTinted;
     final labelShadows = useWhite
         ? [

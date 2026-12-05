@@ -1844,6 +1844,7 @@ class _FloatingTimelineCompasWidgetState
                                                   trackHeight,
                                                 ),
                                                 painter: _TimelineBandPainter(
+                                                  palette: context.palette,
                                                   measures: state.measures,
                                                   waveformPeaks: waveformPeaks,
                                                   totalDuration: totalDuration,
@@ -2336,6 +2337,7 @@ class _FloatingTimelineCompasWidgetState
 }
 
 class _TimelineBandPainter extends CustomPainter {
+  final AppPalette palette;
   final List<MeasureRow> measures;
   final List<double> waveformPeaks;
   final double totalDuration;
@@ -2351,6 +2353,7 @@ class _TimelineBandPainter extends CustomPainter {
   final bool isLoopAbEnabled;
 
   const _TimelineBandPainter({
+    required this.palette,
     required this.measures,
     required this.waveformPeaks,
     required this.totalDuration,
@@ -2394,7 +2397,7 @@ class _TimelineBandPainter extends CustomPainter {
     );
 
     // Fondo blanco limpio de toda la banda
-    canvas.drawRect(Offset.zero & size, Paint()..color = context.palette.surface);
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.surface);
 
     // 1. Segmento del compás activo coloreado (Verde / Rojo / Azul)
     double activeSegLeft = -1;
@@ -2457,7 +2460,7 @@ class _TimelineBandPainter extends CustomPainter {
             style: TextStyle(
               fontSize: 8.5,
               fontWeight: FontWeight.w900,
-              color: context.palette.surface,
+              color: palette.surface,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -2478,7 +2481,7 @@ class _TimelineBandPainter extends CustomPainter {
     if (waveformPeaks.isNotEmpty && totalDuration > 0) {
       final nBins = waveformPeaks.length;
       final wavePaintNormal = Paint()
-        ..color = context.palette.textFaint.withValues(alpha: 0.50)
+        ..color = palette.textFaint.withValues(alpha: 0.50)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
       final wavePaintPlayed = Paint()
@@ -2486,7 +2489,7 @@ class _TimelineBandPainter extends CustomPainter {
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
       final wavePaintActiveSeg = Paint()
-        ..color = context.palette.surface.withValues(alpha: 0.60)
+        ..color = palette.surface.withValues(alpha: 0.60)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
 
@@ -2516,14 +2519,14 @@ class _TimelineBandPainter extends CustomPainter {
       Offset(0, rulerTop),
       Offset(size.width, rulerTop),
       Paint()
-        ..color = context.palette.borderSubtle
+        ..color = palette.borderSubtle
         ..strokeWidth = 1.0,
     );
     canvas.drawLine(
       Offset(0, baselineY),
       Offset(size.width, baselineY),
       Paint()
-        ..color = context.palette.border
+        ..color = palette.border
         ..strokeWidth = 1.4,
     );
 
@@ -2559,8 +2562,8 @@ class _TimelineBandPainter extends CustomPainter {
             Offset(x, baselineY + 4),
             Paint()
               ..color = inActiveBar
-                  ? Colors.white.withValues(alpha: 0.65)
-                  : context.palette.border
+                  ? palette.surface.withValues(alpha: 0.65)
+                  : palette.border
               ..strokeWidth = 1.2,
           );
           final barTp = TextPainter(
@@ -2570,7 +2573,7 @@ class _TimelineBandPainter extends CustomPainter {
               style: TextStyle(
                 fontSize: 9.0,
                 fontWeight: FontWeight.w800,
-                color: inActiveBar ? Colors.white : context.palette.textSecondary,
+                color: inActiveBar ? palette.surface : palette.textSecondary,
                 fontFamily: 'monospace',
               ),
             ),
@@ -2583,8 +2586,8 @@ class _TimelineBandPainter extends CustomPainter {
             Offset(x, baselineY + 3),
             Paint()
               ..color = inActiveBar
-                  ? Colors.white.withValues(alpha: 0.45)
-                  : context.palette.borderSubtle
+                  ? palette.surface.withValues(alpha: 0.45)
+                  : palette.borderSubtle
               ..strokeWidth = 0.9,
           );
         }
@@ -2594,7 +2597,7 @@ class _TimelineBandPainter extends CustomPainter {
         if (beat.chord.trim().isEmpty) continue;
 
         final Color lineColor = inActiveBar
-            ? Colors.white
+            ? palette.surface
             : switch (beat.bellows) {
                 BellowsMode.pull => const Color(0xFF16A34A),
                 BellowsMode.push => const Color(0xFFDC2626),
@@ -2622,7 +2625,7 @@ class _TimelineBandPainter extends CustomPainter {
         Offset(dragPreviewX!, rulerTop),
         Offset(dragPreviewX!, baselineY),
         Paint()
-          ..color = context.palette.textPrimary
+          ..color = palette.textPrimary
           ..strokeWidth = 2.0,
       );
     }
@@ -2634,7 +2637,7 @@ class _TimelineBandPainter extends CustomPainter {
       Offset(playheadX, 0),
       Offset(playheadX, size.height),
       Paint()
-        ..color = context.palette.surface.withValues(alpha: 0.78)
+        ..color = palette.surface.withValues(alpha: 0.78)
         ..strokeWidth = 6.2,
     );
     canvas.drawLine(

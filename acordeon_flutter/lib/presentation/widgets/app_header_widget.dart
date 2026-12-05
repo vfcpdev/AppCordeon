@@ -163,43 +163,5 @@ class AppHeaderWidget extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _buildToggleBtn({
-    required String title,
-    required FaIconData icon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF0284C7) : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FaIcon(
-              icon,
-              size: 10,
-              color: isActive ? Colors.white : context.palette.textMuted,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: isActive ? Colors.white : context.palette.textMuted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
 }
+

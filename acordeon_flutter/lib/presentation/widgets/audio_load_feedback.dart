@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_palette.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
 

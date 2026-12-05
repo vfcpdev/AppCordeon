@@ -172,6 +172,7 @@ class FreeChordWidget extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildMatrixSection(
+                context: context,
                 title: 'Extensión',
                 color: const Color(0xFF7C3AED),
                 child: _buildMatrixGrid(
@@ -179,6 +180,7 @@ class FreeChordWidget extends ConsumerWidget {
                   rowHeight: 34,
                   cells: [
                     _buildOptionButton(
+                      context: context,
                       sigla: '7',
                       tooltip: 'Séptima dominante',
                       isActive: state.freeChordFourth == 'dom7',
@@ -186,6 +188,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordFourth('dom7'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: 'maj7',
                       tooltip: 'Séptima mayor',
                       isActive: state.freeChordFourth == 'maj7',
@@ -193,6 +196,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordFourth('maj7'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '6',
                       tooltip: 'Sexta mayor',
                       isActive: state.freeChordFourth == 'maj6',
@@ -200,6 +204,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordFourth('maj6'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: 'add9',
                       tooltip: 'Novena añadida',
                       isActive: state.freeChordFourth == 'add9',
@@ -207,6 +212,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordFourth('add9'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '8',
                       tooltip: 'Octava añadida',
                       isActive: state.freeChordFourth == 'octave',
@@ -214,6 +220,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordFourth('octave'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '—',
                       tooltip: 'Sin extensión',
                       isActive:
@@ -230,6 +237,7 @@ class FreeChordWidget extends ConsumerWidget {
 
               // Bajo alterado / Inversión con barra '/'
               _buildMatrixSection(
+                context: context,
                 title: 'Bajo (/)',
                 color: const Color(0xFF0D9488),
                 child: _buildMatrixGrid(
@@ -237,6 +245,7 @@ class FreeChordWidget extends ConsumerWidget {
                   rowHeight: 34,
                   cells: [
                     _buildOptionButton(
+                      context: context,
                       sigla: '—',
                       tooltip: 'Fundamental (sin bajo alterado)',
                       isActive:
@@ -247,6 +256,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordBass(''),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '/3',
                       tooltip: '1ª Inversión (Bajo en 3ra)',
                       isActive:
@@ -256,6 +266,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordBass('3'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '/5',
                       tooltip: '2ª Inversión (Bajo en 5ta)',
                       isActive:
@@ -265,6 +276,7 @@ class FreeChordWidget extends ConsumerWidget {
                       onTap: () => notifier.setFreeChordBass('5'),
                     ),
                     _buildOptionButton(
+                      context: context,
                       sigla: '/7',
                       tooltip: '3ª Inversión (Bajo en 7ma)',
                       isActive:
@@ -285,6 +297,7 @@ class FreeChordWidget extends ConsumerWidget {
 
   /// Sección matricial: etiqueta pequeña + rejilla de celdas alineadas.
   Widget _buildMatrixSection({
+    required BuildContext context,
     required String title,
     required Color color,
     required Widget child,
@@ -374,6 +387,7 @@ class FreeChordWidget extends ConsumerWidget {
 
   /// Botón compacto con sigla de acorde (M, m, °, +, 7, maj7…).
   Widget _buildOptionButton({
+    required BuildContext context,
     required String sigla,
     required String tooltip,
     required bool isActive,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../storage/ui_preferences_store.dart';
+import '../../core/storage/ui_preferences_store.dart';
 
 /// Modo de tema de la aplicación, persistido en las preferencias de UI.
 class ThemeModeNotifier extends Notifier<ThemeMode> {

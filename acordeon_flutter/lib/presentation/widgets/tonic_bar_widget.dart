@@ -74,7 +74,7 @@ class TonicBarWidget extends ConsumerStatefulWidget {
     final rootStyle = TextStyle(
       fontSize: fontSize,
       fontWeight: FontWeight.w900,
-      color: context.palette.textPrimary,
+      color: fallbackRootColor,
       letterSpacing: 0.3,
     );
     final qualityStyle = TextStyle(
