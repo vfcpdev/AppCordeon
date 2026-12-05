@@ -5,12 +5,17 @@ import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/acordeon_engine_ffi.dart';
+import '../../core/audio/analysis/chord_segmenter.dart';
+import '../../core/audio/analysis/chroma_extractor.dart';
+import '../../core/audio/analysis/fft_processor.dart';
+import '../../core/audio/analysis/pcm_decoder.dart';
 import '../../core/audio/analysis/tuning_recommender.dart';
 import '../../core/audio/audio_analyzer.dart';
 import '../../core/audio/audio_engine_bridge.dart';
 import '../../core/audio/audio_file_loader_interface.dart';
 import '../../core/audio/audio_file_player.dart';
 import '../../core/audio/demo_track_generator.dart';
+import '../../core/audio/web_audio_decoder.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../core/constants/enums.dart';
 import '../../core/di/providers.dart';
@@ -147,6 +152,9 @@ class AudioTransportState {
   final int pitchSemitones;
   final bool isBassBpmSyncedWithCompas;
   final bool areChordsApplied;
+  final double? loopStartSec;
+  final double? loopEndSec;
+  final bool isLoopAbEnabled;
 
   const AudioTransportState({
     this.isPlayingAudio = false,
@@ -159,6 +167,9 @@ class AudioTransportState {
     this.pitchSemitones = AudioTransportConstants.defaultPitchSemitones,
     this.isBassBpmSyncedWithCompas = false,
     this.areChordsApplied = false,
+    this.loopStartSec,
+    this.loopEndSec,
+    this.isLoopAbEnabled = false,
   });
 
   AudioTransportState copyWith({
@@ -172,6 +183,10 @@ class AudioTransportState {
     int? pitchSemitones,
     bool? isBassBpmSyncedWithCompas,
     bool? areChordsApplied,
+    double? loopStartSec,
+    double? loopEndSec,
+    bool? isLoopAbEnabled,
+    bool clearLoopAb = false,
   }) {
     return AudioTransportState(
       isPlayingAudio: isPlayingAudio ?? this.isPlayingAudio,
@@ -185,6 +200,10 @@ class AudioTransportState {
       isBassBpmSyncedWithCompas:
           isBassBpmSyncedWithCompas ?? this.isBassBpmSyncedWithCompas,
       areChordsApplied: areChordsApplied ?? this.areChordsApplied,
+      loopStartSec: clearLoopAb ? null : (loopStartSec ?? this.loopStartSec),
+      loopEndSec: clearLoopAb ? null : (loopEndSec ?? this.loopEndSec),
+      isLoopAbEnabled:
+          clearLoopAb ? false : (isLoopAbEnabled ?? this.isLoopAbEnabled),
     );
   }
 }
@@ -479,6 +498,13 @@ class AccordionSimulatorState {
   int get audioPitchSemitones => transport.pitchSemitones;
   bool get isBassBpmSyncedWithCompas => transport.isBassBpmSyncedWithCompas;
   bool get areChordsApplied => transport.areChordsApplied;
+  double? get loopStartSec => transport.loopStartSec;
+  double? get loopEndSec => transport.loopEndSec;
+  bool get isLoopAbEnabled => transport.isLoopAbEnabled;
+  bool get hasValidLoopAb =>
+      transport.loopStartSec != null &&
+      transport.loopEndSec != null &&
+      transport.loopEndSec! > transport.loopStartSec! + 0.05;
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 
@@ -2760,17 +2786,38 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final nextAudioTime = fileLoaded
           ? _audioPlayer.positionSeconds
           : state.currentAudioTime + (intervalMs / 1000.0);
-      final wrappedAudioTime = !fileLoaded && nextAudioTime >= totalDur
+      var wrappedAudioTime = !fileLoaded && nextAudioTime >= totalDur
           ? 0.0
           : nextAudioTime;
-      final nextCompasTime = fileDrivesCompas
+      var nextCompasTime = fileDrivesCompas
           ? wrappedAudioTime
           : state.compasTime + (intervalMs / 1000.0);
       final compasDuration = state.measures.length * 4 * (60.0 / bpm);
-      final wrappedCompasTime =
+      var wrappedCompasTime =
           !fileDrivesCompas && nextCompasTime >= compasDuration
           ? 0.0
           : nextCompasTime;
+
+      // Bucle A-B: si está activo y el cabezal alcanza B, regresar a A de forma continua.
+      final loopA = state.loopStartSec;
+      final loopB = state.loopEndSec;
+      if (state.isLoopAbEnabled &&
+          loopA != null &&
+          loopB != null &&
+          loopB > loopA + 0.05) {
+        final activePos = fileDrivesCompas ? wrappedAudioTime : wrappedCompasTime;
+        if (activePos >= loopB) {
+          final clampedA = loopA.clamp(0.0, totalDur);
+          if (fileLoaded) {
+            _audioPlayer.seek(clampedA);
+          }
+          wrappedAudioTime = clampedA;
+          wrappedCompasTime = clampedA;
+          _lastPlayedBar = null;
+          _lastPlayedBeat = null;
+          _lastPlaybackDetectedChord = null;
+        }
+      }
 
       final beatDuration = 60.0 / bpm;
       final effectiveOffset = state.effectiveAudioStartOffset;
@@ -2872,6 +2919,293 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     _audioBridge.allNotesOff();
     _syncStandaloneMetronome();
+  }
+
+  /// Inicia reproducción solo si está pausada.
+  void playAudio() {
+    if (!state.isPlayingAudio) {
+      togglePlayAudio();
+    }
+  }
+
+  /// Pausa reproducción solo si está reproduciéndose.
+  void pauseAudio() {
+    if (state.isPlayingAudio) {
+      togglePlayAudio();
+    }
+  }
+
+  /// Retrocede exactamente [seconds] segundos (por defecto 5s), haciendo clamp a 0.0s.
+  void rewindAudioSeconds([double seconds = 5.0]) {
+    final current = state.isAudioCoupled
+        ? state.currentAudioTime
+        : state.compasTime;
+    final target = math.max(0.0, current - seconds);
+    if (state.isAudioCoupled) {
+      seekAudio(target);
+    } else {
+      _seekCompas(target);
+    }
+  }
+
+  /// Fija el punto inicial A del bucle sobre la línea de tiempo.
+  void setLoopPointA(double timeSec) {
+    final clamped = math.max(0.0, timeSec);
+    final currentB = state.loopEndSec;
+    final nextB = (currentB != null && currentB <= clamped) ? null : currentB;
+    state = state.copyWith(
+      transport: state.transport.copyWith(
+        loopStartSec: clamped,
+        loopEndSec: nextB,
+        isLoopAbEnabled:
+            nextB != null ? state.transport.isLoopAbEnabled : false,
+      ),
+    );
+  }
+
+  /// Fija el punto final B del bucle sobre la línea de tiempo.
+  void setLoopPointB(double timeSec) {
+    final clamped = math.max(0.0, timeSec);
+    final currentA = state.loopStartSec ?? 0.0;
+    if (clamped <= currentA + 0.05) {
+      // Si B queda antes que A, intercambiamos para mantener A < B
+      state = state.copyWith(
+        transport: state.transport.copyWith(
+          loopStartSec: clamped,
+          loopEndSec: currentA > clamped + 0.05 ? currentA : null,
+        ),
+      );
+      return;
+    }
+    state = state.copyWith(
+      transport: state.transport.copyWith(
+        loopStartSec: state.loopStartSec ?? 0.0,
+        loopEndSec: clamped,
+      ),
+    );
+  }
+
+  /// Activa o desactiva la repetición continua del intervalo A-B.
+  void toggleLoopAb() {
+    if (!state.hasValidLoopAb) return;
+    final nextEnabled = !state.isLoopAbEnabled;
+    state = state.copyWith(
+      transport: state.transport.copyWith(isLoopAbEnabled: nextEnabled),
+    );
+    if (nextEnabled && state.isPlayingAudio && state.loopStartSec != null) {
+      final pos = state.isAudioCoupled
+          ? state.currentAudioTime
+          : state.compasTime;
+      if (pos < state.loopStartSec! || pos >= state.loopEndSec!) {
+        seekAudio(state.loopStartSec!);
+      }
+    }
+  }
+
+  /// Limpia el intervalo de bucle A-B.
+  void clearLoopAb() {
+    state = state.copyWith(
+      transport: state.transport.copyWith(clearLoopAb: true),
+    );
+  }
+
+  /// Actualiza el acorde y el fuelle exacto de un cuadro de compás en una sola operación.
+  void updateBeatChordAndBellows({
+    required int barIndex,
+    required int beatIndex,
+    required String chord,
+    required BellowsMode bellows,
+  }) {
+    if (barIndex < 0 || barIndex >= state.measures.length) return;
+    final row = state.measures[barIndex];
+    if (beatIndex < 0 || beatIndex >= row.beats.length) return;
+
+    saveGridSnapshot();
+    final updatedBeats = List<MeasureBeat>.from(row.beats);
+    updatedBeats[beatIndex] = updatedBeats[beatIndex].copyWith(
+      chord: chord.trim(),
+      bellows: bellows,
+    );
+    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    updatedMeasures[barIndex] = MeasureRow(
+      barNumber: row.barNumber,
+      beats: updatedBeats,
+    );
+
+    final chordSelection = ChordCatalog.constructorSelectionForSymbol(chord);
+    final shouldSyncConstructor =
+        !state.isFreeChordBeingEdited && chordSelection != null;
+
+    state = state.copyWith(
+      measures: updatedMeasures,
+      selectedBarIndex: barIndex,
+      selectedBeatIndex: beatIndex,
+      bellows1: bellows,
+      canUndoGrid: _gridHistory.canUndo,
+      canRedoGrid: _gridHistory.canRedo,
+      freeChordRoot:
+          shouldSyncConstructor ? chordSelection.root : state.freeChordRoot,
+      freeChordType:
+          shouldSyncConstructor ? chordSelection.type : state.freeChordType,
+      freeChordFourth: shouldSyncConstructor
+          ? chordSelection.extension
+          : state.freeChordFourth,
+      freeChordBass:
+          shouldSyncConstructor ? chordSelection.bass : state.freeChordBass,
+      freeChordScaleHarmonicMode: shouldSyncConstructor
+          ? chordSelection.structure
+          : state.freeChordScaleHarmonicMode,
+    );
+  }
+
+  /// Optimiza y detecta acordes exclusivamente dentro del rango `[startSec, endSec]`
+  /// y actualiza los cuadros de compás correspondientes en esa posición.
+  Future<int> optimizeChordsInInterval(double startSec, double endSec) async {
+    if (endSec <= startSec + 0.05 || state.measures.isEmpty) return 0;
+
+    final bpm = (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm)
+        .clamp(30.0, 300.0);
+    final spb = 60.0 / bpm;
+    final firstOffset = state.effectiveAudioStartOffset;
+
+    final bytes = _loadedAudioBytes;
+    List<DetectedChordSegment> localSegments = const [];
+
+    if (bytes != null && bytes.isNotEmpty) {
+      Float32List samples;
+      double sampleRate = 44100.0;
+      final decoded = await createAudioDecoder().decode(bytes);
+      if (decoded != null && decoded.samples.isNotEmpty) {
+        samples = decoded.samples;
+        sampleRate = decoded.sampleRate;
+      } else {
+        samples = const StandardPcmDecoder().decodePcmOrSimulate(bytes);
+      }
+
+      if (samples.isNotEmpty) {
+        final sIdx = (startSec * sampleRate).floor().clamp(0, samples.length - 1);
+        final eIdx = (endSec * sampleRate).ceil().clamp(sIdx + 1, samples.length);
+        final slice = Float32List.sublistView(samples, sIdx, eIdx);
+
+        const windowSize = 4096;
+        const hopSize = 1024; // Alta resolución temporal para segmento acotado
+        if (slice.length >= windowSize) {
+          const fft = FftProcessor();
+          const chroma = ChromaExtractor();
+          const segmenter = HarmonicChordSegmenter();
+          final filterbank = chroma.buildFilterbank(windowSize, sampleRate);
+          final hann = fft.generateHannWindow(windowSize);
+
+          final totalFrames = math.max(1, (slice.length - windowSize) ~/ hopSize);
+          final rawComb = <List<double>>[];
+          final rawBass = <List<double>>[];
+          final rawHarm = <List<double>>[];
+          final real = Float32List(windowSize);
+          final imag = Float32List(windowSize);
+
+          for (var f = 0; f < totalFrames; f++) {
+            final off = f * hopSize;
+            for (var i = 0; i < windowSize; i++) {
+              final idx = off + i;
+              real[i] = (idx < slice.length ? slice[idx] : 0.0) * hann[i];
+              imag[i] = 0.0;
+            }
+            fft.fftRadix2(real, imag);
+            final fb = List<double>.filled(12, 0.0);
+            final fh = List<double>.filled(12, 0.0);
+            final fc = List<double>.filled(12, 0.0);
+            chroma.processChromaFrame(real, imag, filterbank, fb, fh, fc);
+            rawComb.add(fc);
+            rawBass.add(fb);
+            rawHarm.add(fh);
+          }
+
+          final key = state.audioReport?.mainKey ??
+              KeyDetectionResult(
+                rootMod: state.tuning1.offset % 12,
+                mode: 'major',
+                keyNameLat: state.tuning1.name,
+                keyNameAle: state.tuning1.name,
+                correlation: 1.0,
+                recommendedTuning: state.tuning1.name,
+                recommendedOffset: state.tuning1.offset,
+                recommendedRow: 'Medio',
+              );
+
+          localSegments = segmenter
+              .segmentChords(rawComb, rawBass, rawHarm, hopSize, sampleRate, key)
+              .map(
+                (seg) => DetectedChordSegment(
+                  startTime: startSec + seg.startTime,
+                  endTime: startSec + seg.endTime,
+                  rootMod: seg.rootMod,
+                  quality: seg.quality,
+                  chordName: seg.chordName,
+                  chordSymbol: seg.chordSymbol,
+                  noteMods: seg.noteMods,
+                  playbackMidis: seg.playbackMidis,
+                  confidence: seg.confidence,
+                ),
+              )
+              .toList();
+        }
+      }
+    }
+
+    // Respaldo si el segmento era muy corto o no había bytes cargados: usar el reporte existente en ese rango
+    if (localSegments.isEmpty && state.audioReport != null) {
+      localSegments = state.audioReport!.chords
+          .where((c) => c.endTime >= startSec && c.startTime <= endSec)
+          .toList();
+    }
+    if (localSegments.isEmpty) return 0;
+
+    saveGridSnapshot();
+    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    var updatedCount = 0;
+    String prevSymbol = '';
+
+    for (var bIdx = 0; bIdx < updatedMeasures.length; bIdx++) {
+      final row = updatedMeasures[bIdx];
+      var rowChanged = false;
+      final newBeats = List<MeasureBeat>.from(row.beats);
+
+      for (var sIdx = 0; sIdx < 4; sIdx++) {
+        final beatStart = firstOffset + (bIdx * 4 + sIdx) * spb;
+        final beatMid = beatStart + spb * 0.5;
+        if (beatMid < startSec || beatMid > endSec) continue;
+
+        final match = localSegments.firstWhere(
+          (seg) => beatMid >= seg.startTime && beatMid <= seg.endTime,
+          orElse: () => localSegments.first,
+        );
+        final sym = match.chordSymbol.trim();
+        if (sym.isEmpty || sym == 'N.C.') continue;
+        final formatted =
+            ChordCatalog.formatChordForNotation(sym, state.notation);
+        final nextChord = formatted == prevSymbol ? '' : formatted;
+        prevSymbol = formatted;
+        newBeats[sIdx] = newBeats[sIdx].copyWith(chord: nextChord);
+        rowChanged = true;
+        if (nextChord.isNotEmpty) updatedCount++;
+      }
+
+      if (rowChanged) {
+        updatedMeasures[bIdx] = MeasureRow(
+          barNumber: row.barNumber,
+          beats: newBeats,
+        );
+      }
+    }
+
+    if (updatedCount > 0) {
+      state = state.copyWith(
+        measures: updatedMeasures,
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+      );
+    }
+    return updatedCount;
   }
 
 

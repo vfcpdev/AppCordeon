@@ -84,6 +84,9 @@ class _FloatingTimelineCompasWidgetState
   String? _dragChordLabel;
   BellowsMode? _dragBellows;
   double? _dragCurrentX;
+  int? _selectedChordBar;
+  int? _selectedChordBeat;
+  bool _isOptimizingSegment = false;
 
   static String _formatSecondsMillis(double seconds) {
     final s = seconds.isFinite && seconds >= 0 ? seconds : 0.0;
@@ -158,8 +161,8 @@ class _FloatingTimelineCompasWidgetState
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     final screen = MediaQuery.sizeOf(context);
-    final defaultWidth = (screen.width * 0.58).clamp(520.0, 960.0);
-    final defaultHeight = (screen.height * 0.44).clamp(290.0, 440.0);
+    final defaultWidth = (screen.width * 0.62).clamp(580.0, 1020.0);
+    final defaultHeight = (screen.height * 0.48).clamp(320.0, 480.0);
 
     final double cardWidth;
     final double cardHeight;
@@ -167,18 +170,18 @@ class _FloatingTimelineCompasWidgetState
     final double clampedY;
 
     if (ui.isMaximized) {
-      cardWidth = (screen.width - 24.0).clamp(480.0, double.infinity);
-      cardHeight = (screen.height - 24.0).clamp(260.0, double.infinity);
+      cardWidth = (screen.width - 24.0).clamp(520.0, double.infinity);
+      cardHeight = (screen.height - 24.0).clamp(300.0, double.infinity);
       clampedX = 12.0;
       clampedY = 12.0;
     } else {
       cardWidth = (ui.customSize?.width ?? defaultWidth).clamp(
-        460.0,
-        (screen.width - 16.0).clamp(460.0, double.infinity),
+        520.0,
+        (screen.width - 16.0).clamp(520.0, double.infinity),
       );
       cardHeight = (ui.customSize?.height ?? defaultHeight).clamp(
-        260.0,
-        (screen.height - 16.0).clamp(260.0, double.infinity),
+        300.0,
+        (screen.height - 16.0).clamp(300.0, double.infinity),
       );
       clampedX = ui.position.dx.clamp(
         8.0,
@@ -325,6 +328,79 @@ class _FloatingTimelineCompasWidgetState
     final sliderRatio =
         totalDuration > 0 ? (playheadTime / totalDuration).clamp(0.0, 1.0) : 0.0;
 
+    // Resolver acorde seleccionado en la línea de tiempo para el panel contextual
+    int? ctxBar = _selectedChordBar ?? state.selectedBarIndex;
+    int? ctxBeat = _selectedChordBeat ?? state.selectedBeatIndex;
+    MeasureBeat? selectedChordCell;
+    if (ctxBar != null &&
+        ctxBeat != null &&
+        ctxBar >= 0 &&
+        ctxBar < state.measures.length &&
+        ctxBeat >= 0 &&
+        ctxBeat < 4) {
+      final candidate = state.measures[ctxBar].beats[ctxBeat];
+      if (candidate.chord.trim().isNotEmpty) {
+        selectedChordCell = candidate;
+      } else {
+        ctxBar = null;
+        ctxBeat = null;
+      }
+    } else {
+      ctxBar = null;
+      ctxBeat = null;
+    }
+
+    final bool canOptimizeSegment =
+        state.hasValidLoopAb || selectedChordCell != null;
+
+    Future<void> handleOptimizeSegment() async {
+      if (_isOptimizingSegment || !canOptimizeSegment) return;
+      final double segStart;
+      final double segEnd;
+      if (state.hasValidLoopAb) {
+        segStart = state.loopStartSec!;
+        segEnd = state.loopEndSec!;
+      } else if (ctxBar != null) {
+        segStart = firstOffset + (ctxBar * 4) * spb;
+        segEnd = firstOffset + ((ctxBar + 1) * 4) * spb;
+      } else {
+        return;
+      }
+      setState(() => _isOptimizingSegment = true);
+      try {
+        await notifier.optimizeChordsInInterval(segStart, segEnd);
+      } finally {
+        if (mounted) {
+          setState(() => _isOptimizingSegment = false);
+        }
+      }
+    }
+
+    Future<void> openChordEditorDialog(
+      int barIdx,
+      int beatIdx,
+      MeasureBeat cell,
+    ) async {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => _TimelineChordEditorDialog(
+          initialChord: cell.chord.trim(),
+          initialBellows: cell.bellows,
+          notation: state.notation,
+          barNumber: barIdx + 1,
+          beatNumber: beatIdx + 1,
+          onApply: (newChord, newBellows) {
+            notifier.updateBeatChordAndBellows(
+              barIndex: barIdx,
+              beatIndex: beatIdx,
+              chord: newChord,
+              bellows: newBellows,
+            );
+          },
+        ),
+      );
+    }
+
     return Positioned(
       left: clampedX,
       top: clampedY,
@@ -425,33 +501,6 @@ class _FloatingTimelineCompasWidgetState
                             ),
                           ),
                           const Spacer(),
-                          // Play / Pausa
-                          Tooltip(
-                            message: state.isPlayingAudio
-                                ? 'Pausar reproducción'
-                                : 'Reproducir',
-                            child: InkWell(
-                              onTap: notifier.togglePlayAudio,
-                              borderRadius: BorderRadius.circular(5),
-                              child: Container(
-                                width: 26,
-                                height: 26,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0284C7),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: FaIcon(
-                                  state.isPlayingAudio
-                                      ? FontAwesomeIcons.pause
-                                      : FontAwesomeIcons.play,
-                                  size: 11,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
                           // Zoom - / +
                           Tooltip(
                             message: 'Alejar línea de tiempo',
@@ -649,14 +698,14 @@ class _FloatingTimelineCompasWidgetState
                     ),
                   ),
 
-                  // ── 3. Barra de desplazamiento (Slider) debajo de los acordes y SOBRE la banda, con tiempo sobre el círculo ──
+                  // ── 3. Barra de desplazamiento (Slider) debajo de los acordes y SOBRE los controles ──
                   Container(
-                    height: 44,
+                    height: 42,
                     padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
                     decoration: const BoxDecoration(
                       color: Color(0xFFF8FAFC),
                       border: Border(
-                        bottom: BorderSide(color: Color(0xFFCBD5E1)),
+                        bottom: BorderSide(color: Color(0xFFE2E8F0)),
                       ),
                     ),
                     child: Row(
@@ -692,9 +741,39 @@ class _FloatingTimelineCompasWidgetState
                                         .clamp(0.0, double.infinity),
                                   );
 
+                              final loopA = state.loopStartSec;
+                              final loopB = state.loopEndSec;
+
                               return Stack(
                                 clipBehavior: Clip.none,
                                 children: [
+                                  if (loopA != null &&
+                                      loopB != null &&
+                                      loopB > loopA &&
+                                      totalDuration > 0)
+                                    Positioned(
+                                      left: thumbMargin +
+                                          (loopA / totalDuration)
+                                                  .clamp(0.0, 1.0) *
+                                              usableW,
+                                      width: (((loopB - loopA) / totalDuration)
+                                              .clamp(0.0, 1.0)) *
+                                          usableW,
+                                      bottom: 9,
+                                      height: 4,
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: state.isLoopAbEnabled
+                                                ? const Color(0xFFF59E0B)
+                                                : const Color(0xFF0284C7)
+                                                    .withValues(alpha: 0.45),
+                                            borderRadius:
+                                                BorderRadius.circular(2),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   // Tiempo flotando directamente SOBRE el círculo del slider
                                   Positioned(
                                     left: pillLeft,
@@ -776,6 +855,240 @@ class _FloatingTimelineCompasWidgetState
                     ),
                   ),
 
+                  // ── 3b. Fila inferior al slider: Controles de transporte alineados a la izquierda + Loop A-B + Optimizar + Edición contextual ──
+                  Container(
+                    key: const ValueKey('floating_timeline_controls_row'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF1F5F9),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFCBD5E1)),
+                      ),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 5,
+                      children: [
+                        // Grupo izquierdo: Play, Pause, Stop, -5s, Loop A-B, Optimizar segmento
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_play_btn',
+                              ),
+                              tooltip: 'Reproducir',
+                              icon: FontAwesomeIcons.play,
+                              active: state.isPlayingAudio,
+                              activeColor: const Color(0xFF16A34A),
+                              onTap: notifier.playAudio,
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_pause_btn',
+                              ),
+                              tooltip: 'Pausar',
+                              icon: FontAwesomeIcons.pause,
+                              active: false,
+                              onTap: notifier.pauseAudio,
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_stop_btn',
+                              ),
+                              tooltip: 'Detener y volver al inicio',
+                              icon: FontAwesomeIcons.stop,
+                              active: false,
+                              onTap: () {
+                                notifier.stopAudio();
+                                setState(() {
+                                  _selectedChordBar = null;
+                                  _selectedChordBeat = null;
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_rewind_5s_btn',
+                              ),
+                              tooltip: 'Retroceder 5 segundos',
+                              icon: FontAwesomeIcons.rotateLeft,
+                              label: '-5s',
+                              active: false,
+                              onTap: () {
+                                final target =
+                                    (playheadTime - 5.0).clamp(0.0, totalDuration);
+                                seekToTime(target);
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 1,
+                              height: 18,
+                              color: const Color(0xFFCBD5E1),
+                            ),
+                            const SizedBox(width: 8),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_set_a_btn',
+                              ),
+                              tooltip: 'Fijar inicio A del bucle en el cabezal',
+                              label: state.loopStartSec != null
+                                  ? 'A ${state.loopStartSec!.toStringAsFixed(1)}s'
+                                  : 'A',
+                              active: state.loopStartSec != null,
+                              activeColor: const Color(0xFF0284C7),
+                              onTap: () => notifier.setLoopPointA(playheadTime),
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_set_b_btn',
+                              ),
+                              tooltip: 'Fijar fin B del bucle en el cabezal',
+                              label: state.loopEndSec != null
+                                  ? 'B ${state.loopEndSec!.toStringAsFixed(1)}s'
+                                  : 'B',
+                              active: state.loopEndSec != null,
+                              activeColor: const Color(0xFF0284C7),
+                              onTap: () => notifier.setLoopPointB(playheadTime),
+                            ),
+                            const SizedBox(width: 4),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_loop_ab_btn',
+                              ),
+                              tooltip: state.hasValidLoopAb
+                                  ? (state.isLoopAbEnabled
+                                      ? 'Desactivar bucle A-B'
+                                      : 'Activar bucle A-B')
+                                  : 'Define puntos A y B (A < B) para activar el bucle',
+                              icon: FontAwesomeIcons.repeat,
+                              label: 'Bucle',
+                              active: state.isLoopAbEnabled,
+                              enabled: state.hasValidLoopAb,
+                              activeColor: const Color(0xFFD97706),
+                              onTap: notifier.toggleLoopAb,
+                            ),
+                            if (state.loopStartSec != null ||
+                                state.loopEndSec != null) ...[
+                              const SizedBox(width: 3),
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_clear_ab_btn',
+                                ),
+                                tooltip: 'Limpiar intervalo A-B',
+                                icon: FontAwesomeIcons.xmark,
+                                active: false,
+                                onTap: notifier.clearLoopAb,
+                              ),
+                            ],
+                            const SizedBox(width: 8),
+                            _TransportChipButton(
+                              key: const ValueKey(
+                                'floating_timeline_optimize_segment_btn',
+                              ),
+                              tooltip: canOptimizeSegment
+                                  ? 'Detectar y optimizar acordes solo en el intervalo seleccionado'
+                                  : 'Define un intervalo A-B o selecciona un acorde',
+                              icon: _isOptimizingSegment
+                                  ? FontAwesomeIcons.spinner
+                                  : FontAwesomeIcons.wandMagicSparkles,
+                              label: _isOptimizingSegment
+                                  ? 'Optimizando...'
+                                  : 'Optimizar segmento',
+                              active: canOptimizeSegment,
+                              enabled: canOptimizeSegment && !_isOptimizingSegment,
+                              activeColor: const Color(0xFF7C3AED),
+                              onTap: handleOptimizeSegment,
+                            ),
+                          ],
+                        ),
+
+                        // Panel contextual de edición de acorde seleccionado
+                        if (selectedChordCell != null &&
+                            ctxBar != null &&
+                            ctxBeat != null)
+                          Container(
+                            key: const ValueKey(
+                              'floating_timeline_chord_context_panel',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: const Color(0xFF94A3B8),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'C${ctxBar + 1}.${ctxBeat + 1}: ${ChordCatalog.formatChordForNotation(selectedChordCell.chord.trim(), state.notation)}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                _TransportChipButton(
+                                  key: const ValueKey(
+                                    'floating_timeline_edit_chord_btn',
+                                  ),
+                                  tooltip: 'Editar atributos del acorde',
+                                  icon: FontAwesomeIcons.penToSquare,
+                                  label: 'Editar',
+                                  active: true,
+                                  activeColor: const Color(0xFF0284C7),
+                                  onTap: () => openChordEditorDialog(
+                                    ctxBar!,
+                                    ctxBeat!,
+                                    selectedChordCell!,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                _TransportChipButton(
+                                  key: const ValueKey(
+                                    'floating_timeline_delete_chord_btn',
+                                  ),
+                                  tooltip: 'Eliminar acorde de la secuencia',
+                                  icon: FontAwesomeIcons.trashCan,
+                                  label: 'Eliminar',
+                                  active: true,
+                                  activeColor: const Color(0xFFDC2626),
+                                  onTap: () {
+                                    notifier.updateMeasureBeat(
+                                      ctxBar!,
+                                      ctxBeat!,
+                                      '',
+                                    );
+                                    setState(() {
+                                      _selectedChordBar = null;
+                                      _selectedChordBeat = null;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
                   // ── 4. Banda blanca con segmento de compás activo coloreado, onda, acordes dragueables y línea roja ──
                   Expanded(
                     child: LayoutBuilder(
@@ -825,6 +1138,8 @@ class _FloatingTimelineCompasWidgetState
                           );
                           final isBeingDragged =
                               _dragFromBar == bIdx && _dragFromBeat == sIdx;
+                          final isSelectedBadge =
+                              ctxBar == bIdx && ctxBeat == sIdx;
 
                           final Color badgeBg = switch (beat.bellows) {
                             BellowsMode.pull => const Color(0xFF16A34A),
@@ -838,7 +1153,14 @@ class _FloatingTimelineCompasWidgetState
                               top: 30,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: () => seekToTime(beatTime),
+                                onTap: () {
+                                  setState(() {
+                                    _selectedChordBar = bIdx;
+                                    _selectedChordBeat = sIdx;
+                                  });
+                                  seekToTime(beatTime);
+                                  notifier.selectBeat(bIdx, sIdx);
+                                },
                                 onPanStart: (_) {
                                   setState(() {
                                     _dragFromBar = bIdx;
@@ -897,8 +1219,10 @@ class _FloatingTimelineCompasWidgetState
                                         color: badgeBg,
                                         borderRadius: BorderRadius.circular(5),
                                         border: Border.all(
-                                          color: Colors.white,
-                                          width: 1.3,
+                                          color: isSelectedBadge
+                                              ? const Color(0xFF0F172A)
+                                              : Colors.white,
+                                          width: isSelectedBadge ? 2.2 : 1.3,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
@@ -973,6 +1297,9 @@ class _FloatingTimelineCompasWidgetState
                                         activeBarIndex: activeBarIdx,
                                         activeSegmentColor: activeSegmentColor,
                                         dragPreviewX: dragPreviewX,
+                                        loopStartSec: state.loopStartSec,
+                                        loopEndSec: state.loopEndSec,
+                                        isLoopAbEnabled: state.isLoopAbEnabled,
                                       ),
                                     ),
                                   ),
@@ -1055,16 +1382,16 @@ class _FloatingTimelineCompasWidgetState
                       behavior: HitTestBehavior.opaque,
                       onPanUpdate: (details) {
                         final nextW = (cardWidth + details.delta.dx).clamp(
-                          460.0,
+                          520.0,
                           (screen.width - clampedX - 8.0).clamp(
-                            460.0,
+                            520.0,
                             double.infinity,
                           ),
                         );
                         final nextH = (cardHeight + details.delta.dy).clamp(
-                          260.0,
+                          300.0,
                           (screen.height - clampedY - 8.0).clamp(
-                            260.0,
+                            300.0,
                             double.infinity,
                           ),
                         );
@@ -1104,6 +1431,9 @@ class _TimelineBandPainter extends CustomPainter {
   final int activeBarIndex;
   final Color activeSegmentColor;
   final double? dragPreviewX;
+  final double? loopStartSec;
+  final double? loopEndSec;
+  final bool isLoopAbEnabled;
 
   const _TimelineBandPainter({
     required this.measures,
@@ -1117,6 +1447,9 @@ class _TimelineBandPainter extends CustomPainter {
     required this.activeBarIndex,
     required this.activeSegmentColor,
     required this.dragPreviewX,
+    this.loopStartSec,
+    this.loopEndSec,
+    this.isLoopAbEnabled = false,
   });
 
   static String _formatBarTime(double seconds) {
@@ -1170,6 +1503,61 @@ class _TimelineBandPainter extends CustomPainter {
           Paint()..color = activeSegmentColor,
         );
       }
+    }
+
+    // 1b. Intervalo de bucle A-B sombreado y marcadores verticales
+    if (loopStartSec != null || loopEndSec != null) {
+      final loopColor = isLoopAbEnabled
+          ? const Color(0xFFF59E0B)
+          : const Color(0xFF0284C7);
+      final ax = loopStartSec != null
+          ? playheadX + (loopStartSec! - playheadTime) * pixelsPerSecond
+          : null;
+      final bx = loopEndSec != null
+          ? playheadX + (loopEndSec! - playheadTime) * pixelsPerSecond
+          : null;
+
+      if (ax != null && bx != null && bx > ax) {
+        final l = ax.clamp(0.0, size.width);
+        final r = bx.clamp(0.0, size.width);
+        if (r > l) {
+          canvas.drawRect(
+            Rect.fromLTRB(l, rulerTop, r, baselineY),
+            Paint()..color = loopColor.withValues(alpha: 0.16),
+          );
+        }
+      }
+
+      void drawMarker(double mx, String tag) {
+        if (mx < -10 || mx > size.width + 10) return;
+        canvas.drawLine(
+          Offset(mx, rulerTop),
+          Offset(mx, baselineY),
+          Paint()
+            ..color = loopColor
+            ..strokeWidth = 2.0,
+        );
+        final tp = TextPainter(
+          text: TextSpan(
+            text: tag,
+            style: const TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final r = RRect.fromRectAndRadius(
+          Rect.fromLTWH(mx - 7, rulerTop + 1, 14, 13),
+          const Radius.circular(3),
+        );
+        canvas.drawRRect(r, Paint()..color = loopColor);
+        tp.paint(canvas, Offset(mx - tp.width / 2, rulerTop + 2));
+      }
+
+      if (ax != null) drawMarker(ax, 'A');
+      if (bx != null) drawMarker(bx, 'B');
     }
 
     // 2. Onda del audio sincronizada (blanca dentro del segmento activo, azul/gris fuera)
@@ -1389,6 +1777,301 @@ class _TimelineBandPainter extends CustomPainter {
         oldDelegate.pixelsPerSecond != pixelsPerSecond ||
         oldDelegate.activeBarIndex != activeBarIndex ||
         oldDelegate.activeSegmentColor != activeSegmentColor ||
-        oldDelegate.dragPreviewX != dragPreviewX;
+        oldDelegate.dragPreviewX != dragPreviewX ||
+        oldDelegate.loopStartSec != loopStartSec ||
+        oldDelegate.loopEndSec != loopEndSec ||
+        oldDelegate.isLoopAbEnabled != isLoopAbEnabled;
+  }
+}
+
+class _TransportChipButton extends StatelessWidget {
+  final String tooltip;
+  final FaIconData? icon;
+  final String? label;
+  final bool active;
+  final bool enabled;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  const _TransportChipButton({
+    super.key,
+    required this.tooltip,
+    this.icon,
+    this.label,
+    required this.active,
+    this.enabled = true,
+    this.activeColor = const Color(0xFF0284C7),
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = !enabled
+        ? const Color(0xFFE2E8F0)
+        : (active ? activeColor : Colors.white);
+    final fg = !enabled
+        ? const Color(0xFF94A3B8)
+        : (active ? Colors.white : const Color(0xFF1E293B));
+    final border = !enabled
+        ? const Color(0xFFCBD5E1)
+        : (active ? activeColor : const Color(0xFFCBD5E1));
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
+          height: 24,
+          padding: EdgeInsets.symmetric(
+            horizontal: label != null ? 7 : 8,
+          ),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null)
+                FaIcon(icon, size: 10, color: fg),
+              if (icon != null && label != null) const SizedBox(width: 4),
+              if (label != null)
+                Text(
+                  label!,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: fg,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineChordEditorDialog extends StatefulWidget {
+  final String initialChord;
+  final BellowsMode initialBellows;
+  final NotationMode notation;
+  final int barNumber;
+  final int beatNumber;
+  final void Function(String chord, BellowsMode bellows) onApply;
+
+  const _TimelineChordEditorDialog({
+    required this.initialChord,
+    required this.initialBellows,
+    required this.notation,
+    required this.barNumber,
+    required this.beatNumber,
+    required this.onApply,
+  });
+
+  @override
+  State<_TimelineChordEditorDialog> createState() =>
+      _TimelineChordEditorDialogState();
+}
+
+class _TimelineChordEditorDialogState
+    extends State<_TimelineChordEditorDialog> {
+  static const _rootsAle = [
+    'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B',
+  ];
+  static const _rootsLat = [
+    'Do', 'Do#', 'Re', 'Mib', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'Sib', 'Si',
+  ];
+  static const _qualities = <({String code, String label})>[
+    (code: '', label: 'Mayor'),
+    (code: 'm', label: 'Menor (m)'),
+    (code: '7', label: '7ma (7)'),
+    (code: 'm7', label: 'Menor 7ma (m7)'),
+    (code: 'maj7', label: 'Maj7'),
+    (code: 'dim', label: 'Disminuido (dim)'),
+    (code: 'aug', label: 'Aumentado (aug)'),
+    (code: 'sus2', label: 'Sus2'),
+    (code: 'sus4', label: 'Sus4'),
+  ];
+
+  late int _rootIdx;
+  late String _qualityCode;
+  int? _bassIdx;
+  late BellowsMode _bellows;
+
+  @override
+  void initState() {
+    super.initState();
+    _bellows = widget.initialBellows;
+    final parsed = ChordCatalog.constructorSelectionForSymbol(widget.initialChord);
+    if (parsed != null) {
+      _rootIdx = parsed.root % 12;
+      _qualityCode = switch (parsed.type) {
+        'min' => parsed.extension == 'min7' ? 'm7' : 'm',
+        'dim' => 'dim',
+        'aug' => 'aug',
+        'sus2' => 'sus2',
+        'sus4' => 'sus4',
+        _ => switch (parsed.extension) {
+          'dom7' => '7',
+          'maj7' => 'maj7',
+          _ => '',
+        },
+      };
+      _bassIdx = parsed.bass.isNotEmpty
+          ? ChordCatalog.rootPitchClasses[parsed.bass]
+          : null;
+    } else {
+      _rootIdx = 0;
+      _qualityCode = '';
+      _bassIdx = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final names =
+        widget.notation == NotationMode.alemana ? _rootsAle : _rootsLat;
+    final rawSymbol =
+        '${_rootsAle[_rootIdx]}$_qualityCode${_bassIdx != null ? '/${_rootsAle[_bassIdx!]}' : ''}';
+    final preview = ChordCatalog.formatChordForNotation(
+      rawSymbol,
+      widget.notation,
+    );
+
+    return AlertDialog(
+      title: Text(
+        'Editar acorde (C${widget.barNumber}.${widget.beatNumber})',
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+      ),
+      content: SizedBox(
+        width: 340,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  preview,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Nota fundamental',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<int>(
+              initialValue: _rootIdx,
+              isDense: true,
+              items: List.generate(
+                12,
+                (i) => DropdownMenuItem(value: i, child: Text(names[i])),
+              ),
+              onChanged: (v) {
+                if (v != null) setState(() => _rootIdx = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Cualidad / Tipo',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<String>(
+              initialValue: _qualityCode,
+              isDense: true,
+              items: _qualities
+                  .map(
+                    (q) => DropdownMenuItem(
+                      value: q.code,
+                      child: Text(q.label),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _qualityCode = v);
+              },
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Bajo / Inversión',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<int?>(
+              initialValue: _bassIdx,
+              isDense: true,
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('Fundamental (sin inversión)'),
+                ),
+                ...List.generate(
+                  12,
+                  (i) => DropdownMenuItem<int?>(
+                    value: i,
+                    child: Text('/${names[i]}'),
+                  ),
+                ),
+              ],
+              onChanged: (v) => setState(() => _bassIdx = v),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Fuelle',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            SegmentedButton<BellowsMode>(
+              segments: const [
+                ButtonSegment(
+                  value: BellowsMode.pull,
+                  label: Text('Abre'),
+                ),
+                ButtonSegment(
+                  value: BellowsMode.push,
+                  label: Text('Cierra'),
+                ),
+                ButtonSegment(
+                  value: BellowsMode.both,
+                  label: Text('N/D'),
+                ),
+              ],
+              selected: {_bellows},
+              onSelectionChanged: (s) => setState(() => _bellows = s.first),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            widget.onApply(preview, _bellows);
+            Navigator.of(context).pop();
+          },
+          child: const Text('Guardar'),
+        ),
+      ],
+    );
   }
 }
