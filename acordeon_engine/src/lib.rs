@@ -324,6 +324,62 @@ pub extern "C" fn acordeon_engine_set_volume(vol: f32) {
     }));
 }
 
+/// Presión del fuelle `0.0..=1.0` (amplitud + brillo + micro-desafinación).
+///
+/// # Tripla de Hoare:
+/// - {P}: `pressure` es finito (si no, se usa 0.0).
+/// - {Q}: La presión objetivo del motor queda recortada a `[0, 1]`.
+#[no_mangle]
+pub extern "C" fn acordeon_engine_set_bellows(pressure: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        let p = if pressure.is_finite() { pressure } else { 0.0 };
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.set_bellows_pressure(p);
+                }
+            }
+        }
+    }));
+}
+
+/// Presión de fuelle ya suavizada (útil para UI/tests).
+#[no_mangle]
+pub extern "C" fn acordeon_engine_bellows() -> f32 {
+    catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(synth) = driver.synth().lock() {
+                    return synth.bellows_pressure();
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+/// Selecciona el registro de lengüetas: `0` = clarinete (8'), `1` = fagot+clarinete
+/// (16'+8'), `2` = musette (3×8'), `3` = registro completo (16'+8'+8−'+8+4').
+#[no_mangle]
+pub extern "C" fn acordeon_engine_set_register(register: u8) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        let bank = match register {
+            0 => voice::ReedBank::Clarinet,
+            1 => voice::ReedBank::BassoonClarinet,
+            2 => voice::ReedBank::Musette,
+            _ => voice::ReedBank::Master,
+        };
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.set_bank(bank);
+                }
+            }
+        }
+    }));
+}
+
 /// Rellena un buffer PCM monoaural en memoria compartida.
 #[no_mangle]
 pub extern "C" fn acordeon_engine_process(buffer: *mut f32, length: usize) {

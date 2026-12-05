@@ -69,6 +69,8 @@ pub struct AccordionSynth {
     /// Efecto relegado a la mano izquierda (bajos): realce 80–300 Hz.
     bass_body: Biquad,
     bass_presence: Biquad,
+    /// Notas asignadas a la mano izquierda (bajos Stradella).
+    bass_notes: Vec<u8>,
 
     // ── Metrónomo y pista de audio (funcionalidad del producto existente) ──
     click_samples_left: usize,
@@ -117,6 +119,7 @@ impl AccordionSynth {
             key_click: MechanicalNoise::new(0xC1C1_A5A5),
             bass_body: Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB),
             bass_presence: Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6),
+            bass_notes: Vec::with_capacity(8),
             click_samples_left: 0,
             click_total_samples: 1,
             click_gain: 0.0,
@@ -165,6 +168,19 @@ impl AccordionSynth {
     pub fn set_bank(&mut self, bank: ReedBank) {
         for v in &mut self.voices {
             v.set_bank(bank);
+        }
+    }
+
+    /// Marca un conjunto de notas como mano izquierda (bajos Stradella): usan
+    /// registro 16'+8', ataque más neto y el bus de graves con realce 80–300 Hz.
+    /// La lista persiste entre `note_on`; llamar con `&[]` para limpiarla.
+    pub fn set_bass_notes(&mut self, notes: &[u8]) {
+        self.bass_notes.clear();
+        self.bass_notes.extend_from_slice(notes);
+        for v in &mut self.voices {
+            if v.is_active && self.bass_notes.contains(&v.midi_note) {
+                v.set_bass_side(true);
+            }
         }
     }
 
@@ -441,9 +457,11 @@ impl MidiReceiver for AccordionSynth {
     /// - {P}: `midi_note <= 127`.
     /// - {Q}: Al menos una voz de `self.voices` está activa con `midi_note`.
     fn note_on(&mut self, midi_note: u8) {
+        let is_bass = self.bass_notes.contains(&midi_note);
         // 1. Si ya está sonando, re-dispara la fase (legato/retrigger).
         for v in &mut self.voices {
             if v.is_active && v.midi_note == midi_note {
+                v.set_bass_side(is_bass);
                 v.note_on(midi_note);
                 self.key_click.trigger(0.8);
                 return;
@@ -453,6 +471,11 @@ impl MidiReceiver for AccordionSynth {
         // 2. Primera voz inactiva.
         for v in &mut self.voices {
             if !v.is_active {
+                v.set_bass_side(is_bass);
+                if is_bass {
+                    // Los bajos usan 16'+8' aunque el registro general sea otro.
+                    v.set_bank(ReedBank::BassoonClarinet);
+                }
                 v.note_on(midi_note);
                 self.key_click.trigger(0.8);
                 return;
@@ -465,6 +488,10 @@ impl MidiReceiver for AccordionSynth {
                 .partial_cmp(&b.envelope_level())
                 .unwrap_or(std::cmp::Ordering::Equal)
         }) {
+            quietest.set_bass_side(is_bass);
+            if is_bass {
+                quietest.set_bank(ReedBank::BassoonClarinet);
+            }
             quietest.note_on(midi_note);
             self.key_click.trigger(0.8);
         }
@@ -647,11 +674,13 @@ mod tests {
     #[test]
     fn chord_is_not_harsher_than_single_note() {
         let mut single = AccordionSynth::new(48_000.0);
+        single.set_bank(ReedBank::Master);
         single.set_bellows_pressure(0.9);
         single.note_on(60);
         let p_single = peak(&render(&mut single, 24_000));
 
         let mut chord = AccordionSynth::new(48_000.0);
+        chord.set_bank(ReedBank::Master);
         chord.set_bellows_pressure(0.9);
         for n in [60, 64, 67] {
             chord.note_on(n);
@@ -664,7 +693,7 @@ mod tests {
             p_chord < p_single * 2.8,
             "acorde ({p_chord}) desproporcionado frente a nota ({p_single})"
         );
-        assert_eq!(chord.open_reed_count(), 3);
+        assert_eq!(chord.open_reed_count(), 3 * 6);
     }
 
     #[test]

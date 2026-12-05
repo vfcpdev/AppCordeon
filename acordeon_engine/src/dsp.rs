@@ -616,7 +616,8 @@ impl ReedOscillator {
 
     /// Desplazamiento de afinación en cents (detune + sag del fuelle).
     pub fn set_cent_offset(&mut self, cents: f32) {
-        if !((cents - self.cent_offset).abs() < 1e-4) {
+        let delta = cents - self.cent_offset;
+        if delta.abs() >= 1e-4 {
             self.cent_offset = cents;
             self.update_increment();
         }
@@ -624,7 +625,8 @@ impl ReedOscillator {
 
     /// Micro-variación de fábrica de esta lengüeta (±1–2 cents).
     pub fn set_human_offset(&mut self, cents: f32) {
-        if !((cents - self.human_offset).abs() < 1e-4) {
+        let delta = cents - self.human_offset;
+        if delta.abs() >= 1e-4 {
             self.human_offset = cents;
             self.update_increment();
         }
