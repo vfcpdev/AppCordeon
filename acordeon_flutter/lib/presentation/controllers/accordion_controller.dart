@@ -6223,6 +6223,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
+  /// Devuelve `true` si la nota MIDI exacta existe en alguna hilera del diapasón actual.
+  bool isMidiAvailableOnTreble(int midi) {
+    final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
+    for (final buttons in trebleRows.values) {
+      for (final btn in buttons) {
+        if (btn.pull == midi || btn.push == midi) return true;
+      }
+    }
+    return false;
+  }
+
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
   /// priorizando la hilera seleccionada.
   ({String buttonId, BellowsMode bellows})? _findButtonForMidi(int midi) {

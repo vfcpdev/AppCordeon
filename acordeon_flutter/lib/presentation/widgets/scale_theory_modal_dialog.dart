@@ -788,7 +788,7 @@ class _ScaleTheoryModalDialogState
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w900,
-                                    color: isSel
+                                    color: isSel || (i >= 4 && i <= 10)
                                         ? Colors.white
                                         : const Color(0xFF0F172A),
                                   ),

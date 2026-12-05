@@ -1708,44 +1708,64 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 runSpacing: 3,
                                 children: [
                                   for (var i = 0; i < seq.length; i++)
-                                    GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => notifier.previewScaleNote(
-                                        seq[i],
-                                        i,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.5,
-                                          vertical: 1.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color:
-                                              state.activeScaleStepIndex == i
-                                              ? const Color(0xFF0284C7)
-                                              : context.palette.surface,
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                          border: Border.all(
-                                            color:
-                                                state.activeScaleStepIndex == i
+                                    Builder(
+                                      builder: (_) {
+                                        final isActive =
+                                            state.activeScaleStepIndex == i;
+                                        final isAvailable = notifier
+                                            .isMidiAvailableOnTreble(seq[i]);
+                                        final bgColor = isActive
+                                            ? (isAvailable
+                                                ? const Color(0xFF0284C7)
+                                                : const Color(0xFFDC2626))
+                                            : (isAvailable
+                                                ? context.palette.surface
+                                                : context.palette.tintRed);
+                                        final borderColor = isActive
+                                            ? (isAvailable
                                                 ? const Color(0xFF0369A1)
-                                                : context.palette.border,
-                                            width: 0.7,
+                                                : const Color(0xFF991B1B))
+                                            : (isAvailable
+                                                ? context.palette.border
+                                                : context
+                                                    .palette.tintRedBorder);
+                                        final textColor = isActive
+                                            ? context.palette.onSolidAccent
+                                            : (isAvailable
+                                                ? context.palette.textPrimary
+                                                : context.palette.tintRedText);
+                                        return GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () =>
+                                              notifier.previewScaleNote(
+                                            seq[i],
+                                            i,
                                           ),
-                                        ),
-                                        child: Text(
-                                          '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
-                                          style: TextStyle(
-                                            fontSize: 8.5,
-                                            fontWeight: FontWeight.w700,
-                                            color:
-                                                state.activeScaleStepIndex == i
-                                                ? context.palette.onSolidAccent
-                                                : context.palette.textPrimary,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4.5,
+                                              vertical: 1.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: bgColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              border: Border.all(
+                                                color: borderColor,
+                                                width: 0.7,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
+                                              style: TextStyle(
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: textColor,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
+                                        );
+                                      },
                                     ),
                                 ],
                               ),
