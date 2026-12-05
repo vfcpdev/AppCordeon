@@ -6239,7 +6239,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
   /// priorizando la hilera seleccionada.
-  ({String buttonId, BellowsMode bellows})? _findButtonForMidi(int midi) {
+  ({String buttonId, BellowsMode bellows, int midi})? _findButtonForMidi(int midi) {
     final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
     final preferredRow = switch (state.selectedHilera) {
       AccordionHilera.afuera => 'row1',
@@ -6256,14 +6256,39 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (buttons == null) continue;
       for (final btn in buttons) {
         if (btn.push == midi) {
-          return (buttonId: btn.id, bellows: BellowsMode.push);
+          return (buttonId: btn.id, bellows: BellowsMode.push, midi: btn.push);
         }
         if (btn.pull == midi) {
-          return (buttonId: btn.id, bellows: BellowsMode.pull);
+          return (buttonId: btn.id, bellows: BellowsMode.pull, midi: btn.pull);
         }
       }
     }
-    return null;
+
+    // Respaldo por clase de altura (pc) en la octava más cercana disponible en el diapasón
+    final pc = ((midi % 12) + 12) % 12;
+    ({String buttonId, BellowsMode bellows, int midi})? bestMatch;
+    var bestDist = 999;
+    for (final rowKey in orderedKeys) {
+      final buttons = trebleRows[rowKey];
+      if (buttons == null) continue;
+      for (final btn in buttons) {
+        if (btn.push % 12 == pc) {
+          final dist = (btn.push - midi).abs();
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestMatch = (buttonId: btn.id, bellows: BellowsMode.push, midi: btn.push);
+          }
+        }
+        if (btn.pull % 12 == pc) {
+          final dist = (btn.pull - midi).abs();
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestMatch = (buttonId: btn.id, bellows: BellowsMode.pull, midi: btn.pull);
+          }
+        }
+      }
+    }
+    return bestMatch;
   }
 
   /// Ajusta la velocidad de reproducción de la escala en vivo (`0.3x` a `2.5x`).
@@ -6294,8 +6319,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
       final midi = seq[step];
       final match = _findButtonForMidi(midi);
-      _audioBridge.noteOn(midi, velocity: 0.78);
-      _lastScaleMidiNote = midi;
+      final playMidi = match?.midi ?? midi;
+      _audioBridge.noteOn(playMidi, velocity: 0.78);
+      _lastScaleMidiNote = playMidi;
       state = state.copyWith(
         isScaleFullRange: fullRange,
         isPlayingScale: true,
@@ -6337,8 +6363,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void previewScaleNote(int midi, int stepIndex) {
     stopScaleSequence();
     final match = _findButtonForMidi(midi);
-    _audioBridge.noteOn(midi, velocity: 0.8);
-    _lastScaleMidiNote = midi;
+    final playMidi = match?.midi ?? midi;
+    _audioBridge.noteOn(playMidi, velocity: 0.8);
+    _lastScaleMidiNote = playMidi;
     state = state.copyWith(
       isPlayingScale: true,
       activeScaleStepIndex: stepIndex,
