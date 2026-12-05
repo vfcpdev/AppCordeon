@@ -9,7 +9,6 @@ import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
 import 'audio_load_feedback.dart';
 import 'edit_audio_key_bpm_dialog.dart';
-import 'floating_timeline_compas_widget.dart';
 
 /// Barra de transporte disponible desde que se carga una pista.
 ///
@@ -849,10 +848,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
 
           // ─── Control unificado de Sincronización (3 enlaces) ─────────────
           const _UnifiedSyncMenuButton(),
-          const SizedBox(width: 8),
-
-          // ─── Botón para abrir/cerrar Banda Flotante (Línea de Tiempo) ────
-          const _FloatingTimelineToggleBtn(),
         ],
         ),
       ),
@@ -1154,80 +1149,6 @@ class _SyncLinkTile extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón cuadrado en la barra superior para mostrar u ocultar la Banda Flotante de Compás.
-class _FloatingTimelineToggleBtn extends ConsumerWidget {
-  const _FloatingTimelineToggleBtn();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isOpen = ref.watch(
-      floatingTimelineProvider.select((s) => s.isVisible),
-    );
-    final ctrl = ref.read(floatingTimelineProvider.notifier);
-
-    return Tooltip(
-      message: isOpen
-          ? 'Ocultar banda flotante con línea de tiempo'
-          : 'Mostrar banda flotante de compás (línea de tiempo)',
-      child: InkWell(
-        key: const ValueKey('toggle_floating_timeline_btn'),
-        onTap: ctrl.toggle,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 56,
-          height: AudioTransportConstants.loadAudioButtonSize,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-          decoration: BoxDecoration(
-            color: isOpen
-                ? const Color(0xFF0F172A)
-                : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isOpen
-                  ? const Color(0xFF38BDF8)
-                  : const Color(0xFFCBD5E1),
-              width: 1.2,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FaIcon(
-                FontAwesomeIcons.timeline,
-                size: 15,
-                color: isOpen
-                    ? const Color(0xFF38BDF8)
-                    : const Color(0xFF475569),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'BANDA',
-                style: TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w900,
-                  color: isOpen ? Colors.white : const Color(0xFF334155),
-                  letterSpacing: 0.3,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                isOpen ? 'Activa' : 'Abrir',
-                style: TextStyle(
-                  fontSize: 8.0,
-                  fontWeight: FontWeight.w700,
-                  color: isOpen
-                      ? const Color(0xFF38BDF8)
-                      : const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import '../controllers/accordion_controller.dart';
 import 'bpm_input_control.dart';
 import 'chord_detector_widget.dart';
 import 'compas_library_dialog.dart';
+import 'floating_timeline_compas_widget.dart';
 import 'tonic_notes_matrix_widget.dart';
 
 class MeasureGridWidget extends ConsumerStatefulWidget {
@@ -602,6 +603,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           ),
                                         ),
                                       ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    // Botón para abrir/cerrar la Banda Flotante de Compás (línea de tiempo)
+                                    _FloatingTimelineToggleBtn(
+                                      accordionNumber: widget.accordionNumber,
                                     ),
                                   ],
                                 ),
@@ -4333,6 +4339,70 @@ class _BeatAdjustButton extends StatelessWidget {
             color: isNudged
                 ? const Color(0xFF1D4ED8)
                 : const Color(0xFF64748B),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado de la cabecera del Compás para mostrar u ocultar la
+/// Banda Flotante de Compás (línea de tiempo). Comparte estilo con los
+/// botones Optimizar y XML de la misma fila.
+class _FloatingTimelineToggleBtn extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _FloatingTimelineToggleBtn({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isOpen = ref.watch(
+      floatingTimelineProvider.select((s) => s.isVisible),
+    );
+    final ctrl = ref.read(floatingTimelineProvider.notifier);
+
+    return Tooltip(
+      message: isOpen
+          ? 'Ocultar banda flotante con línea de tiempo'
+          : 'Mostrar banda flotante de compás (línea de tiempo)',
+      child: GestureDetector(
+        key: ValueKey('toggle_floating_timeline_btn_$accordionNumber'),
+        behavior: HitTestBehavior.opaque,
+        onTap: ctrl.toggle,
+        child: Container(
+          width: 40.0,
+          height: 40.0,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+          decoration: BoxDecoration(
+            color: isOpen ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isOpen ? const Color(0xFF38BDF8) : const Color(0xFFCBD5E1),
+              width: 0.8,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(
+                FontAwesomeIcons.timeline,
+                size: 13.0,
+                color: isOpen ? const Color(0xFF38BDF8) : const Color(0xFF475569),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  isOpen ? 'Activa' : 'Banda',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w800,
+                    color: isOpen ? Colors.white : const Color(0xFF334155),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
