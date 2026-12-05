@@ -96,8 +96,8 @@ class AudioLoaderDialog extends ConsumerWidget {
                     border: Border.all(color: const Color(0xFF86EFAC)),
                   ),
                   child: Column(
-                    children: const [
-                      SizedBox(
+                    children: [
+                      const SizedBox(
                         width: 38,
                         height: 38,
                         child: CircularProgressIndicator(
@@ -105,20 +105,20 @@ class AudioLoaderDialog extends ConsumerWidget {
                           color: Color(0xFF16A34A),
                         ),
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Text(
                         'Analizando espectro de audio con Rust DSP...',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF166534),
+                          color: context.palette.tintGreenText,
                         ),
                       ),
-                      SizedBox(height: 6),
+                      const SizedBox(height: 6),
                       Text(
                         'Extrayendo cromagrama por bandas (45-2400 Hz) y correlación de Krumhansl-Kessler',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11, color: Color(0xFF15803D)),
+                        style: TextStyle(fontSize: 11, color: context.palette.tintGreenText),
                       ),
                     ],
                   ),
@@ -222,7 +222,7 @@ class AudioLoaderDialog extends ConsumerWidget {
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Row(
                                 children: [
                                   Text(
@@ -230,22 +230,22 @@ class AudioLoaderDialog extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF1E3A8A),
+                                      color: context.palette.tintBlueText,
                                     ),
                                   ),
-                                  SizedBox(width: 8),
-                                  ContainerBadge(text: 'Sin análisis automático', color: Color(0xFF2563EB)),
+                                  const SizedBox(width: 8),
+                                  const ContainerBadge(text: 'Sin análisis automático', color: Color(0xFF2563EB)),
                                 ],
                               ),
-                              SizedBox(height: 3),
+                              const SizedBox(height: 3),
                               Text(
                                 'Paseo Vallenato tradicional. El análisis es opcional.',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF3B82F6)),
+                                style: TextStyle(fontSize: 12, color: context.palette.tintBlueText),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF2563EB)),
+                        Icon(Icons.arrow_forward_ios, size: 14, color: context.palette.tintBlueText),
                       ],
                     ),
                   ),
@@ -271,17 +271,17 @@ class AudioLoaderDialog extends ConsumerWidget {
                             children: [
                               Text(
                                 state.loadedAudioFileName ?? 'Pista Cargada',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF92400E),
+                                  color: context.palette.tintAmberText,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
                                 'Tono: ${state.audioReport!.keyResult.keyNameLat} | ${state.audioReport!.bpm.toStringAsFixed(0)} BPM | ${state.audioReport!.keyResult.recommendedTuning}',
-                                style: const TextStyle(fontSize: 11, color: Color(0xFFB45309)),
+                                style: TextStyle(fontSize: 11, color: context.palette.tintAmberText),
                               ),
                             ],
                           ),

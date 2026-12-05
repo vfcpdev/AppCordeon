@@ -386,10 +386,10 @@ class ChordDetectorWidget extends ConsumerWidget {
                                       : ChordCatalog.latinRootNames[normPc];
                                 })
                                 .join(' - '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 8.0,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF15803D),
+                              color: context.palette.tintGreenText,
                             ),
                           ),
                         ],
@@ -425,8 +425,8 @@ class ChordDetectorWidget extends ConsumerWidget {
                                   fontSize: 7.2,
                                   fontWeight: FontWeight.w800,
                                   color: availability.isCompletePull
-                                      ? const Color(0xFF15803D)
-                                      : const Color(0xFFB45309),
+                                      ? context.palette.tintGreenText
+                                      : context.palette.tintAmberText,
                                 ),
                               ),
                             ),
@@ -456,8 +456,8 @@ class ChordDetectorWidget extends ConsumerWidget {
                                   fontSize: 7.2,
                                   fontWeight: FontWeight.w800,
                                   color: availability.isCompletePush
-                                      ? const Color(0xFF15803D)
-                                      : const Color(0xFFB45309),
+                                      ? context.palette.tintGreenText
+                                      : context.palette.tintAmberText,
                                 ),
                               ),
                             ),

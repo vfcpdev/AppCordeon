@@ -1323,19 +1323,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.warning_amber_rounded,
                             size: 11,
-                            color: Color(0xFFB45309),
+                            color: context.palette.tintAmberText,
                           ),
                           const SizedBox(width: 3),
                           Expanded(
                             child: Text(
                               '${state.yellowDecisionBeats.length} acordes abren o cierran',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 8.0,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFF92400E),
+                                color: context.palette.tintAmberText,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1371,12 +1371,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   width: 0.8,
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Abre',
                                 style: TextStyle(
                                   fontSize: 7.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1D4ED8),
+                                  color: context.palette.tintBlueText,
                                 ),
                               ),
                             ),
@@ -1413,12 +1413,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   width: 0.8,
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Cierra',
                                 style: TextStyle(
                                   fontSize: 7.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFB91C1C),
+                                  color: context.palette.tintRedText,
                                 ),
                               ),
                             ),
@@ -3177,16 +3177,16 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                         ? FontWeight.w900
                         : FontWeight.w600,
                     color: isAssignmentTarget
-                        ? const Color(0xFF6D28D9)
+                        ? context.palette.tintPurpleText
                         : (isPlaying && hasChord
                               ? Colors.white
                               : (hasChord
                                     ? (widget.bellows == BellowsMode.pull ||
                                             widget.bellows == BellowsMode.push
                                         ? Colors.white
-                                        : const Color(0xFF78350F))
+                                        : context.palette.tintAmberText)
                                     : (isFocusedOrSelected
-                                          ? const Color(0xFF1D4ED8)
+                                          ? context.palette.tintBlueText
                                           : context.palette.textFaint))),
                   ),
                   cursorColor: (isPlaying && hasChord) ||
@@ -3194,7 +3194,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                               (widget.bellows == BellowsMode.pull ||
                                   widget.bellows == BellowsMode.push))
                       ? Colors.white
-                      : const Color(0xFF1D4ED8),
+                      : context.palette.tintBlueText,
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: '-',
@@ -3258,9 +3258,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                             (widget.isYellowDecision ||
                                                 widget.bellows ==
                                                     BellowsMode.both)
-                                        ? const Color(0xFF92400E)
+                                        ? context.palette.tintAmberText
                                         : (isCellSelected
-                                            ? const Color(0xFF1D4ED8)
+                                            ? context.palette.tintBlueText
                                             : context.palette.textMuted)),
                                 fontFamily: 'monospace',
                                 decoration: TextDecoration.underline,

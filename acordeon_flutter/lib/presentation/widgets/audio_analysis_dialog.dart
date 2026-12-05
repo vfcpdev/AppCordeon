@@ -189,7 +189,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                           ? const Color(0xFF3B82F6)
                           : context.palette.border,
                       foregroundColor: _analyzeBpm
-                          ? const Color(0xFF1D4ED8)
+                          ? context.palette.tintBlueText
                           : context.palette.textMuted,
                       tooltip: 'Incluir detección de BPM en el análisis',
                       onTap: isAnalyzing
@@ -209,7 +209,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                           ? const Color(0xFF22C55E)
                           : context.palette.border,
                       foregroundColor: _analyzeChords
-                          ? const Color(0xFF15803D)
+                          ? context.palette.tintGreenText
                           : context.palette.textMuted,
                       tooltip: 'Incluir detección de tono y acordes',
                       onTap: isAnalyzing
@@ -359,19 +359,19 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                 color: context.palette.tintBlue,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: const Color(0xFF7DD3FC),
+                                  color: context.palette.tintBlueBorder,
                                   width: 1.0,
                                 ),
                               ),
-                              child: const Column(
+                              child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   FaIcon(
                                     FontAwesomeIcons.pen,
                                     size: 13,
-                                    color: Color(0xFF0284C7),
+                                    color: context.palette.tintBlueText,
                                   ),
-                                  SizedBox(height: 4),
+                                  const SizedBox(height: 4),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
@@ -380,7 +380,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                       style: TextStyle(
                                         fontSize: 9.0,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0284C7),
+                                        color: context.palette.tintBlueText,
                                       ),
                                     ),
                                   ),
@@ -437,14 +437,14 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                 children: [
                                   Row(
                                     children: [
-                                      const Flexible(
+                                      Flexible(
                                         child: Text(
                                           'Afinación Recomendada',
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 9.5,
                                             fontWeight: FontWeight.w900,
-                                            color: Color(0xFFB45309),
+                                            color: context.palette.tintAmberText,
                                             letterSpacing: 0.5,
                                           ),
                                         ),
@@ -466,10 +466,10 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                             ),
                                             borderRadius:
                                                 BorderRadius.circular(4),
-                                            child: const FaIcon(
+                                            child: FaIcon(
                                               FontAwesomeIcons.rotateLeft,
                                               size: 11,
-                                              color: Color(0xFFB45309),
+                                              color: context.palette.tintAmberText,
                                             ),
                                           ),
                                         ),
@@ -481,10 +481,10 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                     tuningTitle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFF78350F),
+                                      color: context.palette.textPrimary,
                                     ),
                                   ),
                                   if (rowsTones.isNotEmpty)
@@ -492,19 +492,19 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                       rowsTones,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFFB45309),
+                                        color: context.palette.tintAmberText,
                                       ),
                                     ),
                                   Text(
                                     hileraLabel,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10,
-                                      color: Color(0xFF92400E),
+                                      color: context.palette.tintAmberText,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -534,19 +534,19 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                     color: context.palette.tintAmber,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: const Color(0xFFF59E0B),
+                                      color: context.palette.tintAmberBorder,
                                       width: 1.0,
                                     ),
                                   ),
-                                  child: const Column(
+                                  child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       FaIcon(
                                         FontAwesomeIcons.pen,
                                         size: 13,
-                                        color: Color(0xFFB45309),
+                                        color: context.palette.tintAmberText,
                                       ),
-                                      SizedBox(height: 4),
+                                      const SizedBox(height: 4),
                                       FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: Text(
@@ -555,7 +555,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                           style: TextStyle(
                                             fontSize: 9.0,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFFB45309),
+                                            color: context.palette.tintAmberText,
                                           ),
                                         ),
                                       ),
@@ -590,8 +590,8 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                     label: 'Partitura',
                     sublabel: 'Ver',
                     backgroundColor: context.palette.tintBlue,
-                    borderColor: const Color(0xFF7DD3FC),
-                    foregroundColor: const Color(0xFF0369A1),
+                    borderColor: context.palette.tintBlueBorder,
+                    foregroundColor: context.palette.tintBlueText,
                     tooltip: 'Ver partitura interactiva (MusicXML)',
                     onTap: () => showDialog<void>(
                       context: context,
@@ -605,8 +605,8 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                     label: 'Guardar',
                     sublabel: 'XML',
                     backgroundColor: context.palette.tintPurple,
-                    borderColor: const Color(0xFFC4B5FD),
-                    foregroundColor: const Color(0xFF6D28D9),
+                    borderColor: context.palette.tintPurpleBorder,
+                    foregroundColor: context.palette.tintPurpleText,
                     tooltip: 'Abrir modal para guardar compases en XML',
                     onTap: () async {
                       final st = ref.read(accordionSimulatorProvider);
@@ -636,7 +636,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                         ? const Color(0xFF3B82F6)
                         : context.palette.border,
                     foregroundColor: _analyzeBpm
-                        ? const Color(0xFF1D4ED8)
+                        ? context.palette.tintBlueText
                         : context.palette.textMuted,
                     tooltip: 'Incluir detección de BPM en el análisis',
                     onTap: isAnalyzing
@@ -656,7 +656,7 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                         ? const Color(0xFF22C55E)
                         : context.palette.border,
                     foregroundColor: _analyzeChords
-                        ? const Color(0xFF15803D)
+                        ? context.palette.tintGreenText
                         : context.palette.textMuted,
                     tooltip: 'Incluir detección de tono y acordes',
                     onTap: isAnalyzing

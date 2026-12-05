@@ -305,18 +305,18 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                   children: [
                     Row(
                       children: [
-                        const FaIcon(
+                        FaIcon(
                           FontAwesomeIcons.floppyDisk,
                           size: 12,
-                          color: Color(0xFF0369A1),
+                          color: context.palette.tintBlueText,
                         ),
                         const SizedBox(width: 6),
-                        const Text(
+                        Text(
                           'Guardar compases actuales',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0369A1),
+                            color: context.palette.tintBlueText,
                           ),
                         ),
                         const Spacer(),
@@ -552,15 +552,15 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                               borderRadius:
                                                   BorderRadius.circular(5),
                                               border: Border.all(
-                                                color: const Color(0xFF7DD3FC),
+                                                color: context.palette.tintBlueBorder,
                                               ),
                                             ),
                                             child: Text(
                                               item.version,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 9.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF0369A1),
+                                                color: context.palette.tintBlueText,
                                               ),
                                             ),
                                           ),
@@ -662,8 +662,8 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                     borderRadius: BorderRadius.circular(7),
                     border: Border.all(
                       color: _statusIsError
-                          ? const Color(0xFFFCA5A5)
-                          : const Color(0xFF86EFAC),
+                          ? context.palette.tintRedBorder
+                          : context.palette.tintGreenBorder,
                     ),
                   ),
                   child: Text(
@@ -672,8 +672,8 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: _statusIsError
-                          ? const Color(0xFFB91C1C)
-                          : const Color(0xFF15803D),
+                          ? context.palette.tintRedText
+                          : context.palette.tintGreenText,
                     ),
                   ),
                 ),

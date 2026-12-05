@@ -79,7 +79,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
             isActive: state.showDiapason1,
             activeBg: context.palette.tintGreen,
             activeBorder: const Color(0xFF16A34A),
-            activeText: const Color(0xFF15803D),
+            activeText: context.palette.tintGreenText,
             onTap: notifier.toggleDiapason1,
           ),
           const SizedBox(width: 6),
@@ -89,7 +89,7 @@ class TrackInfoCardWidget extends ConsumerWidget {
             isActive: state.showDiapason2,
             activeBg: context.palette.tintBlue,
             activeBorder: const Color(0xFF0284C7),
-            activeText: const Color(0xFF0369A1),
+            activeText: context.palette.tintBlueText,
             onTap: notifier.toggleDiapason2,
           ),
           const SizedBox(width: 8),
@@ -311,9 +311,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
                       FontAwesomeIcons.magnifyingGlassChart,
                       size: 18,
                       color: state.areChordsApplied
-                          ? const Color(0xFF15803D)
+                          ? context.palette.tintGreenText
                           : state.isAnalyzingAudio
-                              ? const Color(0xFFD97706)
+                              ? context.palette.tintAmberText
                               : context.palette.textMuted,
                     ),
                     const SizedBox(height: 4),
@@ -327,9 +327,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
                         fontSize: 8.0,
                         fontWeight: FontWeight.w800,
                         color: state.areChordsApplied
-                            ? const Color(0xFF15803D)
+                            ? context.palette.tintGreenText
                             : state.isAnalyzingAudio
-                                ? const Color(0xFFB45309)
+                                ? context.palette.tintAmberText
                                 : context.palette.textMuted,
                       ),
                     ),
@@ -876,11 +876,11 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
     if (activeCount == 3) {
       bg = context.palette.tintGreen;
       border = const Color(0xFF16A34A);
-      fg = const Color(0xFF15803D);
+      fg = context.palette.tintGreenText;
     } else if (activeCount > 0) {
       bg = context.palette.tintBlue;
       border = const Color(0xFF0284C7);
-      fg = const Color(0xFF0369A1);
+      fg = context.palette.tintBlueText;
     } else {
       bg = context.palette.surfaceMuted;
       border = context.palette.border;
@@ -914,10 +914,10 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.link,
                         size: 11,
-                        color: Color(0xFF0369A1),
+                        color: context.palette.tintBlueText,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -941,12 +941,12 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        child: const Text(
+                        child: Text(
                           'Todo',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF15803D),
+                            color: context.palette.tintGreenText,
                           ),
                         ),
                       ),
