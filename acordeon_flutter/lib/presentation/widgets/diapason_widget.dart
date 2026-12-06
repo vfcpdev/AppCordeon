@@ -440,8 +440,13 @@ class DiapasonWidget extends ConsumerWidget {
                   : (activeChordPitchClasses.contains(btn.push % 12) &&
                       matchesOctave(btn.push)));
 
+          final isChordActiveInCurrentBellows =
+              (currentBellows == BellowsMode.pull && isChordPull) ||
+              (currentBellows == BellowsMode.push && isChordPush) ||
+              (currentBellows == BellowsMode.both &&
+                  (isChordPull || isChordPush));
           final isChordArrow =
-              (isChordPull || isChordPush) && !chordArrowAssigned;
+              isChordActiveInCurrentBellows && !chordArrowAssigned;
           if (isChordArrow) {
             chordArrowAssigned = true;
           }

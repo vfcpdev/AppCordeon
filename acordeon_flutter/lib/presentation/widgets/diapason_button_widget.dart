@@ -111,17 +111,13 @@ class DiapasonButtonWidget extends StatelessWidget {
             Builder(
               builder: (context) {
                 final BellowsMode arrowBellows;
-                if (isPressed &&
-                    (bellowsMode == BellowsMode.push ||
-                        bellowsMode == BellowsMode.pull)) {
+                if (bellowsMode == BellowsMode.push ||
+                    bellowsMode == BellowsMode.pull) {
                   arrowBellows = bellowsMode;
                 } else if (isChordPush && !isChordPull) {
                   arrowBellows = BellowsMode.push;
                 } else if (isChordPull && !isChordPush) {
                   arrowBellows = BellowsMode.pull;
-                } else if (bellowsMode == BellowsMode.push ||
-                    bellowsMode == BellowsMode.pull) {
-                  arrowBellows = bellowsMode;
                 } else {
                   arrowBellows = BellowsMode.pull;
                 }
