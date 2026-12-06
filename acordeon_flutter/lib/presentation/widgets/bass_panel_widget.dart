@@ -14,6 +14,17 @@ import 'bass_rhythm_capture_dialog.dart';
 import 'bass_rhythm_pattern_library_dialog.dart';
 import 'bpm_input_control.dart';
 
+class CloseBassesNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggle() => state = !state;
+}
+
+final showCloseBassesProvider = NotifierProvider<CloseBassesNotifier, bool>(
+  CloseBassesNotifier.new,
+);
+
 class BassPanelWidget extends ConsumerWidget {
   final int accordionNumber;
 
@@ -137,13 +148,11 @@ class BassPanelWidget extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.max,
                     children: [
-                      Text(
-                        'Bajos',
-                        key: ValueKey('bass_panel_title_$accordionNumber'),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF059669),
+                      const Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: _BassBpmCompactWidget(),
                         ),
                       ),
                       const Spacer(),
@@ -181,6 +190,53 @@ class BassPanelWidget extends ConsumerWidget {
               ),
 
             // Cuerpo: Checkboxes de hilera fuera del contenedor + Tablero de bajos
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4.0),
+              child: InkWell(
+                key: ValueKey('toggle_close_basses_btn_$accordionNumber'),
+                onTap: () => ref.read(showCloseBassesProvider.notifier).toggle(),
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: ref.watch(showCloseBassesProvider)
+                        ? context.palette.tintBlue
+                        : context.palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: ref.watch(showCloseBassesProvider)
+                          ? context.palette.tintBlueBorder
+                          : context.palette.border,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FaIcon(
+                        ref.watch(showCloseBassesProvider)
+                            ? FontAwesomeIcons.eye
+                            : FontAwesomeIcons.eyeSlash,
+                        size: 10,
+                        color: ref.watch(showCloseBassesProvider)
+                            ? context.palette.tintBlueText
+                            : context.palette.textMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Cercanos',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: ref.watch(showCloseBassesProvider)
+                              ? context.palette.tintBlueText
+                              : context.palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
               child: Row(
@@ -509,8 +565,15 @@ class BassPanelWidget extends ConsumerWidget {
             btnIndex: btn.btnIndex,
           );
 
-          final isChordPull = pullMatch.isMatch;
-          final isChordPush = pushMatch.isMatch;
+          final showClose = ProviderScope.containerOf(context).read(showCloseBassesProvider);
+          final effectivePullMatch = (!showClose && pullMatch == BassMatchType.close)
+              ? BassMatchType.none
+              : pullMatch;
+          final effectivePushMatch = (!showClose && pushMatch == BassMatchType.close)
+              ? BassMatchType.none
+              : pushMatch;
+          final isChordPull = effectivePullMatch.isMatch;
+          final isChordPush = effectivePushMatch.isMatch;
           final rhythmHit = rhythmHits[rhythmButtonOffset + entry.key];
           final fingerNumber = rhythmHit?.fingerNumberFor(
             rhythmButtonOffset + entry.key,
@@ -625,6 +688,11 @@ class BassPanelWidget extends ConsumerWidget {
                       pushName,
                       pullName,
                       currentBellows,
+                      isHighlighted: isPressed ||
+                          isChordPull ||
+                          isChordPush ||
+                          pullMatch.isMatch ||
+                          pushMatch.isMatch,
                     ),
                   ),
                   if (fingerNumber != null)
@@ -935,13 +1003,14 @@ class BassPanelWidget extends ConsumerWidget {
     BuildContext context,
     String pushName,
     String pullName,
-    BellowsMode bellows,
-  ) {
-    // Texto de las notas de los bajos: claro sobre el fondo negro del botón para máximo contraste.
-    final noteTextColor = context.palette.onSolidAccent;
-    const labelShadows = [
-      Shadow(color: Colors.black54, offset: Offset(0, 0.8), blurRadius: 2.0),
-    ];
+    BellowsMode bellows, {
+    bool isHighlighted = false,
+  }) {
+    // Texto de las notas de los bajos: oscuro cuando el fondo es blanco (resaltado),
+    // claro cuando el fondo es oscuro.
+    final noteTextColor =
+        isHighlighted ? Colors.black : context.palette.onSolidAccent;
+    const labelShadows = <Shadow>[];
     if (bellows == BellowsMode.push) {
       return Text(
         pushName,
@@ -979,10 +1048,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pullName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF4ADE80),
+                    color: isHighlighted ? Colors.black : const Color(0xFF4ADE80),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -1001,10 +1070,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pushName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFFF87171),
+                    color: isHighlighted ? Colors.black : const Color(0xFFF87171),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -1192,4 +1261,205 @@ class BassPanelWidget extends ConsumerWidget {
     );
   }
 
+}
+
+class _BassBpmCompactWidget extends ConsumerWidget {
+  const _BassBpmCompactWidget();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentBpm = ref
+        .watch(accordionSimulatorProvider.select((s) => s.audioReport?.bpm ?? 120))
+        .round()
+        .clamp(40, 240);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: context.palette.border, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'BPM',
+                style: TextStyle(
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.w800,
+                  color: context.palette.textMuted,
+                ),
+              ),
+              SizedBox(
+                width: 60,
+                height: 16,
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2.5,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 5,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 8,
+                    ),
+                  ),
+                  child: Slider(
+                    value: currentBpm.toDouble(),
+                    min: 40.0,
+                    max: 240.0,
+                    activeColor: const Color(0xFF0284C7),
+                    inactiveColor: context.palette.borderSubtle,
+                    onChanged: (v) => notifier.updateAudioBpm(v.round()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 34,
+            child: Text(
+              '$currentBpm',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: context.palette.textPrimary,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: () => notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.minus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: () => notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.plus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _BassBpmCompactWidget extends ConsumerWidget {
+  const _BassBpmCompactWidget();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentBpm = ref
+        .watch(accordionSimulatorProvider.select((s) => s.audioReport?.bpm ?? 120))
+        .round()
+        .clamp(40, 240);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: context.palette.border, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'BPM',
+                style: TextStyle(
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.w800,
+                  color: context.palette.textMuted,
+                ),
+              ),
+              SizedBox(
+                width: 60,
+                height: 16,
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2.5,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 5,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 8,
+                    ),
+                  ),
+                  child: Slider(
+                    value: currentBpm.toDouble(),
+                    min: 40.0,
+                    max: 240.0,
+                    activeColor: const Color(0xFF0284C7),
+                    inactiveColor: context.palette.borderSubtle,
+                    onChanged: (v) => notifier.updateAudioBpm(v.round()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 34,
+            child: Text(
+              '$currentBpm',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: context.palette.textPrimary,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: () => notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.minus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+          InkWell(
+            onTap: () => notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.plus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
