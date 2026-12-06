@@ -315,7 +315,7 @@ class _AccordionButton3DPainter extends CustomPainter {
                 ).createShader(Rect.fromCircle(center: center, radius: radius)))
               : pullPaint;
           canvas.save();
-          canvas.clipRect(Rect.fromLTWH(0, 0, size.width / 2, size.height));
+          canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height / 2));
           canvas.drawCircle(center, radius, effectivePullPaint);
           canvas.restore();
         }
@@ -332,7 +332,7 @@ class _AccordionButton3DPainter extends CustomPainter {
                 ).createShader(Rect.fromCircle(center: center, radius: radius)))
               : pushPaint;
           canvas.save();
-          canvas.clipRect(Rect.fromLTWH(size.width / 2, 0, size.width / 2, size.height));
+          canvas.clipRect(Rect.fromLTWH(0, size.height / 2, size.width, size.height / 2));
           canvas.drawCircle(center, radius, effectivePushPaint);
           canvas.restore();
         }
