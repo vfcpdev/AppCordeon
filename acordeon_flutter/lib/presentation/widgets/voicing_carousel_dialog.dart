@@ -559,10 +559,13 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                         .read(accordionSimulatorProvider.notifier)
                         .applyVoicingSelection(
                           voicingIndex: _currentIndex,
-                          bellows: _lockedBellows,
+                          bellows: _showAllBellows
+                              ? BellowsMode.both
+                              : _lockedBellows,
                           accordionNumber: widget.accordionNumber,
                           chordSymbol: widget.chordSymbol,
                           setAsDefault: _setAsDefault,
+                          applyToAllMatching: _applyToAllMatching,
                         );
                   },
                 ),

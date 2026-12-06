@@ -6525,6 +6525,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required int accordionNumber,
     String chordSymbol = '',
     bool setAsDefault = false,
+    bool applyToAllMatching = false,
   }) {
     if (setAsDefault && chordSymbol.isNotEmpty) {
       final entry = (index: voicingIndex, bellows: bellows);
