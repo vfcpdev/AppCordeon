@@ -1,4 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -29,6 +31,24 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
   late final TextEditingController _versionController;
   List<CompasXmlRecord> _items = const [];
   String _folderPath = '';
+  String? _defaultFolderPath;
+  String? _selectedFileName;
+  static const _kDefaultFolderKey = 'compas_default_folder_v1';
+
+  Future<void> _pickDefaultFolder() async {
+    final selected = await FilePicker.getDirectoryPath(
+      dialogTitle: 'Seleccionar carpeta predeterminada de compases',
+    );
+    if (selected == null || selected.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kDefaultFolderKey, selected);
+    if (!mounted) return;
+    setState(() {
+      _defaultFolderPath = selected;
+      _folderPath = selected;
+    });
+    _setStatus('Carpeta predeterminada actualizada.');
+  }
   String? _statusMessage;
   bool _statusIsError = false;
 
@@ -102,7 +122,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
 
     if (saved != null) {
       _refreshList();
-      _setStatus('Guardado "${saved.audioName}" (${saved.version}) en XML.');
+      _setStatus('Guardado "${saved.audioName}" (${saved.version}) en JSON.');
     } else {
       _setStatus('No se pudo guardar el archivo XML en disco.', isError: true);
     }
@@ -140,6 +160,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
 
   void _handleLoadItem(CompasXmlRecord item) {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    notifier.deleteAllGridChords();
     final loaded = notifier.loadMeasuresFromXml(
       item.rawXml,
       fileName: item.fileName,
@@ -229,7 +250,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Guardar e Importar Compases (XML)',
+                          'Guardar e Importar Compases (JSON)',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
@@ -277,13 +298,34 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        _folderPath,
+                        _defaultFolderPath ?? _folderPath,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10,
                           fontFamily: 'monospace',
                           color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: _pickDefaultFolder,
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          _defaultFolderPath != null
+                              ? 'Predeterminada'
+                              : 'Cambiar carpeta',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),
@@ -514,16 +556,34 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: context.palette.surfaceMuted,
+                              color: _selectedFileName == item.fileName
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primary.withValues(alpha: 0.12)
+                                  : context.palette.surfaceMuted,
                               borderRadius: BorderRadius.circular(9),
                               border: Border.all(
-                                color: context.palette.border,
+                                color: _selectedFileName == item.fileName
+                                    ? Theme.of(context).colorScheme.primary
+                                    : context.palette.border,
+                                width: _selectedFileName == item.fileName
+                                    ? 1.4
+                                    : 1.0,
                               ),
                             ),
                             child: Row(
                               children: [
                                 Expanded(
-                                  child: Column(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(6),
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedFileName = item.fileName;
+                                        _nameController.text = item.audioName;
+                                        _versionController.text = item.version;
+                                      });
+                                    },
+                                    child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
@@ -587,6 +647,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                                         ),
                                     ],
                                   ),
+                                ),
                                 ),
                                 const SizedBox(width: 6),
                                 Tooltip(

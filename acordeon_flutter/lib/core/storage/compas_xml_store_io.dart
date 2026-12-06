@@ -36,7 +36,8 @@ List<CompasXmlRecord> listSavedCompasXml() {
     final records = <CompasXmlRecord>[];
     for (final entity in dir.listSync()) {
       if (entity is! File) continue;
-      if (!entity.path.toLowerCase().endsWith('.xml')) continue;
+      final lowerPath = entity.path.toLowerCase();
+      if (!lowerPath.endsWith('.json') && !lowerPath.endsWith('.xml')) continue;
       final name = entity.uri.pathSegments.isNotEmpty
           ? entity.uri.pathSegments.last
           : entity.path.split(Platform.pathSeparator).last;

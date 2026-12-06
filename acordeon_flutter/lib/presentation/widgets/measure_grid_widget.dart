@@ -4776,6 +4776,22 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     color: context.palette.tintGreenText,
                   ),
                 ),
+                IconButton(
+                  key: const ValueKey('compas_import_bar_btn'),
+                  tooltip: 'Importar archivo de compás (.xml / .json)',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => const CompasLibraryDialog(),
+                  ),
+                  icon: FaIcon(
+                    FontAwesomeIcons.fileImport,
+                    size: 13,
+                    color: context.palette.tintBlueText,
+                  ),
+                ),
               ],
             ),
             ),
