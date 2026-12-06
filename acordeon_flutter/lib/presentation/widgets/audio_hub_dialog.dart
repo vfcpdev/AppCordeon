@@ -7,6 +7,7 @@ import '../../core/theme/app_palette.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
 import 'compas_library_dialog.dart';
+import 'floating_timeline_compas_widget.dart';
 import 'mic_capture_dialog.dart';
 import 'score_viewer_dialog.dart';
 import 'tuning_picker_dialog.dart';
@@ -549,13 +550,11 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                 ? const MicCaptureDialog(embedded: true)
                                 : Stack(
                                     children: [
-                                      AudioAnalysisDialog(
-                                        fileName: _selectedBankFile
-                                                ?.uri.pathSegments.last ??
-                                            state.loadedAudioFileName ??
-                                            '',
-                                        embedded: true,
+                                    const Positioned.fill(
+                                      child: FloatingTimelineCompasWidget(
+                                        isEmbedded: true,
                                       ),
+                                    ),
                                       Positioned(
                                         top: 8,
                                         right: 12,
