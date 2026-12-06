@@ -72,6 +72,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+          // ─── Botón cuadrado de Micrófono (Windows) a la izquierda de A1 y A2 ─
+          const _LiveMicSquareBtn(),
+          const SizedBox(width: 6),
           // ─── Botones A1 (Verde) y A2 (Azul) a la izquierda de Subir Audio ─
           _AccordionToggleSquareBtn(
             key: const ValueKey('track_toggle_a1_btn'),
@@ -1371,6 +1374,133 @@ class _GroupedOptionBadge extends StatelessWidget {
 }
 
 /// Botón cuadrado (68x68) con ícono de acordeón para alternar A1 (Verde) y A2 (Azul).
+class _LiveMicSquareBtn extends StatefulWidget {
+  const _LiveMicSquareBtn();
+
+  @override
+  State<_LiveMicSquareBtn> createState() => _LiveMicSquareBtnState();
+}
+
+class _LiveMicSquareBtnState extends State<_LiveMicSquareBtn> {
+  bool _isListening = false;
+  Timer? _pollTimer;
+  String? _detectedNote;
+  String? _detectedChord;
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    if (_isListening) {
+      AcordeonEngineFFI.instance.stopMicCapture();
+    }
+    super.dispose();
+  }
+
+  void _toggleMic() {
+    if (_isListening) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+      AcordeonEngineFFI.instance.stopMicCapture();
+      setState(() {
+        _isListening = false;
+        _detectedNote = null;
+        _detectedChord = null;
+      });
+      return;
+    }
+
+    final started = AcordeonEngineFFI.instance.startMicCapture();
+    if (!started) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo iniciar el micrófono (requiere acordeon_engine.dll actualizado en Windows).',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isListening = true);
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      final raw = AcordeonEngineFFI.instance.pollMicDetectionJson();
+      if (raw == null || !mounted) return;
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        setState(() {
+          _detectedNote = map['noteName'] as String?;
+          _detectedChord = map['chordSymbol'] as String?;
+        });
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final subLabel = _isListening
+        ? (_detectedNote ?? _detectedChord ?? 'ON')
+        : 'Mic';
+    return Tooltip(
+      message: _isListening
+          ? 'Detener micrófono (${_detectedNote ?? '—'} · ${_detectedChord ?? '—'})'
+          : 'Capturar sonido de acordeón real (Windows)',
+      child: InkWell(
+        key: const ValueKey('live_mic_accordion_btn'),
+        onTap: _toggleMic,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 48,
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          decoration: BoxDecoration(
+            color: _isListening
+                ? const Color(0xFFDC2626)
+                : palette.surfaceMuted,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: _isListening ? const Color(0xFF991B1B) : palette.border,
+              width: 1.0,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(
+                _isListening
+                    ? FontAwesomeIcons.microphoneLines
+                    : FontAwesomeIcons.microphone,
+                size: 16,
+                color: _isListening
+                    ? palette.onSolidAccent
+                    : palette.textSecondary,
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  subLabel,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w800,
+                    color: _isListening
+                        ? palette.onSolidAccent
+                        : palette.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AccordionToggleSquareBtn extends StatelessWidget {
   final String label;
   final bool isActive;
