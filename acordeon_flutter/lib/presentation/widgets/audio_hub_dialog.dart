@@ -74,7 +74,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
       backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 740, maxHeight: 686),
+        constraints: const BoxConstraints(maxWidth: 888, maxHeight: 824),
         child: DefaultTabController(
           length: 3,
           child: Column(
@@ -420,9 +420,34 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                       )
                     : (_selectedTab == 1
                         ? const MicCaptureDialog(embedded: true)
-                        : AudioAnalysisDialog(
-                            fileName: state.loadedAudioFileName ?? '',
-                            embedded: true,
+                        : Stack(
+                            children: [
+                              AudioAnalysisDialog(
+                                fileName: _selectedBankFile?.uri.pathSegments.last ??
+                                    state.loadedAudioFileName ??
+                                    '',
+                                embedded: true,
+                              ),
+                              Positioned(
+                                top: 8,
+                                right: 12,
+                                child: Tooltip(
+                                  message: 'Realizar nuevo análisis',
+                                  child: IconButton(
+                                    key: const ValueKey('analysis_reanalyze_btn'),
+                                    onPressed: () => notifier.analyzeLoadedAudio(
+                                      analyzeBpm: _analyzeBpm,
+                                      analyzeChords: _analyzeKey,
+                                    ),
+                                    icon: FaIcon(
+                                      FontAwesomeIcons.arrowsRotate,
+                                      size: 14,
+                                      color: palette.tintBlueText,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           )),
               ),
             ],
