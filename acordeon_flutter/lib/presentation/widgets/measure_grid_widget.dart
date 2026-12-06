@@ -3278,7 +3278,10 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                           ? Colors.white70
                           : context.palette.textFaint,
                     ),
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 10,
+                    ),
                     border: InputBorder.none,
                   ),
                   onChanged: (_) {
