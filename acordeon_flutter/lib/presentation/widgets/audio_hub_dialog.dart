@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -553,7 +554,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                     ),
                                       Positioned(
                                         top: 6,
-                                        right: 122,
+                                        left: 165,
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
@@ -609,6 +610,57 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                     state.audioReport!.chords,
                                                   );
                                                   Navigator.of(context).pop();
+                                                },
+                                              ),
+                                              const SizedBox(width: 6),
+                                              _HubOptionSquareBtn(
+                                                key: const ValueKey(
+                                                  'analysis_save_changes_btn',
+                                                ),
+                                                icon:
+                                                    FontAwesomeIcons.floppyDisk,
+                                                title: 'Guardar',
+                                                subtitle: 'Cambios',
+                                                active: true,
+                                                activeBg: palette.tintPurple,
+                                                activeBorder:
+                                                    const Color(0xFF9333EA),
+                                                activeText:
+                                                    palette.tintPurpleText,
+                                                onTap: () async {
+                                                  final report =
+                                                      state.audioReport!;
+                                                  final name =
+                                                      _selectedBankFile?.uri
+                                                              .pathSegments
+                                                              .last ??
+                                                          state
+                                                              .loadedAudioFileName ??
+                                                          'pista';
+                                                  final out = File(
+                                                    '${_playlistDir().path}${Platform.pathSeparator}$name.analysis.json',
+                                                  );
+                                                  await out.writeAsString(
+                                                    jsonEncode({
+                                                      'fileName': name,
+                                                      'bpm': report.bpm,
+                                                      'key': report
+                                                          .mainKey.keyNameLat,
+                                                      'chordsCount':
+                                                          report.chords.length,
+                                                    }),
+                                                  );
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Cambios del análisis guardados.',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
                                                 },
                                               ),
                                             ],
