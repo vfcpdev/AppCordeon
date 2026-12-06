@@ -839,98 +839,45 @@ class _FloatingTimelineCompasWidgetState
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              // Zoom - / +
+                              // Zoom - / + (cuadrados)
                               Tooltip(
                                 message: 'Alejar línea de tiempo',
                                 child: InkWell(
                                   onTap: uiCtrl.zoomOut,
-                                  borderRadius: BorderRadius.circular(5),
+                                  borderRadius: BorderRadius.circular(6),
                                   child: Container(
-                                    width: 24,
-                                    height: 24,
+                                    width: 28,
+                                    height: 28,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: context.palette.borderSubtle,
-                                      borderRadius: BorderRadius.circular(5),
+                                      borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassMinus,
-                                      size: 10,
-                                      color: context.palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 3),
-                              Tooltip(
-                                message: 'Acercar línea de tiempo',
-                                child: InkWell(
-                                  onTap: uiCtrl.zoomIn,
-                                  borderRadius: BorderRadius.circular(5),
-                                  child: Container(
-                                    width: 24,
-                                    height: 24,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: context.palette.borderSubtle,
-                                      borderRadius: BorderRadius.circular(5),
-                                    ),
-                                    child: FaIcon(
-                                      FontAwesomeIcons.magnifyingGlassPlus,
-                                      size: 10,
+                                      size: 11,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              // Maximizar / Restaurar
                               Tooltip(
-                                message: ui.isMaximized
-                                    ? 'Restaurar tamaño'
-                                    : 'Maximizar banda flotante',
+                                message: 'Acercar línea de tiempo',
                                 child: InkWell(
-                                  key: const ValueKey(
-                                    'maximize_floating_timeline_btn',
-                                  ),
-                                  onTap: uiCtrl.toggleMaximize,
-                                  borderRadius: BorderRadius.circular(5),
+                                  onTap: uiCtrl.zoomIn,
+                                  borderRadius: BorderRadius.circular(6),
                                   child: Container(
-                                    width: 24,
-                                    height: 24,
+                                    width: 28,
+                                    height: 28,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: ui.isMaximized
-                                          ? context.palette.tintBlue
-                                          : context.palette.borderSubtle,
-                                      borderRadius: BorderRadius.circular(5),
+                                      color: context.palette.borderSubtle,
+                                      borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: FaIcon(
-                                      ui.isMaximized
-                                          ? FontAwesomeIcons.compress
-                                          : FontAwesomeIcons.expand,
-                                      size: 10,
-                                      color: ui.isMaximized
-                                          ? const Color(0xFF0284C7)
-                                          : context.palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Tooltip(
-                                message: 'Cerrar banda flotante',
-                                child: InkWell(
-                                  key: const ValueKey(
-                                    'close_floating_timeline_btn',
-                                  ),
-                                  onTap: uiCtrl.close,
-                                  borderRadius: BorderRadius.circular(5),
-                                  child: Padding(
-                                    padding: EdgeInsets.all(4),
-                                    child: FaIcon(
-                                      FontAwesomeIcons.xmark,
-                                      size: 13,
+                                      FontAwesomeIcons.magnifyingGlassPlus,
+                                      size: 11,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
@@ -957,11 +904,11 @@ class _FloatingTimelineCompasWidgetState
                         child: Row(
                           children: [
                             Text(
-                              'Acordes del audio:',
+                              'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
                               style: TextStyle(
-                                fontSize: 9.5,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: context.palette.textSecondary,
+                                color: context.palette.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 8),
