@@ -302,35 +302,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
           ],
         ),
       ),
-          Positioned(
-            right: 2,
-            bottom: 2,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeDownRight,
-              child: GestureDetector(
-                onPanUpdate: (d) {
-                  setState(() {
-                    VoicingCarouselDialog.savedWidth =
-                        (VoicingCarouselDialog.savedWidth + d.delta.dx)
-                            .clamp(520.0, 1100.0);
-                    VoicingCarouselDialog.savedHeight =
-                        (VoicingCarouselDialog.savedHeight + d.delta.dy)
-                            .clamp(360.0, 820.0);
-                  });
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: FaIcon(
-                    FontAwesomeIcons.upRightAndDownLeftFromCenter,
-                    size: 10,
-                    color: context.palette.textFaint,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -866,6 +837,35 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
 
           ],
         ),
+      ),
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeDownRight,
+              child: GestureDetector(
+                onPanUpdate: (d) {
+                  setState(() {
+                    VoicingCarouselDialog.savedWidth =
+                        (VoicingCarouselDialog.savedWidth + d.delta.dx)
+                            .clamp(520.0, 1100.0);
+                    VoicingCarouselDialog.savedHeight =
+                        (VoicingCarouselDialog.savedHeight + d.delta.dy)
+                            .clamp(360.0, 820.0);
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: FaIcon(
+                    FontAwesomeIcons.upRightAndDownLeftFromCenter,
+                    size: 10,
+                    color: context.palette.textFaint,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
