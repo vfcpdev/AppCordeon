@@ -128,7 +128,7 @@ class BassPanelWidget extends ConsumerWidget {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
             // Cabecera del panel de bajos (compacta en dos micro-filas para ajustar al ancho de los botones)
             Container(
@@ -247,7 +247,7 @@ class BassPanelWidget extends ConsumerWidget {
                   const SizedBox(width: 4),
                   Container(
                     key: ValueKey('bass_panel_board_$accordionNumber'),
-                    padding: const EdgeInsets.only(left: 14.0, right: 8.0, top: 8.0, bottom: 8.0),
+                    padding: const EdgeInsets.only(left: 8.0, right: 4.0, top: 6.0, bottom: 6.0),
                     decoration: BoxDecoration(
                       color: context.palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
