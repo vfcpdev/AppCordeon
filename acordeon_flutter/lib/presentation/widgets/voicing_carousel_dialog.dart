@@ -13,7 +13,7 @@ import 'voicing_gallery_widget.dart';
 /// de un acorde directamente sobre una réplica reducida del diapasón.
 class VoicingCarouselDialog extends ConsumerStatefulWidget {
   static double? savedTop;
-  static double? savedRight;
+  static double? savedLeft;
   static double savedWidth = 720;
   static double savedHeight = 520;
 
@@ -843,34 +843,39 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                         ),
                         const SizedBox(height: 8),
                       ],
-                      VoicingGalleryWidget(
-                        items: galleryItems,
-                        selectedIndex: _currentIndex,
-                        rows: rows,
-                        maxHeight: (_activeTab == 1 ? panelH - 38 : panelH)
-                            .clamp(120.0, 900.0),
-                        onSelect: (idx) {
-                          if (idx < voicings.length) {
-                            setState(() => _editingCustomId = null);
-                            _selectVoicing(voicings, idx);
-                          } else {
-                            final c = customVoicings[idx - voicings.length];
-                            setState(() {
-                              _currentIndex = idx;
-                              _editingCustomId = c.id;
-                              _lockedBellows = c.bellows;
-                              _customNameController.text = c.name;
-                              _customButtonIds
-                                ..clear()
-                                ..addAll(c.buttonIds);
-                              if (_activeTab == 0) {
-                                _editedButtonIds =
-                                    Set<String>.from(c.buttonIds);
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (ctx, gConstraints) => VoicingGalleryWidget(
+                            items: galleryItems,
+                            selectedIndex: _currentIndex,
+                            rows: rows,
+                            maxHeight: gConstraints.maxHeight,
+                            onSelect: (idx) {
+                              if (idx < voicings.length) {
+                                setState(() => _editingCustomId = null);
+                                _selectVoicing(voicings, idx);
+                              } else {
+                                final c =
+                                    customVoicings[idx - voicings.length];
+                                setState(() {
+                                  _currentIndex = idx;
+                                  _editingCustomId = c.id;
+                                  _lockedBellows = c.bellows;
+                                  _customNameController.text = c.name;
+                                  _customButtonIds
+                                    ..clear()
+                                    ..addAll(c.buttonIds);
+                                  if (_activeTab == 0) {
+                                    _editedButtonIds = Set<String>.from(
+                                      c.buttonIds,
+                                    );
+                                  }
+                                });
+                                _playCurrentVoicing();
                               }
-                            });
-                            _playCurrentVoicing();
-                          }
-                        },
+                            },
+                          ),
+                        ),
                       ),
                     ],
                   ),

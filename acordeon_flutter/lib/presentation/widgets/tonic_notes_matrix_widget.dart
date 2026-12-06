@@ -100,8 +100,8 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                             .freeChordType;
                                         final chordLabel =
                                             '$rootName${type == 'maj' || type.isEmpty ? '' : ' $type'}';
-                                        double panelRight =
-                                            VoicingCarouselDialog.savedRight ??
+                                        double panelLeft =
+                                            VoicingCarouselDialog.savedLeft ??
                                             24;
                                         double panelTop =
                                             VoicingCarouselDialog.savedTop ??
@@ -112,7 +112,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                             builder: (ctx, setOverlayState) =>
                                                 Positioned(
                                               top: panelTop,
-                                              right: panelRight,
+                                              left: panelLeft,
                                               child: VoicingCarouselDialog(
                                                 accordionNumber: 1,
                                                 chordSymbol: chordLabel,
@@ -122,15 +122,15 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                                     panelTop = (panelTop +
                                                             delta.dy)
                                                         .clamp(0.0, 900.0);
-                                                    panelRight = (panelRight -
+                                                    panelLeft = (panelLeft +
                                                             delta.dx)
                                                         .clamp(0.0, 1400.0);
                                                     VoicingCarouselDialog
                                                             .savedTop =
                                                         panelTop;
                                                     VoicingCarouselDialog
-                                                            .savedRight =
-                                                        panelRight;
+                                                            .savedLeft =
+                                                        panelLeft;
                                                   });
                                                 },
                                               ),

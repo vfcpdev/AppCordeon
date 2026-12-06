@@ -125,14 +125,14 @@ class DiapasonWidget extends ConsumerWidget {
                         ? '${ChordCatalog.latinRootNames[s.freeChordRoot]}${s.freeChordType == 'maj' ? '' : ' ${s.freeChordType}'}'
                         : '');
               if (chordLabel.isEmpty) return;
-              double panelRight = VoicingCarouselDialog.savedRight ?? 24;
+              double panelLeft = VoicingCarouselDialog.savedLeft ?? 24;
               double panelTop = VoicingCarouselDialog.savedTop ?? 64;
               late OverlayEntry entry;
               entry = OverlayEntry(
                 builder: (ctx) => StatefulBuilder(
                   builder: (ctx, setOverlayState) => Positioned(
                     top: panelTop,
-                    right: panelRight,
+                    left: panelLeft,
                     child: VoicingCarouselDialog(
                       accordionNumber: accordionNumber,
                       chordSymbol: chordLabel,
@@ -140,10 +140,10 @@ class DiapasonWidget extends ConsumerWidget {
                       onDragDelta: (delta) {
                         setOverlayState(() {
                           panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
-                          panelRight =
-                              (panelRight - delta.dx).clamp(0.0, 1400.0);
+                          panelLeft =
+                              (panelLeft + delta.dx).clamp(0.0, 1400.0);
                           VoicingCarouselDialog.savedTop = panelTop;
-                          VoicingCarouselDialog.savedRight = panelRight;
+                          VoicingCarouselDialog.savedLeft = panelLeft;
                         });
                       },
                     ),
