@@ -45,7 +45,9 @@ class VoicingGalleryCard extends StatelessWidget {
     final isPush = item.bellows == BellowsMode.push;
     final bellowsColor =
         isPush ? context.palette.tintRedText : context.palette.tintGreenText;
-    final accentColor = item.isCustom ? const Color(0xFFF59E0B) : bellowsColor;
+    final accentColor = item.isCustom
+        ? Theme.of(context).colorScheme.tertiary
+        : bellowsColor;
 
     return InkWell(
       borderRadius: BorderRadius.circular(10),
@@ -74,7 +76,9 @@ class VoicingGalleryCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
-                      color: isSelected ? accentColor : Colors.white,
+                      color: isSelected
+                          ? accentColor
+                          : context.palette.onSolidAccent,
                     ),
                   ),
                 ),

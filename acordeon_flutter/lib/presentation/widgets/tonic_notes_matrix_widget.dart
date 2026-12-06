@@ -84,10 +84,17 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                 onDoubleTap: isNoteOnly
                                     ? null
                                     : () {
-                                        notifier.setFreeChordRoot(
-                                          rootIndex,
-                                          noteOnly: false,
-                                        );
+                                        if (ref
+                                                .read(
+                                                  accordionSimulatorProvider,
+                                                )
+                                                .freeChordRoot !=
+                                            rootIndex) {
+                                          notifier.setFreeChordRoot(
+                                            rootIndex,
+                                            noteOnly: false,
+                                          );
+                                        }
                                         final type = ref
                                             .read(accordionSimulatorProvider)
                                             .freeChordType;

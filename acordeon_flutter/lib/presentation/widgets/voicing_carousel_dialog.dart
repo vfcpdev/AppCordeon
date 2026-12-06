@@ -176,7 +176,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   }) {
     final enabled = onTap != null;
     final fg = filled
-        ? Colors.white
+        ? context.palette.onSolidAccent
         : (enabled
             ? (color ?? context.palette.textPrimary)
             : context.palette.textFaint);
@@ -191,12 +191,12 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: filled
-                ? (color ?? const Color(0xFF059669))
+                ? (color ?? context.palette.tintGreenText)
                 : context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: filled
-                  ? (color ?? const Color(0xFF059669))
+                  ? (color ?? context.palette.tintGreenText)
                   : context.palette.border,
               width: 0.9,
             ),
@@ -482,7 +482,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                       ? FontAwesomeIcons.layerGroup
                       : FontAwesomeIcons.square,
                   filled: _applyToAllMatching,
-                  color: const Color(0xFF2563EB),
+                  color: Theme.of(context).colorScheme.primary,
                   onTap: () => setState(
                     () => _applyToAllMatching = !_applyToAllMatching,
                   ),
@@ -492,7 +492,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   tooltip: 'Voicings (galería)',
                   icon: FontAwesomeIcons.tableCells,
                   filled: _activeTab == 0,
-                  color: const Color(0xFF059669),
+                  color: context.palette.tintGreenText,
                   onTap: () => setState(() => _activeTab = 0),
                 ),
                 const SizedBox(width: 3),
@@ -500,7 +500,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   tooltip: 'Personalizar voicing',
                   icon: FontAwesomeIcons.sliders,
                   filled: _activeTab == 1,
-                  color: const Color(0xFFF59E0B),
+                  color: Theme.of(context).colorScheme.tertiary,
                   onTap: () => setState(() => _activeTab = 1),
                 ),
                 const Spacer(),
@@ -528,7 +528,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   tooltip: 'Aplicar',
                   icon: FontAwesomeIcons.check,
                   filled: true,
-                  color: const Color(0xFF059669),
+                  color: context.palette.tintGreenText,
                   onTap: () {
                     ref
                         .read(accordionSimulatorProvider.notifier)
