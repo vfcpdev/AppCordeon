@@ -1,3 +1,4 @@
+use super::chord_mlp::ChordMlpModel;
 use super::types::{BeatChordAnalysis, DetectedChordSegment, KeyDetectionResult};
 
 pub const NOTE_NAMES_LAT_SHARP: [&str; 12] = [
@@ -276,6 +277,7 @@ fn score_tonal_states(
 ) {
     let bass_norm_sq: f32 = bass.iter().map(|v| v * v).sum();
     let has_bass = bass_norm_sq > 1e-4;
+    let mlp_probs = ChordMlpModel::predict_probs(harmony, bass);
 
     for (idx, tpl) in templates.iter().enumerate() {
         let prof = &CHORD_PROFILES[tpl.prof_idx];
@@ -326,8 +328,20 @@ fn score_tonal_states(
         };
 
         let prior = diatonic_prior(tpl.root, prof.profile_type, main_key);
+        let mlp_q_idx = match prof.profile_type {
+            "maj" => Some(0),
+            "min" => Some(1),
+            "dom7" => Some(2),
+            "min7" => Some(3),
+            "sus2" => Some(4),
+            "sus4" => Some(5),
+            _ => None,
+        };
+        let mlp_bonus = mlp_q_idx
+            .map(|q| mlp_probs[tpl.root * ChordMlpModel::NUM_QUALITIES + q] * 0.35)
+            .unwrap_or(0.0);
 
-        out_scores[idx] = dot - 0.28 * out_energy - prof.complexity_cost - ext_penalty + bass_score + prior;
+        out_scores[idx] = dot - 0.28 * out_energy - prof.complexity_cost - ext_penalty + bass_score + prior + mlp_bonus;
     }
 }
 
