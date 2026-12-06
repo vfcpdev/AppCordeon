@@ -4544,26 +4544,22 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
           InkWell(
             key: const ValueKey('compas_bpm_dec_btn'),
             onTap: () => notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: FaIcon(
-                FontAwesomeIcons.minus,
-                size: 9,
-                color: context.palette.textSecondary,
+                  FontAwesomeIcons.minus,
+                  size: 11,
+                  color: context.palette.textSecondary,
+                ),
               ),
             ),
           ),
           InkWell(
             key: const ValueKey('compas_bpm_inc_btn'),
             onTap: () => notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: FaIcon(
-                FontAwesomeIcons.plus,
-                size: 9,
-                color: context.palette.textSecondary,
-              ),
-            ),
+            borderRadius: BorderRadius.circular(5),
+            child: SizedBox(
+              width: 26,
+              height: 26,
+              child: Center(
+                child: FaIcon(
           ),
         ],
       ),

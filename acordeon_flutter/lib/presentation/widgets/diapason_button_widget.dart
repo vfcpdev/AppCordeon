@@ -8,13 +8,14 @@ import 'accordion_button_3d.dart';
 class DiapasonButtonWidget extends StatelessWidget {
   final int btnIndex;
   final int pushMidi;
-  final int pullMidi;
+  final i
   final bool isPressed;
   final bool isDetectorSelected;
   final bool isChordPull;
   final bool isChordPush;
   final bool showGloss;
   final bool hasActiveChord;
+  final bool showBellowsArrow;
   final BellowsMode bellowsMode;
   final NotationMode notation;
   final int tuningOffset;
@@ -33,6 +34,7 @@ class DiapasonButtonWidget extends StatelessWidget {
     this.isChordPush = false,
     this.showGloss = true,
     this.hasActiveChord = false,
+    this.showBellowsArrow = false,
     required this.bellowsMode,
     required this.notation,
     required this.tuningOffset,
@@ -104,40 +106,48 @@ class DiapasonButtonWidget extends StatelessWidget {
             child: _buildNoteContent(context, pushName, pullName, bodyTinted),
           ),
 
-          // Insignia flotante de fuelle al presionar (CSS .bellows-action-pill: Abre / Cierra)
-          if (isPressed && (bellowsMode == BellowsMode.push || bellowsMode == BellowsMode.pull))
-            Positioned(
-              top: -13,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                curve: Curves.easeOutBack,
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
-                decoration: BoxDecoration(
-                  color: bellowsMode == BellowsMode.push ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
-                    color: bellowsMode == BellowsMode.push ? const Color(0xFFFCA5A5) : const Color(0xFF86EFAC),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: bellowsMode == BellowsMode.push
-                          ? const Color(0xFFDC2626).withValues(alpha: 0.85)
-                          : const Color(0xFF16A34A).withValues(alpha: 0.85),
-                      blurRadius: 10,
-                      spreadRadius: 1,
+          // Miniflecha sólida de dirección de fuelle (centrada a la derecha del círculo)
+          if (showBellowsArrow) ...[
+            Builder(
+              builder: (context) {
+                final BellowsMode? arrowBellows;
+                if (isPressed &&
+                    (bellowsMode == BellowsMode.push ||
+                        bellowsMode == BellowsMode.pull)) {
+                  arrowBellows = bellowsMode;
+                } else if (isChordPush && !isChordPull) {
+                  arrowBellows = BellowsMode.push;
+                } else if (isChordPull && !isChordPush) {
+                  arrowBellows = BellowsMode.pull;
+                } else if (bellowsMode == BellowsMode.push ||
+                    bellowsMode == BellowsMode.pull) {
+                  arrowBellows = bellowsMode;
+                } else {
+                  arrowBellows = null;
+                }
+                if (arrowBellows == null) return const SizedBox.shrink();
+                final isPush = arrowBellows == BellowsMode.push;
+                return Positioned(
+                  right: 2.5,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: FaIcon(
+                        isPush
+                            ? FontAwesomeIcons.caretRight
+                            : FontAwesomeIcons.caretLeft,
+                        size: 9.0,
+                        color: isPush
+                            ? context.palette.tintRedText
+                            : context.palette.tintGreenText,
+                      ),
                     ),
-                  ],
-                ),
-                child: FaIcon(
-                  bellowsMode == BellowsMode.push
-                      ? FontAwesomeIcons.arrowRight
-                      : FontAwesomeIcons.arrowLeft,
-                  size: 8.5,
-                  color: context.palette.onSolidAccent,
-                ),
-              ),
+                  ),
+                );
+              },
             ),
+          ],
         ],
       ),
     );

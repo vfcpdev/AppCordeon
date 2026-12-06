@@ -394,6 +394,8 @@ class DiapasonWidget extends ConsumerWidget {
         !isPlayingScale &&
         activeCompasVoicing != null;
 
+    var chordArrowAssigned = false;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -438,6 +440,12 @@ class DiapasonWidget extends ConsumerWidget {
                   : (activeChordPitchClasses.contains(btn.push % 12) &&
                       matchesOctave(btn.push)));
 
+          final isChordArrow =
+              (isChordPull || isChordPush) && !chordArrowAssigned;
+          if (isChordArrow) {
+            chordArrowAssigned = true;
+          }
+
           return Padding(
             padding: const EdgeInsets.only(bottom: 8.0),
             child: DiapasonButtonWidget(
@@ -450,6 +458,7 @@ class DiapasonWidget extends ConsumerWidget {
               isChordPush: isChordPush,
               showGloss: !isPrimary,
               hasActiveChord: activeChordPitchClasses.isNotEmpty,
+              showBellowsArrow: isPressed || isDetector || isChordArrow,
               bellowsMode: currentBellows,
               notation: notation,
               tuningOffset: currentTuning.offset,
