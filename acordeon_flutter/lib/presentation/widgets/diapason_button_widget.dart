@@ -98,6 +98,7 @@ class DiapasonButtonWidget extends StatelessWidget {
             isChordPull: isChordPull,
             isChordPush: isChordPush,
             showGloss: showGloss,
+            hasActiveChord: !showGloss,
             child: _buildNoteContent(context, pushName, pullName, bodyTinted),
           ),
 
