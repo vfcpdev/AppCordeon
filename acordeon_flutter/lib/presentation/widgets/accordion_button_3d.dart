@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/constants/enums.dart';
 
@@ -266,15 +266,6 @@ class _AccordionButton3DPainter extends CustomPainter {
             Color(0xFF334155),
           ],
           stops: const [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-          center: const Alignment(-0.30, -0.30),
-          radius: 0.90,
-          colors: const [
-            Color(0xFFD8D2C6),
-            Color(0xFFC9C1B3),
-            Color(0xFFB0A797),
-          ],
-          stops: const [0.0, 0.65, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       }
     }
