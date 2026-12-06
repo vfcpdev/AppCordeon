@@ -4,6 +4,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../core/theme/app_palette.dart';
 import '../../domain/models/accordion_data.dart';
+import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/music_theory.dart';
 import '../controllers/accordion_controller.dart';
 import 'voicing_gallery_widget.dart';
@@ -496,7 +497,19 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   icon: FontAwesomeIcons.sliders,
                   filled: _activeTab == 1,
                   color: Theme.of(context).colorScheme.tertiary,
-                  onTap: () => setState(() => _activeTab = 1),
+                  onTap: () {
+                    setState(() {
+                      _activeTab = 1;
+                      if (_editingCustomId == null) {
+                        _customButtonIds
+                          ..clear()
+                          ..addAll(_editedButtonIds);
+                        if (_customNameController.text.trim().isEmpty) {
+                          _customNameController.text = 'Nuevo';
+                        }
+                      }
+                    });
+                  },
                 ),
                 const Spacer(),
                 const SizedBox(width: 6),
@@ -534,7 +547,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                           chordSymbol: widget.chordSymbol,
                           setAsDefault: _setAsDefault,
                         );
-                    _close();
                   },
                 ),
               ],
