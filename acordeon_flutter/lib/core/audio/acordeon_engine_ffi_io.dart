@@ -654,4 +654,20 @@ class AcordeonEngineFFI {
       return null;
     }
   }
+
+  /// Guarda el audio PCM crudo grabado desde el micrófono en `path`.
+  bool saveMicWav(String path) {
+    if (!_isAvailable || _lib == null) return false;
+    final ptr = path.toNativeUtf8();
+    try {
+      final fn = _lib!.lookupFunction<Bool Function(Pointer<Utf8>),
+          bool Function(Pointer<Utf8>)>('acordeon_engine_mic_save_wav');
+      return fn(ptr);
+    } catch (e) {
+      debugPrint('[AcordeonEngineFFI] saveMicWav falló: $e');
+      return false;
+    } finally {
+      calloc.free(ptr);
+    }
+  }
 }

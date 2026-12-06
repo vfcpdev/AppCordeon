@@ -88,5 +88,7 @@ class AcordeonEngineFFI {
 
   bool startMicCapture() => false;
   void stopMicCapture() {}
+
+  bool saveMicWav(String path) => false;
   String? pollMicDetectionJson() => null;
 }

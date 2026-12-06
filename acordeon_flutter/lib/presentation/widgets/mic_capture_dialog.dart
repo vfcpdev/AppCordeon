@@ -348,14 +348,16 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   }
 
   Future<void> _prepareRecordedTrackWav() async {
-    final bytes = _buildWavBytes();
-    if (bytes == null) return;
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File(
       '${Directory.systemTemp.path}${Platform.pathSeparator}acordeon_pista_$ts.wav',
     );
-    await file.writeAsBytes(bytes);
-    _loadSavedPlaylist();
+    final savedRaw = AcordeonEngineFFI.instance.saveMicWav(file.path);
+    if (!savedRaw) {
+      final bytes = _buildWavBytes();
+      if (bytes == null) return;
+      await file.writeAsBytes(bytes);
+    }
     if (mounted) {
       setState(() => _recordedWavFile = file);
     }
@@ -610,12 +612,15 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   }
 
   Future<void> _exportWav() async {
-    final bytes = _buildWavBytes();
-    if (bytes == null) return;
     final dir = _getExportDirectory();
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File('$dir${Platform.pathSeparator}acordeon_captura_$ts.wav');
-    await file.writeAsBytes(bytes);
+    final savedRaw = AcordeonEngineFFI.instance.saveMicWav(file.path);
+    if (!savedRaw) {
+      final bytes = _buildWavBytes();
+      if (bytes == null) return;
+      await file.writeAsBytes(bytes);
+    }
     _loadSavedPlaylist();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
