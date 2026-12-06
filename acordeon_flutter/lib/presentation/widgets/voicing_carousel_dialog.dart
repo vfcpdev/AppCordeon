@@ -596,17 +596,13 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final panelH = constraints.maxHeight;
-                  final diapasonW = (constraints.maxWidth * 0.34).clamp(
-                    195.0,
-                    250.0,
-                  );
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        width: diapasonW,
+                      Align(
+                        alignment: Alignment.topCenter,
                         child: Container(
-                          height: panelH,
+                          constraints: BoxConstraints(maxHeight: panelH),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
