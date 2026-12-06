@@ -6419,7 +6419,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (nextFixed) {
       playFreeChord();
     } else {
-      stopAllNotes();
+      state = state.copyWith(
+        playingChordNotes: const {},
+        activeButtons: const {},
+      );
     }
   }
   void setFreeChordBellows(BellowsMode m) =>
