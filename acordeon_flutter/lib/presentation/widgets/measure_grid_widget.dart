@@ -611,6 +611,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     _FloatingTimelineToggleBtn(
                                       accordionNumber: widget.accordionNumber,
                                     ),
+                                    const SizedBox(width: 6),
+                                    const Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: _CompasBpmCompactWidget(),
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 // Botón de acoplar / desacoplar y hacer movible el Compás
@@ -4489,6 +4497,109 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CompasBpmCompactWidget extends ConsumerWidget {
+  const _CompasBpmCompactWidget();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentBpm = ref
+        .watch(accordionSimulatorProvider.select((s) => s.audioReport?.bpm ?? 120))
+        .round()
+        .clamp(40, 240);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: context.palette.border, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'BPM',
+                style: TextStyle(
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.w800,
+                  color: context.palette.textMuted,
+                ),
+              ),
+              SizedBox(
+                width: 66,
+                height: 16,
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2.5,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 5,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 8,
+                    ),
+                  ),
+                  child: Slider(
+                    key: const ValueKey('compas_bpm_slider'),
+                    value: currentBpm.toDouble(),
+                    min: 40.0,
+                    max: 240.0,
+                    activeColor: const Color(0xFF0284C7),
+                    inactiveColor: context.palette.borderSubtle,
+                    onChanged: (v) => notifier.updateAudioBpm(v.round()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 38,
+            child: Text(
+              '$currentBpm',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: context.palette.textPrimary,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          InkWell(
+            key: const ValueKey('compas_bpm_dec_btn'),
+            onTap: () => notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.minus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+          InkWell(
+            key: const ValueKey('compas_bpm_inc_btn'),
+            onTap: () => notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: FaIcon(
+                FontAwesomeIcons.plus,
+                size: 9,
+                color: context.palette.textSecondary,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

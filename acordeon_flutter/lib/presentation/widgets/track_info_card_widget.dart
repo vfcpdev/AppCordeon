@@ -690,6 +690,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
               final currentBpm =
                   (report?.bpm ?? state.manualMetronomeBpm.round())
                       .clamp(40, 240);
+              return const SizedBox.shrink();
+              // Movido al área de Compás (a la derecha del botón Activa/Banda)
+              // ignore: dead_code
               return Container(
                 height: AudioTransportConstants.loadAudioButtonSize,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
