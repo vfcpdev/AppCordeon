@@ -4656,7 +4656,7 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                         ? FontAwesomeIcons.pause
                         : FontAwesomeIcons.play,
                     size: 11,
-                    color: Colors.white,
+                    color: context.palette.onSolidAccent,
                   ),
                 ),
               ),

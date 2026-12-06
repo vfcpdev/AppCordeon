@@ -829,7 +829,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                                         ? FontAwesomeIcons.xmark
                                         : FontAwesomeIcons.microphone),
                                 size: 15,
-                                color: Colors.white,
+                                color: palette.onSolidAccent,
                               ),
                               const SizedBox(height: 3),
                               Text(
@@ -838,10 +838,10 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                                     : (_countdownRemainingSec > 0
                                         ? '${_countdownRemainingSec}s'
                                         : (_isRecording ? 'Detener' : 'Grabar')),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                  color: palette.onSolidAccent,
                                 ),
                               ),
                             ],

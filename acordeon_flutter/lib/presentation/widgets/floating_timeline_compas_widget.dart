@@ -107,6 +107,7 @@ class _FloatingTimelineCompasWidgetState
   /// seleccionadas con Ctrl/Cmd. Se usa para selección múltiple.
   final Set<int> _multiSelectedChordKeys = <int>{};
   bool _isOptimizingSegment = false;
+  int _minConfidencePercent = 60;
   double? _waveSelectAnchorSec;
   double? _waveSelectEdgeSec;
 
@@ -534,7 +535,9 @@ class _FloatingTimelineCompasWidgetState
           )
         : '—';
 
-    final recognized = _recognizedChords(state);
+    final recognized = _recognizedChords(state)
+        .where((c) => (c.confidence * 100.0) >= _minConfidencePercent)
+        .toList();
     final waveformPeaks = notifier.getAudioWaveformPeaks(bins: 720);
 
     void seekToTime(double targetSec) {
@@ -1244,9 +1247,18 @@ class _FloatingTimelineCompasWidgetState
                                           key: const ValueKey(
                                             'floating_timeline_conf_input',
                                           ),
-                                          initialValue: '60',
+                                          initialValue: '$_minConfidencePercent',
                                           keyboardType: TextInputType.number,
                                           textAlign: TextAlign.center,
+                                          onChanged: (v) {
+                                            final parsed = int.tryParse(v.trim());
+                                            if (parsed != null) {
+                                              setState(() {
+                                                _minConfidencePercent =
+                                                    parsed.clamp(0, 100);
+                                              });
+                                            }
+                                          },
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w800,
