@@ -65,7 +65,11 @@ CompasXmlRecord? saveCompasXmlToAppFolder({
   try {
     final dir = _resolveCompasDir();
     if (dir == null) return null;
-    final fileName = CompasXmlSerializer.buildSafeFileName(audioName, version);
+    final rawFileName = CompasXmlSerializer.buildSafeFileName(audioName, version);
+    final fileName = rawFileName.replaceFirst(
+      RegExp(r'\.xml$', caseSensitive: false),
+      '.json',
+    );
     final file = File('${dir.path}${Platform.pathSeparator}$fileName');
     file.writeAsStringSync(xmlContent);
     return CompasXmlSerializer.parse(xmlContent, fileName: fileName);
