@@ -8,7 +8,7 @@ import 'accordion_button_3d.dart';
 class DiapasonButtonWidget extends StatelessWidget {
   final int btnIndex;
   final int pushMidi;
-  final i
+  final int pullMidi;
   final bool isPressed;
   final bool isDetectorSelected;
   final bool isChordPull;
@@ -110,7 +110,7 @@ class DiapasonButtonWidget extends StatelessWidget {
           if (showBellowsArrow) ...[
             Builder(
               builder: (context) {
-                final BellowsMode? arrowBellows;
+                final BellowsMode arrowBellows;
                 if (isPressed &&
                     (bellowsMode == BellowsMode.push ||
                         bellowsMode == BellowsMode.pull)) {
@@ -123,9 +123,8 @@ class DiapasonButtonWidget extends StatelessWidget {
                     bellowsMode == BellowsMode.pull) {
                   arrowBellows = bellowsMode;
                 } else {
-                  arrowBellows = null;
+                  arrowBellows = BellowsMode.pull;
                 }
-                if (arrowBellows == null) return const SizedBox.shrink();
                 final isPush = arrowBellows == BellowsMode.push;
                 return Positioned(
                   right: 2.5,
@@ -141,6 +140,12 @@ class DiapasonButtonWidget extends StatelessWidget {
                         color: isPush
                             ? context.palette.tintRedText
                             : context.palette.tintGreenText,
+                        shadows: const [
+                          Shadow(
+                            color: Colors.white,
+                            blurRadius: 2.0,
+                          ),
+                        ],
                       ),
                     ),
                   ),
