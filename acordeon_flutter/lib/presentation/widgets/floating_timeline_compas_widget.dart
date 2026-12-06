@@ -535,9 +535,14 @@ class _FloatingTimelineCompasWidgetState
           )
         : '—';
 
-    final recognized = _recognizedChords(state)
-        .where((c) => (c.confidence * 100.0) >= _minConfidencePercent)
-        .toList();
+    final reportChords = state.audioReport?.chords;
+    final recognized = reportChords != null
+        ? reportChords
+            .where((c) => (c.confidence * 100.0) >= _minConfidencePercent)
+            .map((c) => c.chordName)
+            .toSet()
+            .toList()
+        : _recognizedChords(state);
     final waveformPeaks = notifier.getAudioWaveformPeaks(bins: 720);
 
     void seekToTime(double targetSec) {
