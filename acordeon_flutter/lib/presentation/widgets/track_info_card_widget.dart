@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -126,113 +126,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
             onTap: notifier.toggleDiapason2,
           ),
           const SizedBox(width: 8),
-
-          // ─── Nombre del audio + Slider debajo + Botones debajo del slider ─
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: context.palette.surfaceMuted,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: context.palette.borderSubtle),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 140, maxWidth: 220),
-                  child: SizedBox(
-                    height: 18,
-                    child: _MarqueeText(
-                      text: hasAudio
-                          ? state.loadedAudioFileName!
-                          : 'Cargar Audio',
-                      style: TextStyle(
-                        fontSize: 11.0,
-                        fontWeight: FontWeight.w900,
-                        color: hasAudio
-                            ? context.palette.textPrimary
-                            : context.palette.textMuted,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 210,
-                  height: 16,
-                  child: SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3.0,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 7.5),
-                      activeTrackColor: const Color(0xFF0284C7),
-                      inactiveTrackColor: context.palette.border,
-                      thumbColor: const Color(0xFF0284C7),
-                    ),
-                    child: Slider(
-                      key: const ValueKey('track_playback_slider'),
-                      value: state.currentAudioTime.clamp(0.0, totalDur),
-                      min: 0.0,
-                      max: totalDur > 0 ? totalDur : 1.0,
-                      onChanged: (val) {
-                        notifier.seekAudio(val);
-                      },
-                      onChangeEnd: (val) {
-                        notifier.seekAudio(val);
-                      },
-                    ),
-                  ),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _PlaybackMiniBtn(
-                      icon: FontAwesomeIcons.backwardStep,
-                      tooltip: 'Compás Anterior',
-                      onTap: notifier.previousBar,
-                    ),
-                    const SizedBox(width: 4),
-                    _PlaybackMiniBtn(
-                      icon: isPlaying ? FontAwesomeIcons.pause : FontAwesomeIcons.play,
-                      tooltip: isPlaying ? 'Pausar' : 'Reproducir',
-                      isPrimary: true,
-                      isPlaying: isPlaying,
-                      onTap: notifier.togglePlayAudio,
-                    ),
-                    const SizedBox(width: 4),
-                    _PlaybackMiniBtn(
-                      icon: FontAwesomeIcons.forwardStep,
-                      tooltip: 'Siguiente Compás',
-                      onTap: notifier.nextBar,
-                    ),
-                    const SizedBox(width: 4),
-                    _PlaybackMiniBtn(
-                      icon: FontAwesomeIcons.stop,
-                      tooltip: 'Detener',
-                      onTap: notifier.stopAudio,
-                    ),
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message:
-                          'Tiempo transcurrido (${AudioTransportConstants.formatDurationMs(state.compasTime)} compás) / Duración total',
-                      child: Text(
-                        '${AudioTransportConstants.formatDurationMs(state.currentAudioTime)} / ${AudioTransportConstants.formatDurationMs(totalDur)}',
-                        key: const ValueKey('track_info_time_display'),
-                        style: const TextStyle(
-                          fontSize: 9.0,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'monospace',
-                          color: Color(0xFF0284C7),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
 
           // ─── Control integrado del tono actual (- / + arriba, valor abajo) ───
           Container(
