@@ -7346,7 +7346,14 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   final custom = ref
       .read(accordionSimulatorProvider.notifier)
       .getCustomVoicings(chordSymbol, accordionNumber: accordionNumber)
-      .map((c) => ChordVoicing(bellows: c.bellows, buttonIds: c.buttonIds));
+      .map(
+        (c) => ChordVoicing(
+          bellows: c.bellows,
+          buttonIds: c.buttonIds,
+          averageButtonIndex: 0.0,
+          coveredPitchClasses: pcs,
+        ),
+      );
 
   return [...calculated, ...custom];
 });
