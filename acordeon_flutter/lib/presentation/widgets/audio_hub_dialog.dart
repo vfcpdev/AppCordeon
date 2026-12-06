@@ -29,6 +29,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   bool _analyzeBpm = true;
   bool _analyzeKey = true;
   List<File> _appPlaylist = [];
+  File? _selectedBankFile;
 
   @override
   void initState() {
@@ -219,183 +220,202 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                 child: _selectedTab == 0
                     ? Padding(
                         padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: palette.surfaceMuted,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: palette.borderSubtle),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
                                 children: [
-                                  FaIcon(
-                                    FontAwesomeIcons.cloudArrowUp,
-                                    size: 30,
-                                    color: palette.tintBlueText,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    hasAudio
-                                        ? 'Archivo cargado:\n${state.loadedAudioFileName}'
-                                        : 'Selecciona un archivo MP3 o WAV local',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: palette.textPrimary,
+                                  Expanded(
+                                    child: Text(
+                                      'Banco de Pistas (${_appPlaylist.length})',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: palette.textPrimary,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    alignment: WrapAlignment.center,
-                                    children: [
-                                      ElevatedButton.icon(
-                                        onPressed: () =>
-                                            notifier.pickAndLoadAudio(),
-                                        icon: const FaIcon(
-                                          FontAwesomeIcons.folderOpen,
-                                          size: 12,
-                                        ),
-                                        label: const Text('Seleccionar Audio'),
-                                      ),
-                                      if (hasAudio)
-                                        OutlinedButton.icon(
-                                          onPressed: () =>
-                                              notifier.clearAudioReport(),
-                                          icon: const FaIcon(
-                                            FontAwesomeIcons.linkSlash,
-                                            size: 12,
-                                          ),
-                                          label: const Text('Desvincular'),
-                                        ),
-                                    ],
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      final picked = await FilePicker.pickFiles(
+                                        type: FileType.custom,
+                                        allowedExtensions: const ['mp3', 'wav'],
+                                      );
+                                      final path = picked.isNotEmpty
+                                          ? picked.first.path
+                                          : null;
+                                      if (path == null) return;
+                                      final src = File(path);
+                                      if (!src.existsSync()) return;
+                                      final dest = File(
+                                        '${_playlistDir().path}${Platform.pathSeparator}${src.uri.pathSegments.last}',
+                                      );
+                                      await src.copy(dest.path);
+                                      _loadAppPlaylist();
+                                      setState(() => _selectedBankFile = dest);
+                                    },
+                                    icon: const FaIcon(
+                                      FontAwesomeIcons.plus,
+                                      size: 11,
+                                    ),
+                                    label: const Text(
+                                      'Agregar',
+                                      style: TextStyle(fontSize: 11),
+                                    ),
                                   ),
+                                  if (_selectedBankFile != null || hasAudio)
+                                    TextButton.icon(
+                                      onPressed: () {
+                                        notifier.clearAudioReport();
+                                        setState(() => _selectedBankFile = null);
+                                      },
+                                      icon: const FaIcon(
+                                        FontAwesomeIcons.minus,
+                                        size: 11,
+                                      ),
+                                      label: const Text(
+                                        'Quitar',
+                                        style: TextStyle(fontSize: 11),
+                                      ),
+                                    ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: palette.surfaceMuted,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: palette.borderSubtle),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            'Banco de Pistas (${_appPlaylist.length})',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w800,
-                                              color: palette.textPrimary,
+                              const SizedBox(height: 8),
+                              Expanded(
+                                child: _appPlaylist.isEmpty
+                                    ? Center(
+                                        child: Text(
+                                          'Sin pistas en el banco.\nUsa "+ Agregar" para cargar archivos MP3 o WAV.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: palette.textMuted,
+                                          ),
+                                        ),
+                                      )
+                                    : ListView.separated(
+                                        itemCount: _appPlaylist.length,
+                                        separatorBuilder: (_, _) =>
+                                            const SizedBox(height: 5),
+                                        itemBuilder: (_, idx) {
+                                          final f = _appPlaylist[idx];
+                                          final name = f.uri.pathSegments.last;
+                                          final isSel =
+                                              _selectedBankFile?.path == f.path;
+                                          final isAnalyzed =
+                                              state.audioReport != null &&
+                                                  state.loadedAudioFileName ==
+                                                      name;
+                                          final metaText = isAnalyzed
+                                              ? '${state.audioReport!.bpm.round()} BPM'
+                                              : 'Sin analizar';
+                                          return InkWell(
+                                            onTap: () => setState(
+                                              () => _selectedBankFile = f,
                                             ),
-                                          ),
-                                        ),
-                                        TextButton.icon(
-                                          onPressed: () async {
-                                            final picked =
-                                                await FilePicker.pickFiles(
-                                              type: FileType.custom,
-                                              allowedExtensions: const [
-                                                'mp3',
-                                                'wav',
-                                              ],
-                                            );
-                                            final path = picked.isNotEmpty
-                                                ? picked.first.path
-                                                : null;
-                                            if (path == null) return;
-                                            final src = File(path);
-                                            if (!src.existsSync()) return;
-                                            final dest = File(
-                                              '${_playlistDir().path}${Platform.pathSeparator}${src.uri.pathSegments.last}',
-                                            );
-                                            await src.copy(dest.path);
-                                            _loadAppPlaylist();
-                                          },
-                                          icon: const FaIcon(
-                                            FontAwesomeIcons.plus,
-                                            size: 10,
-                                          ),
-                                          label: const Text(
-                                            'Agregar',
-                                            style: TextStyle(fontSize: 10.5),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Expanded(
-                                      child: _appPlaylist.isEmpty
-                                          ? Center(
-                                              child: Text(
-                                                'Guarda audios en:\naudio_playlist/',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: palette.textMuted,
+                                            borderRadius:
+                                                BorderRadius.circular(7),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 10,
+                                                vertical: 8,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isSel
+                                                    ? palette.tintBlue
+                                                    : palette.surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(7),
+                                                border: Border.all(
+                                                  color: isSel
+                                                      ? const Color(0xFF0284C7)
+                                                      : palette.borderSubtle,
                                                 ),
                                               ),
-                                            )
-                                          : ListView.separated(
-                                              itemCount: _appPlaylist.length,
-                                              separatorBuilder: (_, _) =>
-                                                  const SizedBox(height: 4),
-                                              itemBuilder: (_, idx) {
-                                                final f = _appPlaylist[idx];
-                                                final name =
-                                                    f.uri.pathSegments.last;
-                                                return Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 6,
+                                              child: Row(
+                                                children: [
+                                                  FaIcon(
+                                                    FontAwesomeIcons.music,
+                                                    size: 12,
+                                                    color: palette.tintBlueText,
                                                   ),
-                                                  decoration: BoxDecoration(
-                                                    color: palette.surface,
-                                                    borderRadius:
-                                                        BorderRadius.circular(6),
-                                                    border: Border.all(
-                                                      color: palette.borderSubtle,
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      name,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight: isSel
+                                                            ? FontWeight.w800
+                                                            : FontWeight.w600,
+                                                        color:
+                                                            palette.textPrimary,
+                                                      ),
                                                     ),
                                                   ),
-                                                  child: Row(
-                                                    children: [
-                                                      FaIcon(
-                                                        FontAwesomeIcons.music,
-                                                        size: 11,
-                                                        color:
-                                                            palette.tintBlueText,
+                                                  const SizedBox(width: 8),
+                                                  if (isAnalyzed)
+                                                    Text(
+                                                      metaText,
+                                                      style: TextStyle(
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: palette
+                                                            .tintGreenText,
                                                       ),
-                                                      const SizedBox(width: 6),
-                                                      Expanded(
-                                                        child: Text(
-                                                          name,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: 11,
-                                                            color: palette
-                                                                .textPrimary,
-                                                          ),
+                                                    )
+                                                  else
+                                                    OutlinedButton(
+                                                      onPressed: () {
+                                                        setState(() {
+                                                          _selectedBankFile = f;
+                                                          _selectedTab = 2;
+                                                        });
+                                                      },
+                                                      style: OutlinedButton
+                                                          .styleFrom(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 2,
+                                                        ),
+                                                        minimumSize: Size.zero,
+                                                        tapTargetSize:
+                                                            MaterialTapTargetSize
+                                                                .shrinkWrap,
+                                                      ),
+                                                      child: Text(
+                                                        'Sin analizar',
+                                                        style: TextStyle(
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: palette
+                                                              .tintBlueText,
                                                         ),
                                                       ),
-                                                    ],
-                                                  ),
-                                                );
-                                              },
+                                                    ),
+                                                ],
+                                              ),
                                             ),
-                                    ),
-                                  ],
-                                ),
+                                          );
+                                        },
+                                      ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       )
                     : (_selectedTab == 1
