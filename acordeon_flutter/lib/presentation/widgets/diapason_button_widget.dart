@@ -80,7 +80,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w900,
-                color: context.palette.surface.withValues(alpha: 0.95),
+                color: Colors.white.withValues(alpha: 0.92),
                 shadows: [
                   Shadow(color: context.palette.shadow, offset: Offset(0, 1), blurRadius: 3),
                   Shadow(color: context.palette.shadow, blurRadius: 2),
