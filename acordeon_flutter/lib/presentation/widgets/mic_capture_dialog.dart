@@ -97,6 +97,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   final List<_CapturedMicEvent> _events = [];
   int? _previewIndex;
   bool _hadSilenceSinceLastNote = true;
+  bool _exportAsWav = true;
   List<File> _savedPlaylist = [];
   String? _playingPlaylistPath;
 
@@ -892,366 +893,63 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  // Controles de grabación y nivel
+                  // Barra inferior: Escuchar pista + Toggle MIDI/WAV + Guardar
                   Row(
                     children: [
                       ElevatedButton.icon(
-                        key: const ValueKey('mic_modal_record_btn'),
-                        onPressed: _isAnalyzing ? null : _toggleRecording,
+                        onPressed:
+                            _events.isEmpty ? null : _togglePlayRecordedAudio,
                         icon: FaIcon(
-                          _isRecording
+                          _isPlayingAudio
                               ? FontAwesomeIcons.stop
-                              : (_countdownRemainingSec > 0
-                                  ? FontAwesomeIcons.xmark
-                                  : FontAwesomeIcons.microphone),
-                          size: 12,
-                        ),
-                        label: Text(
-                          _isAnalyzing
-                              ? 'Analizando...'
-                              : (_countdownRemainingSec > 0
-                                  ? 'Cancelar ($_countdownRemainingSec s)'
-                                  : (_isRecording ? 'Detener' : 'Grabar')),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _isRecording
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF0284C7),
-                          foregroundColor: palette.onSolidAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton.icon(
-                        key: const ValueKey('mic_modal_preview_btn'),
-                        onPressed: _events.isEmpty || _isRecording
-                            ? null
-                            : (_isPlayingPreview
-                                ? _stopPreview
-                                : _playPreviewOnDiapason),
-                        icon: FaIcon(
-                          _isPlayingPreview
-                              ? FontAwesomeIcons.stop
-                              : FontAwesomeIcons.play,
+                              : FontAwesomeIcons.headphones,
                           size: 11,
                         ),
                         label: Text(
-                          _isPlayingPreview
-                              ? 'Detener vista'
-                              : 'Reproducir en Diapasón',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          _isPlayingAudio ? 'Detener audio' : 'Escuchar pista',
+                          style: const TextStyle(fontSize: 11),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF16A34A),
+                          backgroundColor: _isPlayingAudio
+                              ? const Color(0xFFDC2626)
+                              : const Color(0xFF0284C7),
                           foregroundColor: palette.onSolidAccent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                         ),
+                      ),
+                      const Spacer(),
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment<bool>(
+                            value: false,
+                            label: Text('MIDI', style: TextStyle(fontSize: 10.5)),
+                          ),
+                          ButtonSegment<bool>(
+                            value: true,
+                            label: Text('WAV', style: TextStyle(fontSize: 10.5)),
+                          ),
+                        ],
+                        selected: {_exportAsWav},
+                        onSelectionChanged: (sel) =>
+                            setState(() => _exportAsWav = sel.first),
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.compact,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: _events.isEmpty
+                            ? null
+                            : () => _exportAsWav ? _exportWav() : _exportMidi(),
+                        icon: const FaIcon(FontAwesomeIcons.floppyDisk, size: 11),
+                        label: const Text('Guardar', style: TextStyle(fontSize: 11)),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Medidor de nivel + lectura en vivo
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceMuted,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: palette.borderSubtle),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LinearProgressIndicator(
-                          value: (_level * 4.0).clamp(0.0, 1.0),
-                          minHeight: 6,
-                          backgroundColor: palette.surfaceSunken,
-                          color: _isRecording
-                              ? const Color(0xFF16A34A)
-                              : palette.border,
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Nota: ${_liveNote ?? '—'}',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
-                                color: palette.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              'Acorde (IA): ${_liveChord ?? '—'}',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
-                                color: palette.tintBlueText,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Vista previa de la secuencia capturada
-            Expanded(
-              child: _events.isEmpty
-                  ? Center(
-                      child: Text(
-                        'Presiona Grabar y toca tu acordeón real.\nLas notas y acordes aparecerán aquí para reproducirlos en el diapasón.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: palette.textMuted,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                      itemCount: _events.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 4),
-                      itemBuilder: (context, idx) {
-                        final ev = _events[idx];
-                        final isPlaying = _previewIndex == idx;
-                        return InkWell(
-                          onTap: () => ref
-                              .read(accordionSimulatorProvider.notifier)
-                              .previewScaleNote(ev.midi, idx),
-                          borderRadius: BorderRadius.circular(7),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isPlaying
-                                  ? palette.tintGreen
-                                  : palette.surfaceMuted,
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: isPlaying
-                                    ? palette.tintGreenBorder
-                                    : palette.borderSubtle,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  '${(ev.timeMs / 1000.0).toStringAsFixed(2)}s',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontFamily: 'monospace',
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  ev.noteName,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    color: palette.textPrimary,
-                                  ),
-                                ),
-                                const Spacer(),
-                                if (ev.chordSymbol.isNotEmpty)
-                                  Text(
-                                    '${ev.chordSymbol} (${ev.chordName})',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: palette.tintBlueText,
-                                    ),
-                                  ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () => _deleteEventAt(idx),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: FaIcon(
-                                      FontAwesomeIcons.trashCan,
-                                      size: 11,
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-            if (_savedPlaylist.isNotEmpty)
-              Container(
-                height: 112,
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-                decoration: BoxDecoration(
-                  color: palette.surfaceMuted.withValues(alpha: 0.55),
-                  border: Border(top: BorderSide(color: palette.borderSubtle)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Audios guardados (Playlist · ${_savedPlaylist.length})',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: palette.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: _savedPlaylist.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 3),
-                        itemBuilder: (context, idx) {
-                          final file = _savedPlaylist[idx];
-                          final name = file.uri.pathSegments.last;
-                          final isWav = name.toLowerCase().endsWith('.wav');
-                          final isPlaying =
-                              _playingPlaylistPath == file.path &&
-                                  _isPlayingAudio;
-                          return Row(
-                            children: [
-                              FaIcon(
-                                isWav
-                                    ? FontAwesomeIcons.waveSquare
-                                    : FontAwesomeIcons.fileAudio,
-                                size: 11,
-                                color: palette.tintBlueText,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: isPlaying
-                                        ? FontWeight.w800
-                                        : FontWeight.w500,
-                                    color: isPlaying
-                                        ? palette.tintBlueText
-                                        : palette.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              if (isWav)
-                                InkWell(
-                                  onTap: () => _togglePlayPlaylistFile(file),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    child: FaIcon(
-                                      isPlaying
-                                          ? FontAwesomeIcons.stop
-                                          : FontAwesomeIcons.play,
-                                      size: 11,
-                                      color: isPlaying
-                                          ? const Color(0xFFDC2626)
-                                          : palette.tintBlueText,
-                                    ),
-                                  ),
-                                ),
-                              InkWell(
-                                onTap: () {
-                                  try {
-                                    file.deleteSync();
-                                    _loadSavedPlaylist();
-                                  } catch (_) {}
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(2),
-                                  child: FaIcon(
-                                    FontAwesomeIcons.trashCan,
-                                    size: 11,
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            // Barra inferior de edición y exportación
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-              decoration: BoxDecoration(
-                color: palette.surfaceMuted,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(14),
-                ),
-                border: Border(top: BorderSide(color: palette.borderSubtle)),
-              ),
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: _events.isEmpty ? null : _clearAllEvents,
-                    icon: const FaIcon(FontAwesomeIcons.eraser, size: 11),
-                    label: const Text('Limpiar', style: TextStyle(fontSize: 11)),
-                  ),
-                  const SizedBox(width: 4),
-                  OutlinedButton.icon(
-                    onPressed: (_isRecording || _isAnalyzing)
-                        ? null
-                        : _importAudioOrMidi,
-                    icon: const FaIcon(FontAwesomeIcons.fileImport, size: 11),
-                    label: const Text('Importar', style: TextStyle(fontSize: 11)),
-                  ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    onPressed: _events.isEmpty ? null : _togglePlayRecordedAudio,
-                    icon: FaIcon(
-                      _isPlayingAudio
-                          ? FontAwesomeIcons.stop
-                          : FontAwesomeIcons.headphones,
-                      size: 11,
-                    ),
-                    label: Text(
-                      _isPlayingAudio ? 'Detener audio' : 'Escuchar pista',
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _isPlayingAudio
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFF0284C7),
-                      foregroundColor: palette.onSolidAccent,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  OutlinedButton.icon(
-                    onPressed: _events.isEmpty ? null : _exportMidi,
-                    icon: const FaIcon(FontAwesomeIcons.fileAudio, size: 11),
-                    label: const Text('MIDI', style: TextStyle(fontSize: 11)),
-                  ),
-                  const SizedBox(width: 6),
-                  OutlinedButton.icon(
-                    onPressed: _events.isEmpty ? null : _exportWav,
-                    icon: const FaIcon(FontAwesomeIcons.waveSquare, size: 11),
-                    label: const Text('WAV', style: TextStyle(fontSize: 11)),
                   ),
                 ],
               ),
@@ -1264,6 +962,62 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: content,
+    );
+  }
+}
+
+class _ModeSquareBtn extends StatelessWidget {
+  final String label;
+  final FaIconData icon;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _ModeSquareBtn({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 64,
+        height: 56,
+        decoration: BoxDecoration(
+          color: selected ? palette.tintBlue : palette.surfaceMuted,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? const Color(0xFF0284C7) : palette.border,
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FaIcon(
+              icon,
+              size: 14,
+              color: selected ? palette.tintBlueText : palette.textSecondary,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? palette.tintBlueText : palette.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

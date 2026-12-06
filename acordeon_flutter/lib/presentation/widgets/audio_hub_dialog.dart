@@ -363,10 +363,16 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   ),
                                                   if (!isAnalyzed)
                                                     InkWell(
-                                                      onTap: () => setState(() {
-                                                        _selectedBankFile = f;
-                                                        _selectedTab = 2;
-                                                      }),
+                                                      onTap: () {
+                                                        setState(() {
+                                                          _selectedBankFile = f;
+                                                          _selectedTab = 2;
+                                                        });
+                                                        notifier.analyzeLoadedAudio(
+                                                          analyzeBpm: _analyzeBpm,
+                                                          analyzeChords: _analyzeKey,
+                                                        );
+                                                      },
                                                       child: Text(
                                                         'Sin analizar',
                                                         style: TextStyle(
