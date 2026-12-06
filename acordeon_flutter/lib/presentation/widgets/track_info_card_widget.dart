@@ -430,10 +430,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-            ),
-          ),
-          const SizedBox(width: 8),
-
           // ─── Control de BPM del Compás (Slider con -/+ y valor grande) ───
           Builder(
             builder: (context) {
