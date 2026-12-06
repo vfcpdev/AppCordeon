@@ -17,6 +17,7 @@ class AccordionButton3D extends StatelessWidget {
   final BassMatchType bassMatchPush;
   final bool isDetectorSelected;
   final bool showGloss;
+  final bool hasActiveChord;
   final Widget? child;
   final VoidCallback? onPointerDown;
   final VoidCallback? onPointerUp;
@@ -34,6 +35,7 @@ class AccordionButton3D extends StatelessWidget {
     this.bassMatchPush = BassMatchType.none,
     this.isDetectorSelected = false,
     this.showGloss = true,
+    this.hasActiveChord = false,
     this.child,
     this.onPointerDown,
     this.onPointerUp,
@@ -67,6 +69,7 @@ class AccordionButton3D extends StatelessWidget {
             bassMatchPush: bassMatchPush,
             isDetectorSelected: isDetectorSelected,
             showGloss: showGloss,
+            hasActiveChord: hasActiveChord,
           ),
           child: Center(child: child),
         ),
@@ -86,6 +89,7 @@ class _AccordionButton3DPainter extends CustomPainter {
   final BassMatchType bassMatchPush;
   final bool isDetectorSelected;
   final bool showGloss;
+  final bool hasActiveChord;
 
   _AccordionButton3DPainter({
     required this.isPressed,
@@ -98,6 +102,7 @@ class _AccordionButton3DPainter extends CustomPainter {
     this.bassMatchPush = BassMatchType.none,
     required this.isDetectorSelected,
     required this.showGloss,
+    required this.hasActiveChord,
   });
 
   @override
@@ -242,21 +247,8 @@ class _AccordionButton3DPainter extends CustomPainter {
         stops: const [0.0, 0.50, 0.80, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     } else if (!chordTint) {
-      if (showGloss) {
-        // Estado normal: perlado nácar con brillo especular.
-        bodyPaint.shader = RadialGradient(
-          center: const Alignment(-0.44, -0.44),
-          radius: 0.88,
-          colors: const [
-            Color(0xFFFFFFFF), // Brillo especular superior
-            Color(0xFFE5DFD4), // Nácar claro
-            Color(0xFFD3CBBD), // Nácar medio
-            Color(0xFF9E9587), // Reborde 3D biselado
-          ],
-          stops: const [0.0, 0.35, 0.70, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-      } else {
-        // Estado inactivo/mate: gris suave para resaltar los botones activos del acorde.
+      if (hasActiveChord) {
+        // Hay un acorde activo y este botón no participa: gris atenuado.
         bodyPaint.shader = RadialGradient(
           center: const Alignment(-0.35, -0.35),
           radius: 0.88,
@@ -266,6 +258,19 @@ class _AccordionButton3DPainter extends CustomPainter {
             Color(0xFF334155),
           ],
           stops: const [0.0, 0.55, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius));
+      } else {
+        // Sin acorde definido ni botón presionado: nácar natural.
+        bodyPaint.shader = RadialGradient(
+          center: const Alignment(-0.44, -0.44),
+          radius: 0.88,
+          colors: const [
+            Color(0xFFFFFFFF),
+            Color(0xFFE5DFD4),
+            Color(0xFFD3CBBD),
+            Color(0xFF9E9587),
+          ],
+          stops: const [0.0, 0.35, 0.70, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       }
     }
