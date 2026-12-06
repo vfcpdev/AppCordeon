@@ -7106,7 +7106,7 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
       type: freeChordType,
       extension: freeChordFourth,
     ).map((n) => n % 12).toSet();
-  } else if (syncDiapason && compasChord.isNotEmpty) {
+  } else if (compasChord.isNotEmpty) {
     pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
   } else {
     pcs = const <int>{};
