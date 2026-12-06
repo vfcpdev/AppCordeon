@@ -689,95 +689,157 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_activeTab == 1) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                height: 30,
-                                child: TextField(
-                                  controller: _customNameController,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: context.palette.textPrimary,
-                                  ),
-                                  decoration: InputDecoration(
-                                    hintText:
-                                        'Nombre del voicing personalizado',
-                                    hintStyle: TextStyle(
-                                      fontSize: 11,
-                                      color: context.palette.textFaint,
+                        Builder(
+                          builder: (context) {
+                            final chordPcs =
+                                ChordCatalog.pitchClassesForChordSymbol(
+                                  widget.chordSymbol,
+                                );
+                            final selectedPcs = <int>{};
+                            for (final row in rows) {
+                              for (final btn in row) {
+                                if (_customButtonIds.contains(btn.id)) {
+                                  selectedPcs.add(
+                                    (isPush ? btn.push : btn.pull) % 12,
+                                  );
+                                }
+                              }
+                            }
+                            final fitsChord =
+                                chordPcs.isEmpty ||
+                                (selectedPcs.isNotEmpty &&
+                                    selectedPcs.every(chordPcs.contains) &&
+                                    chordPcs.every(selectedPcs.contains));
+                            final dupIdx = _findMatchingExistingVoicingIndex(
+                              voicings,
+                            );
+                            final canSave =
+                                _customButtonIds.isNotEmpty &&
+                                fitsChord &&
+                                dupIdx == null;
+
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: SizedBox(
+                                        height: 30,
+                                        child: TextField(
+                                          controller: _customNameController,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: context.palette.textPrimary,
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText:
+                                                'Nombre del voicing personalizado',
+                                            hintStyle: TextStyle(
+                                              fontSize: 11,
+                                              color: context.palette.textFaint,
+                                            ),
+                                            isDense: true,
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 6,
+                                                ),
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
+                                    const SizedBox(width: 4),
+                                    _squareIconBtn(
+                                      tooltip: 'Guardar voicing personalizado',
+                                      icon: FontAwesomeIcons.floppyDisk,
+                                      filled: canSave,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.tertiary,
+                                      onTap: !canSave
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                if (_editingCustomId != null) {
+                                                  notifier.updateCustomVoicing(
+                                                    chordSymbol:
+                                                        widget.chordSymbol,
+                                                    id: _editingCustomId!,
+                                                    name: _customNameController
+                                                        .text,
+                                                    bellows: _lockedBellows,
+                                                    buttonIds: _customButtonIds,
+                                                  );
+                                                } else {
+                                                  notifier.addCustomVoicing(
+                                                    chordSymbol:
+                                                        widget.chordSymbol,
+                                                    name: _customNameController
+                                                        .text,
+                                                    bellows: _lockedBellows,
+                                                    buttonIds: _customButtonIds,
+                                                  );
+                                                }
+                                                _customNameController.clear();
+                                                _customButtonIds.clear();
+                                                _editingCustomId = null;
+                                              });
+                                            },
                                     ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
+                                    if (_editingCustomId != null) ...[
+                                      const SizedBox(width: 3),
+                                      _squareIconBtn(
+                                        tooltip: 'Borrar voicing personalizado',
+                                        icon: FontAwesomeIcons.trash,
+                                        color: context.palette.tintRedText,
+                                        onTap: () {
+                                          setState(() {
+                                            notifier.deleteCustomVoicing(
+                                              chordSymbol: widget.chordSymbol,
+                                              id: _editingCustomId!,
+                                            );
+                                            _editingCustomId = null;
+                                            _customNameController.clear();
+                                            _customButtonIds.clear();
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            _squareIconBtn(
-                              tooltip: 'Agregar voicing personalizado',
-                              icon: FontAwesomeIcons.plus,
-                              filled: true,
-                              color: const Color(0xFFF59E0B),
-                              onTap: _customButtonIds.isEmpty
-                                  ? null
-                                  : () {
-                                      setState(() {
-                                        notifier.addCustomVoicing(
-                                          chordSymbol: widget.chordSymbol,
-                                          name: _customNameController.text,
-                                          bellows: _lockedBellows,
-                                          buttonIds: _customButtonIds,
-                                        );
-                                        _customNameController.clear();
-                                        _customButtonIds.clear();
-                                        _editingCustomId = null;
-                                      });
-                                    },
-                            ),
-                            if (_editingCustomId != null) ...[
-                              const SizedBox(width: 3),
-                              _squareIconBtn(
-                                tooltip: 'Guardar cambios',
-                                icon: FontAwesomeIcons.penToSquare,
-                                color: const Color(0xFFF59E0B),
-                                onTap: () {
-                                  setState(() {
-                                    notifier.updateCustomVoicing(
-                                      chordSymbol: widget.chordSymbol,
-                                      id: _editingCustomId!,
-                                      name: _customNameController.text,
-                                      bellows: _lockedBellows,
-                                      buttonIds: _customButtonIds,
-                                    );
-                                  });
-                                },
-                              ),
-                              const SizedBox(width: 3),
-                              _squareIconBtn(
-                                tooltip: 'Borrar voicing personalizado',
-                                icon: FontAwesomeIcons.trash,
-                                color: context.palette.tintRedText,
-                                onTap: () {
-                                  setState(() {
-                                    notifier.deleteCustomVoicing(
-                                      chordSymbol: widget.chordSymbol,
-                                      id: _editingCustomId!,
-                                    );
-                                    _editingCustomId = null;
-                                    _customNameController.clear();
-                                    _customButtonIds.clear();
-                                  });
-                                },
-                              ),
-                            ],
-                          ],
+                                if (dupIdx != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Este Voicing ya existe es el # ${dupIdx + 1}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.tertiary,
+                                    ),
+                                  ),
+                                ] else if (_customButtonIds.isNotEmpty &&
+                                    !fitsChord) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'El voicing no corresponde al acorde ${widget.chordSymbol}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: context.palette.tintRedText,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 8),
                       ],
