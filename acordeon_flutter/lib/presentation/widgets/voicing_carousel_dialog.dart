@@ -345,39 +345,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: accentColor, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FaIcon(
-                        isPush
-                            ? FontAwesomeIcons.arrowRight
-                            : FontAwesomeIcons.arrowLeft,
-                        size: 10,
-                        color: accentColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        isPush ? 'Cierra' : 'Abre',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: accentColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Cerrar',
                   visualDensity: VisualDensity.compact,
@@ -394,7 +361,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             ),
             const SizedBox(height: 6),
 
-            // Barra de título Voicing # / # + botones cuadrados (Play, Deshacer, Restaurar, Aplicar)
+            // Barra unificada: Voicing #/#, Fuelle (Abre/Cierra), Solo/Todos, Play, Deshacer, Restaurar, Aplicar
             Row(
               children: [
                 _squareIconBtn(
@@ -404,20 +371,18 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                       ? () => _selectVoicing(voicings, _currentIndex - 1)
                       : null,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    voicings.isEmpty
-                        ? 'Voicing personalizado'
-                        : 'Voicing ${_currentIndex + 1} / ${voicings.length}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: context.palette.textSecondary,
-                    ),
+                const SizedBox(width: 4),
+                Text(
+                  voicings.isEmpty
+                      ? 'Custom'
+                      : '${_currentIndex + 1}/${voicings.length}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.palette.textSecondary,
                   ),
                 ),
+                const SizedBox(width: 4),
                 _squareIconBtn(
                   tooltip: 'Siguiente voicing',
                   icon: FontAwesomeIcons.chevronRight,
@@ -425,26 +390,70 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                       ? () => _selectVoicing(voicings, _currentIndex + 1)
                       : null,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                _squareIconBtn(
+                  tooltip: 'Abre fuelle',
+                  icon: FontAwesomeIcons.arrowLeft,
+                  filled: !isPush,
+                  color: context.palette.tintGreenText,
+                  onTap: () => setState(() => _lockedBellows = BellowsMode.pull),
+                ),
+                const SizedBox(width: 3),
+                _squareIconBtn(
+                  tooltip: 'Cierra fuelle',
+                  icon: FontAwesomeIcons.arrowRight,
+                  filled: isPush,
+                  color: context.palette.tintRedText,
+                  onTap: () => setState(() => _lockedBellows = BellowsMode.push),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(value: false, label: Text('Solo')),
+                      ButtonSegment<bool>(value: true, label: Text('Todos')),
+                    ],
+                    selected: {_applyToAllMatching},
+                    onSelectionChanged: (sel) {
+                      if (sel.isNotEmpty) {
+                        setState(() => _applyToAllMatching = sel.first);
+                      }
+                    },
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      visualDensity: const VisualDensity(
+                        horizontal: -3,
+                        vertical: -3,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      textStyle: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 _squareIconBtn(
                   tooltip: 'Reproducir voicing (octava real)',
                   icon: FontAwesomeIcons.play,
                   color: accentColor,
                   onTap: _playCurrentVoicing,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 _squareIconBtn(
                   tooltip: 'Deshacer',
                   icon: FontAwesomeIcons.rotateLeft,
                   onTap: _undoStack.isNotEmpty ? _undo : null,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 _squareIconBtn(
                   tooltip: 'Restaurar',
                   icon: FontAwesomeIcons.arrowsRotate,
                   onTap: voicings.isNotEmpty ? () => _restore(voicings) : null,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 _squareIconBtn(
                   tooltip: 'Aplicar',
                   icon: FontAwesomeIcons.check,
@@ -465,7 +474,43 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+
+            // Fijar como predeterminado (encima del contenedor del diapasón)
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(() => _setAsDefault = !_setAsDefault),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: Checkbox(
+                        value: _setAsDefault,
+                        onChanged: (v) =>
+                            setState(() => _setAsDefault = v ?? false),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Fijar como predeterminado para ${widget.chordSymbol}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
 
             // Galería simultánea de Cards de Voicings (cada card con su mini-diapasón)
             if (voicings.isNotEmpty) ...[
@@ -492,30 +537,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               const SizedBox(height: 8),
             ],
 
-            // Toggle Solo este / Todos iguales en el compás debajo de la barra
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment<bool>(value: false, label: Text('Solo este')),
-                ButtonSegment<bool>(
-                  value: true,
-                  label: Text('Todos iguales en el compás'),
-                ),
-              ],
-              selected: {_applyToAllMatching},
-              onSelectionChanged: (sel) {
-                if (sel.isNotEmpty) {
-                  setState(() => _applyToAllMatching = sel.first);
-                }
-              },
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
             const SizedBox(height: 8),
 
             // Réplica reducida del diapasón vertical con fondo negro
@@ -630,40 +651,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               const SizedBox(height: 8),
             ],
 
-            // Fijar como predeterminado
-            InkWell(
-              borderRadius: BorderRadius.circular(6),
-              onTap: () => setState(() => _setAsDefault = !_setAsDefault),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: Checkbox(
-                        value: _setAsDefault,
-                        onChanged: (v) =>
-                            setState(() => _setAsDefault = v ?? false),
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Fijar como predeterminado para ${widget.chordSymbol}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),
