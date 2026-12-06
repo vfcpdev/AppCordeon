@@ -562,9 +562,11 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                         .read(accordionSimulatorProvider.notifier)
                         .applyVoicingSelection(
                           voicingIndex: _currentIndex,
-                          bellows: _showAllBellows
-                              ? BellowsMode.both
-                              : _lockedBellows,
+                          bellows: _setAsDefault
+                              ? _lockedBellows
+                              : (_showAllBellows
+                                    ? BellowsMode.both
+                                    : _lockedBellows),
                           accordionNumber: widget.accordionNumber,
                           chordSymbol: widget.chordSymbol,
                           setAsDefault: _setAsDefault,
@@ -579,7 +581,20 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             // Fijar como predeterminado (encima del contenedor del diapasón)
             InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: () => setState(() => _setAsDefault = !_setAsDefault),
+              onTap: () {
+                final next = !_setAsDefault;
+                setState(() => _setAsDefault = next);
+                if (next) {
+                  notifier.applyVoicingSelection(
+                    voicingIndex: _currentIndex,
+                    bellows: _lockedBellows,
+                    accordionNumber: widget.accordionNumber,
+                    chordSymbol: widget.chordSymbol,
+                    setAsDefault: true,
+                    applyToAllMatching: _applyToAllMatching,
+                  );
+                }
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Row(
@@ -589,8 +604,20 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                       height: 18,
                       child: Checkbox(
                         value: _setAsDefault,
-                        onChanged: (v) =>
-                            setState(() => _setAsDefault = v ?? false),
+                        onChanged: (v) {
+                          final next = v ?? false;
+                          setState(() => _setAsDefault = next);
+                          if (next) {
+                            notifier.applyVoicingSelection(
+                              voicingIndex: _currentIndex,
+                              bellows: _lockedBellows,
+                              accordionNumber: widget.accordionNumber,
+                              chordSymbol: widget.chordSymbol,
+                              setAsDefault: true,
+                              applyToAllMatching: _applyToAllMatching,
+                            );
+                          }
+                        },
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),

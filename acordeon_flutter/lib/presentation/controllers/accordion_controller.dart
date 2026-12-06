@@ -6132,13 +6132,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void setFreeChordType(String type) {
     if (state.isPlayingScale) stopScaleSequence();
+    final nextType = state.freeChordType == type ? '' : type;
+    final chordKey = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
+        ? '${state.freeChordRoot}_$nextType'
+        : '';
+    final defVoicing =
+        chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
     state = state.copyWith(
-      freeChordType: state.freeChordType == type ? '' : type,
+      freeChordType: nextType,
       isFreeChordBeingEdited: true,
       sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
-      compasVoicingIndex: 0,
+      compasVoicingIndex: defVoicing?.index ?? 0,
+      bellows1: defVoicing?.bellows ?? state.bellows1,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
