@@ -2539,7 +2539,7 @@ class _FloatingTimelineCompasWidgetState
     if (widget.isEmbedded) {
       return cardWidget;
     }
-    if (widget.embedded) {
+    if (widget.isEmbedded) {
       return Positioned.fill(child: cardWidget);
     }
     return Positioned(

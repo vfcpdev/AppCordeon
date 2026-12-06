@@ -703,7 +703,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   child: Stack(
                                     children: [
                                       FloatingTimelineCompasWidget(
-                                        embedded: true,
+                                        isEmbedded: true,
                                       ),
                                     ],
                                   ),
