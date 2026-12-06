@@ -440,24 +440,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      ref.watch(
-                                        floatingTimelineProvider.select(
-                                          (s) => s.isVisible,
-                                        ),
-                                      )
-                                          ? 'Compás - Banda'
-                                          : 'Compás - Cuadrícula',
-                                      key: ValueKey(
-                                        'compas_title_${widget.accordionNumber}',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w900,
-                                        color: Color(0xFF059669),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
                                     _MetronomeButton(
                                       accordionNumber: widget.accordionNumber,
                                       isActive: state.isMetronomeActive,
