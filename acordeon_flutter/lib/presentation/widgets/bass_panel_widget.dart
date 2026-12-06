@@ -937,8 +937,8 @@ class BassPanelWidget extends ConsumerWidget {
     String pullName,
     BellowsMode bellows,
   ) {
-    // Texto de las notas de los bajos en color negro para máxima nitidez y contraste.
-    final noteTextColor = context.palette.textPrimary;
+    // Texto de las notas de los bajos: oscuro sobre nácar claro para máximo contraste.
+    const noteTextColor = Color(0xFF0F172A);
     const labelShadows = [
       Shadow(color: Colors.white70, offset: Offset(0, 0.6), blurRadius: 1.5),
     ];
@@ -966,11 +966,12 @@ class BassPanelWidget extends ConsumerWidget {
     }
 
     // Modo Both: cada mitad del botón muestra su nota respectiva.
-    // Izquierda = Pull / Abre · Derecha = Push / Cierra.
+    // Arriba = Pull / Abre (verde) · Abajo = Push / Cierra (rojo).
     return SizedBox(
       width: _buttonSize,
       height: _buttonSize,
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Expanded(
             child: Center(
@@ -978,10 +979,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pullName,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: noteTextColor,
+                    color: Color(0xFF15803D),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -990,9 +991,9 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           ),
           Container(
-            width: 2.0,
-            height: _buttonSize * 0.5,
-            color: context.palette.textPrimary,
+            width: _buttonSize * 0.62,
+            height: 1.5,
+            color: const Color(0xFF334155),
           ),
           Expanded(
             child: Center(
@@ -1000,10 +1001,10 @@ class BassPanelWidget extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   pushName,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: noteTextColor,
+                    color: Color(0xFF991B1B),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
