@@ -339,7 +339,10 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
         duplicateIdx != _currentIndex;
 
     final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final customVoicings = notifier.getCustomVoicings(widget.chordSymbol);
+    final customVoicings = notifier.getCustomVoicings(
+      widget.chordSymbol,
+      accordionNumber: widget.accordionNumber,
+    );
 
     final galleryItems = <VoicingGalleryItem>[
       for (int idx = 0; idx < voicings.length; idx++)
@@ -829,6 +832,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                                         .text,
                                                     bellows: _lockedBellows,
                                                     buttonIds: _customButtonIds,
+                                                    accordionNumber:
+                                                        widget.accordionNumber,
                                                   );
                                                 } else {
                                                   notifier.addCustomVoicing(
@@ -838,6 +843,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                                         .text,
                                                     bellows: _lockedBellows,
                                                     buttonIds: _customButtonIds,
+                                                    accordionNumber:
+                                                        widget.accordionNumber,
                                                   );
                                                 }
                                                 _customNameController.clear();
@@ -857,6 +864,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                             notifier.deleteCustomVoicing(
                                               chordSymbol: widget.chordSymbol,
                                               id: _editingCustomId!,
+                                              accordionNumber:
+                                                  widget.accordionNumber,
                                             );
                                             _editingCustomId = null;
                                             _customNameController.clear();

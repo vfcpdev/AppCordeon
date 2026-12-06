@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Offset;
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/acordeon_engine_ffi.dart';
 import '../../core/audio/analysis/chord_segmenter.dart';
@@ -6091,7 +6093,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? ''
         : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType);
     final chordKey = (!isClearing && !noteOnly && root >= 0)
-        ? '${root}_$nextType'
+        ? '${state.tuning1.name}_${root}_$nextType'
         : '';
     final defVoicing =
         chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
@@ -6134,7 +6136,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.isPlayingScale) stopScaleSequence();
     final nextType = state.freeChordType == type ? '' : type;
     final chordKey = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
-        ? '${state.freeChordRoot}_$nextType'
+        ? '${state.tuning1.name}_${state.freeChordRoot}_$nextType'
         : '';
     final defVoicing =
         chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
@@ -6468,6 +6470,91 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     });
   }
 
+  static const _kDefaultVoicingsKey = 'voicings_defaults_v1';
+  static const _kCustomVoicingsKey = 'voicings_custom_v1';
+  bool _voicingsLoaded = false;
+
+  String _voicingKey(int accordionNumber, String chordSymbol) {
+    final tuningName =
+        (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
+    return '${tuningName}_$chordSymbol';
+  }
+
+  Future<void> _loadPersistedVoicings() async {
+    if (_voicingsLoaded) return;
+    _voicingsLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final defRaw = prefs.getString(_kDefaultVoicingsKey);
+      if (defRaw != null && defRaw.isNotEmpty) {
+        final decoded = jsonDecode(defRaw) as Map<String, dynamic>;
+        for (final e in decoded.entries) {
+          final m = e.value as Map<String, dynamic>;
+          _defaultChordVoicings[e.key] = (
+            index: (m['index'] as num).toInt(),
+            bellows: BellowsMode.values.firstWhere(
+              (b) => b.name == m['bellows'],
+              orElse: () => BellowsMode.pull,
+            ),
+          );
+        }
+      }
+      final custRaw = prefs.getString(_kCustomVoicingsKey);
+      if (custRaw != null && custRaw.isNotEmpty) {
+        final decoded = jsonDecode(custRaw) as Map<String, dynamic>;
+        for (final e in decoded.entries) {
+          final list = (e.value as List<dynamic>).map((item) {
+            final m = item as Map<String, dynamic>;
+            return (
+              id: m['id'] as String,
+              name: m['name'] as String,
+              bellows: BellowsMode.values.firstWhere(
+                (b) => b.name == m['bellows'],
+                orElse: () => BellowsMode.pull,
+              ),
+              buttonIds: Set<String>.from(m['buttonIds'] as List<dynamic>),
+            );
+          }).toList();
+          _customChordVoicings[e.key] = list;
+        }
+      }
+    } catch (_) {
+      // Ignorar errores de lectura corrupta o en entorno de test sin binding
+    }
+  }
+
+  Future<void> _saveDefaultVoicings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = _defaultChordVoicings.map(
+        (k, v) => MapEntry(k, {'index': v.index, 'bellows': v.bellows.name}),
+      );
+      await prefs.setString(_kDefaultVoicingsKey, jsonEncode(payload));
+    } catch (_) {}
+  }
+
+  Future<void> _saveCustomVoicings() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = _customChordVoicings.map(
+        (k, list) => MapEntry(
+          k,
+          list
+              .map(
+                (v) => {
+                  'id': v.id,
+                  'name': v.name,
+                  'bellows': v.bellows.name,
+                  'buttonIds': v.buttonIds.toList(),
+                },
+              )
+              .toList(),
+        ),
+      );
+      await prefs.setString(_kCustomVoicingsKey, jsonEncode(payload));
+    } catch (_) {}
+  }
+
   final Map<String, ({int index, BellowsMode bellows})> _defaultChordVoicings =
       {};
   final Map<
@@ -6476,23 +6563,31 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   > _customChordVoicings = {};
 
   List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
-  getCustomVoicings(String chordSymbol) =>
-      List.unmodifiable(_customChordVoicings[chordSymbol] ?? const []);
+  getCustomVoicings(String chordSymbol, {int accordionNumber = 1}) {
+    _loadPersistedVoicings();
+    return List.unmodifiable(
+      _customChordVoicings[_voicingKey(accordionNumber, chordSymbol)] ??
+          const [],
+    );
+  }
 
   void addCustomVoicing({
     required String chordSymbol,
     required String name,
     required BellowsMode bellows,
     required Set<String> buttonIds,
+    int accordionNumber = 1,
   }) {
     if (chordSymbol.isEmpty || buttonIds.isEmpty) return;
-    final list = _customChordVoicings.putIfAbsent(chordSymbol, () => []);
+    final key = _voicingKey(accordionNumber, chordSymbol);
+    final list = _customChordVoicings.putIfAbsent(key, () => []);
     list.add((
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name.trim(),
       bellows: bellows,
       buttonIds: Set<String>.from(buttonIds),
     ));
+    _saveCustomVoicings();
   }
 
   void updateCustomVoicing({
@@ -6501,8 +6596,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required String name,
     required BellowsMode bellows,
     required Set<String> buttonIds,
+    int accordionNumber = 1,
   }) {
-    final list = _customChordVoicings[chordSymbol];
+    final key = _voicingKey(accordionNumber, chordSymbol);
+    final list = _customChordVoicings[key];
     if (list == null) return;
     final idx = list.indexWhere((v) => v.id == id);
     if (idx < 0) return;
@@ -6512,18 +6609,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows: bellows,
       buttonIds: Set<String>.from(buttonIds),
     );
+    _saveCustomVoicings();
   }
 
   void deleteCustomVoicing({
     required String chordSymbol,
     required String id,
+    int accordionNumber = 1,
   }) {
-    _customChordVoicings[chordSymbol]?.removeWhere((v) => v.id == id);
+    final key = _voicingKey(accordionNumber, chordSymbol);
+    _customChordVoicings[key]?.removeWhere((v) => v.id == id);
+    _saveCustomVoicings();
   }
 
   ({int index, BellowsMode bellows})? getDefaultChordVoicing(
-    String chordSymbol,
-  ) => _defaultChordVoicings[chordSymbol];
+    String chordSymbol, {
+    int accordionNumber = 1,
+  }) => _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)];
 
   /// Aplica un voicing seleccionado o personalizado desde el modal carrusel.
   void applyVoicingSelection({
@@ -6536,11 +6638,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }) {
     if (setAsDefault && chordSymbol.isNotEmpty) {
       final entry = (index: voicingIndex, bellows: bellows);
-      _defaultChordVoicings[chordSymbol] = entry;
+      _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)] = entry;
       if (state.freeChordRoot >= 0) {
-        _defaultChordVoicings['${state.freeChordRoot}_${state.freeChordType}'] =
+        final tuningName =
+            (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
+        _defaultChordVoicings[
+              '${tuningName}_${state.freeChordRoot}_${state.freeChordType}'
+            ] =
             entry;
       }
+      _saveDefaultVoicings();
     }
     state = state.copyWith(
       compasVoicingIndex: voicingIndex,
