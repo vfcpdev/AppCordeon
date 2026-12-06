@@ -513,6 +513,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       horizontal: 3.0,
                       vertical: 4.0,
                     ),
+                      const SizedBox(height: 6),
+                      const _CompasAudioTransportBar(),
+                      const SizedBox(height: 6),
                     child: Container(
                       constraints: const BoxConstraints(
                         maxHeight: CompasCardMetrics.measureRowHeight * 4 + 28,
@@ -4544,6 +4547,144 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
                 color: context.palette.textSecondary,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompasAudioTransportBar extends ConsumerWidget {
+  const _CompasAudioTransportBar();
+
+  String _fmt(double sec) {
+    final s = sec.clamp(0.0, 36000.0);
+    final m = s ~/ 60;
+    final rem = s - m * 60;
+    final whole = rem.floor();
+    final ms = ((rem - whole) * 1000).round().clamp(0, 999);
+    return '${m.toString().padLeft(2, '0')}:${whole.toString().padLeft(2, '0')}.${ms.toString().padLeft(3, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final duration =
+        state.totalAudioDuration > 0 ? state.totalAudioDuration : 180.0;
+    final pos = state.currentAudioTime.clamp(0.0, duration);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: context.palette.borderSubtle),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  state.loadedAudioFileName ?? 'Sin audio cargado',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.palette.textPrimary,
+                  ),
+                ),
+              ),
+              Text(
+                '${_fmt(pos)} / ${_fmt(duration)}',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w700,
+                  color: context.palette.tintBlueText,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 18,
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 3,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
+              ),
+              child: Slider(
+                value: pos,
+                min: 0.0,
+                max: duration,
+                activeColor: const Color(0xFF0284C7),
+                inactiveColor: context.palette.border,
+                onChanged: (v) => notifier.seekAudio(v),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: () => notifier.seekAudio((pos - 5).clamp(0.0, duration)),
+                icon: FaIcon(
+                  FontAwesomeIcons.backwardStep,
+                  size: 12,
+                  color: context.palette.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: notifier.togglePlayAudio,
+                borderRadius: BorderRadius.circular(6),
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0284C7),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: FaIcon(
+                    state.isPlayingAudio
+                        ? FontAwesomeIcons.pause
+                        : FontAwesomeIcons.play,
+                    size: 11,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: () => notifier.seekAudio((pos + 5).clamp(0.0, duration)),
+                icon: FaIcon(
+                  FontAwesomeIcons.forwardStep,
+                  size: 12,
+                  color: context.palette.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                onPressed: notifier.stopAudio,
+                icon: FaIcon(
+                  FontAwesomeIcons.stop,
+                  size: 11,
+                  color: context.palette.textSecondary,
+                ),
+              ),
+            ],
           ),
         ],
       ),
