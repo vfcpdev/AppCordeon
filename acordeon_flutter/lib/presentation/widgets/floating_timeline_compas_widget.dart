@@ -1072,7 +1072,7 @@ class _FloatingTimelineCompasWidgetState
                                               fontSize: 8.5,
                                               fontFamily: 'monospace',
                                               fontWeight: FontWeight.w900,
-                                              color: context.palette.onSolidAccent,
+                                              color: Colors.white,
                                             ),
                                           ),
                                         ),
@@ -1732,7 +1732,7 @@ class _FloatingTimelineCompasWidgetState
                                                 style: TextStyle(
                                                   fontSize: 10.5,
                                                   fontWeight: FontWeight.w900,
-                                                  color: context.palette.onSolidAccent,
+                                                  color: Colors.white,
                                                 ),
                                               ),
                                             ],

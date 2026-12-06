@@ -552,16 +552,24 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                       isEmbedded: true,
                                     ),
                                       Positioned(
-                                        top: 8,
-                                        right: 12,
+                                        top: 6,
+                                        right: 122,
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            ElevatedButton.icon(
+                                            _HubOptionSquareBtn(
                                               key: const ValueKey(
                                                 'analysis_reanalyze_btn',
                                               ),
-                                              onPressed: () async {
+                                              icon: FontAwesomeIcons.arrowsRotate,
+                                              title: 'Escanear',
+                                              subtitle: '',
+                                              active: true,
+                                              activeBg: const Color(0xFF0284C7),
+                                              activeBorder:
+                                                  const Color(0xFF0284C7),
+                                              activeText: palette.onSolidAccent,
+                                              onTap: () async {
                                                 if (_selectedBankFile != null) {
                                                   final bytes =
                                                       await _selectedBankFile!
@@ -578,63 +586,30 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   analyzeChords: true,
                                                 );
                                               },
-                                              icon: const FaIcon(
-                                                FontAwesomeIcons.arrowsRotate,
-                                                size: 12,
-                                              ),
-                                              label: const Text(
-                                                'Escanear',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor:
-                                                    const Color(0xFF0284C7),
-                                                foregroundColor:
-                                                    palette.onSolidAccent,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                  vertical: 6,
-                                                ),
-                                              ),
                                             ),
                                             if (state.audioReport != null) ...[
                                               const SizedBox(width: 6),
-                                              ElevatedButton.icon(
+                                              _HubOptionSquareBtn(
                                                 key: const ValueKey(
                                                   'analysis_load_to_grid_btn',
                                                 ),
-                                                onPressed: () {
+                                                icon:
+                                                    FontAwesomeIcons.tableCells,
+                                                title: 'Cargar',
+                                                subtitle: '',
+                                                active: true,
+                                                activeBg:
+                                                    const Color(0xFF16A34A),
+                                                activeBorder:
+                                                    const Color(0xFF16A34A),
+                                                activeText:
+                                                    palette.onSolidAccent,
+                                                onTap: () {
                                                   notifier.applyChordsToMeasures(
                                                     state.audioReport!.chords,
                                                   );
                                                   Navigator.of(context).pop();
                                                 },
-                                                icon: const FaIcon(
-                                                  FontAwesomeIcons.tableCells,
-                                                  size: 12,
-                                                ),
-                                                label: const Text(
-                                                  'Cargar',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor:
-                                                      const Color(0xFF16A34A),
-                                                  foregroundColor:
-                                                      palette.onSolidAccent,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 6,
-                                                  ),
-                                                ),
                                               ),
                                             ],
                                           ],
