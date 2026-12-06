@@ -127,51 +127,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Botón Cargar Audio cuadrado (altura completa, solo nube) ────
-          Tooltip(
-            message: 'Seleccionar y cargar archivo MP3 o WAV local de tu equipo',
-            child: InkWell(
-              key: const ValueKey('track_load_audio_btn'),
-              onTap: () async {
-                final r = await notifier.pickAndLoadAudio();
-                if (context.mounted) presentAudioLoadResult(context, r);
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: AudioTransportConstants.loadAudioButtonSize,
-                height: AudioTransportConstants.loadAudioButtonSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: state.isAnalyzingAudio
-                      ? context.palette.tintAmber
-                      : context.palette.tintBlue,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: state.isAnalyzingAudio
-                        ? const Color(0xFFF59E0B)
-                        : const Color(0xFF7DD3FC),
-                    width: 1.2,
-                  ),
-                ),
-                child: state.isAnalyzingAudio
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          color: Color(0xFFD97706),
-                        ),
-                      )
-                    : const FaIcon(
-                        FontAwesomeIcons.cloudArrowUp,
-                        size: 22,
-                        color: Color(0xFF0284C7),
-                      ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-
           // ─── Nombre del audio + Slider debajo + Botones debajo del slider ─
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

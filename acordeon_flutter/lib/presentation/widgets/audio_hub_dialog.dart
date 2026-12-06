@@ -6,7 +6,7 @@ import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
 import 'mic_capture_dialog.dart';
 
-class AudioHubDialog extends ConsumerWidget {
+class AudioHubDialog extends ConsumerStatefulWidget {
   const AudioHubDialog({super.key});
 
   static Future<void> show(BuildContext context) {
@@ -17,7 +17,15 @@ class AudioHubDialog extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AudioHubDialog> createState() => _AudioHubDialogState();
+}
+
+class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
+  bool _analyzeBpm = true;
+  bool _analyzeKey = true;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = context.palette;
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
@@ -60,9 +68,58 @@ class AudioHubDialog extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    ElevatedButton.icon(
-                      key: const ValueKey('audio_hub_analyze_btn'),
-                      onPressed: hasAudio
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: FaIcon(
+                        FontAwesomeIcons.xmark,
+                        size: 14,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Barra de opciones: BPM, Tono y Analizar
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: palette.surfaceSunken,
+                  border: Border(bottom: BorderSide(color: palette.borderSubtle)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.gaugeHigh,
+                      title: 'BPM',
+                      subtitle: _analyzeBpm ? 'Activo' : 'Inactivo',
+                      active: _analyzeBpm,
+                      activeBg: palette.tintBlue,
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.tintBlueText,
+                      onTap: () => setState(() => _analyzeBpm = !_analyzeBpm),
+                    ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.music,
+                      title: 'Tono',
+                      subtitle: _analyzeKey ? 'Activo' : 'Inactivo',
+                      active: _analyzeKey,
+                      activeBg: palette.tintGreen,
+                      activeBorder: const Color(0xFF16A34A),
+                      activeText: palette.tintGreenText,
+                      onTap: () => setState(() => _analyzeKey = !_analyzeKey),
+                    ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.wandMagicSparkles,
+                      title: 'Analizar',
+                      subtitle: 'Ejecutar',
+                      active: hasAudio,
+                      activeBg: const Color(0xFF0284C7),
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.onSolidAccent,
+                      onTap: hasAudio
                           ? () {
                               Navigator.of(context).pop();
                               showDialog<void>(
@@ -73,34 +130,6 @@ class AudioHubDialog extends ConsumerWidget {
                               );
                             }
                           : null,
-                      icon: const FaIcon(
-                        FontAwesomeIcons.wandMagicSparkles,
-                        size: 12,
-                      ),
-                      label: const Text(
-                        'Analizar',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        foregroundColor: palette.onSolidAccent,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: FaIcon(
-                        FontAwesomeIcons.xmark,
-                        size: 14,
-                        color: palette.textMuted,
-                      ),
                     ),
                   ],
                 ),
@@ -199,6 +228,77 @@ class AudioHubDialog extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HubOptionSquareBtn extends StatelessWidget {
+  final FaIconData icon;
+  final String title;
+  final String subtitle;
+  final bool active;
+  final Color activeBg;
+  final Color activeBorder;
+  final Color activeText;
+  final VoidCallback? onTap;
+
+  const _HubOptionSquareBtn({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.active,
+    required this.activeBg,
+    required this.activeBorder,
+    required this.activeText,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 64,
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        decoration: BoxDecoration(
+          color: active ? activeBg : palette.surfaceMuted,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: active ? activeBorder : palette.border,
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FaIcon(
+              icon,
+              size: 14,
+              color: active ? activeText : palette.textMuted,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+                color: active ? activeText : palette.textSecondary,
+              ),
+            ),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
+                color: active ? activeText.withValues(alpha: 0.9) : palette.textMuted,
+              ),
+            ),
+          ],
         ),
       ),
     );
