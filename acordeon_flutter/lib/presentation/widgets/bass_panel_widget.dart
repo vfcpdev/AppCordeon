@@ -128,7 +128,7 @@ class BassPanelWidget extends ConsumerWidget {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
             // Cabecera del panel de bajos (compacta en dos micro-filas para ajustar al ancho de los botones)
             Container(
