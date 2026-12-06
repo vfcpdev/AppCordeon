@@ -548,10 +548,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                 ? const MicCaptureDialog(embedded: true)
                                 : Stack(
                                     children: [
-                                    const Positioned.fill(
-                                      child: FloatingTimelineCompasWidget(
-                                        isEmbedded: true,
-                                      ),
+                                    const FloatingTimelineCompasWidget(
+                                      isEmbedded: true,
                                     ),
                                       Positioned(
                                         top: 8,
