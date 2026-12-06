@@ -1226,6 +1226,12 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
         ),
       ),
     );
+    if (widget.embedded) return content;
+    return Dialog(
+      backgroundColor: palette.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: content,
+    );
   }
 }
 
