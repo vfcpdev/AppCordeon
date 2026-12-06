@@ -6413,11 +6413,26 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   );
   void setFreeChordMode(String mode) =>
       state = state.copyWith(freeChordMode: mode);
+  Timer? _fixedChordTimer;
+
   void toggleFreeChordFixed() {
     final nextFixed = !state.isFreeChordFixed;
     state = state.copyWith(isFreeChordFixed: nextFixed);
+    _fixedChordTimer?.cancel();
+    _fixedChordTimer = null;
     if (nextFixed) {
       playFreeChord();
+      _fixedChordTimer = Timer.periodic(
+        const Duration(milliseconds: 950),
+        (_) {
+          if (_disposed || !state.isFreeChordFixed) {
+            _fixedChordTimer?.cancel();
+            _fixedChordTimer = null;
+            return;
+          }
+          playFreeChord();
+        },
+      );
     } else {
       state = state.copyWith(
         playingChordNotes: const {},
