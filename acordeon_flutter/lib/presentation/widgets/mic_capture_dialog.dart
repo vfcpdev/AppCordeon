@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -459,6 +460,85 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       _liveNote = null;
       _liveChord = null;
     });
+  }
+
+  Future<void> _importAudioOrMidi() async {
+    final res = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['mid', 'midi', 'mp3', 'wav'],
+    );
+    final path = res.isNotEmpty ? res.first.path : null;
+    if (path == null) return;
+    final file = File(path);
+    if (!file.existsSync()) return;
+
+    final lower = path.toLowerCase();
+    if (lower.endsWith('.wav') || lower.endsWith('.mp3')) {
+      setState(() {
+        if (!_savedPlaylist.any((f) => f.path == file.path)) {
+          _savedPlaylist.insert(0, file);
+        }
+        if (lower.endsWith('.wav')) {
+          _recordedWavFile = file;
+        }
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Archivo importado: ${file.uri.pathSegments.last}')),
+        );
+      }
+    } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
+      final bytes = await file.readAsBytes();
+      final imported = _parseSimpleMidi(bytes);
+      if (mounted) {
+        setState(() {
+          _events
+            ..clear()
+            ..addAll(imported);
+          if (!_savedPlaylist.any((f) => f.path == file.path)) {
+            _savedPlaylist.insert(0, file);
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'MIDI importado (${imported.length} notas): ${file.uri.pathSegments.last}',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  List<_CapturedMicEvent> _parseSimpleMidi(Uint8List bytes) {
+    final result = <_CapturedMicEvent>[];
+    if (bytes.length < 14) return result;
+    const noteNames = [
+      'Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa',
+      'Fa♯', 'Sol', 'Sol♯', 'La', 'Si♭', 'Si',
+    ];
+    // Escaneo ligero de eventos Note On (0x90..0x9F) para vista previa en diapasón
+    var timeMs = 0;
+    for (var i = 14; i + 2 < bytes.length; i++) {
+      final status = bytes[i];
+      if ((status & 0xF0) == 0x90 && bytes[i + 2] > 0) {
+        final midi = bytes[i + 1].clamp(0, 127);
+        final name = '${noteNames[midi % 12]}${(midi ~/ 12) - 1}';
+        result.add(
+          _CapturedMicEvent(
+            timeMs: timeMs,
+            durationMs: 280,
+            midi: midi,
+            noteName: name,
+            chordSymbol: '',
+            chordName: '',
+          ),
+        );
+        timeMs += 280;
+        i += 2;
+      }
+    }
+    return result;
   }
 
   String _getExportDirectory() {
@@ -1095,6 +1175,14 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                     onPressed: _events.isEmpty ? null : _clearAllEvents,
                     icon: const FaIcon(FontAwesomeIcons.eraser, size: 11),
                     label: const Text('Limpiar', style: TextStyle(fontSize: 11)),
+                  ),
+                  const SizedBox(width: 4),
+                  OutlinedButton.icon(
+                    onPressed: (_isRecording || _isAnalyzing)
+                        ? null
+                        : _importAudioOrMidi,
+                    icon: const FaIcon(FontAwesomeIcons.fileImport, size: 11),
+                    label: const Text('Importar', style: TextStyle(fontSize: 11)),
                   ),
                   const Spacer(),
                   ElevatedButton.icon(
