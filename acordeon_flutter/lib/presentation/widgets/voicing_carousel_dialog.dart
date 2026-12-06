@@ -580,9 +580,14 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
 
             const SizedBox(height: 8),
 
-            // Réplica reducida del diapasón vertical con fondo negro (altura completa)
-            Container(
-              constraints: const BoxConstraints(maxHeight: 380),
+            // Vista principal: Diapasón a la izquierda + Galería a la derecha
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 240,
+                  child: Container(
+                    constraints: const BoxConstraints(maxHeight: 380),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
@@ -657,65 +662,140 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-
-            // Campo de nombre para voicing personalizado (en Tab Personalizar)
-            if (_activeTab == 1) ...[
-              SizedBox(
-                height: 30,
-                child: TextField(
-                  controller: _customNameController,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: context.palette.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Nombre del voicing personalizado (opcional)',
-                    hintStyle: TextStyle(
-                      fontSize: 11,
-                      color: context.palette.textFaint,
-                    ),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
-                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 6),
-            ],
-
-            // Galería simultánea reutilizable (POO) debajo del diapasón
-            if (voicings.isNotEmpty) ...[
-              VoicingGalleryWidget(
-                items: [
-                  for (int idx = 0; idx < voicings.length; idx++)
-                    VoicingGalleryItem(
-                      index: idx,
-                      bellows: idx == _currentIndex
-                          ? _lockedBellows
-                          : voicings[idx].bellows,
-                      buttonIds: idx == _currentIndex
-                          ? _editedButtonIds
-                          : Set<String>.from(
-                              voicings[idx].buttonIds as Iterable,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_activeTab == 1) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                height: 30,
+                                child: TextField(
+                                  controller: _customNameController,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: context.palette.textPrimary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText:
+                                        'Nombre del voicing personalizado',
+                                    hintStyle: TextStyle(
+                                      fontSize: 11,
+                                      color: context.palette.textFaint,
+                                    ),
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                      isCustom: idx == _currentIndex && _undoStack.isNotEmpty,
-                      customName: idx == _currentIndex
-                          ? _customNameController.text
-                          : null,
-                    ),
-                ],
-                selectedIndex: _currentIndex,
-                rows: rows,
-                onSelect: (idx) => _selectVoicing(voicings, idx),
-              ),
-              const SizedBox(height: 6),
-            ],
+                            const SizedBox(width: 4),
+                            _squareIconBtn(
+                              tooltip: 'Agregar voicing personalizado',
+                              icon: FontAwesomeIcons.plus,
+                              filled: true,
+                              color: const Color(0xFFF59E0B),
+                              onTap: _customButtonIds.isEmpty
+                                  ? null
+                                  : () {
+                                      setState(() {
+                                        notifier.addCustomVoicing(
+                                          chordSymbol: widget.chordSymbol,
+                                          name: _customNameController.text,
+                                          bellows: _lockedBellows,
+                                          buttonIds: _customButtonIds,
+                                        );
+                                        _customNameController.clear();
+                                        _customButtonIds.clear();
+                                        _editingCustomId = null;
+                                      });
+                                    },
+                            ),
+                            if (_editingCustomId != null) ...[
+                              const SizedBox(width: 3),
+                              _squareIconBtn(
+                                tooltip: 'Guardar cambios',
+                                icon: FontAwesomeIcons.penToSquare,
+                                color: const Color(0xFFF59E0B),
+                                onTap: () {
+                                  setState(() {
+                                    notifier.updateCustomVoicing(
+                                      chordSymbol: widget.chordSymbol,
+                                      id: _editingCustomId!,
+                                      name: _customNameController.text,
+                                      bellows: _lockedBellows,
+                                      buttonIds: _customButtonIds,
+                                    );
+                                  });
+                                },
+                              ),
+                              const SizedBox(width: 3),
+                              _squareIconBtn(
+                                tooltip: 'Borrar voicing personalizado',
+                                icon: FontAwesomeIcons.trash,
+                                color: context.palette.tintRedText,
+                                onTap: () {
+                                  setState(() {
+                                    notifier.deleteCustomVoicing(
+                                      chordSymbol: widget.chordSymbol,
+                                      id: _editingCustomId!,
+                                    );
+                                    _editingCustomId = null;
+                                    _customNameController.clear();
+                                    _customButtonIds.clear();
+                                  });
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      VoicingGalleryWidget(
+                        items: galleryItems,
+                        selectedIndex: _currentIndex,
+                        rows: rows,
+                        maxHeight: _activeTab == 1 ? 340 : 380,
+                        onSelect: (idx) {
+                          if (idx < voicings.length) {
+                            setState(() => _editingCustomId = null);
+                            _selectVoicing(voicings, idx);
+                          } else {
+                            final c = customVoicings[idx - voicings.length];
+                            setState(() {
+                              _currentIndex = idx;
+                              _editingCustomId = c.id;
+                              _lockedBellows = c.bellows;
+                              _customNameController.text = c.name;
+                              _customButtonIds
+                                ..clear()
+                                ..addAll(c.buttonIds);
+                              if (_activeTab == 0) {
+                                _editedButtonIds =
+                                    Set<String>.from(c.buttonIds);
+                              }
+                            });
+                            _playCurrentVoicing();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
 
             if (showDuplicateWarning) ...[
               Container(
