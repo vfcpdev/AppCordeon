@@ -133,7 +133,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.cloudArrowUp,
                       title: 'Subir',
-                      subtitle: 'Audio',
+                      subtitle: '',
                       active: _selectedTab == 0,
                       activeBg: palette.tintBlue,
                       activeBorder: const Color(0xFF0284C7),
@@ -144,7 +144,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.microphone,
                       title: 'Mic',
-                      subtitle: 'Captura',
+                      subtitle: '',
                       active: _selectedTab == 1,
                       activeBg: palette.tintBlue,
                       activeBorder: const Color(0xFF0284C7),
@@ -155,7 +155,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.chartLine,
                       title: 'Análisis',
-                      subtitle: 'Vista',
+                      subtitle: '',
                       active: _selectedTab == 2,
                       activeBg: palette.tintBlue,
                       activeBorder: const Color(0xFF0284C7),
@@ -166,7 +166,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.eye,
                       title: 'Partitura',
-                      subtitle: 'Ver',
+                      subtitle: '',
                       active: hasAudio,
                       activeBg: palette.tintBlue,
                       activeBorder: const Color(0xFF0284C7),
@@ -182,7 +182,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.floppyDisk,
                       title: 'Guardar',
-                      subtitle: 'XML',
+                      subtitle: '',
                       active: hasAudio,
                       activeBg: palette.tintPurple,
                       activeBorder: const Color(0xFF9333EA),

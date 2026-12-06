@@ -1202,14 +1202,64 @@ class _FloatingTimelineCompasWidgetState
                                 key: const ValueKey(
                                   'floating_timeline_auto_chord_btn',
                                 ),
-                                tooltip: state.isPlaybackAutoChordDetectEnabled
-                                    ? 'Auto-acorde activo: aplica acordes automáticamente al reproducir'
-                                    : 'Activar aplicación automática de acordes al reproducir',
+                                tooltip: 'Detectar acorde automático con IA',
                                 icon: FontAwesomeIcons.bolt,
                                 label: '',
-                                active: state.isPlaybackAutoChordDetectEnabled,
-                                activeColor: const Color(0xFF0284C7),
-                                onTap: notifier.togglePlaybackAutoChordDetect,
+                                active: false,
+                                enabled: true,
+                                onTap: () {},
+                              ),
+                              const SizedBox(width: 6),
+                              // Nivel de confiabilidad (%) personalizable
+                              Tooltip(
+                                message: 'Nivel mínimo de confianza IA (%)',
+                                child: Container(
+                                  width: 64,
+                                  height: 28,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: context.palette.surface,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: context.palette.border,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        'IA%',
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          color: context.palette.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: TextFormField(
+                                          key: const ValueKey(
+                                            'floating_timeline_conf_input',
+                                          ),
+                                          initialValue: '60',
+                                          keyboardType: TextInputType.number,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: context.palette.textPrimary,
+                                          ),
+                                          decoration: const InputDecoration(
+                                            isDense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                            border: InputBorder.none,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                               if (state.hasValidLoopAb) ...[
                                 const SizedBox(width: 4),
