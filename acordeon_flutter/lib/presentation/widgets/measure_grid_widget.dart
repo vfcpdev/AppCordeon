@@ -1899,7 +1899,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                 ],
               ],
             ),
-          ),
+            ),
           const SizedBox(height: 4),
           if (!hasTarget)
             Padding(
@@ -3983,7 +3983,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
+            ),
           PopupMenuItem<String>(
             key: ValueKey('apply_yellow_push_opt'),
             value: 'apply_push',
@@ -4005,7 +4005,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                 ),
               ],
             ),
-          ),
+            ),
           PopupMenuItem<String>(
             key: ValueKey('clear_yellow_opt'),
             value: 'clear_yellow',
@@ -4578,65 +4578,166 @@ class _CompasAudioTransportBar extends ConsumerWidget {
               ),
             ),
           ),
-          Row(
-            children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: () => notifier.seekAudio((pos - 5).clamp(0.0, duration)),
-                icon: FaIcon(
-                  FontAwesomeIcons.backwardStep,
-                  size: 12,
-                  color: context.palette.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              InkWell(
-                onTap: notifier.togglePlayAudio,
-                borderRadius: BorderRadius.circular(6),
-                child: Container(
-                  width: 28,
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0284C7),
-                    borderRadius: BorderRadius.circular(6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () =>
+                      notifier.seekAudio((pos - 5).clamp(0.0, duration)),
+                  icon: FaIcon(
+                    FontAwesomeIcons.backwardStep,
+                    size: 13,
+                    color: context.palette.textSecondary,
                   ),
-                  child: FaIcon(
-                    state.isPlayingAudio
-                        ? FontAwesomeIcons.pause
-                        : FontAwesomeIcons.play,
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  onTap: notifier.togglePlayAudio,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    width: 31,
+                    height: 31,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0284C7),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: FaIcon(
+                      state.isPlayingAudio
+                          ? FontAwesomeIcons.pause
+                          : FontAwesomeIcons.play,
+                      size: 12,
+                      color: context.palette.onSolidAccent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () =>
+                      notifier.seekAudio((pos + 5).clamp(0.0, duration)),
+                  icon: FaIcon(
+                    FontAwesomeIcons.forwardStep,
+                    size: 13,
+                    color: context.palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: notifier.stopAudio,
+                  icon: FaIcon(
+                    FontAwesomeIcons.stop,
+                    size: 12,
+                    color: context.palette.textSecondary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Tono del audio (- / st / +)
+                Tooltip(
+                  message: 'Tono del audio',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Bajar tono (-1 semitono)',
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 31,
+                          minHeight: 31,
+                        ),
+                        onPressed: () => notifier.setAudioPitchSemitones(
+                          state.audioPitchSemitones - 1,
+                        ),
+                        icon: FaIcon(
+                          FontAwesomeIcons.minus,
+                          size: 11,
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        state.audioReport != null
+                            ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + state.audioPitchSemitones) % 12]}${state.audioReport!.mainKey.mode.toLowerCase() == 'minor' ? 'm' : ''} (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)'
+                            : '-- (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: context.palette.textPrimary,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Subir tono (+1 semitono)',
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 31,
+                          minHeight: 31,
+                        ),
+                        onPressed: () => notifier.setAudioPitchSemitones(
+                          state.audioPitchSemitones + 1,
+                        ),
+                        icon: FaIcon(
+                          FontAwesomeIcons.plus,
+                          size: 11,
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: context.palette.border,
+                ),
+                // Velocidad (- / 1.00x / +)
+                IconButton(
+                  tooltip: 'Disminuir velocidad',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () => notifier.stepAudioPlaybackRate(-1),
+                  icon: FaIcon(
+                    FontAwesomeIcons.minus,
                     size: 11,
-                    color: context.palette.onSolidAccent,
+                    color: context.palette.textSecondary,
                   ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: () => notifier.seekAudio((pos + 5).clamp(0.0, duration)),
-                icon: FaIcon(
-                  FontAwesomeIcons.forwardStep,
-                  size: 12,
-                  color: context.palette.textSecondary,
+                Text(
+                  '${state.audioPlaybackRate.toStringAsFixed(2)}x',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: context.palette.textPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: notifier.stopAudio,
-                icon: FaIcon(
-                  FontAwesomeIcons.stop,
-                  size: 11,
-                  color: context.palette.textSecondary,
+                IconButton(
+                  tooltip: 'Aumentar velocidad',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () => notifier.stepAudioPlaybackRate(1),
+                  icon: FaIcon(
+                    FontAwesomeIcons.plus,
+                    size: 11,
+                    color: context.palette.textSecondary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
+            ),
           ),
         ],
       ),

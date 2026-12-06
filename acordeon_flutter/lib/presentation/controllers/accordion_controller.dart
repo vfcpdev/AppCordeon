@@ -6522,7 +6522,37 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   static const _kDefaultVoicingsKey = 'voicings_defaults_v1';
   static const _kCustomVoicingsKey = 'voicings_custom_v1';
+  static const _kVoicingDifficultyKey = 'voicings_difficulty_v1';
   bool _voicingsLoaded = false;
+
+  final Map<String, String> _voicingDifficulties = {};
+
+  String? getVoicingDifficulty({
+    required int accordionNumber,
+    required String chordSymbol,
+    required int voicingIndex,
+  }) => _voicingDifficulties['${_voicingKey(accordionNumber, chordSymbol)}_$voicingIndex'];
+
+  Future<void> setVoicingDifficulty({
+    required int accordionNumber,
+    required String chordSymbol,
+    required int voicingIndex,
+    required String? difficultyName,
+  }) async {
+    final k = '${_voicingKey(accordionNumber, chordSymbol)}_$voicingIndex';
+    if (difficultyName == null) {
+      _voicingDifficulties.remove(k);
+    } else {
+      _voicingDifficulties[k] = difficultyName;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _kVoicingDifficultyKey,
+        jsonEncode(_voicingDifficulties),
+      );
+    } catch (_) {}
+  }
 
   String _voicingKey(int accordionNumber, String chordSymbol) {
     final tuningName =

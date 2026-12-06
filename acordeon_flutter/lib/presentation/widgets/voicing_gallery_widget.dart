@@ -3,6 +3,18 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../core/theme/app_palette.dart';
 
+/// Nivel de complejidad física/ergonómica de un voicing.
+enum VoicingDifficulty {
+  facil('Fácil', 'F'),
+  medio('Medio', 'M'),
+  dificil('Difícil', 'D'),
+  imposible('Imposible', 'X');
+
+  final String label;
+  final String shortLabel;
+  const VoicingDifficulty(this.label, this.shortLabel);
+}
+
 /// Modelo inmutable de un elemento en la galería de voicings (POO).
 class VoicingGalleryItem {
   final int index;
@@ -10,6 +22,7 @@ class VoicingGalleryItem {
   final Set<String> buttonIds;
   final bool isCustom;
   final String? customName;
+  final VoicingDifficulty? difficulty;
 
   const VoicingGalleryItem({
     required this.index,
@@ -17,6 +30,7 @@ class VoicingGalleryItem {
     required this.buttonIds,
     this.isCustom = false,
     this.customName,
+    this.difficulty,
   });
 
   String get displayLabel =>
@@ -83,7 +97,50 @@ class VoicingGalleryCard extends StatelessWidget {
                   ),
                 ),
                 if (item.isCustom) ...[
+                  if (item.difficulty != null) ...[
                   const SizedBox(width: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: switch (item.difficulty!) {
+                        VoicingDifficulty.facil =>
+                          context.palette.tintGreenText.withValues(alpha: 0.2),
+                        VoicingDifficulty.medio =>
+                          Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.2),
+                        VoicingDifficulty.dificil =>
+                          Theme.of(
+                            context,
+                          ).colorScheme.tertiary.withValues(alpha: 0.2),
+                        VoicingDifficulty.imposible =>
+                          context.palette.tintRedText.withValues(alpha: 0.25),
+                      },
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      item.difficulty!.shortLabel,
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: switch (item.difficulty!) {
+                          VoicingDifficulty.facil =>
+                            context.palette.tintGreenText,
+                          VoicingDifficulty.medio =>
+                            Theme.of(context).colorScheme.primary,
+                          VoicingDifficulty.dificil =>
+                            Theme.of(context).colorScheme.tertiary,
+                          VoicingDifficulty.imposible =>
+                            context.palette.tintRedText,
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 3),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 4,
@@ -99,6 +156,49 @@ class VoicingGalleryCard extends StatelessWidget {
                         fontSize: 8.5,
                         fontWeight: FontWeight.w900,
                         color: accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+                if (item.difficulty != null) ...[
+                  const SizedBox(width: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: switch (item.difficulty!) {
+                        VoicingDifficulty.facil =>
+                          context.palette.tintGreenText.withValues(alpha: 0.2),
+                        VoicingDifficulty.medio =>
+                          Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.2),
+                        VoicingDifficulty.dificil =>
+                          Theme.of(
+                            context,
+                          ).colorScheme.tertiary.withValues(alpha: 0.2),
+                        VoicingDifficulty.imposible =>
+                          context.palette.tintRedText.withValues(alpha: 0.25),
+                      },
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      item.difficulty!.shortLabel,
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: switch (item.difficulty!) {
+                          VoicingDifficulty.facil =>
+                            context.palette.tintGreenText,
+                          VoicingDifficulty.medio =>
+                            Theme.of(context).colorScheme.primary,
+                          VoicingDifficulty.dificil =>
+                            Theme.of(context).colorScheme.tertiary,
+                          VoicingDifficulty.imposible =>
+                            context.palette.tintRedText,
+                        },
                       ),
                     ),
                   ),

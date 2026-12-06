@@ -215,6 +215,22 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
     );
   }
 
+  VoicingDifficulty? _difficultyFor(
+    AccordionSimulatorNotifier notifier,
+    int idx,
+  ) {
+    final name = notifier.getVoicingDifficulty(
+      accordionNumber: widget.accordionNumber,
+      chordSymbol: widget.chordSymbol,
+      voicingIndex: idx,
+    );
+    if (name == null) return null;
+    for (final d in VoicingDifficulty.values) {
+      if (d.name == name) return d;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final voicings = ref.watch(allChordVoicingsProvider(widget.accordionNumber));
@@ -259,6 +275,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             buttonIds: idx == _currentIndex
                 ? _editedButtonIds
                 : Set<String>.from(voicings[idx].buttonIds as Iterable),
+            difficulty: _difficultyFor(notifier, idx),
           ),
       for (int cIdx = 0; cIdx < customVoicings.length; cIdx++)
         if (_showAllBellows || customVoicings[cIdx].bellows == _lockedBellows)
@@ -268,6 +285,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             buttonIds: customVoicings[cIdx].buttonIds,
             isCustom: true,
             customName: customVoicings[cIdx].name,
+            difficulty: _difficultyFor(notifier, calculatedCount + cIdx),
           ),
     ];
 
@@ -547,6 +565,81 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               ),
             ),
             const SizedBox(height: 6),
+
+            // Complejidad del voicing: Fácil, Medio, Difícil, Imposible
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Text(
+                    'Complejidad:',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: context.palette.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  for (final diff in VoicingDifficulty.values) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () {
+                          final current = _difficultyFor(
+                            notifier,
+                            _currentIndex,
+                          );
+                          setState(() {
+                            notifier.setVoicingDifficulty(
+                              accordionNumber: widget.accordionNumber,
+                              chordSymbol: widget.chordSymbol,
+                              voicingIndex: _currentIndex,
+                              difficultyName: current == diff ? null : diff.name,
+                            );
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _difficultyFor(notifier, _currentIndex) ==
+                                    diff
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.16)
+                                : context.palette.surfaceSunken,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color:
+                                  _difficultyFor(notifier, _currentIndex) ==
+                                      diff
+                                  ? Theme.of(context).colorScheme.primary
+                                  : context.palette.border,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            diff.label,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color:
+                                  _difficultyFor(notifier, _currentIndex) ==
+                                      diff
+                                  ? Theme.of(context).colorScheme.primary
+                                  : context.palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
 
             const SizedBox(height: 8),
 
