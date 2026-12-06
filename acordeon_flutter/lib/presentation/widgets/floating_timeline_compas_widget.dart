@@ -790,57 +790,75 @@ class _FloatingTimelineCompasWidgetState
                             ),
                           ),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Expanded(
-                                child: Text(
-                                  'Banda de Compás',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                    color: context.palette.textPrimary,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Banda de Compás',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                        color: context.palette.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: context.palette.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              // Zoom - / + (cuadrados)
+                              const SizedBox(width: 8),
+                              // Zoom - / + (ocupan el alto de ambas filas)
                               Tooltip(
                                 message: 'Alejar línea de tiempo',
                                 child: InkWell(
                                   onTap: uiCtrl.zoomOut,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Container(
-                                    width: 32,
-                                    height: 32,
+                                    width: 48,
+                                    height: 48,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: context.palette.borderSubtle,
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassMinus,
-                                      size: 13,
+                                      size: 16,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 6),
                               Tooltip(
                                 message: 'Acercar línea de tiempo',
                                 child: InkWell(
                                   onTap: uiCtrl.zoomIn,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Container(
-                                    width: 32,
-                                    height: 32,
+                                    width: 48,
+                                    height: 48,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: context.palette.borderSubtle,
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassPlus,
-                                      size: 13,
+                                      size: 16,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
@@ -851,34 +869,26 @@ class _FloatingTimelineCompasWidgetState
                         ),
                       ),
 
-                      // ── 2. Acordes reconocidos en el audio (clic para insertar en la línea roja) ──
-                      Container(
-                        height: 36,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.palette.surfaceSunken,
-                          border: Border(
-                            bottom: BorderSide(color: context.palette.borderSubtle),
+                      // ── 2. Acordes reconocidos en el audio (solo visible cuando hay acordes) ──
+                      if (recognized.isNotEmpty)
+                        Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: context.palette.textPrimary,
+                          decoration: BoxDecoration(
+                            color: context.palette.surfaceSunken,
+                            border: Border(
+                              bottom: BorderSide(
+                                color: context.palette.borderSubtle,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: recognized.isEmpty
-                                  ? const SizedBox.shrink()
-                                  : ListView.separated(
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: ListView.separated(
                                       scrollDirection: Axis.horizontal,
                                       itemCount: recognized.length,
                                       separatorBuilder: (_, _) =>
