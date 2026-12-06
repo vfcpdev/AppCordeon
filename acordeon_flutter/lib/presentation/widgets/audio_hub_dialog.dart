@@ -313,9 +313,17 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   state.loadedAudioFileName ==
                                                       name;
                                           return InkWell(
-                                            onTap: () => setState(
-                                              () => _selectedBankFile = f,
-                                            ),
+                                            onTap: () async {
+                                              setState(
+                                                () => _selectedBankFile = f,
+                                              );
+                                              final bytes =
+                                                  await f.readAsBytes();
+                                              notifier.loadAudioBytes(
+                                                bytes,
+                                                name,
+                                              );
+                                            },
                                             borderRadius:
                                                 BorderRadius.circular(7),
                                             child: Container(
@@ -363,14 +371,23 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   ),
                                                   if (!isAnalyzed)
                                                     InkWell(
-                                                      onTap: () {
+                                                      onTap: () async {
                                                         setState(() {
                                                           _selectedBankFile = f;
                                                           _selectedTab = 2;
                                                         });
-                                                        notifier.analyzeLoadedAudio(
-                                                          analyzeBpm: _analyzeBpm,
-                                                          analyzeChords: _analyzeKey,
+                                                        final bytes = await f
+                                                            .readAsBytes();
+                                                        notifier.loadAudioBytes(
+                                                          bytes,
+                                                          name,
+                                                        );
+                                                        await notifier
+                                                            .analyzeLoadedAudio(
+                                                          analyzeBpm:
+                                                              _analyzeBpm,
+                                                          analyzeChords:
+                                                              _analyzeKey,
                                                         );
                                                       },
                                                       child: Text(
@@ -432,11 +449,22 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                             key: const ValueKey(
                                               'analysis_reanalyze_btn',
                                             ),
-                                            onPressed: () =>
-                                                notifier.analyzeLoadedAudio(
-                                              analyzeBpm: _analyzeBpm,
-                                              analyzeChords: _analyzeKey,
-                                            ),
+                                            onPressed: () async {
+                                              if (_selectedBankFile != null) {
+                                                final bytes =
+                                                    await _selectedBankFile!
+                                                        .readAsBytes();
+                                                notifier.loadAudioBytes(
+                                                  bytes,
+                                                  _selectedBankFile!
+                                                      .uri.pathSegments.last,
+                                                );
+                                              }
+                                              await notifier.analyzeLoadedAudio(
+                                                analyzeBpm: _analyzeBpm,
+                                                analyzeChords: _analyzeKey,
+                                              );
+                                            },
                                             icon: FaIcon(
                                               FontAwesomeIcons.arrowsRotate,
                                               size: 14,
