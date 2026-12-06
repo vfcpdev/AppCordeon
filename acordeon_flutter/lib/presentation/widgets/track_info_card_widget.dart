@@ -1377,57 +1377,27 @@ class _GroupedOptionBadge extends StatelessWidget {
 }
 
 /// Botón cuadrado (68x68) con ícono de acordeón para alternar A1 (Verde) y A2 (Azul).
-class _LiveMicSquareBtn extends StatefulWidget {
+class _LiveMicSquareBtn extends StatelessWidget {
   const _LiveMicSquareBtn();
-
-  @override
-  State<_LiveMicSquareBtn> createState() => _LiveMicSquareBtnState();
-}
-
-class _LiveMicSquareBtnState extends State<_LiveMicSquareBtn> {
-  bool _isListening = false;
-  Timer? _pollTimer;
-  String? _detectedNote;
-  String? _detectedChord;
-
-  @override
-  void dispose() {
-    _pollTimer?.cancel();
-    if (_isListening) {
-      AcordeonEngineFFI.instance.stopMicCapture();
-    }
-    super.dispose();
-  }
-
-  void _toggleMic() {
-    MicCaptureDialog.show(context);
-  }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final subLabel = _isListening
-        ? (_detectedNote ?? _detectedChord ?? 'ON')
-        : 'Mic';
     return Tooltip(
-      message: _isListening
-          ? 'Detener micrófono (${_detectedNote ?? '—'} · ${_detectedChord ?? '—'})'
-          : 'Capturar sonido de acordeón real (Windows)',
+      message: 'Capturar sonido de acordeón real (Windows)',
       child: InkWell(
         key: const ValueKey('live_mic_accordion_btn'),
-        onTap: _toggleMic,
+        onTap: () => MicCaptureDialog.show(context),
         borderRadius: BorderRadius.circular(8),
         child: Container(
           width: 48,
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           decoration: BoxDecoration(
-            color: _isListening
-                ? const Color(0xFFDC2626)
-                : palette.surfaceMuted,
+            color: palette.surfaceMuted,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: _isListening ? const Color(0xFF991B1B) : palette.border,
+              color: palette.border,
               width: 1.0,
             ),
           ),
@@ -1435,26 +1405,20 @@ class _LiveMicSquareBtnState extends State<_LiveMicSquareBtn> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               FaIcon(
-                _isListening
-                    ? FontAwesomeIcons.microphoneLines
-                    : FontAwesomeIcons.microphone,
+                FontAwesomeIcons.microphone,
                 size: 16,
-                color: _isListening
-                    ? palette.onSolidAccent
-                    : palette.textSecondary,
+                color: palette.textSecondary,
               ),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  subLabel,
+                  'Mic',
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
-                    color: _isListening
-                        ? palette.onSolidAccent
-                        : palette.textPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
               ),

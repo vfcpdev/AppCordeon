@@ -812,12 +812,6 @@ class ChordCatalog {
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               color: notesColor ?? const Color(0xFF047857),
-            ),
-          ),
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF047857),
               letterSpacing: 0.2,
             ),
           ),
