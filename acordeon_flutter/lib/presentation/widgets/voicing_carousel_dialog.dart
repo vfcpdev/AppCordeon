@@ -161,10 +161,11 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
       trebleData['row2'] ?? [],
       trebleData['row1'] ?? [],
     ];
+    final activeSet = _activeTab == 1 ? _customButtonIds : _editedButtonIds;
     final midis = <int>[];
     for (final row in rows) {
       for (final btn in row) {
-        if (_editedButtonIds.contains(btn.id)) {
+        if (activeSet.contains(btn.id)) {
           midis.add(_lockedBellows == BellowsMode.push ? btn.push : btn.pull);
         }
       }
@@ -829,7 +830,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                     ],
                                   ],
                                 ),
-                                if (dupIdx != null) ...[
+                                if (_undoStack.isNotEmpty && dupIdx != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
                                     'Este Voicing ya existe es el # ${dupIdx + 1}',
