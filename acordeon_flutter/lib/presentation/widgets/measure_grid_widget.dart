@@ -11,6 +11,7 @@ import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
 import 'bpm_input_control.dart';
+import 'edit_audio_key_bpm_dialog.dart';
 import 'chord_detector_widget.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
@@ -4649,6 +4650,33 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: state.audioReport == null
+                            ? null
+                            : () => showDialog(
+                                  context: context,
+                                  builder: (_) => EditAudioKeyBpmDialog(
+                                    report: state.audioReport!,
+                                  ),
+                                ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            state.audioReport != null
+                                ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + state.audioPitchSemitones) % 12]} (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)'
+                                : '-- (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)',
+                            style: TextStyle(
+                              fontSize: 11.0,
+                              fontWeight: FontWeight.w900,
+                              color: context.palette.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
                       IconButton(
                         tooltip: 'Bajar tono (-1 semitono)',
                         visualDensity: VisualDensity.compact,
@@ -4664,16 +4692,6 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           FontAwesomeIcons.minus,
                           size: 11,
                           color: context.palette.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        state.audioReport != null
-                            ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + state.audioPitchSemitones) % 12]}${state.audioReport!.mainKey.mode.toLowerCase() == 'minor' ? 'm' : ''} (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)'
-                            : '-- (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: context.palette.textPrimary,
                         ),
                       ),
                       IconButton(

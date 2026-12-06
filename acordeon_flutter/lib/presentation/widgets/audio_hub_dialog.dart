@@ -7,6 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
+import 'edit_audio_key_bpm_dialog.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
 import 'mic_capture_dialog.dart';
@@ -456,11 +457,14 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                               ),
                               IconButton(
                                 tooltip: 'Cambiar tono y BPM del audio',
-                                onPressed: () => _showAudioKeyBpmDialog(
-                                  context,
-                                  state,
-                                  notifier,
-                                ),
+                                onPressed: state.audioReport == null
+                                    ? null
+                                    : () => showDialog(
+                                          context: context,
+                                          builder: (_) => EditAudioKeyBpmDialog(
+                                            report: state.audioReport!,
+                                          ),
+                                        ),
                                 icon: FaIcon(
                                   FontAwesomeIcons.pen,
                                   size: 11,

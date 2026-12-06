@@ -7379,6 +7379,15 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   ref,
   accordionNumber,
 ) {
+  final syncDiapason = ref.watch(
+    accordionSimulatorProvider.select((s) => s.syncDiapason),
+  );
+  final isFreeChordFixed = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+  );
+  final isFreeChordBeingEdited = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
+  );
   final compasChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.activeCompasChord),
   );
@@ -7393,7 +7402,12 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
 
   Set<int> pcs;
-  if (freeChordRoot >= 0) {
+  if (syncDiapason &&
+      !isFreeChordFixed &&
+      !isFreeChordBeingEdited &&
+      compasChord.isNotEmpty) {
+    pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+  } else if (freeChordRoot >= 0) {
     pcs = ChordCatalog.notesFor(
       root: freeChordRoot,
       type: freeChordType,

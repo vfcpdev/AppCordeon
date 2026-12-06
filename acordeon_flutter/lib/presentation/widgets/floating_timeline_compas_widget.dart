@@ -2371,68 +2371,92 @@ class _FloatingTimelineCompasWidgetState
                           child: Row(
                             children: [
                               Expanded(
-                                child: ListView.separated(
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: recognized.length,
-                                      separatorBuilder: (_, _) =>
-                                          const SizedBox(width: 5),
-                                      itemBuilder: (context, idx) {
-                                        final chord = recognized[idx];
-                                        return Tooltip(
-                                          message:
-                                              'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
-                                          child: InkWell(
-                                            key: ValueKey(
-                                              'timeline_insert_chord_$chord',
-                                            ),
-                                            onTap: () =>
-                                                insertChordAtPlayhead(chord),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
+                                child: LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final sorted = List<String>.from(recognized)
+                                      ..sort();
+                                    const spacing = 5.0;
+                                    final maxW = constraints.maxWidth.isFinite
+                                        ? constraints.maxWidth
+                                        : 600.0;
+                                    final cols = (maxW / 86.0)
+                                        .floor()
+                                        .clamp(2, 10);
+                                    final cellW =
+                                        (maxW - spacing * (cols - 1)) / cols;
+                                    return SingleChildScrollView(
+                                      child: Wrap(
+                                        spacing: spacing,
+                                        runSpacing: spacing,
+                                        children: sorted.map((chord) {
+                                          return Tooltip(
+                                            message:
+                                                'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
+                                            child: InkWell(
+                                              key: ValueKey(
+                                                'timeline_insert_chord_$chord',
+                                              ),
+                                              onTap: () =>
+                                                  insertChordAtPlayhead(chord),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              child: Container(
+                                                width: cellW,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 4,
+                                                    ),
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      context.palette.surface,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  border: Border.all(
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary,
+                                                    width: 0.9,
                                                   ),
-                                              alignment: Alignment.center,
-                                              decoration: BoxDecoration(
-                                                color: context.palette.surface,
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: const Color(
-                                                    0xFF0284C7,
-                                                  ),
-                                                  width: 0.9,
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    FaIcon(
+                                                      FontAwesomeIcons.plus,
+                                                      size: 8,
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary,
+                                                    ),
+                                                    const SizedBox(width: 3),
+                                                    Flexible(
+                                                      child: Text(
+                                                        chord,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 10.5,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          color: context
+                                                              .palette
+                                                              .textPrimary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  const FaIcon(
-                                                    FontAwesomeIcons.plus,
-                                                    size: 8,
-                                                    color: Color(0xFF0284C7),
-                                                  ),
-                                                  const SizedBox(width: 3),
-                                                  Text(
-                                                    chord,
-                                                    style: TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      color: context.palette.textPrimary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
                                             ),
-                                          ),
-                                        );
-                                      },
-                                    ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    );
+                                  },
+                                ),
                             ),
                           ],
                         ),
