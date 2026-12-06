@@ -441,17 +441,23 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      isPrimary ? 'Compás' : 'Compás A2',
+                                      ref.watch(
+                                        floatingTimelineProvider.select(
+                                          (s) => s.isVisible,
+                                        ),
+                                      )
+                                          ? 'Compás - Banda'
+                                          : 'Compás - Cuadrícula',
                                       key: ValueKey(
                                         'compas_title_${widget.accordionNumber}',
                                       ),
                                       style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 12.5,
                                         fontWeight: FontWeight.w900,
                                         color: Color(0xFF059669),
                                       ),
                                     ),
-                                    const SizedBox(width: 3),
+                                    const SizedBox(width: 6),
                                     _MetronomeButton(
                                       accordionNumber: widget.accordionNumber,
                                       isActive: state.isMetronomeActive,
@@ -676,7 +682,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     ),
                     child: Container(
                       constraints: const BoxConstraints(
-                        maxHeight: CompasCardMetrics.gridMaxHeight,
+                        maxHeight: CompasCardMetrics.measureRowHeight * 4 + 28,
                       ),
                       // Aislamiento completo del scroll del compás:
                       // 1. NotificationListener absorbe las notificaciones de scroll para que no viajen a HomeScreen.
