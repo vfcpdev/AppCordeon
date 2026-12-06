@@ -4753,6 +4753,34 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     color: context.palette.textSecondary,
                   ),
                 ),
+                Container(
+                  width: 1,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: context.palette.border,
+                ),
+                IconButton(
+                  key: const ValueKey('compas_save_bar_btn'),
+                  tooltip: 'Guardar compás modificado',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text('Compás guardado en el grid.'),
+                          duration: Duration(milliseconds: 1200),
+                        ),
+                      );
+                  },
+                  icon: FaIcon(
+                    FontAwesomeIcons.floppyDisk,
+                    size: 13,
+                    color: context.palette.tintGreenText,
+                  ),
+                ),
               ],
             ),
             ),
