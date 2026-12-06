@@ -127,7 +127,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                 }
                 final isPush = arrowBellows == BellowsMode.push;
                 return Positioned(
-                  right: 2.5,
+                  right: -4,
                   top: 0,
                   bottom: 0,
                   child: IgnorePointer(
@@ -136,14 +136,14 @@ class DiapasonButtonWidget extends StatelessWidget {
                         isPush
                             ? FontAwesomeIcons.caretRight
                             : FontAwesomeIcons.caretLeft,
-                        size: 9.0,
+                        size: 14.0,
                         color: isPush
                             ? context.palette.tintRedText
                             : context.palette.tintGreenText,
                         shadows: const [
                           Shadow(
                             color: Colors.white,
-                            blurRadius: 2.0,
+                            blurRadius: 3.0,
                           ),
                         ],
                       ),
