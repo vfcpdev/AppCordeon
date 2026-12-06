@@ -347,6 +347,8 @@ class BassPanelWidget extends ConsumerWidget {
           ],
         ),
         ),
+          ),
+        ),
       ),
     );
   }
