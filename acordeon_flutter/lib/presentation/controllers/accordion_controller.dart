@@ -6311,6 +6311,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Reproduce secuencialmente la escala desde la nota base hasta su octava (`fullRange: false`)
   /// o continuando hasta el límite agudo del diapasón (`fullRange: true`),
   /// resaltando cada botón físico en el diapasón con su dirección de fuelle y respetando `scaleSpeed`.
+  BellowsMode? _preScaleBellows1;
+
   void playScaleSequence({required bool fullRange}) {
     stopScaleSequence();
     final seq = getScaleMidiSequence(fullRange: fullRange);
@@ -6318,6 +6320,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       state = state.copyWith(isScaleFullRange: fullRange);
       return;
     }
+    _preScaleBellows1 = state.bellows1;
 
     void scheduleNext(int step) {
       if (_disposed) return;
@@ -6361,12 +6364,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _lastScaleMidiNote = null;
     }
     if (state.isPlayingScale || state.activeScaleStepIndex != null) {
+      final restoredBellows = _preScaleBellows1 ?? state.bellows1;
+      _preScaleBellows1 = null;
       state = state.copyWith(
         isPlayingScale: false,
         clearActiveScaleStep: true,
         playingChordNotes: const {},
         activeButtons: const {},
+        bellows1: restoredBellows,
       );
+    } else {
+      _preScaleBellows1 = null;
     }
   }
 

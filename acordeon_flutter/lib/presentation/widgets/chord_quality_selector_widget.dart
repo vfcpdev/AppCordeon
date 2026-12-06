@@ -48,7 +48,18 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
                   message: quality.name,
                   child: InkWell(
                     key: ValueKey('chord_quality_${quality.value}'),
-                    onTap: isNoteOnly ? null : () => notifier.setFreeChordType(quality.value),
+                    onTap: isNoteOnly
+                        ? null
+                        : () {
+                            final willDeactivate =
+                                selectedValue == quality.value;
+                            notifier.setFreeChordType(quality.value);
+                            if (willDeactivate) {
+                              ref
+                                  .read(noteOnlyModeProvider.notifier)
+                                  .setNoteOnly(true);
+                            }
+                          },
                   borderRadius: BorderRadius.circular(4),
                   child: AspectRatio(
                     aspectRatio: 2.0,
