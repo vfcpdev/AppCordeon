@@ -167,21 +167,22 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
             Divider(height: 18, color: context.palette.borderSubtle),
 
             if (currentReport == null) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: context.palette.borderSubtle),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    _AnalysisSquareActionBtn(
-                      btnKey: const ValueKey('analysis_opt_bpm'),
+              if (!widget.embedded)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.palette.borderSubtle),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      _AnalysisSquareActionBtn(
+                        btnKey: const ValueKey('analysis_opt_bpm'),
                       icon: FontAwesomeIcons.gaugeHigh,
                       label: 'BPM',
                       sublabel: _analyzeBpm ? 'Activo' : 'Off',

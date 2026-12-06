@@ -730,8 +730,9 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 500),
         child: Column(
           children: [
-            // Cabecera
-            Container(
+            // Cabecera (oculta cuando está embebido en Centro de Audio)
+            if (!widget.embedded)
+              Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
               decoration: BoxDecoration(
                 color: palette.surfaceMuted,

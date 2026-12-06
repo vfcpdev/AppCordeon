@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -26,6 +28,39 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   int _selectedTab = 0;
   bool _analyzeBpm = true;
   bool _analyzeKey = true;
+  List<File> _appPlaylist = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppPlaylist();
+  }
+
+  Directory _playlistDir() {
+    final dir = Directory(
+      '${Directory.current.path}${Platform.pathSeparator}audio_playlist',
+    );
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+    return dir;
+  }
+
+  void _loadAppPlaylist() {
+    try {
+      final dir = _playlistDir();
+      final files = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) {
+            final n = f.path.toLowerCase();
+            return n.endsWith('.mp3') || n.endsWith('.wav');
+          })
+          .toList()
+        ..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      if (mounted) setState(() => _appPlaylist = files);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +73,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
       backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 616, maxHeight: 572),
+        constraints: const BoxConstraints(maxWidth: 740, maxHeight: 686),
         child: DefaultTabController(
           length: 3,
           child: Column(
@@ -182,22 +217,193 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
               ),
               Expanded(
                 child: _selectedTab == 0
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              FaIcon(FontAwesomeIcons.cloudArrowUp, size: 32, color: palette.tintBlueText),
-                              const SizedBox(height: 12),
-                              Text(hasAudio ? "Archivo cargado: ${state.loadedAudioFileName}" : "Selecciona un archivo MP3 o WAV local", textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.textPrimary)),
-                              const SizedBox(height: 14),
-                              ElevatedButton.icon(onPressed: () => notifier.pickAndLoadAudio(), icon: const FaIcon(FontAwesomeIcons.folderOpen, size: 12), label: const Text("Seleccionar Audio")),
-                            ],
-                          ),
+                    ? Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  FaIcon(
+                                    FontAwesomeIcons.cloudArrowUp,
+                                    size: 30,
+                                    color: palette.tintBlueText,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    hasAudio
+                                        ? 'Archivo cargado:\n${state.loadedAudioFileName}'
+                                        : 'Selecciona un archivo MP3 o WAV local',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    alignment: WrapAlignment.center,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: () =>
+                                            notifier.pickAndLoadAudio(),
+                                        icon: const FaIcon(
+                                          FontAwesomeIcons.folderOpen,
+                                          size: 12,
+                                        ),
+                                        label: const Text('Seleccionar Audio'),
+                                      ),
+                                      if (hasAudio)
+                                        OutlinedButton.icon(
+                                          onPressed: () =>
+                                              notifier.clearAudioReport(),
+                                          icon: const FaIcon(
+                                            FontAwesomeIcons.linkSlash,
+                                            size: 12,
+                                          ),
+                                          label: const Text('Desvincular'),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: palette.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: palette.borderSubtle),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            'Banco de Pistas (${_appPlaylist.length})',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: palette.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: () async {
+                                            final picked =
+                                                await FilePicker.pickFiles(
+                                              type: FileType.custom,
+                                              allowedExtensions: const [
+                                                'mp3',
+                                                'wav',
+                                              ],
+                                            );
+                                            final path = picked.isNotEmpty
+                                                ? picked.first.path
+                                                : null;
+                                            if (path == null) return;
+                                            final src = File(path);
+                                            if (!src.existsSync()) return;
+                                            final dest = File(
+                                              '${_playlistDir().path}${Platform.pathSeparator}${src.uri.pathSegments.last}',
+                                            );
+                                            await src.copy(dest.path);
+                                            _loadAppPlaylist();
+                                          },
+                                          icon: const FaIcon(
+                                            FontAwesomeIcons.plus,
+                                            size: 10,
+                                          ),
+                                          label: const Text(
+                                            'Agregar',
+                                            style: TextStyle(fontSize: 10.5),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Expanded(
+                                      child: _appPlaylist.isEmpty
+                                          ? Center(
+                                              child: Text(
+                                                'Guarda audios en:\naudio_playlist/',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: palette.textMuted,
+                                                ),
+                                              ),
+                                            )
+                                          : ListView.separated(
+                                              itemCount: _appPlaylist.length,
+                                              separatorBuilder: (_, _) =>
+                                                  const SizedBox(height: 4),
+                                              itemBuilder: (_, idx) {
+                                                final f = _appPlaylist[idx];
+                                                final name =
+                                                    f.uri.pathSegments.last;
+                                                return Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 6,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: palette.surface,
+                                                    borderRadius:
+                                                        BorderRadius.circular(6),
+                                                    border: Border.all(
+                                                      color: palette.borderSubtle,
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      FaIcon(
+                                                        FontAwesomeIcons.music,
+                                                        size: 11,
+                                                        color:
+                                                            palette.tintBlueText,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: Text(
+                                                          name,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 11,
+                                                            color: palette
+                                                                .textPrimary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       )
-                    : (_selectedTab == 1 ? const MicCaptureDialog(embedded: true) : AudioAnalysisDialog(fileName: state.loadedAudioFileName ?? "", embedded: true)),
+                    : (_selectedTab == 1
+                        ? const MicCaptureDialog(embedded: true)
+                        : AudioAnalysisDialog(
+                            fileName: state.loadedAudioFileName ?? '',
+                            embedded: true,
+                          )),
               ),
             ],
           ),
