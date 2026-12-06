@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/enums.dart';
+import '../../core/theme/app_palette.dart';
+
+/// Modelo inmutable de un elemento en la galería de voicings (POO).
+class VoicingGalleryItem {
+  final int index;
+  final BellowsMode bellows;
+  final Set<String> buttonIds;
+  final bool isCustom;
+  final String? customName;
+
+  const VoicingGalleryItem({
+    required this.index,
+    required this.bellows,
+    required this.buttonIds,
+    this.isCustom = false,
+    this.customName,
+  });
+
+  String get displayLabel =>
+      (isCustom && customName != null && customName!.trim().isNotEmpty)
+          ? customName!.trim()
+          : 'V${index + 1}';
+}
+
+/// Tarjeta reutilizable que representa un voicing individual en la galería.
+class VoicingGalleryCard extends StatelessWidget {
+  final VoicingGalleryItem item;
+  final bool isSelected;
+  final List<List<dynamic>> rows;
+  final VoidCallback onTap;
+
+  const VoicingGalleryCard({
+    super.key,
+    required this.item,
+    required this.isSelected,
+    required this.rows,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isPush = item.bellows == BellowsMode.push;
+    final bellowsColor =
+        isPush ? context.palette.tintRedText : context.palette.tintGreenText;
+    final accentColor = item.isCustom ? const Color(0xFFF59E0B) : bellowsColor;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        width: 126,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? accentColor : const Color(0xFF334155),
+            width: isSelected ? 2.0 : 1.0,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.displayLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: isSelected ? accentColor : Colors.white,
+                    ),
+                  ),
+                ),
+                if (item.isCustom) ...[
+                  const SizedBox(width: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'P',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        color: accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 3),
+                FaIcon(
+                  isPush
+                      ? FontAwesomeIcons.arrowRight
+                      : FontAwesomeIcons.arrowLeft,
+                  size: 9,
+                  color: bellowsColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int colIdx = 0; colIdx < rows.length; colIdx++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (colIdx != 1) const SizedBox(height: 5),
+                        ...rows[colIdx].take(7).map((btn) {
+                          final btnActive = item.buttonIds.contains(btn.id);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: btnActive
+                                    ? accentColor
+                                    : const Color(0xFF1E293B),
+                                border: Border.all(
+                                  color: btnActive
+                                      ? accentColor
+                                      : const Color(0xFF475569),
+                                  width: 0.6,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Galería reutilizable de tarjetas de voicings.
+class VoicingGalleryWidget extends StatelessWidget {
+  final List<VoicingGalleryItem> items;
+  final int selectedIndex;
+  final List<List<dynamic>> rows;
+  final ValueChanged<int> onSelect;
+  final double maxHeight;
+
+  const VoicingGalleryWidget({
+    super.key,
+    required this.items,
+    required this.selectedIndex,
+    required this.rows,
+    required this.onSelect,
+    this.maxHeight = 160,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SingleChildScrollView(
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in items)
+              VoicingGalleryCard(
+                item: item,
+                isSelected: item.index == selectedIndex,
+                rows: rows,
+                onTap: () => onSelect(item.index),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

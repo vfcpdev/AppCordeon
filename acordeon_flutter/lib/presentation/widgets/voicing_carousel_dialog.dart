@@ -6,6 +6,7 @@ import '../../core/theme/app_palette.dart';
 import '../../domain/models/accordion_data.dart';
 import '../../domain/theory/music_theory.dart';
 import '../controllers/accordion_controller.dart';
+import 'voicing_gallery_widget.dart';
 
 /// Panel flotante no-modal para visualizar, navegar, editar y aplicar voicings
 /// de un acorde directamente sobre una réplica reducida del diapasón.
@@ -36,9 +37,16 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   late Set<String> _editedButtonIds;
   late BellowsMode _lockedBellows;
   final List<Set<String>> _undoStack = [];
+  final TextEditingController _customNameController = TextEditingController();
   bool _applyToAllMatching = false;
   bool _setAsDefault = false;
   bool _initialized = false;
+
+  @override
+  void dispose() {
+    _customNameController.dispose();
+    super.dispose();
+  }
 
   void _close() {
     if (widget.onClose != null) {
@@ -512,31 +520,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             ),
             const SizedBox(height: 6),
 
-            // Galería simultánea de Cards de Voicings (cada card con su mini-diapasón)
-            if (voicings.isNotEmpty) ...[
-              Container(
-                constraints: const BoxConstraints(maxHeight: 280),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (int idx = 0; idx < voicings.length; idx++)
-                        _buildVoicingGalleryCard(
-                          context: context,
-                          idx: idx,
-                          voicing: voicings[idx],
-                          voicings: voicings,
-                          rows: rows,
-                          notation: state.notation,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-
             const SizedBox(height: 8),
 
             // Réplica reducida del diapasón vertical con fondo negro
@@ -616,27 +599,60 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             ),
             const SizedBox(height: 8),
 
-            // Galería simultánea de todos los Voicings del acorde debajo del diapasón
-            if (voicings.isNotEmpty) ...[
-              Container(
-                constraints: const BoxConstraints(maxHeight: 160),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (int idx = 0; idx < voicings.length; idx++)
-                        _buildVoicingGalleryCard(
-                          context: context,
-                          idx: idx,
-                          voicing: voicings[idx],
-                          voicings: voicings,
-                          rows: rows,
-                          notation: state.notation,
-                        ),
-                    ],
+            // Campo de nombre para voicing personalizado (cuando se ha editado)
+            if (_undoStack.isNotEmpty) ...[
+              SizedBox(
+                height: 30,
+                child: TextField(
+                  controller: _customNameController,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: context.palette.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Nombre del voicing personalizado (opcional)',
+                    hintStyle: TextStyle(
+                      fontSize: 11,
+                      color: context.palette.textFaint,
+                    ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
                   ),
                 ),
+              ),
+              const SizedBox(height: 6),
+            ],
+
+            // Galería simultánea reutilizable (POO) debajo del diapasón
+            if (voicings.isNotEmpty) ...[
+              VoicingGalleryWidget(
+                items: [
+                  for (int idx = 0; idx < voicings.length; idx++)
+                    VoicingGalleryItem(
+                      index: idx,
+                      bellows: idx == _currentIndex
+                          ? _lockedBellows
+                          : voicings[idx].bellows,
+                      buttonIds: idx == _currentIndex
+                          ? _editedButtonIds
+                          : Set<String>.from(
+                              voicings[idx].buttonIds as Iterable,
+                            ),
+                      isCustom: idx == _currentIndex && _undoStack.isNotEmpty,
+                      customName: idx == _currentIndex
+                          ? _customNameController.text
+                          : null,
+                    ),
+                ],
+                selectedIndex: _currentIndex,
+                rows: rows,
+                onSelect: (idx) => _selectVoicing(voicings, idx),
               ),
               const SizedBox(height: 6),
             ],
