@@ -344,8 +344,12 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
       accordionNumber: widget.accordionNumber,
     );
 
+    final calculatedCount = (voicings.length - customVoicings.length).clamp(
+      0,
+      voicings.length,
+    );
     final galleryItems = <VoicingGalleryItem>[
-      for (int idx = 0; idx < voicings.length; idx++)
+      for (int idx = 0; idx < calculatedCount; idx++)
         if (_showAllBellows || voicings[idx].bellows == _lockedBellows)
           VoicingGalleryItem(
             index: idx,
@@ -357,7 +361,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
       for (int cIdx = 0; cIdx < customVoicings.length; cIdx++)
         if (_showAllBellows || customVoicings[cIdx].bellows == _lockedBellows)
           VoicingGalleryItem(
-            index: voicings.length + cIdx,
+            index: calculatedCount + cIdx,
             bellows: customVoicings[cIdx].bellows,
             buttonIds: customVoicings[cIdx].buttonIds,
             isCustom: true,
