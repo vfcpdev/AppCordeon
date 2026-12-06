@@ -1200,15 +1200,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     });
 
-    final savedMeasuresJson = loadPersistedMeasuresJson();
-    if (savedMeasuresJson != null) {
-      try {
-        final parsed = MeasureJsonSerializer.parseJsonData(savedMeasuresJson);
-        if (parsed.measures.isNotEmpty) {
-          initialMeasures = parsed.measures;
-        }
-      } catch (_) {}
-    }
+    // Al iniciar la aplicación siempre comenzamos con compases limpios
+    // (sin restaurar acordes de audios anteriores).
 
     final savedVisibility = loadAccordionVisibility();
 

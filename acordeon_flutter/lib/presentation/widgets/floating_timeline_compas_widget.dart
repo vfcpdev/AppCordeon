@@ -1269,7 +1269,7 @@ class _FloatingTimelineCompasWidgetState
                                 ),
                                 tooltip: 'Deshacer último cambio',
                                 icon: FontAwesomeIcons.arrowRotateLeft,
-                                label: 'Deshacer',
+                                label: '',
                                 active: false,
                                 enabled: state.canUndoGrid,
                                 onTap: notifier.undoGrid,
@@ -1281,7 +1281,7 @@ class _FloatingTimelineCompasWidgetState
                                 ),
                                 tooltip: 'Rehacer cambio',
                                 icon: FontAwesomeIcons.arrowRotateRight,
-                                label: 'Rehacer',
+                                label: '',
                                 active: false,
                                 enabled: state.canRedoGrid,
                                 onTap: notifier.redoGrid,
@@ -2538,6 +2538,9 @@ class _FloatingTimelineCompasWidgetState
 
     if (widget.isEmbedded) {
       return cardWidget;
+    }
+    if (widget.embedded) {
+      return Positioned.fill(child: cardWidget);
     }
     return Positioned(
       left: clampedX,
