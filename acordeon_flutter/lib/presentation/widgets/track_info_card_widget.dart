@@ -430,37 +430,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Botón de Desacople / Acople Eficaz ──────────────────────────
-          Tooltip(
-            message: state.isSongBarUndocked
-                ? 'Volver a acoplar la barra de la canción'
-                : 'Desacoplar barra de la canción (mover libremente)',
-            child: InkWell(
-              onTap: notifier.toggleUndockSongBar,
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: state.isSongBarUndocked
-                      ? context.palette.tintBlue
-                      : context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: state.isSongBarUndocked
-                        ? const Color(0xFF3B82F6)
-                        : context.palette.border,
-                  ),
-                ),
-                child: FaIcon(
-                  state.isSongBarUndocked
-                      ? FontAwesomeIcons.compress
-                      : FontAwesomeIcons.arrowUpRightFromSquare,
-                  size: 9.5,
-                  color: state.isSongBarUndocked
-                      ? const Color(0xFF2563EB)
-                      : context.palette.textMuted,
-                ),
-              ),
             ),
           ),
           const SizedBox(width: 8),
