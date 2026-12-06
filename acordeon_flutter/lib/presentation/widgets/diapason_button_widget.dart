@@ -14,6 +14,7 @@ class DiapasonButtonWidget extends StatelessWidget {
   final bool isChordPull;
   final bool isChordPush;
   final bool showGloss;
+  final bool hasActiveChord;
   final BellowsMode bellowsMode;
   final NotationMode notation;
   final int tuningOffset;
@@ -31,6 +32,7 @@ class DiapasonButtonWidget extends StatelessWidget {
     this.isChordPull = false,
     this.isChordPush = false,
     this.showGloss = true,
+    this.hasActiveChord = false,
     required this.bellowsMode,
     required this.notation,
     required this.tuningOffset,
@@ -98,7 +100,7 @@ class DiapasonButtonWidget extends StatelessWidget {
             isChordPull: isChordPull,
             isChordPush: isChordPush,
             showGloss: showGloss,
-            hasActiveChord: !showGloss,
+            hasActiveChord: hasActiveChord,
             child: _buildNoteContent(context, pushName, pullName, bodyTinted),
           ),
 
