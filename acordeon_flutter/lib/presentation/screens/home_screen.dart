@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -115,11 +115,9 @@ class HomeScreen extends ConsumerWidget {
                                           else
                                             _buildDockPlaceholder(context, 2, notifier),
                                           const SizedBox(width: 10),
-                                    const SizedBox(height: 10),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                        ],
+                                      ],
+                                    ),
                           ),
                         ),
                       ),
