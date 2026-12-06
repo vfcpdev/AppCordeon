@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
@@ -866,92 +866,6 @@ class _FloatingTimelineCompasWidgetState
                               ),
                             ],
                           ),
-                        ),
-                      ),
-
-                      // ── 2. Acordes reconocidos en el audio (solo visible cuando hay acordes) ──
-                      if (recognized.isNotEmpty)
-                        Container(
-                          height: 32,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.palette.surfaceSunken,
-                            border: Border(
-                              bottom: BorderSide(
-                                color: context.palette.borderSubtle,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: ListView.separated(
-                                      scrollDirection: Axis.horizontal,
-                                      itemCount: recognized.length,
-                                      separatorBuilder: (_, _) =>
-                                          const SizedBox(width: 5),
-                                      itemBuilder: (context, idx) {
-                                        final chord = recognized[idx];
-                                        return Tooltip(
-                                          message:
-                                              'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
-                                          child: InkWell(
-                                            key: ValueKey(
-                                              'timeline_insert_chord_$chord',
-                                            ),
-                                            onTap: () =>
-                                                insertChordAtPlayhead(chord),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
-                                            ),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
-                                                  ),
-                                              alignment: Alignment.center,
-                                              decoration: BoxDecoration(
-                                                color: context.palette.surface,
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: const Color(
-                                                    0xFF0284C7,
-                                                  ),
-                                                  width: 0.9,
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  const FaIcon(
-                                                    FontAwesomeIcons.plus,
-                                                    size: 8,
-                                                    color: Color(0xFF0284C7),
-                                                  ),
-                                                  const SizedBox(width: 3),
-                                                  Text(
-                                                    chord,
-                                                    style: TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      color: context.palette.textPrimary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                            ),
-                          ],
                         ),
                       ),
 
@@ -2364,6 +2278,92 @@ class _FloatingTimelineCompasWidgetState
                               ),
                             );
                           },
+                        ),
+                      ),
+
+                      // ── 2. Acordes reconocidos en el audio (solo visible cuando hay acordes) ──
+                      if (recognized.isNotEmpty)
+                        Container(
+                          height: 32,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.palette.surfaceSunken,
+                            border: Border(
+                              bottom: BorderSide(
+                                color: context.palette.borderSubtle,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: recognized.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(width: 5),
+                                      itemBuilder: (context, idx) {
+                                        final chord = recognized[idx];
+                                        return Tooltip(
+                                          message:
+                                              'Insertar $chord en la línea roja (C${activeBarIdx + 1}.${activeBeatIdx + 1})',
+                                          child: InkWell(
+                                            key: ValueKey(
+                                              'timeline_insert_chord_$chord',
+                                            ),
+                                            onTap: () =>
+                                                insertChordAtPlayhead(chord),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: context.palette.surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFF0284C7,
+                                                  ),
+                                                  width: 0.9,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const FaIcon(
+                                                    FontAwesomeIcons.plus,
+                                                    size: 8,
+                                                    color: Color(0xFF0284C7),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    chord,
+                                                    style: TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color: context.palette.textPrimary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
 
