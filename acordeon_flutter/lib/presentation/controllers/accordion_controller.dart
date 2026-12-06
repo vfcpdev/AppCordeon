@@ -7343,7 +7343,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
 final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
-  final voicings = ref.watch(compasVoicingsProvider(accordionNumber));
+  final voicings = ref.watch(allChordVoicingsProvider(accordionNumber));
   if (voicings.isEmpty) return null;
 
   final idx = ref.watch(
