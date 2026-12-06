@@ -76,7 +76,10 @@ class _RawMicFrame {
 class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   bool _isRecording = false;
   bool _isAnalyzing = false;
+  bool _isPlayingAudio = false;
   bool _isPlayingPreview = false;
+  Process? _audioProcess;
+  File? _recordedWavFile;
   _MicCaptureMode _captureMode = _MicCaptureMode.melody;
   int _countdownPresetSec = 3;
   int _countdownRemainingSec = 0;
@@ -97,6 +100,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     _countdownTimer?.cancel();
     _pollTimer?.cancel();
     _previewTimer?.cancel();
+    _audioProcess?.kill();
     if (_isRecording) {
       AcordeonEngineFFI.instance.stopMicCapture();
     }
@@ -266,6 +270,53 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
         ..addAll(analyzed);
       _isAnalyzing = false;
     });
+    if (analyzed.isNotEmpty) {
+      _prepareRecordedTrackWav();
+    }
+  }
+
+  Future<void> _prepareRecordedTrackWav() async {
+    final bytes = _buildWavBytes();
+    if (bytes == null) return;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final file = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}acordeon_pista_$ts.wav',
+    );
+    await file.writeAsBytes(bytes);
+    if (mounted) {
+      setState(() => _recordedWavFile = file);
+    }
+  }
+
+  Future<void> _togglePlayRecordedAudio() async {
+    if (_isPlayingAudio) {
+      _audioProcess?.kill();
+      _audioProcess = null;
+      if (mounted) setState(() => _isPlayingAudio = false);
+      return;
+    }
+    if (_recordedWavFile == null || !_recordedWavFile!.existsSync()) {
+      await _prepareRecordedTrackWav();
+    }
+    final file = _recordedWavFile;
+    if (file == null || !file.existsSync()) return;
+
+    _stopPreview();
+    setState(() => _isPlayingAudio = true);
+    try {
+      final path = file.path.replaceAll("'", "''");
+      final proc = await Process.start('powershell', [
+        '-NoProfile',
+        '-Command',
+        "(New-Object Media.SoundPlayer '$path').PlaySync()",
+      ]);
+      _audioProcess = proc;
+      await proc.exitCode;
+    } catch (_) {
+    } finally {
+      _audioProcess = null;
+      if (mounted) setState(() => _isPlayingAudio = false);
+    }
   }
 
   void _stopPreview() {
@@ -412,8 +463,8 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     }
   }
 
-  Future<void> _exportWav() async {
-    if (_events.isEmpty) return;
+  Uint8List? _buildWavBytes() {
+    if (_events.isEmpty) return null;
     const sampleRate = 44100;
     final totalMs = _events
         .map((e) => e.timeMs + e.durationMs)
@@ -481,10 +532,16 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       ])
       ..add(pcmBytes);
 
+    return wav.toBytes();
+  }
+
+  Future<void> _exportWav() async {
+    final bytes = _buildWavBytes();
+    if (bytes == null) return;
     final dir = _getExportDirectory();
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File('$dir${Platform.pathSeparator}acordeon_captura_$ts.wav');
-    await file.writeAsBytes(wav.toBytes());
+    await file.writeAsBytes(bytes);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Audio WAV guardado en: ${file.path}')),
@@ -853,12 +910,36 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                     label: const Text('Limpiar', style: TextStyle(fontSize: 11)),
                   ),
                   const Spacer(),
+                  ElevatedButton.icon(
+                    onPressed: _events.isEmpty ? null : _togglePlayRecordedAudio,
+                    icon: FaIcon(
+                      _isPlayingAudio
+                          ? FontAwesomeIcons.stop
+                          : FontAwesomeIcons.headphones,
+                      size: 11,
+                    ),
+                    label: Text(
+                      _isPlayingAudio ? 'Detener audio' : 'Escuchar pista',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _isPlayingAudio
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF0284C7),
+                      foregroundColor: palette.onSolidAccent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
                   OutlinedButton.icon(
                     onPressed: _events.isEmpty ? null : _exportMidi,
                     icon: const FaIcon(FontAwesomeIcons.fileAudio, size: 11),
                     label: const Text('MIDI', style: TextStyle(fontSize: 11)),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   OutlinedButton.icon(
                     onPressed: _events.isEmpty ? null : _exportWav,
                     icon: const FaIcon(FontAwesomeIcons.waveSquare, size: 11),
