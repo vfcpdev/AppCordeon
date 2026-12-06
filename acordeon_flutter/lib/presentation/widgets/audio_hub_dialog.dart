@@ -217,11 +217,16 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                 ),
               ),
               Expanded(
-                child: _selectedTab == 0
-                    ? Padding(
-                        padding: const EdgeInsets.all(14),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Banco de Pistas siempre visible a la izquierda
+                      SizedBox(
+                        width: 260,
                         child: Container(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             color: palette.surfaceMuted,
                             borderRadius: BorderRadius.circular(10),
@@ -236,13 +241,14 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                     child: Text(
                                       'Banco de Pistas (${_appPlaylist.length})',
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.w800,
                                         color: palette.textPrimary,
                                       ),
                                     ),
                                   ),
-                                  TextButton.icon(
+                                  IconButton(
+                                    tooltip: 'Agregar pista al banco',
                                     onPressed: () async {
                                       final picked = await FilePicker.pickFiles(
                                         type: FileType.custom,
@@ -263,39 +269,32 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                     },
                                     icon: const FaIcon(
                                       FontAwesomeIcons.plus,
-                                      size: 11,
-                                    ),
-                                    label: const Text(
-                                      'Agregar',
-                                      style: TextStyle(fontSize: 11),
+                                      size: 12,
                                     ),
                                   ),
                                   if (_selectedBankFile != null || hasAudio)
-                                    TextButton.icon(
+                                    IconButton(
+                                      tooltip: 'Quitar pista seleccionada',
                                       onPressed: () {
                                         notifier.clearAudioReport();
                                         setState(() => _selectedBankFile = null);
                                       },
                                       icon: const FaIcon(
                                         FontAwesomeIcons.minus,
-                                        size: 11,
-                                      ),
-                                      label: const Text(
-                                        'Quitar',
-                                        style: TextStyle(fontSize: 11),
+                                        size: 12,
                                       ),
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
                               Expanded(
                                 child: _appPlaylist.isEmpty
                                     ? Center(
                                         child: Text(
-                                          'Sin pistas en el banco.\nUsa "+ Agregar" para cargar archivos MP3 o WAV.',
+                                          'Sin pistas.\nUsa "+" para agregar MP3 o WAV.',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: 11,
                                             color: palette.textMuted,
                                           ),
                                         ),
@@ -313,9 +312,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                               state.audioReport != null &&
                                                   state.loadedAudioFileName ==
                                                       name;
-                                          final metaText = isAnalyzed
-                                              ? '${state.audioReport!.bpm.round()} BPM'
-                                              : 'Sin analizar';
                                           return InkWell(
                                             onTap: () => setState(
                                               () => _selectedBankFile = f,
@@ -325,8 +321,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: 8,
+                                                horizontal: 8,
+                                                vertical: 7,
                                               ),
                                               decoration: BoxDecoration(
                                                 color: isSel
@@ -344,17 +340,17 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                 children: [
                                                   FaIcon(
                                                     FontAwesomeIcons.music,
-                                                    size: 12,
+                                                    size: 11,
                                                     color: palette.tintBlueText,
                                                   ),
-                                                  const SizedBox(width: 8),
+                                                  const SizedBox(width: 6),
                                                   Expanded(
                                                     child: Text(
                                                       name,
                                                       overflow:
                                                           TextOverflow.ellipsis,
                                                       style: TextStyle(
-                                                        fontSize: 11.5,
+                                                        fontSize: 11,
                                                         fontWeight: isSel
                                                             ? FontWeight.w800
                                                             : FontWeight.w600,
@@ -363,43 +359,16 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                       ),
                                                     ),
                                                   ),
-                                                  const SizedBox(width: 8),
-                                                  if (isAnalyzed)
-                                                    Text(
-                                                      metaText,
-                                                      style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: palette
-                                                            .tintGreenText,
-                                                      ),
-                                                    )
-                                                  else
-                                                    OutlinedButton(
-                                                      onPressed: () {
-                                                        setState(() {
-                                                          _selectedBankFile = f;
-                                                          _selectedTab = 2;
-                                                        });
-                                                      },
-                                                      style: OutlinedButton
-                                                          .styleFrom(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 2,
-                                                        ),
-                                                        minimumSize: Size.zero,
-                                                        tapTargetSize:
-                                                            MaterialTapTargetSize
-                                                                .shrinkWrap,
-                                                      ),
+                                                  if (!isAnalyzed)
+                                                    InkWell(
+                                                      onTap: () => setState(() {
+                                                        _selectedBankFile = f;
+                                                        _selectedTab = 2;
+                                                      }),
                                                       child: Text(
                                                         'Sin analizar',
                                                         style: TextStyle(
-                                                          fontSize: 10,
+                                                          fontSize: 9.5,
                                                           fontWeight:
                                                               FontWeight.w700,
                                                           color: palette
@@ -417,38 +386,63 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                             ],
                           ),
                         ),
-                      )
-                    : (_selectedTab == 1
-                        ? const MicCaptureDialog(embedded: true)
-                        : Stack(
-                            children: [
-                              AudioAnalysisDialog(
-                                fileName: _selectedBankFile?.uri.pathSegments.last ??
-                                    state.loadedAudioFileName ??
-                                    '',
-                                embedded: true,
-                              ),
-                              Positioned(
-                                top: 8,
-                                right: 12,
-                                child: Tooltip(
-                                  message: 'Realizar nuevo análisis',
-                                  child: IconButton(
-                                    key: const ValueKey('analysis_reanalyze_btn'),
-                                    onPressed: () => notifier.analyzeLoadedAudio(
-                                      analyzeBpm: _analyzeBpm,
-                                      analyzeChords: _analyzeKey,
-                                    ),
-                                    icon: FaIcon(
-                                      FontAwesomeIcons.arrowsRotate,
-                                      size: 14,
-                                      color: palette.tintBlueText,
-                                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Área derecha según pestaña seleccionada
+                      Expanded(
+                        child: _selectedTab == 0
+                            ? Center(
+                                child: Text(
+                                  _selectedBankFile != null
+                                      ? 'Pista seleccionada:\n${_selectedBankFile!.uri.pathSegments.last}'
+                                      : 'Selecciona o agrega una pista en el Banco de Pistas.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.textSecondary,
                                   ),
                                 ),
-                              ),
-                            ],
-                          )),
+                              )
+                            : (_selectedTab == 1
+                                ? const MicCaptureDialog(embedded: true)
+                                : Stack(
+                                    children: [
+                                      AudioAnalysisDialog(
+                                        fileName: _selectedBankFile
+                                                ?.uri.pathSegments.last ??
+                                            state.loadedAudioFileName ??
+                                            '',
+                                        embedded: true,
+                                      ),
+                                      Positioned(
+                                        top: 8,
+                                        right: 12,
+                                        child: Tooltip(
+                                          message: 'Realizar nuevo análisis',
+                                          child: IconButton(
+                                            key: const ValueKey(
+                                              'analysis_reanalyze_btn',
+                                            ),
+                                            onPressed: () =>
+                                                notifier.analyzeLoadedAudio(
+                                              analyzeBpm: _analyzeBpm,
+                                              analyzeChords: _analyzeKey,
+                                            ),
+                                            icon: FaIcon(
+                                              FontAwesomeIcons.arrowsRotate,
+                                              size: 14,
+                                              color: palette.tintBlueText,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
