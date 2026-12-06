@@ -76,7 +76,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
       backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 888, maxHeight: 824),
+        constraints: const BoxConstraints(maxWidth: 1066, maxHeight: 824),
         child: DefaultTabController(
           length: 3,
           child: Column(
@@ -454,13 +454,11 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Cambiar tonalidad / afinación',
-                                onPressed: () => showTuningPickerDialog(
-                                  context: context,
-                                  currentTuning: state.tuning1,
-                                  onTuningChanged: (t) {
-                                    if (t != null) notifier.setTuning1(t);
-                                  },
+                                tooltip: 'Cambiar tono y BPM del audio',
+                                onPressed: () => _showAudioKeyBpmDialog(
+                                  context,
+                                  state,
+                                  notifier,
                                 ),
                                 icon: FaIcon(
                                   FontAwesomeIcons.pen,
@@ -653,6 +651,77 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+  Future<void> _showAudioKeyBpmDialog(
+    BuildContext context,
+    AccordionSimulatorState state,
+    AccordionSimulatorNotifier notifier,
+  ) async {
+    final report = state.audioReport;
+    if (report == null) return;
+    const keys = [
+      'Do Mayor', 'Do♯ Mayor', 'Re Mayor', 'Mi♭ Mayor', 'Mi Mayor', 'Fa Mayor',
+      'Fa♯ Mayor', 'Sol Mayor', 'Sol♯ Mayor', 'La Mayor', 'Si♭ Mayor', 'Si Mayor',
+      'Do Menor', 'Do♯ Menor', 'Re Menor', 'Mi♭ Menor', 'Mi Menor', 'Fa Menor',
+      'Fa♯ Menor', 'Sol Menor', 'Sol♯ Menor', 'La Menor', 'Si♭ Menor', 'Si Menor',
+    ];
+    var selectedKey = keys.contains(report.mainKey.keyNameLat)
+        ? report.mainKey.keyNameLat
+        : 'Do Mayor';
+    final bpmCtrl = TextEditingController(text: '${report.bpm.round()}');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Tono y BPM del audio'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selectedKey,
+                items: keys
+                    .map((k) => DropdownMenuItem(value: k, child: Text(k)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setLocal(() => selectedKey = v);
+                },
+                decoration: const InputDecoration(labelText: 'Tonalidad'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: bpmCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'BPM (40 - 240)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final bpm =
+                    (int.tryParse(bpmCtrl.text.trim()) ?? report.bpm.round())
+                        .clamp(40, 240);
+                final idx = keys.indexOf(selectedKey);
+                final rootMod = idx >= 0 ? (idx % 12) : 0;
+                final mode = (idx >= 12) ? 'Minor' : 'Major';
+                notifier.updateAudioKeyAndBpm(
+                  rootMod: rootMod,
+                  mode: mode,
+                  bpm: bpm,
+                );
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Aplicar'),
+            ),
+          ],
         ),
       ),
     );
