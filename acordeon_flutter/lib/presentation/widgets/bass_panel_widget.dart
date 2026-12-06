@@ -124,7 +124,13 @@ class BassPanelWidget extends ConsumerWidget {
           ),
         ],
       ),
-      child: IntrinsicWidth(
+      child: ConstrainedBox(
+        // Ancho reducido al 50% del contenedor original de bajos.
+        constraints: const BoxConstraints(maxWidth: 160),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: IntrinsicWidth(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
