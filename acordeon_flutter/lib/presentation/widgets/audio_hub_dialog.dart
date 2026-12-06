@@ -21,6 +21,7 @@ class AudioHubDialog extends ConsumerStatefulWidget {
 }
 
 class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
+  int _selectedTab = 0;
   bool _analyzeBpm = true;
   bool _analyzeKey = true;
 
@@ -79,7 +80,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                   ],
                 ),
               ),
-              // Barra de opciones: BPM, Tono y Analizar
+              // Barra de opciones: Subir Audio y Micrófono a la izquierda; BPM, Tono y Analizar a la derecha
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
@@ -87,8 +88,29 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                   border: Border(bottom: BorderSide(color: palette.borderSubtle)),
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.cloudArrowUp,
+                      title: 'Subir',
+                      subtitle: 'Audio',
+                      active: _selectedTab == 0,
+                      activeBg: palette.tintBlue,
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.tintBlueText,
+                      onTap: () => setState(() => _selectedTab = 0),
+                    ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.microphone,
+                      title: 'Mic',
+                      subtitle: 'Captura',
+                      active: _selectedTab == 1,
+                      activeBg: palette.tintBlue,
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.tintBlueText,
+                      onTap: () => setState(() => _selectedTab = 1),
+                    ),
+                    const Spacer(),
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.gaugeHigh,
                       title: 'BPM',

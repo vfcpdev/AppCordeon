@@ -43,7 +43,9 @@ class _CapturedMicEvent {
 }
 
 class MicCaptureDialog extends ConsumerStatefulWidget {
-  const MicCaptureDialog({super.key});
+  final bool embedded;
+
+  const MicCaptureDialog({super.key, this.embedded = false});
 
   static Future<void> show(BuildContext context) {
     return showDialog<void>(
@@ -724,10 +726,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return Dialog(
-      backgroundColor: palette.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ConstrainedBox(
+    final content = ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 500),
         child: Column(
           children: [
