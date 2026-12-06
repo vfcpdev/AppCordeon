@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/audio/acordeon_engine_ffi.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -130,6 +133,10 @@ class AppHeaderWidget extends ConsumerWidget {
                 ),
               ),
 
+              const SizedBox(width: 8),
+              const _LiveMicAccordionButton(),
+              const SizedBox(width: 8),
+
               // Botón para alternar entre tema claro y oscuro
               Tooltip(
                 message: isDark
@@ -160,6 +167,130 @@ class AppHeaderWidget extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LiveMicAccordionButton extends StatefulWidget {
+  const _LiveMicAccordionButton();
+
+  @override
+  State<_LiveMicAccordionButton> createState() =>
+      _LiveMicAccordionButtonState();
+}
+
+class _LiveMicAccordionButtonState extends State<_LiveMicAccordionButton> {
+  bool _isListening = false;
+  Timer? _pollTimer;
+  String? _detectedNote;
+  String? _detectedChord;
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    if (_isListening) {
+      AcordeonEngineFFI.instance.stopMicCapture();
+    }
+    super.dispose();
+  }
+
+  void _toggleMic() {
+    if (_isListening) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+      AcordeonEngineFFI.instance.stopMicCapture();
+      setState(() {
+        _isListening = false;
+        _detectedNote = null;
+        _detectedChord = null;
+      });
+      return;
+    }
+
+    final started = AcordeonEngineFFI.instance.startMicCapture();
+    if (!started) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo iniciar el micrófono (solo disponible en Windows con acordeon_engine.dll).',
+            ),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isListening = true);
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      final raw = AcordeonEngineFFI.instance.pollMicDetectionJson();
+      if (raw == null || !mounted) return;
+      try {
+        final map = jsonDecode(raw) as Map<String, dynamic>;
+        setState(() {
+          _detectedNote = map['noteName'] as String?;
+          _detectedChord = map['chordSymbol'] as String?;
+        });
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final label = _isListening
+        ? (_detectedNote != null || _detectedChord != null
+            ? '${_detectedNote ?? '—'} · ${_detectedChord ?? '—'}'
+            : 'Escuchando...')
+        : 'Micrófono';
+
+    return Tooltip(
+      message: _isListening
+          ? 'Detener captura de acordeón real'
+          : 'Capturar sonido de un acordeón real (Nota / Acorde)',
+      child: InkWell(
+        key: const ValueKey('live_mic_accordion_btn'),
+        onTap: _toggleMic,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: _isListening
+                ? const Color(0xFFDC2626)
+                : palette.surfaceSunken,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: _isListening ? const Color(0xFF991B1B) : palette.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaIcon(
+                _isListening
+                    ? FontAwesomeIcons.microphoneLines
+                    : FontAwesomeIcons.microphone,
+                size: 12,
+                color: _isListening
+                    ? palette.onSolidAccent
+                    : palette.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: _isListening
+                      ? palette.onSolidAccent
+                      : palette.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
