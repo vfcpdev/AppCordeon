@@ -118,6 +118,8 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                           chord: chordLabel,
                           notation: notation,
                           fontSize: 15.8,
+                          chordColor: context.palette.textPrimary,
+                          notesColor: context.palette.tintGreenText,
                         ),
                   style: TextStyle(color: context.palette.textPrimary),
                   key: labelKey ?? ValueKey('diapason_chord_label_$accordionNumber'),

@@ -779,6 +779,8 @@ class ChordCatalog {
     required String chord,
     required NotationMode notation,
     double fontSize = 9.0,
+    Color? chordColor,
+    Color? notesColor,
   }) {
     final latin = notation != NotationMode.alemana;
     final formatted = formatChordForNotation(chord, notation);
@@ -799,13 +801,19 @@ class ChordCatalog {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w900,
-            color: const Color(0xFF0F172A),
+            color: chordColor ?? const Color(0xFF0F172A),
             letterSpacing: 0.3,
           ),
         ),
         if (notesStr.isNotEmpty)
           TextSpan(
             text: notesStr,
+            style: TextStyle(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w800,
+              color: notesColor ?? const Color(0xFF047857),
+            ),
+          ),
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
