@@ -937,10 +937,10 @@ class BassPanelWidget extends ConsumerWidget {
     String pullName,
     BellowsMode bellows,
   ) {
-    // Texto de las notas de los bajos: oscuro sobre nácar claro para máximo contraste.
-    const noteTextColor = Color(0xFF0F172A);
+    // Texto de las notas de los bajos: claro sobre el fondo negro del botón para máximo contraste.
+    final noteTextColor = context.palette.onSolidAccent;
     const labelShadows = [
-      Shadow(color: Colors.white70, offset: Offset(0, 0.6), blurRadius: 1.5),
+      Shadow(color: Colors.black54, offset: Offset(0, 0.8), blurRadius: 2.0),
     ];
     if (bellows == BellowsMode.push) {
       return Text(
@@ -982,7 +982,7 @@ class BassPanelWidget extends ConsumerWidget {
                   style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF15803D),
+                    color: Color(0xFF4ADE80),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -993,7 +993,7 @@ class BassPanelWidget extends ConsumerWidget {
           Container(
             width: _buttonSize * 0.62,
             height: 1.5,
-            color: const Color(0xFF334155),
+            color: context.palette.onSolidAccent.withValues(alpha: 0.55),
           ),
           Expanded(
             child: Center(
@@ -1004,7 +1004,7 @@ class BassPanelWidget extends ConsumerWidget {
                   style: const TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF991B1B),
+                    color: Color(0xFFF87171),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
