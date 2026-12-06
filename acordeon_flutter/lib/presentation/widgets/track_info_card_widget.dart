@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import '../../core/audio/acordeon_engine_ffi.dart';
 import '../../core/theme/app_palette.dart';
+import 'mic_capture_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
@@ -1400,45 +1400,7 @@ class _LiveMicSquareBtnState extends State<_LiveMicSquareBtn> {
   }
 
   void _toggleMic() {
-    if (_isListening) {
-      _pollTimer?.cancel();
-      _pollTimer = null;
-      AcordeonEngineFFI.instance.stopMicCapture();
-      setState(() {
-        _isListening = false;
-        _detectedNote = null;
-        _detectedChord = null;
-      });
-      return;
-    }
-
-    final started = AcordeonEngineFFI.instance.startMicCapture();
-    if (!started) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'No se pudo iniciar el micrófono (requiere acordeon_engine.dll actualizado en Windows).',
-            ),
-            duration: Duration(seconds: 3),
-          ),
-        );
-      }
-      return;
-    }
-
-    setState(() => _isListening = true);
-    _pollTimer = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      final raw = AcordeonEngineFFI.instance.pollMicDetectionJson();
-      if (raw == null || !mounted) return;
-      try {
-        final map = jsonDecode(raw) as Map<String, dynamic>;
-        setState(() {
-          _detectedNote = map['noteName'] as String?;
-          _detectedChord = map['chordSymbol'] as String?;
-        });
-      } catch (_) {}
-    });
+    MicCaptureDialog.show(context);
   }
 
   @override
