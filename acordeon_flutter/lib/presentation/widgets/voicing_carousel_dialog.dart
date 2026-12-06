@@ -44,6 +44,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   final TextEditingController _customNameController = TextEditingController();
   int _activeTab = 0; // 0: Voicings, 1: Personalizar
   String? _editingCustomId;
+  String? _saveErrorMessage;
   bool _showAllBellows = true;
   bool _applyToAllMatching = false;
   bool _setAsDefault = false;
@@ -105,6 +106,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
     }
     final targetSet = _customButtonIds;
     setState(() {
+      _saveErrorMessage = null;
       _undoStack.add(Set<String>.from(targetSet));
       if (targetSet.contains(btnId)) {
         targetSet.remove(btnId);
@@ -727,13 +729,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                 (selectedPcs.isNotEmpty &&
                                     selectedPcs.every(chordPcs.contains) &&
                                     chordPcs.every(selectedPcs.contains));
-                            final dupIdx = _findMatchingExistingVoicingIndex(
-                              voicings,
-                            );
                             final canSave =
-                                _customButtonIds.isNotEmpty &&
-                                fitsChord &&
-                                dupIdx == null;
+                                _customButtonIds.isNotEmpty && fitsChord;
 
                             return Column(
                               mainAxisSize: MainAxisSize.min,
@@ -782,7 +779,20 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                       onTap: !canSave
                                           ? null
                                           : () {
+                                              final dupIdx =
+                                                  _findMatchingExistingVoicingIndex(
+                                                    voicings,
+                                                  );
+                                              if (dupIdx != null &&
+                                                  _editingCustomId == null) {
+                                                setState(() {
+                                                  _saveErrorMessage =
+                                                      'Este Voicing ya existe es el # ${dupIdx + 1}';
+                                                });
+                                                return;
+                                              }
                                               setState(() {
+                                                _saveErrorMessage = null;
                                                 if (_editingCustomId != null) {
                                                   notifier.updateCustomVoicing(
                                                     chordSymbol:
@@ -830,10 +840,10 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                     ],
                                   ],
                                 ),
-                                if (_undoStack.isNotEmpty && dupIdx != null) ...[
+                                if (_saveErrorMessage != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Este Voicing ya existe es el # ${dupIdx + 1}',
+                                    _saveErrorMessage!,
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
