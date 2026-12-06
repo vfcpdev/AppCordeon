@@ -425,14 +425,20 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                       : null,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  voicings.isEmpty
-                      ? 'Personalizado'
-                      : '${_currentIndex + 1}/${voicings.length}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.textSecondary,
+                SizedBox(
+                  width: 44,
+                  child: Center(
+                    child: Text(
+                      voicings.isEmpty
+                          ? 'Pers.'
+                          : '${_currentIndex + 1}/${voicings.length}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: context.palette.textSecondary,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 4),

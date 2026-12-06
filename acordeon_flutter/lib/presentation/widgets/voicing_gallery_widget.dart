@@ -124,14 +124,14 @@ class VoicingGalleryCard extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (colIdx != 1) const SizedBox(height: 5),
-                        ...rows[colIdx].take(7).map((btn) {
+                        if (colIdx != 1) const SizedBox(height: 3.5),
+                        ...rows[colIdx].map((btn) {
                           final btnActive = item.buttonIds.contains(btn.id);
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
+                            padding: const EdgeInsets.only(bottom: 1.5),
                             child: Container(
-                              width: 10,
-                              height: 10,
+                              width: 7,
+                              height: 7,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: btnActive
