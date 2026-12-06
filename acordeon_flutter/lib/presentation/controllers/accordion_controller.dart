@@ -6087,18 +6087,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void setFreeChordRoot(int root, {bool noteOnly = false}) {
     if (state.isPlayingScale) stopScaleSequence();
     final isClearing = state.freeChordRoot == root;
+    final nextType = (isClearing || noteOnly)
+        ? ''
+        : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType);
+    final chordKey = (!isClearing && !noteOnly && root >= 0)
+        ? '${root}_$nextType'
+        : '';
+    final defVoicing =
+        chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
     state = state.copyWith(
       freeChordRoot: isClearing ? -1 : root,
-      freeChordType: (isClearing || noteOnly)
-          ? ''
-          : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType),
+      freeChordType: nextType,
       freeChordFourth: (isClearing || noteOnly) ? '' : state.freeChordFourth,
       freeChordBass: (isClearing || noteOnly) ? '' : state.freeChordBass,
       isFreeChordBeingEdited: !isClearing,
       sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
-      compasVoicingIndex: 0,
+      compasVoicingIndex: defVoicing?.index ?? 0,
+      bellows1: defVoicing?.bellows ?? state.bellows1,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -6440,6 +6447,51 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
   }
+  /// Reproduce una lista de notas MIDI con su altura exacta en octava.
+  void playExactMidiNotes(List<int> midis) {
+    if (midis.isEmpty) return;
+    for (final midi in midis) {
+      _audioBridge.noteOn(midi, velocity: 0.8);
+    }
+    Future.delayed(const Duration(milliseconds: 650), () {
+      if (_disposed) return;
+      for (final midi in midis) {
+        _audioBridge.noteOff(midi);
+      }
+    });
+  }
+
+  final Map<String, ({int index, BellowsMode bellows})> _defaultChordVoicings =
+      {};
+
+  ({int index, BellowsMode bellows})? getDefaultChordVoicing(
+    String chordSymbol,
+  ) => _defaultChordVoicings[chordSymbol];
+
+  /// Aplica un voicing seleccionado o personalizado desde el modal carrusel.
+  void applyVoicingSelection({
+    required int voicingIndex,
+    required BellowsMode bellows,
+    required int accordionNumber,
+    String chordSymbol = '',
+    bool setAsDefault = false,
+  }) {
+    if (setAsDefault && chordSymbol.isNotEmpty) {
+      final entry = (index: voicingIndex, bellows: bellows);
+      _defaultChordVoicings[chordSymbol] = entry;
+      if (state.freeChordRoot >= 0) {
+        _defaultChordVoicings['${state.freeChordRoot}_${state.freeChordType}'] =
+            entry;
+      }
+    }
+    state = state.copyWith(
+      compasVoicingIndex: voicingIndex,
+      freeChordOctave: 'all',
+      bellows1: accordionNumber == 1 ? bellows : state.bellows1,
+      bellows2: accordionNumber == 2 ? bellows : state.bellows2,
+    );
+  }
+
   void setFreeChordBellows(BellowsMode m) =>
       state = state.copyWith(freeChordBellows: m);
   void setFreeChordScaleHarmonicMode(String mode) {

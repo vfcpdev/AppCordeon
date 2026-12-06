@@ -6,6 +6,7 @@ import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
 import 'chord_quality_selector_widget.dart';
+import 'voicing_carousel_dialog.dart';
 
 /// Matriz de notas tónicas organizada en 2 filas por 6 columnas con selector
 /// de cualidades directamente debajo (1 fila de 6 cualidades con el mismo ancho y alineadas).
@@ -80,6 +81,57 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                   rootIndex,
                                   noteOnly: isNoteOnly,
                                 ),
+                                onDoubleTap: isNoteOnly
+                                    ? null
+                                    : () {
+                                        notifier.setFreeChordRoot(
+                                          rootIndex,
+                                          noteOnly: false,
+                                        );
+                                        final type = ref
+                                            .read(accordionSimulatorProvider)
+                                            .freeChordType;
+                                        final chordLabel =
+                                            '$rootName${type == 'maj' || type.isEmpty ? '' : ' $type'}';
+                                        double panelRight =
+                                            VoicingCarouselDialog.savedRight ??
+                                            24;
+                                        double panelTop =
+                                            VoicingCarouselDialog.savedTop ??
+                                            64;
+                                        late OverlayEntry entry;
+                                        entry = OverlayEntry(
+                                          builder: (ctx) => StatefulBuilder(
+                                            builder: (ctx, setOverlayState) =>
+                                                Positioned(
+                                              top: panelTop,
+                                              right: panelRight,
+                                              child: VoicingCarouselDialog(
+                                                accordionNumber: 1,
+                                                chordSymbol: chordLabel,
+                                                onClose: () => entry.remove(),
+                                                onDragDelta: (delta) {
+                                                  setOverlayState(() {
+                                                    panelTop = (panelTop +
+                                                            delta.dy)
+                                                        .clamp(0.0, 900.0);
+                                                    panelRight = (panelRight -
+                                                            delta.dx)
+                                                        .clamp(0.0, 1400.0);
+                                                    VoicingCarouselDialog
+                                                            .savedTop =
+                                                        panelTop;
+                                                    VoicingCarouselDialog
+                                                            .savedRight =
+                                                        panelRight;
+                                                  });
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                        Overlay.of(context).insert(entry);
+                                      },
                                 borderRadius: BorderRadius.circular(4),
                                 child: AspectRatio(
                                   aspectRatio: 2.0,

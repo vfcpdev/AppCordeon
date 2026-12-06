@@ -1,0 +1,619 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/enums.dart';
+import '../../core/theme/app_palette.dart';
+import '../../domain/models/accordion_data.dart';
+import '../../domain/theory/music_theory.dart';
+import '../controllers/accordion_controller.dart';
+
+/// Panel flotante no-modal para visualizar, navegar, editar y aplicar voicings
+/// de un acorde directamente sobre una réplica reducida del diapasón.
+class VoicingCarouselDialog extends ConsumerStatefulWidget {
+  static double? savedTop;
+  static double? savedRight;
+
+  final int accordionNumber;
+  final String chordSymbol;
+  final VoidCallback? onClose;
+  final ValueChanged<Offset>? onDragDelta;
+
+  const VoicingCarouselDialog({
+    super.key,
+    required this.accordionNumber,
+    required this.chordSymbol,
+    this.onClose,
+    this.onDragDelta,
+  });
+
+  @override
+  ConsumerState<VoicingCarouselDialog> createState() =>
+      _VoicingCarouselDialogState();
+}
+
+class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
+  late int _currentIndex;
+  late Set<String> _editedButtonIds;
+  late BellowsMode _lockedBellows;
+  final List<Set<String>> _undoStack = [];
+  bool _applyToAllMatching = false;
+  bool _setAsDefault = false;
+  bool _initialized = false;
+
+  void _close() {
+    if (widget.onClose != null) {
+      widget.onClose!();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _initFromVoicings(List<dynamic> voicings) {
+    if (_initialized) return;
+    _initialized = true;
+    final state = ref.read(accordionSimulatorProvider);
+    final currentBellows =
+        widget.accordionNumber == 1 ? state.bellows1 : state.bellows2;
+
+    if (voicings.isNotEmpty) {
+      _currentIndex = state.compasVoicingIndex % voicings.length;
+      final v = voicings[_currentIndex];
+      _lockedBellows = v.bellows;
+      _editedButtonIds = Set<String>.from(v.buttonIds);
+    } else {
+      _currentIndex = 0;
+      _lockedBellows = currentBellows == BellowsMode.push
+          ? BellowsMode.push
+          : BellowsMode.pull;
+      _editedButtonIds = <String>{};
+    }
+  }
+
+  void _selectVoicing(List<dynamic> voicings, int nextIndex) {
+    if (voicings.isEmpty) return;
+    final wrapped =
+        (nextIndex % voicings.length + voicings.length) % voicings.length;
+    final v = voicings[wrapped];
+    setState(() {
+      _undoStack.add(Set<String>.from(_editedButtonIds));
+      _currentIndex = wrapped;
+      _lockedBellows = v.bellows;
+      _editedButtonIds = Set<String>.from(v.buttonIds);
+    });
+    _playCurrentVoicing();
+  }
+
+  void _toggleButton(String btnId, int midi) {
+    setState(() {
+      _undoStack.add(Set<String>.from(_editedButtonIds));
+      if (_editedButtonIds.contains(btnId)) {
+        _editedButtonIds.remove(btnId);
+      } else {
+        _editedButtonIds.add(btnId);
+      }
+    });
+    ref.read(accordionSimulatorProvider.notifier).playExactMidiNotes([midi]);
+  }
+
+  void _undo() {
+    if (_undoStack.isEmpty) return;
+    setState(() {
+      _editedButtonIds = _undoStack.removeLast();
+    });
+  }
+
+  void _restore(List<dynamic> voicings) {
+    if (voicings.isEmpty) return;
+    final v = voicings[_currentIndex % voicings.length];
+    setState(() {
+      _undoStack.add(Set<String>.from(_editedButtonIds));
+      _lockedBellows = v.bellows;
+      _editedButtonIds = Set<String>.from(v.buttonIds);
+    });
+    _playCurrentVoicing();
+  }
+
+  void _playCurrentVoicing() {
+    final state = ref.read(accordionSimulatorProvider);
+    final tuning = widget.accordionNumber == 1 ? state.tuning1 : state.tuning2;
+    final trebleData = AccordionData.getTransposedTreble(tuning.offset);
+    final rows = [
+      trebleData['row3'] ?? [],
+      trebleData['row2'] ?? [],
+      trebleData['row1'] ?? [],
+    ];
+    final midis = <int>[];
+    for (final row in rows) {
+      for (final btn in row) {
+        if (_editedButtonIds.contains(btn.id)) {
+          midis.add(_lockedBellows == BellowsMode.push ? btn.push : btn.pull);
+        }
+      }
+    }
+    ref.read(accordionSimulatorProvider.notifier).playExactMidiNotes(midis);
+  }
+
+  Widget _squareIconBtn({
+    required String tooltip,
+    required FaIconData icon,
+    required VoidCallback? onTap,
+    Color? color,
+    bool filled = false,
+  }) {
+    final enabled = onTap != null;
+    final fg = filled
+        ? Colors.white
+        : (enabled
+            ? (color ?? context.palette.textPrimary)
+            : context.palette.textFaint);
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: filled
+                ? (color ?? const Color(0xFF059669))
+                : context.palette.surfaceSunken,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: filled
+                  ? (color ?? const Color(0xFF059669))
+                  : context.palette.border,
+              width: 0.9,
+            ),
+          ),
+          child: FaIcon(icon, size: 12, color: fg),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVoicingGalleryCard({
+    required BuildContext context,
+    required int idx,
+    required dynamic voicing,
+    required List<dynamic> voicings,
+    required List<List<dynamic>> rows,
+    required NotationMode notation,
+  }) {
+    final isSelected = idx == _currentIndex;
+    final vPush = voicing.bellows == BellowsMode.push;
+    final vColor =
+        vPush ? context.palette.tintRedText : context.palette.tintGreenText;
+    final activeIds = isSelected
+        ? _editedButtonIds
+        : Set<String>.from(voicing.buttonIds as Iterable);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => _selectVoicing(voicings, idx),
+      child: Container(
+        width: 126,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? vColor : const Color(0xFF334155),
+            width: isSelected ? 2.0 : 1.0,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'V${idx + 1}',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: isSelected ? vColor : Colors.white,
+                  ),
+                ),
+                const Spacer(),
+                FaIcon(
+                  vPush
+                      ? FontAwesomeIcons.arrowRight
+                      : FontAwesomeIcons.arrowLeft,
+                  size: 9,
+                  color: vColor,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int colIdx = 0; colIdx < rows.length; colIdx++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (colIdx != 1) const SizedBox(height: 5),
+                        ...rows[colIdx].take(7).map((btn) {
+                          final btnActive = activeIds.contains(btn.id);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: btnActive
+                                    ? vColor
+                                    : const Color(0xFF1E293B),
+                                border: Border.all(
+                                  color: btnActive
+                                      ? vColor
+                                      : const Color(0xFF475569),
+                                  width: 0.6,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final voicings = ref.watch(compasVoicingsProvider(widget.accordionNumber));
+    _initFromVoicings(voicings);
+
+    final state = ref.watch(accordionSimulatorProvider);
+    final tuning = widget.accordionNumber == 1 ? state.tuning1 : state.tuning2;
+    final trebleData = AccordionData.getTransposedTreble(tuning.offset);
+    final baseRows = [
+      trebleData['row3'] ?? [],
+      trebleData['row2'] ?? [],
+      trebleData['row1'] ?? [],
+    ];
+    final isMirror =
+        widget.accordionNumber == 1 ? state.mirror1 : state.mirror2;
+    final rows = isMirror ? baseRows.reversed.toList() : baseRows;
+    final isPush = _lockedBellows == BellowsMode.push;
+    final accentColor =
+        isPush ? context.palette.tintRedText : context.palette.tintGreenText;
+
+    return Material(
+      elevation: 12,
+      color: context.palette.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: 560,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.palette.border, width: 1.2),
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Cabecera arrastrable: Voicing de [Acorde] + Fuelle + Cerrar
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanUpdate: (details) =>
+                  widget.onDragDelta?.call(details.delta),
+              child: MouseRegion(
+                cursor: widget.onDragDelta != null
+                    ? SystemMouseCursors.move
+                    : MouseCursor.defer,
+                child: Row(
+                  children: [
+                Expanded(
+                  child: Text(
+                    'Voicing de ${widget.chordSymbol}',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: context.palette.textPrimary,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: accentColor, width: 1),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FaIcon(
+                        isPush
+                            ? FontAwesomeIcons.arrowRight
+                            : FontAwesomeIcons.arrowLeft,
+                        size: 10,
+                        color: accentColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isPush ? 'Cierra' : 'Abre',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: accentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Cerrar',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _close,
+                  icon: FaIcon(
+                    FontAwesomeIcons.xmark,
+                    size: 14,
+                    color: context.palette.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // Barra de título Voicing # / # + botones cuadrados (Play, Deshacer, Restaurar, Aplicar)
+            Row(
+              children: [
+                _squareIconBtn(
+                  tooltip: 'Voicing anterior',
+                  icon: FontAwesomeIcons.chevronLeft,
+                  onTap: voicings.length > 1
+                      ? () => _selectVoicing(voicings, _currentIndex - 1)
+                      : null,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    voicings.isEmpty
+                        ? 'Voicing personalizado'
+                        : 'Voicing ${_currentIndex + 1} / ${voicings.length}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: context.palette.textSecondary,
+                    ),
+                  ),
+                ),
+                _squareIconBtn(
+                  tooltip: 'Siguiente voicing',
+                  icon: FontAwesomeIcons.chevronRight,
+                  onTap: voicings.length > 1
+                      ? () => _selectVoicing(voicings, _currentIndex + 1)
+                      : null,
+                ),
+                const SizedBox(width: 8),
+                _squareIconBtn(
+                  tooltip: 'Reproducir voicing (octava real)',
+                  icon: FontAwesomeIcons.play,
+                  color: accentColor,
+                  onTap: _playCurrentVoicing,
+                ),
+                const SizedBox(width: 4),
+                _squareIconBtn(
+                  tooltip: 'Deshacer',
+                  icon: FontAwesomeIcons.rotateLeft,
+                  onTap: _undoStack.isNotEmpty ? _undo : null,
+                ),
+                const SizedBox(width: 4),
+                _squareIconBtn(
+                  tooltip: 'Restaurar',
+                  icon: FontAwesomeIcons.arrowsRotate,
+                  onTap: voicings.isNotEmpty ? () => _restore(voicings) : null,
+                ),
+                const SizedBox(width: 4),
+                _squareIconBtn(
+                  tooltip: 'Aplicar',
+                  icon: FontAwesomeIcons.check,
+                  filled: true,
+                  color: const Color(0xFF059669),
+                  onTap: () {
+                    ref
+                        .read(accordionSimulatorProvider.notifier)
+                        .applyVoicingSelection(
+                          voicingIndex: _currentIndex,
+                          bellows: _lockedBellows,
+                          accordionNumber: widget.accordionNumber,
+                          chordSymbol: widget.chordSymbol,
+                          setAsDefault: _setAsDefault,
+                        );
+                    _close();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Galería simultánea de Cards de Voicings (cada card con su mini-diapasón)
+            if (voicings.isNotEmpty) ...[
+              Container(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (int idx = 0; idx < voicings.length; idx++)
+                        _buildVoicingGalleryCard(
+                          context: context,
+                          idx: idx,
+                          voicing: voicings[idx],
+                          voicings: voicings,
+                          rows: rows,
+                          notation: state.notation,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+
+            // Toggle Solo este / Todos iguales en el compás debajo de la barra
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(value: false, label: Text('Solo este')),
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('Todos iguales en el compás'),
+                ),
+              ],
+              selected: {_applyToAllMatching},
+              onSelectionChanged: (sel) {
+                if (sel.isNotEmpty) {
+                  setState(() => _applyToAllMatching = sel.first);
+                }
+              },
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Réplica reducida del diapasón vertical con fondo negro
+            Container(
+              constraints: const BoxConstraints(maxHeight: 260),
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF334155)),
+              ),
+              child: SingleChildScrollView(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (int colIdx = 0; colIdx < rows.length; colIdx++) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (colIdx != 1) const SizedBox(height: 16),
+                            ...rows[colIdx].map((btn) {
+                              final isSelected =
+                                  _editedButtonIds.contains(btn.id);
+                              final midi = isPush ? btn.push : btn.pull;
+                              final noteName = MusicTheory.midiToName(
+                                midi,
+                                notation: state.notation,
+                              );
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () => _toggleButton(btn.id, midi),
+                                  child: Container(
+                                    width: 30,
+                                    height: 30,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isSelected
+                                          ? accentColor
+                                          : const Color(0xFF1E293B),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? accentColor
+                                            : const Color(0xFF475569),
+                                        width: isSelected ? 1.5 : 0.8,
+                                      ),
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        noteName,
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : const Color(0xFFCBD5E1),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Fijar como predeterminado
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(() => _setAsDefault = !_setAsDefault),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: Checkbox(
+                        value: _setAsDefault,
+                        onChanged: (v) =>
+                            setState(() => _setAsDefault = v ?? false),
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Fijar como predeterminado para ${widget.chordSymbol}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

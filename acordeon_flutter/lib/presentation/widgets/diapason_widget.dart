@@ -4,8 +4,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/models/accordion_data.dart';
 import '../../domain/models/tuning.dart';
+import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
+import 'voicing_carousel_dialog.dart';
 import 'diapason_button_widget.dart';
 import 'tuning_picker_dialog.dart';
 
@@ -113,7 +115,44 @@ class DiapasonWidget extends ConsumerWidget {
               ),
             ],
           ),
-          child: IntrinsicWidth(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTap: () {
+              final s = ref.read(accordionSimulatorProvider);
+              final chordLabel = s.sustainedVisualChord.isNotEmpty
+                  ? s.sustainedVisualChord
+                  : (s.freeChordRoot >= 0
+                        ? '${ChordCatalog.latinRootNames[s.freeChordRoot]}${s.freeChordType == 'maj' ? '' : ' ${s.freeChordType}'}'
+                        : '');
+              if (chordLabel.isEmpty) return;
+              double panelRight = VoicingCarouselDialog.savedRight ?? 24;
+              double panelTop = VoicingCarouselDialog.savedTop ?? 64;
+              late OverlayEntry entry;
+              entry = OverlayEntry(
+                builder: (ctx) => StatefulBuilder(
+                  builder: (ctx, setOverlayState) => Positioned(
+                    top: panelTop,
+                    right: panelRight,
+                    child: VoicingCarouselDialog(
+                      accordionNumber: accordionNumber,
+                      chordSymbol: chordLabel,
+                      onClose: () => entry.remove(),
+                      onDragDelta: (delta) {
+                        setOverlayState(() {
+                          panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
+                          panelRight =
+                              (panelRight - delta.dx).clamp(0.0, 1400.0);
+                          VoicingCarouselDialog.savedTop = panelTop;
+                          VoicingCarouselDialog.savedRight = panelRight;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              );
+              Overlay.of(context).insert(entry);
+            },
+            child: IntrinsicWidth(
             child: Stack(
               children: [
                 Column(
@@ -288,6 +327,7 @@ class DiapasonWidget extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
           ),
         ),
 
