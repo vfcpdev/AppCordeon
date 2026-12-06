@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -344,73 +344,6 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
-            // Leyenda inferior y Control de BPM en el pie del panel
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: context.palette.borderSubtle,
-                border: Border(
-                  top: BorderSide(color: context.palette.border, width: 0.6),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Leyenda de coincidencia armónica
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFEF4444),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        'Exacto',
-                        style: TextStyle(
-                          fontSize: 8.0,
-                          fontWeight: FontWeight.w800,
-                          color: context.palette.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF59E0B),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        'Cercano',
-                        style: TextStyle(
-                          fontSize: 8.0,
-                          fontWeight: FontWeight.w800,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 4),
-                  // Control numérico estándar de BPM idéntico a compás
-                  Tooltip(
-                    message: 'Tempo / BPM de acompañamiento de bajos',
-                    child: BpmInputControl(
-                      bpm: state.effectiveBassBpm.round(),
-                      textKey: ValueKey('bass_bpm_control_$accordionNumber'),
-                      onChanged: (newBpm) =>
-                          notifier.setBassBpm(newBpm.toDouble()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
         ),
