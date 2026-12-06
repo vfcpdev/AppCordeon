@@ -712,6 +712,7 @@ class _HubOptionSquareBtn extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _HubOptionSquareBtn({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
