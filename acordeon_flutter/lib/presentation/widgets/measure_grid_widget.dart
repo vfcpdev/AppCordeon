@@ -3218,7 +3218,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
               final chordFontSize = ChordTextFitter.fitFontSize(
                 text: _controller.text,
                 availableWidth: chordTextWidth,
-                baseFontSize: 11.0,
+                baseFontSize: 11.3,
                 minFontSize: 6.6,
               );
 
@@ -3298,6 +3298,111 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
               final canUndoAnnul =
                   _lastAnnulledChord != null && _lastAnnulledChord!.isNotEmpty;
 
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Tooltip(
+                    message: hasChord
+                        ? 'Anular acorde de esta casilla'
+                        : 'Sin acorde para anular',
+                    child: GestureDetector(
+                      key: ValueKey(
+                        'annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: hasChord ? _annulChord : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
+                        child: FaIcon(
+                          FontAwesomeIcons.ban,
+                          size: 9.0,
+                          color: hasChord
+                              ? (isDarkCell
+                                  ? Colors.white70
+                                  : const Color(0xFFDC2626))
+                              : (isDarkCell
+                                  ? Colors.white30
+                                  : context.palette.border),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IgnorePointer(
+                          ignoring: widget.isMultiBeatAssignmentMode,
+                          child: chordField,
+                        ),
+                        if (showTime)
+                          InkWell(
+                            onTap: () => _showBeatTimingDialog(context),
+                            child: Tooltip(
+                              message: 'Editar tiempo del compás: ',
+                              child: Text(
+                                widget.timeText,
+                                style: TextStyle(
+                                  fontSize: 7.7,
+                                  fontWeight: (isCellSelected || isPlaying)
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: isDarkCell
+                                      ? Colors.white70
+                                      : (hasChord &&
+                                              (widget.isYellowDecision ||
+                                                  widget.bellows ==
+                                                      BellowsMode.both)
+                                          ? context.palette.tintAmberText
+                                          : (isCellSelected
+                                              ? context.palette.tintBlueText
+                                              : context.palette.textMuted)),
+                                  fontFamily: 'monospace',
+                                  decoration: TextDecoration.underline,
+                                  decorationStyle: TextDecorationStyle.dotted,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Tooltip(
+                    message: canUndoAnnul
+                        ? 'Deshacer anulación (restaurar $_lastAnnulledChord)'
+                        : 'Nada para deshacer',
+                    child: GestureDetector(
+                      key: ValueKey(
+                        'undo_annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: canUndoAnnul ? _undoAnnulChord : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
+                        child: FaIcon(
+                          FontAwesomeIcons.rotateLeft,
+                          size: 9.0,
+                          color: canUndoAnnul
+                              ? (isDarkCell
+                                  ? Colors.white
+                                  : const Color(0xFF0284C7))
+                              : (isDarkCell
+                                  ? Colors.white30
+                                  : context.palette.border),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+              // ignore: dead_code
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
