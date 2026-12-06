@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
@@ -1052,9 +1052,11 @@ class _FloatingTimelineCompasWidgetState
                       Container(
                         key: const ValueKey('floating_timeline_controls_row'),
                         width: double.infinity,
+                        height: 42.0,
+                        alignment: Alignment.centerLeft,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 5,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
                           color: context.palette.surfaceSunken,
