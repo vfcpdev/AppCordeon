@@ -110,6 +110,17 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                       activeText: palette.tintBlueText,
                       onTap: () => setState(() => _selectedTab = 1),
                     ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.chartLine,
+                      title: 'Análisis',
+                      subtitle: 'Vista',
+                      active: _selectedTab == 2,
+                      activeBg: palette.tintBlue,
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.tintBlueText,
+                      onTap: () => setState(() => _selectedTab = 2),
+                    ),
                     const Spacer(),
                     _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.gaugeHigh,

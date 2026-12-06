@@ -1224,7 +1224,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
             ),
           ],
         ),
-      ),
     );
     if (widget.embedded) return content;
     return Dialog(
