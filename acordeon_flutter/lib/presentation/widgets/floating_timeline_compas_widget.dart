@@ -399,7 +399,7 @@ class _FloatingTimelineCompasWidgetState
   @override
   Widget build(BuildContext context) {
     final ui = ref.watch(floatingTimelineProvider);
-    if (!ui.isVisible) return const SizedBox.shrink();
+    if (!widget.isEmbedded && !ui.isVisible) return const SizedBox.shrink();
 
     final uiCtrl = ref.read(floatingTimelineProvider.notifier);
     final state = ref.watch(accordionSimulatorProvider);
