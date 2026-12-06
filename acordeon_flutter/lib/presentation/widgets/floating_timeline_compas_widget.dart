@@ -1202,12 +1202,14 @@ class _FloatingTimelineCompasWidgetState
                                 key: const ValueKey(
                                   'floating_timeline_auto_chord_btn',
                                 ),
-                                tooltip: 'Detectar acorde automático con IA',
+                                tooltip: state.isPlaybackAutoChordDetectEnabled
+                                    ? 'Auto-acorde activo: aplica acordes automáticamente al reproducir'
+                                    : 'Activar aplicación automática de acordes al reproducir',
                                 icon: FontAwesomeIcons.bolt,
                                 label: '',
-                                active: false,
-                                enabled: true,
-                                onTap: () {},
+                                active: state.isPlaybackAutoChordDetectEnabled,
+                                activeColor: const Color(0xFF0284C7),
+                                onTap: notifier.togglePlaybackAutoChordDetect,
                               ),
                               const SizedBox(width: 6),
                               // Nivel de confiabilidad (%) personalizable
