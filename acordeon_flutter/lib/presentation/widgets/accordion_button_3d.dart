@@ -210,26 +210,36 @@ class _AccordionButton3DPainter extends CustomPainter {
         stops: const [0.0, 0.55, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     } else if (buttonType != null && bellowsMode == BellowsMode.pull && (isChordPull || bassMatchPull.isMatch)) {
-      // Bajo en Abre (pull): Verde para exacto, Esmeralda para cercanía armónica
+      // Bajo en Abre (pull): fondo blanco con difuminado radial hacia borde grueso verde/esmeralda
       final isExact = bassMatchPull == BassMatchType.exact || (bassMatchPull == BassMatchType.none && isChordPull);
+      final borderColor = isExact ? const Color(0xFF16A34A) : const Color(0xFF059669);
+      final midGlowColor = isExact ? const Color(0xFFBBF7D0) : const Color(0xFFA7F3D0);
       bodyPaint.shader = RadialGradient(
-        center: const Alignment(-0.40, -0.40),
-        radius: 0.88,
-        colors: isExact
-            ? const [Color(0xFFDCFCE7), Color(0xFF4ADE80), Color(0xFF16A34A)]
-            : const [Color(0xFFECFDF5), Color(0xFF34D399), Color(0xFF059669)],
-        stops: const [0.0, 0.58, 1.0],
+        center: Alignment.center,
+        radius: 0.95,
+        colors: [
+          Colors.white,
+          Colors.white,
+          midGlowColor,
+          borderColor.withValues(alpha: 0.85),
+        ],
+        stops: const [0.0, 0.50, 0.80, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     } else if (buttonType != null && bellowsMode == BellowsMode.push && (isChordPush || bassMatchPush.isMatch)) {
-      // Bajo en Cierra (push): Rojo para exacto, Ámbar/Naranja para cercanía armónica
+      // Bajo en Cierra (push): fondo blanco con difuminado radial hacia borde grueso rojo/ámbar
       final isExact = bassMatchPush == BassMatchType.exact || (bassMatchPush == BassMatchType.none && isChordPush);
+      final borderColor = isExact ? const Color(0xFFDC2626) : const Color(0xFFD97706);
+      final midGlowColor = isExact ? const Color(0xFFFECACA) : const Color(0xFFFDE68A);
       bodyPaint.shader = RadialGradient(
-        center: const Alignment(-0.40, -0.40),
-        radius: 0.88,
-        colors: isExact
-            ? const [Color(0xFFFEE2E2), Color(0xFFF87171), Color(0xFFDC2626)]
-            : const [Color(0xFFFEF3C7), Color(0xFFF59E0B), Color(0xFFD97706)],
-        stops: const [0.0, 0.58, 1.0],
+        center: Alignment.center,
+        radius: 0.95,
+        colors: [
+          Colors.white,
+          Colors.white,
+          midGlowColor,
+          borderColor.withValues(alpha: 0.85),
+        ],
+        stops: const [0.0, 0.50, 0.80, 1.0],
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     } else if (!chordTint) {
       if (showGloss) {
@@ -295,46 +305,41 @@ class _AccordionButton3DPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: center, radius: radius));
 
       if (bothSplit) {
-        // En agudos y bajos: solo la mitad que pertenezca al acorde se pinta; la otra conserva el nácar blanco.
+        // En agudos y bajos: fondo blanco con difuminado radial y arco grueso verde arriba (abre) / rojo abajo (cierra).
         final paintPullHalf = isChordPull;
         final paintPushHalf = isChordPush;
 
-        // Primero dibuja la base perlada por defecto
-        canvas.drawCircle(center, radius, bodyPaint);
+        final whiteBasePaint = Paint()
+          ..shader = RadialGradient(
+            center: Alignment.center,
+            radius: 0.95,
+            colors: const [
+              Colors.white,
+              Colors.white,
+              Color(0xFFF1F5F9),
+            ],
+            stops: const [0.0, 0.65, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: radius));
+        canvas.drawCircle(center, radius, whiteBasePaint);
 
+        final arcRect = Rect.fromCircle(center: center, radius: radius - 2.0);
         if (paintPullHalf) {
-          // Mitad izquierda = Abre (verde exacto o esmeralda cercano)
           final isClosePull = buttonType != null && bassMatchPull == BassMatchType.close;
-          final effectivePullPaint = isClosePull
-              ? (Paint()
-                ..shader = RadialGradient(
-                  center: const Alignment(-0.35, -0.35),
-                  radius: 0.85,
-                  colors: const [Color(0xFFECFDF5), Color(0xFF34D399), Color(0xFF059669)],
-                  stops: const [0.0, 0.55, 1.0],
-                ).createShader(Rect.fromCircle(center: center, radius: radius)))
-              : pullPaint;
-          canvas.save();
-          canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height / 2));
-          canvas.drawCircle(center, radius, effectivePullPaint);
-          canvas.restore();
+          final pullRingPaint = Paint()
+            ..color = isClosePull ? const Color(0xFF059669) : const Color(0xFF16A34A)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4.0
+            ..strokeCap = StrokeCap.round;
+          canvas.drawArc(arcRect, math.pi, math.pi, false, pullRingPaint);
         }
         if (paintPushHalf) {
-          // Mitad derecha = Cierra (rojo exacto o ámbar cercano)
           final isClosePush = buttonType != null && bassMatchPush == BassMatchType.close;
-          final effectivePushPaint = isClosePush
-              ? (Paint()
-                ..shader = RadialGradient(
-                  center: const Alignment(-0.35, -0.35),
-                  radius: 0.85,
-                  colors: const [Color(0xFFFEF3C7), Color(0xFFF59E0B), Color(0xFFD97706)],
-                  stops: const [0.0, 0.55, 1.0],
-                ).createShader(Rect.fromCircle(center: center, radius: radius)))
-              : pushPaint;
-          canvas.save();
-          canvas.clipRect(Rect.fromLTWH(0, size.height / 2, size.width, size.height / 2));
-          canvas.drawCircle(center, radius, effectivePushPaint);
-          canvas.restore();
+          final pushRingPaint = Paint()
+            ..color = isClosePush ? const Color(0xFFD97706) : const Color(0xFFDC2626)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4.0
+            ..strokeCap = StrokeCap.round;
+          canvas.drawArc(arcRect, 0, math.pi, false, pushRingPaint);
         }
       } else {
         // Solo Abrir / Solo Cerrar: fondo blanco con difuminado radial hacia borde grueso.
