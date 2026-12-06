@@ -256,8 +256,17 @@ class _AccordionButton3DPainter extends CustomPainter {
           stops: const [0.0, 0.35, 0.70, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       } else {
-        // Estado mate: sin brillo ni luminosidad, solo volumen 3D.
+        // Estado inactivo/mate: gris suave para resaltar los botones activos del acorde.
         bodyPaint.shader = RadialGradient(
+          center: const Alignment(-0.35, -0.35),
+          radius: 0.88,
+          colors: const [
+            Color(0xFF64748B),
+            Color(0xFF475569),
+            Color(0xFF334155),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius));
           center: const Alignment(-0.30, -0.30),
           radius: 0.90,
           colors: const [
