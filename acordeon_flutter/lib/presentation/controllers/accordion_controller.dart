@@ -6520,6 +6520,83 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     });
   }
 
+  static const _kSavedAnalysesKey = 'saved_audio_analyses_v1';
+  final List<Map<String, dynamic>> _savedAnalyses = [];
+  bool _analysesLoaded = false;
+  String? activeSavedAnalysisId;
+
+  Future<void> _loadSavedAnalyses() async {
+    if (_analysesLoaded) return;
+    _analysesLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_kSavedAnalysesKey);
+      if (raw != null && raw.isNotEmpty) {
+        final list = jsonDecode(raw) as List<dynamic>;
+        _savedAnalyses
+          ..clear()
+          ..addAll(list.cast<Map<String, dynamic>>());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistSavedAnalyses() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kSavedAnalysesKey, jsonEncode(_savedAnalyses));
+    } catch (_) {}
+  }
+
+  List<Map<String, dynamic>> getSavedAnalysesForAudio(String? audioFileName) {
+    _loadSavedAnalyses();
+    if (audioFileName == null || audioFileName.isEmpty) return const [];
+    return _savedAnalyses
+        .where((a) => a['audioFileName'] == audioFileName)
+        .toList();
+  }
+
+  Future<void> saveCurrentAnalysis({
+    required String name,
+    bool saveAsNew = false,
+  }) async {
+    await _loadSavedAnalyses();
+    final audioName = state.loadedAudioFileName ?? '';
+    if (audioName.isEmpty) return;
+    final nowIso = DateTime.now().toIso8601String();
+    final measuresData = state.measures
+        .map((bar) => bar.beats.map((b) => b.chord).toList())
+        .toList();
+
+    if (!saveAsNew && activeSavedAnalysisId != null) {
+      final idx = _savedAnalyses.indexWhere(
+        (a) => a['id'] == activeSavedAnalysisId,
+      );
+      if (idx >= 0) {
+        _savedAnalyses[idx] = {
+          ..._savedAnalyses[idx],
+          'name': name.trim().isEmpty ? _savedAnalyses[idx]['name'] : name.trim(),
+          'savedAt': nowIso,
+          'bpm': state.audioReport?.bpm ?? state.manualMetronomeBpm.round(),
+          'measures': measuresData,
+        };
+        await _persistSavedAnalyses();
+        return;
+      }
+    }
+
+    final newId = DateTime.now().microsecondsSinceEpoch.toString();
+    activeSavedAnalysisId = newId;
+    _savedAnalyses.insert(0, {
+      'id': newId,
+      'audioFileName': audioName,
+      'name': name.trim().isEmpty ? 'Análisis' : name.trim(),
+      'savedAt': nowIso,
+      'bpm': state.audioReport?.bpm ?? state.manualMetronomeBpm.round(),
+      'measures': measuresData,
+    });
+    await _persistSavedAnalyses();
+  }
+
   static const _kDefaultVoicingsKey = 'voicings_defaults_v1';
   static const _kCustomVoicingsKey = 'voicings_custom_v1';
   static const _kVoicingDifficultyKey = 'voicings_difficulty_v1';

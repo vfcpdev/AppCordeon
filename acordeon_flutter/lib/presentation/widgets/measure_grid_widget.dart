@@ -10,6 +10,7 @@ import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
+import 'audio_hub_dialog.dart';
 import 'bpm_input_control.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'chord_detector_widget.dart';
@@ -4765,16 +4766,10 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(
-                          content: Text('Compás guardado en el grid.'),
-                          duration: Duration(milliseconds: 1200),
-                        ),
-                      );
-                  },
+                  onPressed: () => showDialog(
+                    context: context,
+                    builder: (_) => const CompasLibraryDialog(),
+                  ),
                   icon: FaIcon(
                     FontAwesomeIcons.floppyDisk,
                     size: 13,
