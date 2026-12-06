@@ -99,7 +99,11 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   }
 
   void _toggleButton(String btnId, int midi) {
-    final targetSet = _activeTab == 1 ? _customButtonIds : _editedButtonIds;
+    if (_activeTab != 1) {
+      ref.read(accordionSimulatorProvider.notifier).playExactMidiNotes([midi]);
+      return;
+    }
+    final targetSet = _customButtonIds;
     setState(() {
       _undoStack.add(Set<String>.from(targetSet));
       if (targetSet.contains(btnId)) {
