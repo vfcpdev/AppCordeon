@@ -6413,8 +6413,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   );
   void setFreeChordMode(String mode) =>
       state = state.copyWith(freeChordMode: mode);
-  void toggleFreeChordFixed() =>
-      state = state.copyWith(isFreeChordFixed: !state.isFreeChordFixed);
+  void toggleFreeChordFixed() {
+    final nextFixed = !state.isFreeChordFixed;
+    state = state.copyWith(isFreeChordFixed: nextFixed);
+    if (nextFixed) {
+      playFreeChord();
+    } else {
+      stopAllNotes();
+    }
+  }
   void setFreeChordBellows(BellowsMode m) =>
       state = state.copyWith(freeChordBellows: m);
   void setFreeChordScaleHarmonicMode(String mode) {
