@@ -195,6 +195,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                         if (files.isEmpty) return;
                         final f = files.first;
                         final bytes = await f.readAsBytes();
+                        notifier.deleteAllGridChords();
+                        notifier.activeSavedAnalysisId = null;
                         notifier.loadAudioBytes(bytes, f.name);
                       },
                     ),

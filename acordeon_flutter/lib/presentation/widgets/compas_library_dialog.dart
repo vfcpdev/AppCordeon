@@ -63,6 +63,18 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
     _nameController = TextEditingController(text: defaultName);
     _versionController = TextEditingController(text: 'v1');
     _refreshList();
+    _loadDefaultFolder();
+  }
+
+  Future<void> _loadDefaultFolder() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_kDefaultFolderKey);
+    if (saved != null && saved.isNotEmpty && mounted) {
+      setState(() {
+        _defaultFolderPath = saved;
+        _folderPath = saved;
+      });
+    }
   }
 
   @override
