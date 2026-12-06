@@ -337,12 +337,32 @@ class _AccordionButton3DPainter extends CustomPainter {
           canvas.restore();
         }
       } else {
-        // Agudos en Abrir/Cerrar: todo el cuerpo con el color de la dirección.
-        canvas.drawCircle(
-          center,
-          radius,
-          bellowsMode == BellowsMode.pull ? pullPaint : pushPaint,
-        );
+        // Solo Abrir / Solo Cerrar: fondo blanco con difuminado radial hacia borde grueso.
+        final isPull = bellowsMode == BellowsMode.pull;
+        final borderColor =
+            isPull ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+        final midGlowColor =
+            isPull ? const Color(0xFFBBF7D0) : const Color(0xFFFECACA);
+
+        final glowFillPaint = Paint()
+          ..shader = RadialGradient(
+            center: Alignment.center,
+            radius: 0.95,
+            colors: [
+              Colors.white,
+              Colors.white,
+              midGlowColor,
+              borderColor.withValues(alpha: 0.85),
+            ],
+            stops: const [0.0, 0.50, 0.80, 1.0],
+          ).createShader(Rect.fromCircle(center: center, radius: radius));
+        canvas.drawCircle(center, radius, glowFillPaint);
+
+        final thickRingPaint = Paint()
+          ..color = borderColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0;
+        canvas.drawCircle(center, radius - 2.0, thickRingPaint);
       }
     } else {
       canvas.drawCircle(center, radius, bodyPaint);

@@ -142,11 +142,14 @@ class DiapasonButtonWidget extends StatelessWidget {
 
   Widget _buildNoteContent(BuildContext context, String pushName, String pullName, bool bodyTinted) {
     final useWhite = bodyTinted;
+    const whiteOutlineShadows = [
+      Shadow(color: Colors.white, offset: Offset(-0.8, -0.8), blurRadius: 0.8),
+      Shadow(color: Colors.white, offset: Offset(0.8, -0.8), blurRadius: 0.8),
+      Shadow(color: Colors.white, offset: Offset(-0.8, 0.8), blurRadius: 0.8),
+      Shadow(color: Colors.white, offset: Offset(0.8, 0.8), blurRadius: 0.8),
+    ];
     final labelShadows = useWhite
-        ? [
-            Shadow(color: context.palette.shadow, offset: Offset(0, 1.5), blurRadius: 3),
-            Shadow(color: context.palette.shadow, blurRadius: 2),
-          ]
+        ? whiteOutlineShadows
         : const [
             Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
           ];
@@ -164,7 +167,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
-                color: useWhite ? Colors.white : const Color(0xFF15803D),
+                color: useWhite ? Colors.black : const Color(0xFF15803D),
                 height: 1.0,
                 shadows: labelShadows,
               ),
@@ -187,7 +190,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
-                color: useWhite ? Colors.white : const Color(0xFF991B1B),
+                color: useWhite ? Colors.black : const Color(0xFF991B1B),
                 height: 1.0,
                 shadows: labelShadows,
               ),
@@ -202,19 +205,13 @@ class DiapasonButtonWidget extends StatelessWidget {
     final pushUseWhite = isPressed || isDetectorSelected || isChordPush;
 
     final pullShadows = pullUseWhite
-        ? [
-            Shadow(color: context.palette.shadow, offset: Offset(0, 1.5), blurRadius: 3),
-            Shadow(color: context.palette.shadow, blurRadius: 2),
-          ]
+        ? whiteOutlineShadows
         : const [
             Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
           ];
 
     final pushShadows = pushUseWhite
-        ? [
-            Shadow(color: context.palette.shadow, offset: Offset(0, 1.5), blurRadius: 3),
-            Shadow(color: context.palette.shadow, blurRadius: 2),
-          ]
+        ? whiteOutlineShadows
         : const [
             Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
           ];
@@ -235,7 +232,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     color: pullUseWhite
-                        ? context.palette.onSolidAccent
+                        ? Colors.black
                         : const Color(0xFF15803D),
                     height: 1.0,
                     shadows: pullShadows,
@@ -259,7 +256,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
                     color: pushUseWhite
-                        ? context.palette.onSolidAccent
+                        ? Colors.black
                         : const Color(0xFF991B1B),
                     height: 1.0,
                     shadows: pushShadows,
