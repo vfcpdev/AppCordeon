@@ -35,9 +35,11 @@ class VoicingCarouselDialog extends ConsumerStatefulWidget {
 class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   late int _currentIndex;
   late Set<String> _editedButtonIds;
+  final Set<String> _customButtonIds = {};
   late BellowsMode _lockedBellows;
   final List<Set<String>> _undoStack = [];
   final TextEditingController _customNameController = TextEditingController();
+  int _activeTab = 0; // 0: Voicings, 1: Personalizar
   bool _applyToAllMatching = false;
   bool _setAsDefault = false;
   bool _initialized = false;
@@ -92,12 +94,13 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   }
 
   void _toggleButton(String btnId, int midi) {
+    final targetSet = _activeTab == 1 ? _customButtonIds : _editedButtonIds;
     setState(() {
-      _undoStack.add(Set<String>.from(_editedButtonIds));
-      if (_editedButtonIds.contains(btnId)) {
-        _editedButtonIds.remove(btnId);
+      _undoStack.add(Set<String>.from(targetSet));
+      if (targetSet.contains(btnId)) {
+        targetSet.remove(btnId);
       } else {
-        _editedButtonIds.add(btnId);
+        targetSet.add(btnId);
       }
     });
     ref.read(accordionSimulatorProvider.notifier).playExactMidiNotes([midi]);
@@ -106,17 +109,23 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   void _undo() {
     if (_undoStack.isEmpty) return;
     setState(() {
-      _editedButtonIds = _undoStack.removeLast();
+      if (_activeTab == 1) {
+        _customButtonIds
+          ..clear()
+          ..addAll(_undoStack.removeLast());
+      } else {
+        _editedButtonIds = _undoStack.removeLast();
+      }
     });
   }
 
   int? _findMatchingExistingVoicingIndex(List<dynamic> voicings) {
+    final activeSet = _activeTab == 1 ? _customButtonIds : _editedButtonIds;
     for (int i = 0; i < voicings.length; i++) {
       final v = voicings[i];
       if (v.bellows != _lockedBellows) continue;
       final ids = Set<String>.from(v.buttonIds as Iterable);
-      if (ids.length == _editedButtonIds.length &&
-          ids.containsAll(_editedButtonIds)) {
+      if (ids.length == activeSet.length && ids.containsAll(activeSet)) {
         return i;
       }
     }
@@ -484,6 +493,29 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             ),
             const SizedBox(height: 6),
 
+            // Tabs: Voicings (calculados) | Personalizar (diapasón limpio)
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment<int>(value: 0, label: Text('Voicings')),
+                ButtonSegment<int>(value: 1, label: Text('Personalizar')),
+              ],
+              selected: {_activeTab},
+              onSelectionChanged: (sel) {
+                if (sel.isNotEmpty) {
+                  setState(() => _activeTab = sel.first);
+                }
+              },
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                textStyle: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+
             // Fijar como predeterminado (encima del contenedor del diapasón)
             InkWell(
               borderRadius: BorderRadius.circular(6),
@@ -522,9 +554,9 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
 
             const SizedBox(height: 8),
 
-            // Réplica reducida del diapasón vertical con fondo negro
+            // Réplica reducida del diapasón vertical con fondo negro (altura completa)
             Container(
-              constraints: const BoxConstraints(maxHeight: 260),
+              constraints: const BoxConstraints(maxHeight: 380),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
@@ -544,8 +576,10 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                           children: [
                             if (colIdx != 1) const SizedBox(height: 16),
                             ...rows[colIdx].map((btn) {
-                              final isSelected =
-                                  _editedButtonIds.contains(btn.id);
+                              final activeSet = _activeTab == 1
+                                  ? _customButtonIds
+                                  : _editedButtonIds;
+                              final isSelected = activeSet.contains(btn.id);
                               final midi = isPush ? btn.push : btn.pull;
                               final noteName = MusicTheory.midiToName(
                                 midi,
@@ -599,8 +633,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
             ),
             const SizedBox(height: 8),
 
-            // Campo de nombre para voicing personalizado (cuando se ha editado)
-            if (_undoStack.isNotEmpty) ...[
+            // Campo de nombre para voicing personalizado (en Tab Personalizar)
+            if (_activeTab == 1) ...[
               SizedBox(
                 height: 30,
                 child: TextField(
