@@ -497,19 +497,26 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   icon: FontAwesomeIcons.sliders,
                   filled: _activeTab == 1,
                   color: Theme.of(context).colorScheme.tertiary,
-                  onTap: () {
-                    setState(() {
-                      _activeTab = 1;
-                      if (_editingCustomId == null) {
-                        _customButtonIds
-                          ..clear()
-                          ..addAll(_editedButtonIds);
-                        if (_customNameController.text.trim().isEmpty) {
-                          _customNameController.text = 'Nuevo';
-                        }
-                      }
-                    });
-                  },
+                  onTap: () => setState(() {
+                    _activeTab = 1;
+                    _editingCustomId = null;
+                  }),
+                ),
+                const SizedBox(width: 3),
+                _squareIconBtn(
+                  tooltip: 'Copiar voicing seleccionado a Personalizar',
+                  icon: FontAwesomeIcons.copy,
+                  color: Theme.of(context).colorScheme.primary,
+                  onTap: () => setState(() {
+                    _activeTab = 1;
+                    _editingCustomId = null;
+                    _customButtonIds
+                      ..clear()
+                      ..addAll(_editedButtonIds);
+                    if (_customNameController.text.trim().isEmpty) {
+                      _customNameController.text = 'Nuevo';
+                    }
+                  }),
                 ),
                 const Spacer(),
                 const SizedBox(width: 6),
@@ -848,7 +855,17 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                             maxHeight: gConstraints.maxHeight,
                             onSelect: (idx) {
                               if (idx < voicings.length) {
-                                setState(() => _editingCustomId = null);
+                                setState(() {
+                                  _editingCustomId = null;
+                                  if (_activeTab == 1) {
+                                    _customButtonIds
+                                      ..clear()
+                                      ..addAll(
+                                        voicings[idx].buttonIds
+                                            as Iterable<String>,
+                                      );
+                                  }
+                                });
                                 _selectVoicing(voicings, idx);
                               } else {
                                 final c =
