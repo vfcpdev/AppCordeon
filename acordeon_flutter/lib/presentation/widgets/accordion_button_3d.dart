@@ -279,6 +279,23 @@ class _AccordionButton3DPainter extends CustomPainter {
         ((!isTreble && !chordTint && bellowsMode == BellowsMode.both && (isChordPull || isChordPush)) ||
             chordTintBoth);
 
+    if (isPressed || isDetectorSelected || chordTint || bothSplit) {
+      final Color glowColor;
+      if (bellowsMode == BellowsMode.pull || (bothSplit && isChordPull && !isChordPush)) {
+        glowColor = const Color(0xFF22C55E);
+      } else if (bellowsMode == BellowsMode.push || (bothSplit && isChordPush && !isChordPull)) {
+        glowColor = const Color(0xFFEF4444);
+      } else if (bothSplit && isChordPull && isChordPush) {
+        glowColor = const Color(0xFF38BDF8);
+      } else {
+        glowColor = const Color(0xFF38BDF8);
+      }
+      final glowPaint = Paint()
+        ..color = glowColor.withValues(alpha: 0.72)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7.5);
+      canvas.drawCircle(center, radius + 2.0, glowPaint);
+    }
+
     if (chordTint || bothSplit) {
       // Notas del acorde / bajo: verde = Abre (pull) · rojo = Cierra (push)
       final pullPaint = Paint()
