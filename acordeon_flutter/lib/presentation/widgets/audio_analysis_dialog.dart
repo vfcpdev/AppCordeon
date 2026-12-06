@@ -158,10 +158,11 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.close, size: 20, color: context.palette.textMuted),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                if (!widget.embedded)
+                  IconButton(
+                    icon: Icon(Icons.close, size: 20, color: context.palette.textMuted),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
               ],
             ),
             Divider(height: 18, color: context.palette.borderSubtle),
