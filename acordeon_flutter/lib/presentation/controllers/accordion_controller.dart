@@ -5212,7 +5212,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       canUndoGrid: _gridHistory.canUndo,
       canRedoGrid: _gridHistory.canRedo,
     );
-    if (deleteAll && state.isClearSynced) {
+    ifa /Acorde (deleteAll && state.isClearSynced) {
       _executeRawClearDiapason();
       _executeRawClearHarmonicSelections();
     }
@@ -6084,16 +6084,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   // Sección 5: Acorde Libre
   // Al seleccionar una nota o sus modificaciones, limpia el estado actual del
   // diapasón (acorde previo, escala, botones activos) y actualiza el acorde.
-  void setFreeChordRoot(int root) {
+  void setFreeChordRoot(int root, {bool noteOnly = false}) {
     if (state.isPlayingScale) stopScaleSequence();
     final isClearing = state.freeChordRoot == root;
     state = state.copyWith(
       freeChordRoot: isClearing ? -1 : root,
-      freeChordType: isClearing
+      freeChordType: (isClearing || noteOnly)
           ? ''
           : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType),
-      freeChordFourth: isClearing ? '' : state.freeChordFourth,
-      freeChordBass: isClearing ? '' : state.freeChordBass,
+      freeChordFourth: (isClearing || noteOnly) ? '' : state.freeChordFourth,
+      freeChordBass: (isClearing || noteOnly) ? '' : state.freeChordBass,
       isFreeChordBeingEdited: !isClearing,
       sustainedVisualChord: '',
       activeButtons: const {},
@@ -6103,6 +6103,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
     );
+  }
+
+  /// Sincroniza el modo Solo Nota / Acorde limpiando o restaurando cualidades y extensiones.
+  void syncNoteOnlyMode(bool noteOnly) {
+    if (noteOnly) {
+      if (state.freeChordType.isEmpty &&
+          state.freeChordFourth.isEmpty &&
+          state.freeChordBass.isEmpty) {
+        return;
+      }
+      state = state.copyWith(
+        freeChordType: '',
+        freeChordFourth: '',
+        freeChordBass: '',
+      );
+    } else if (state.freeChordRoot >= 0 && state.freeChordType.isEmpty) {
+      state = state.copyWith(freeChordType: 'maj');
+    }
   }
 
   void setFreeChordType(String type) {

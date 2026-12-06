@@ -33,6 +33,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final isLatin = state.notation != NotationMode.alemana;
     final rootNames = isLatin ? ChordCatalog.latinRootNames : ChordCatalog.germanRootNames;
@@ -75,7 +76,10 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                               message: 'Tónica $rootName',
                               child: InkWell(
                                 key: ValueKey('tonic_matrix_btn_$rootIndex'),
-                                onTap: () => notifier.setFreeChordRoot(rootIndex),
+                                onTap: () => notifier.setFreeChordRoot(
+                                  rootIndex,
+                                  noteOnly: isNoteOnly,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                                 child: AspectRatio(
                                   aspectRatio: 2.0,

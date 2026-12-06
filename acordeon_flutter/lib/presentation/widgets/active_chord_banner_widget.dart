@@ -5,6 +5,18 @@ import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 
+/// Controla si la matriz de notas opera en modo "Solo Nota" (true) o "Acorde" (false).
+class NoteOnlyModeNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setNoteOnly(bool value) => state = value;
+}
+
+final noteOnlyModeProvider = NotifierProvider<NoteOnlyModeNotifier, bool>(
+  NoteOnlyModeNotifier.new,
+);
+
 /// Widget unificado y reutilizable que muestra la etiqueta del acorde activo
 /// y las notas que lo conforman (SRP + OCP + DRY).
 ///
@@ -88,6 +100,9 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       _ => state.freeChordScaleHarmonicMode,
     };
 
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
+    final noteOnlyCtrl = ref.read(noteOnlyModeProvider.notifier);
+
     return Container(
       constraints: BoxConstraints(minHeight: height > 34.0 ? height : 34.0),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -132,6 +147,33 @@ class ActiveChordBannerWidget extends ConsumerWidget {
             const SizedBox(width: 6),
             ChordStructureSelectorWidget(
               selectedStructure: displayedChordStructure,
+            ),
+          ] else ...[
+            const SizedBox(width: 6),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment<bool>(value: true, label: Text('Nota')),
+                ButtonSegment<bool>(value: false, label: Text('Acorde')),
+              ],
+              selected: {isNoteOnly},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) {
+                  final nextNoteOnly = selection.first;
+                  noteOnlyCtrl.setNoteOnly(nextNoteOnly);
+                  ref
+                      .read(accordionSimulatorProvider.notifier)
+                      .syncNoteOnlyMode(nextNoteOnly);
+                }
+              },
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                selectedBackgroundColor: context.palette.tintGreenText.withValues(alpha: 0.15),
+                selectedForegroundColor: context.palette.tintGreenText,
+              ),
             ),
           ],
         ],

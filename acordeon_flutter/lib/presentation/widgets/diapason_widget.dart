@@ -449,6 +449,7 @@ class DiapasonWidget extends ConsumerWidget {
               isChordPull: isChordPull,
               isChordPush: isChordPush,
               showGloss: !isPrimary,
+              hasActiveChord: activeChordPitchClasses.isNotEmpty,
               bellowsMode: currentBellows,
               notation: notation,
               tuningOffset: currentTuning.offset,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../controllers/accordion_controller.dart';
+import 'active_chord_banner_widget.dart';
 
 /// Selector horizontal de cualidades de acordes (Mayor, Menor, Disminuido, Aumentado, Sus2, Sus4).
 ///
@@ -30,21 +31,24 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
     final selectedValue = ref.watch(
       accordionSimulatorProvider.select((state) => state.freeChordType),
     );
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
-    return Container(
-      key: const ValueKey('chord_qualities_container'),
-      child: Row(
-        children: qualities.map((quality) {
-          final isSelected = selectedValue == quality.value;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1.5),
-              child: Tooltip(
-                message: quality.name,
-                child: InkWell(
-                  key: ValueKey('chord_quality_${quality.value}'),
-                  onTap: () => notifier.setFreeChordType(quality.value),
+    return Opacity(
+      opacity: isNoteOnly ? 0.4 : 1.0,
+      child: Container(
+        key: const ValueKey('chord_qualities_container'),
+        child: Row(
+          children: qualities.map((quality) {
+            final isSelected = !isNoteOnly && selectedValue == quality.value;
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                child: Tooltip(
+                  message: quality.name,
+                  child: InkWell(
+                    key: ValueKey('chord_quality_${quality.value}'),
+                    onTap: isNoteOnly ? null : () => notifier.setFreeChordType(quality.value),
                   borderRadius: BorderRadius.circular(4),
                   child: AspectRatio(
                     aspectRatio: 2.0,
@@ -91,6 +95,7 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
           );
         }).toList(),
       ),
+    ),
     );
   }
 }

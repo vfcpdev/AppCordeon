@@ -1701,18 +1701,35 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           ),
           const SizedBox(height: 6),
 
-          // Sección de Información debajo de la ventana de Compás:
-          // Informa si el acorde está completo o incompleto según el fuelle (Abre y Cierra)
-          _buildChordBellowsInfoCard(context, state, effectiveWidth),
-
-          if (isPrimary) ...[
-            const SizedBox(height: 6),
-            // Sección de Detector de Acordes debajo de Estado del Acorde (desacoplable)
-            if (!state.isChordDetectorUndocked)
-              ChordDetectorWidget(width: effectiveWidth)
-            else
-              _buildDetectorDockPlaceholder(context, effectiveWidth, notifier),
-          ],
+          // Sección de Información + Detector lado a lado en 2 columnas
+          if (isPrimary)
+            SizedBox(
+              width: effectiveWidth,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildChordBellowsInfoCard(
+                      context,
+                      state,
+                      (effectiveWidth - 8) / 2,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: !state.isChordDetectorUndocked
+                        ? ChordDetectorWidget(width: (effectiveWidth - 8) / 2)
+                        : _buildDetectorDockPlaceholder(
+                            context,
+                            (effectiveWidth - 8) / 2,
+                            notifier,
+                          ),
+                  ),
+                ],
+              ),
+            )
+          else
+            _buildChordBellowsInfoCard(context, state, effectiveWidth),
         ],
       ),
     ),
