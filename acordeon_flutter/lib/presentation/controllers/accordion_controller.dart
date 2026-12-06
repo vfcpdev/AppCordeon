@@ -5212,7 +5212,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       canUndoGrid: _gridHistory.canUndo,
       canRedoGrid: _gridHistory.canRedo,
     );
-    ifa /Acorde (deleteAll && state.isClearSynced) {
+    if (deleteAll && state.isClearSynced) {
       _executeRawClearDiapason();
       _executeRawClearHarmonicSelections();
     }
