@@ -7294,6 +7294,53 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   );
 });
 
+/// Todas las digitaciones ergonómicas (Abre + Cierra) sin filtrar por el fuelle del diapasón.
+final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
+  ref,
+  accordionNumber,
+) {
+  final compasChord = ref.watch(
+    accordionSimulatorProvider.select((s) => s.activeCompasChord),
+  );
+  final freeChordRoot = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordRoot),
+  );
+  final freeChordType = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordType),
+  );
+  final freeChordFourth = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordFourth),
+  );
+
+  Set<int> pcs;
+  if (freeChordRoot >= 0) {
+    pcs = ChordCatalog.notesFor(
+      root: freeChordRoot,
+      type: freeChordType,
+      extension: freeChordFourth,
+    ).map((n) => n % 12).toSet();
+  } else if (compasChord.isNotEmpty) {
+    pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+  } else {
+    pcs = const <int>{};
+  }
+  if (pcs.isEmpty) return const [];
+
+  final isPrimary = accordionNumber == 1;
+  final trebleData = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => isPrimary ? s.trebleData1 : s.trebleData2,
+    ),
+  );
+
+  return ChordVoicingFinder.findVoicings(
+    pitchClasses: pcs,
+    trebleData: trebleData,
+    bellows: BellowsMode.both,
+    maxButtons: pcs.length == 1 ? 1 : 5,
+  );
+});
+
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
 final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
   final voicings = ref.watch(compasVoicingsProvider(accordionNumber));

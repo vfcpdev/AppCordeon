@@ -315,7 +315,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final voicings = ref.watch(compasVoicingsProvider(widget.accordionNumber));
+    final voicings = ref.watch(allChordVoicingsProvider(widget.accordionNumber));
     _initFromVoicings(voicings);
 
     final state = ref.watch(accordionSimulatorProvider);
