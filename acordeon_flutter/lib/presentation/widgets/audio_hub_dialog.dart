@@ -9,6 +9,7 @@ import 'audio_analysis_dialog.dart';
 import 'compas_library_dialog.dart';
 import 'mic_capture_dialog.dart';
 import 'score_viewer_dialog.dart';
+import 'tuning_picker_dialog.dart';
 
 class AudioHubDialog extends ConsumerStatefulWidget {
   const AudioHubDialog({super.key});
@@ -425,24 +426,45 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: palette.borderSubtle),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                'TONALIDAD DETECTADA',
-                                style: TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: palette.tintBlueText,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'TONALIDAD DETECTADA',
+                                      style: TextStyle(
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: palette.tintBlueText,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'BPM: ${state.audioReport!.bpm.round()} · Tonalidad: ${state.audioReport!.mainKey.keyNameLat}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'BPM: ${state.audioReport!.bpm.round()} · Tonalidad: ${state.audioReport!.mainKey.keyNameLat}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                  color: palette.textPrimary,
+                              IconButton(
+                                tooltip: 'Cambiar tonalidad / afinación',
+                                onPressed: () => showTuningPickerDialog(
+                                  context: context,
+                                  currentTuning: state.tuning1,
+                                  onTuningChanged: (t) {
+                                    if (t != null) notifier.setTuning1(t);
+                                  },
+                                ),
+                                icon: FaIcon(
+                                  FontAwesomeIcons.pen,
+                                  size: 11,
+                                  color: palette.tintBlueText,
                                 ),
                               ),
                             ],
@@ -458,24 +480,45 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                               color: const Color(0xFFD97706),
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                'Afinación Recomendada',
-                                style: TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: palette.tintAmberText,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Afinación Recomendada',
+                                      style: TextStyle(
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: palette.tintAmberText,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      state.tuning1.name,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                        color: palette.textPrimary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                state.tuning1.name,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: palette.textPrimary,
+                              IconButton(
+                                tooltip: 'Cambiar afinación de acordeón',
+                                onPressed: () => showTuningPickerDialog(
+                                  context: context,
+                                  currentTuning: state.tuning1,
+                                  onTuningChanged: (t) {
+                                    if (t != null) notifier.setTuning1(t);
+                                  },
+                                ),
+                                icon: FaIcon(
+                                  FontAwesomeIcons.pen,
+                                  size: 11,
+                                  color: palette.tintAmberText,
                                 ),
                               ),
                             ],
@@ -516,47 +559,90 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                       Positioned(
                                         top: 8,
                                         right: 12,
-                                        child: ElevatedButton.icon(
-                                          key: const ValueKey(
-                                            'analysis_reanalyze_btn',
-                                          ),
-                                          onPressed: () async {
-                                            if (_selectedBankFile != null) {
-                                              final bytes =
-                                                  await _selectedBankFile!
-                                                      .readAsBytes();
-                                              notifier.loadAudioBytes(
-                                                bytes,
-                                                _selectedBankFile!
-                                                    .uri.pathSegments.last,
-                                              );
-                                            }
-                                            await notifier.analyzeLoadedAudio(
-                                              analyzeBpm: _analyzeBpm,
-                                              analyzeChords: true,
-                                            );
-                                          },
-                                          icon: const FaIcon(
-                                            FontAwesomeIcons.arrowsRotate,
-                                            size: 12,
-                                          ),
-                                          label: const Text(
-                                            'Escanear',
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            ElevatedButton.icon(
+                                              key: const ValueKey(
+                                                'analysis_reanalyze_btn',
+                                              ),
+                                              onPressed: () async {
+                                                if (_selectedBankFile != null) {
+                                                  final bytes =
+                                                      await _selectedBankFile!
+                                                          .readAsBytes();
+                                                  notifier.loadAudioBytes(
+                                                    bytes,
+                                                    _selectedBankFile!
+                                                        .uri.pathSegments.last,
+                                                  );
+                                                }
+                                                await notifier
+                                                    .analyzeLoadedAudio(
+                                                  analyzeBpm: _analyzeBpm,
+                                                  analyzeChords: true,
+                                                );
+                                              },
+                                              icon: const FaIcon(
+                                                FontAwesomeIcons.arrowsRotate,
+                                                size: 12,
+                                              ),
+                                              label: const Text(
+                                                'Escanear',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    const Color(0xFF0284C7),
+                                                foregroundColor:
+                                                    palette.onSolidAccent,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 10,
+                                                  vertical: 6,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor:
-                                                const Color(0xFF0284C7),
-                                            foregroundColor:
-                                                palette.onSolidAccent,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 6,
-                                            ),
-                                          ),
+                                            if (state.audioReport != null) ...[
+                                              const SizedBox(width: 6),
+                                              ElevatedButton.icon(
+                                                key: const ValueKey(
+                                                  'analysis_load_to_grid_btn',
+                                                ),
+                                                onPressed: () {
+                                                  notifier.applyChordsToMeasures(
+                                                    state.audioReport!.chords,
+                                                  );
+                                                  Navigator.of(context).pop();
+                                                },
+                                                icon: const FaIcon(
+                                                  FontAwesomeIcons.tableCells,
+                                                  size: 12,
+                                                ),
+                                                label: const Text(
+                                                  'Cargar',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor:
+                                                      const Color(0xFF16A34A),
+                                                  foregroundColor:
+                                                      palette.onSolidAccent,
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
                                       ),
                                     ],
