@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
+import 'audio_hub_dialog.dart';
 import 'mic_capture_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -76,22 +77,48 @@ class TrackInfoCardWidget extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
           // ─── Botón cuadrado de Micrófono (Windows) a la izquierda de A1 y A2 ─
-          const _LiveMicSquareBtn(),
-          const SizedBox(width: 6),
-          // ─── Botones A1 (Verde) y A2 (Azul) a la izquierda de Subir Audio ─
-          _AccordionToggleSquareBtn(
-            key: const ValueKey('track_toggle_a1_btn'),
-            label: 'A1',
-            isActive: state.showDiapason1,
-            activeBg: context.palette.tintGreen,
-            activeBorder: const Color(0xFF16A34A),
-            activeText: context.palette.tintGreenText,
-            onTap: notifier.toggleDiapason1,
+          // ─── Botón unificado de Audio y Micrófono (Nota musical) ────
+          Tooltip(
+            message: 'Centro de Audio, Micrófono y Análisis',
+            child: InkWell(
+              key: const ValueKey('track_audio_hub_btn'),
+              onTap: () => AudioHubDialog.show(context),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: 48,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: context.palette.tintBlue,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF0284C7)),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.music,
+                      size: 16,
+                      color: context.palette.tintBlueText,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Audio',
+                      style: TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: context.palette.tintBlueText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 6),
+          // ─── Botón Toggle único 1 / 2 para mostrar u ocultar Diapasón 2 ─
           _AccordionToggleSquareBtn(
-            key: const ValueKey('track_toggle_a2_btn'),
-            label: 'A2',
+            key: const ValueKey('track_toggle_a1_a2_btn'),
+            label: state.showDiapason2 ? '2' : '1',
             isActive: state.showDiapason2,
             activeBg: context.palette.tintBlue,
             activeBorder: const Color(0xFF0284C7),
