@@ -745,3 +745,19 @@ pub extern "C" fn acordeon_engine_mic_poll_json() -> *mut c_char {
         Err(_) => json_c_string_or_error(Err("Excepción al consultar micrófono".to_string())),
     }
 }
+
+/// Guarda el audio PCM crudo grabado desde el micrófono en un archivo WAV en `path_ptr`.
+#[no_mangle]
+pub extern "C" fn acordeon_engine_mic_save_wav(path_ptr: *const c_char) -> bool {
+    if path_ptr.is_null() {
+        return false;
+    }
+    catch_unwind(AssertUnwindSafe(|| {
+        let c_str = unsafe { std::ffi::CStr::from_ptr(path_ptr) };
+        match c_str.to_str() {
+            Ok(path) => mic_capture::save_mic_wav(path).is_ok(),
+            Err(_) => false,
+        }
+    }))
+    .unwrap_or(false)
+}

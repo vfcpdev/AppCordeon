@@ -94,6 +94,76 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   final List<_CapturedMicEvent> _events = [];
   int? _previewIndex;
   bool _hadSilenceSinceLastNote = true;
+  List<File> _savedPlaylist = [];
+  String? _playingPlaylistPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedPlaylist();
+  }
+
+  void _loadSavedPlaylist() {
+    try {
+      final dir = Directory(_getExportDirectory());
+      if (!dir.existsSync()) return;
+      final files = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) {
+            final name = f.uri.pathSegments.last.toLowerCase();
+            return name.startsWith('acordeon_captura_') &&
+                (name.endsWith('.wav') || name.endsWith('.mid'));
+          })
+          .toList()
+        ..sort(
+          (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
+        );
+      if (mounted) {
+        setState(() => _savedPlaylist = files);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _togglePlayPlaylistFile(File file) async {
+    if (_playingPlaylistPath == file.path && _isPlayingAudio) {
+      _audioProcess?.kill();
+      _audioProcess = null;
+      if (mounted) {
+        setState(() {
+          _isPlayingAudio = false;
+          _playingPlaylistPath = null;
+        });
+      }
+      return;
+    }
+    if (!file.path.toLowerCase().endsWith('.wav')) return;
+    _audioProcess?.kill();
+    _stopPreview();
+    setState(() {
+      _isPlayingAudio = true;
+      _playingPlaylistPath = file.path;
+    });
+    try {
+      final path = file.path.replaceAll("'", "''");
+      final proc = await Process.start('powershell', [
+        '-NoProfile',
+        '-Command',
+        "(New-Object Media.SoundPlayer '$path').PlaySync()",
+      ]);
+      _audioProcess = proc;
+      await proc.exitCode;
+    } catch (_) {
+    } finally {
+      _audioProcess = null;
+      if (mounted) {
+        setState(() {
+          _isPlayingAudio = false;
+          _playingPlaylistPath = null;
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -205,8 +275,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
 
         setState(() {
           _level = lvl.clamp(0.0, 1.0);
-          _liveNote = noteName;
-          _liveChord = chordSymbol;
         });
       } catch (_) {}
     });
@@ -217,7 +285,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     _hadSilenceSinceLastNote = true;
 
     for (final f in _rawFrames) {
-      final hasSignal = f.level >= 0.025;
+      final hasSignal = f.level >= 0.012;
       final validEvent = _captureMode == _MicCaptureMode.chord
           ? (hasSignal &&
               f.chordSymbol != null &&
@@ -268,6 +336,10 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       _events
         ..clear()
         ..addAll(analyzed);
+      _liveNote = analyzed.isNotEmpty ? analyzed.last.noteName : null;
+      _liveChord = analyzed.isNotEmpty && analyzed.last.chordSymbol.isNotEmpty
+          ? analyzed.last.chordSymbol
+          : null;
       _isAnalyzing = false;
     });
     if (analyzed.isNotEmpty) {
@@ -283,6 +355,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       '${Directory.systemTemp.path}${Platform.pathSeparator}acordeon_pista_$ts.wav',
     );
     await file.writeAsBytes(bytes);
+    _loadSavedPlaylist();
     if (mounted) {
       setState(() => _recordedWavFile = file);
     }
@@ -440,6 +513,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File('$dir${Platform.pathSeparator}acordeon_captura_$ts.mid');
     await file.writeAsBytes(header.toBytes());
+    _loadSavedPlaylist();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('MIDI guardado en: ${file.path}')),
@@ -542,6 +616,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File('$dir${Platform.pathSeparator}acordeon_captura_$ts.wav');
     await file.writeAsBytes(bytes);
+    _loadSavedPlaylist();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Audio WAV guardado en: ${file.path}')),
@@ -627,10 +702,14 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                           icon: FontAwesomeIcons.music,
                           selected: _captureMode == _MicCaptureMode.melody,
                           enabled: !_isRecording && !_isPlayingPreview,
-                          onTap: () => setState(() {
-                            _captureMode = _MicCaptureMode.melody;
-                            _events.clear();
-                          }),
+                          onTap: () {
+                            setState(() {
+                              _captureMode = _MicCaptureMode.melody;
+                            });
+                            if (_rawFrames.isNotEmpty) {
+                              _analyzeRecordedFrames();
+                            }
+                          },
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -640,10 +719,14 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                           icon: FontAwesomeIcons.layerGroup,
                           selected: _captureMode == _MicCaptureMode.chord,
                           enabled: !_isRecording && !_isPlayingPreview,
-                          onTap: () => setState(() {
-                            _captureMode = _MicCaptureMode.chord;
-                            _events.clear();
-                          }),
+                          onTap: () {
+                            setState(() {
+                              _captureMode = _MicCaptureMode.chord;
+                            });
+                            if (_rawFrames.isNotEmpty) {
+                              _analyzeRecordedFrames();
+                            }
+                          },
                         ),
                       ),
                     ],
@@ -892,6 +975,105 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
                       },
                     ),
             ),
+            if (_savedPlaylist.isNotEmpty)
+              Container(
+                height: 112,
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                decoration: BoxDecoration(
+                  color: palette.surfaceMuted.withValues(alpha: 0.55),
+                  border: Border(top: BorderSide(color: palette.borderSubtle)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Audios guardados (Playlist · ${_savedPlaylist.length})',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: _savedPlaylist.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 3),
+                        itemBuilder: (context, idx) {
+                          final file = _savedPlaylist[idx];
+                          final name = file.uri.pathSegments.last;
+                          final isWav = name.toLowerCase().endsWith('.wav');
+                          final isPlaying =
+                              _playingPlaylistPath == file.path &&
+                                  _isPlayingAudio;
+                          return Row(
+                            children: [
+                              FaIcon(
+                                isWav
+                                    ? FontAwesomeIcons.waveSquare
+                                    : FontAwesomeIcons.fileAudio,
+                                size: 11,
+                                color: palette.tintBlueText,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isPlaying
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                    color: isPlaying
+                                        ? palette.tintBlueText
+                                        : palette.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (isWav)
+                                InkWell(
+                                  onTap: () => _togglePlayPlaylistFile(file),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    child: FaIcon(
+                                      isPlaying
+                                          ? FontAwesomeIcons.stop
+                                          : FontAwesomeIcons.play,
+                                      size: 11,
+                                      color: isPlaying
+                                          ? const Color(0xFFDC2626)
+                                          : palette.tintBlueText,
+                                    ),
+                                  ),
+                                ),
+                              InkWell(
+                                onTap: () {
+                                  try {
+                                    file.deleteSync();
+                                    _loadSavedPlaylist();
+                                  } catch (_) {}
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: FaIcon(
+                                    FontAwesomeIcons.trashCan,
+                                    size: 11,
+                                    color: palette.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             // Barra inferior de edición y exportación
             Container(
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),

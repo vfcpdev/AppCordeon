@@ -23,6 +23,7 @@ pub struct MicDetectionState {
 struct MicCaptureEngine {
     running: Arc<AtomicBool>,
     ring: Arc<Mutex<Vec<f32>>>,
+    recorded_pcm: Arc<Mutex<Vec<f32>>>,
     sample_rate: Arc<Mutex<f32>>,
     _stream: Mutex<Option<cpal::Stream>>,
 }
@@ -53,12 +54,17 @@ pub fn start_mic_capture() -> Result<(), String> {
     let engine = MIC_ENGINE.get_or_init(|| MicCaptureEngine {
         running: Arc::new(AtomicBool::new(false)),
         ring: Arc::new(Mutex::new(Vec::with_capacity(8192))),
+        recorded_pcm: Arc::new(Mutex::new(Vec::new())),
         sample_rate: Arc::new(Mutex::new(44100.0)),
         _stream: Mutex::new(None),
     });
 
     if engine.running.load(Ordering::SeqCst) {
         return Ok(());
+    }
+
+    if let Ok(mut rec) = engine.recorded_pcm.lock() {
+        rec.clear();
     }
 
     let host = cpal::default_host();
@@ -76,6 +82,7 @@ pub fn start_mic_capture() -> Result<(), String> {
 
     let channels = config.channels() as usize;
     let ring = Arc::clone(&engine.ring);
+    let recorded_pcm = Arc::clone(&engine.recorded_pcm);
     let running_flag = Arc::clone(&engine.running);
     running_flag.store(true, Ordering::SeqCst);
 
@@ -87,9 +94,13 @@ pub fn start_mic_capture() -> Result<(), String> {
                     return;
                 }
                 if let Ok(mut buf) = ring.lock() {
+                    let mut rec_guard = recorded_pcm.lock().ok();
                     for frame in data.chunks(channels.max(1)) {
                         let mono = frame.iter().sum::<f32>() / channels.max(1) as f32;
                         buf.push(mono);
+                        if let Some(ref mut rec) = rec_guard {
+                            rec.push(mono);
+                        }
                     }
                     if buf.len() > 8192 {
                         let excess = buf.len() - 8192;
@@ -236,4 +247,45 @@ pub fn poll_mic_detection() -> MicDetectionState {
         chord_symbol: Some(format!("{}{}", NOTE_NAMES_ALE[root], QUALITY_SYMBOLS[q_idx])),
         chord_name: Some(format!("{} {}", NOTE_NAMES_LAT[root], QUALITY_NAMES[q_idx])),
     }
+}
+
+pub fn save_mic_wav(path: &str) -> Result<(), String> {
+    let engine = MIC_ENGINE
+        .get()
+        .ok_or_else(|| "Motor de micrófono no inicializado.".to_string())?;
+    let samples = engine
+        .recorded_pcm
+        .lock()
+        .map_err(|_| "No se pudo bloquear el búfer de grabación.".to_string())?
+        .clone();
+    if samples.is_empty() {
+        return Err("No hay audio grabado.".to_string());
+    }
+    let sr = engine
+        .sample_rate
+        .lock()
+        .map(|g| (*g).round() as u32)
+        .unwrap_or(44100);
+
+    let data_size = (samples.len() * 2) as u32;
+    let file_size = 36 + data_size;
+    let mut wav = Vec::with_capacity(44 + data_size as usize);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&file_size.to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+    wav.extend_from_slice(&sr.to_le_bytes());
+    wav.extend_from_slice(&(sr * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_size.to_le_bytes());
+    for s in samples {
+        let clamped = s.clamp(-1.0, 1.0);
+        let pcm = (clamped * 32767.0) as i16;
+        wav.extend_from_slice(&pcm.to_le_bytes());
+    }
+    std::fs::write(path, wav).map_err(|e| format!("Error al escribir WAV: {}", e))
 }
