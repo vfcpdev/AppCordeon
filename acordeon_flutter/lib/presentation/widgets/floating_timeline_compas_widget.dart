@@ -737,7 +737,7 @@ class _FloatingTimelineCompasWidgetState
         color: Colors.transparent,
         child: Container(
           key: const ValueKey('floating_timeline_compas_card'),
-          width: cardWidth,
+          width: widget.isEmbedded ? double.infinity : cardWidth,
           height: cardHeight,
           decoration: BoxDecoration(
             color: context.palette.surface,
@@ -791,50 +791,13 @@ class _FloatingTimelineCompasWidgetState
                           ),
                           child: Row(
                             children: [
-                              FaIcon(
-                                FontAwesomeIcons.gripVertical,
-                                size: 11,
-                                color: context.palette.textFaint,
-                              ),
-                              const SizedBox(width: 7),
-                              Text(
-                                'Banda de Compás',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                  color: context.palette.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: activeSegmentColor,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  activeChordLabel,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: context.palette.onSolidAccent,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  'C${activeBarIdx + 1}.${activeBeatIdx + 1} [${_formatSecondsMillis(playheadTime)}] · ${bpm.round()} BPM',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  'Banda de Compás',
                                   style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontFamily: 'monospace',
-                                    fontWeight: FontWeight.w800,
-                                    color: context.palette.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    color: context.palette.textPrimary,
                                   ),
                                 ),
                               ),
@@ -914,16 +877,7 @@ class _FloatingTimelineCompasWidgetState
                             const SizedBox(width: 8),
                             Expanded(
                               child: recognized.isEmpty
-                                  ? Text(
-                                      'Analiza un audio para ver sus acordes aquí y tocarlos para insertarlos en la línea roja.',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontStyle: FontStyle.italic,
-                                        color: context.palette.textMuted,
-                                      ),
-                                    )
+                                  ? const SizedBox.shrink()
                                   : ListView.separated(
                                       scrollDirection: Axis.horizontal,
                                       itemCount: recognized.length,
@@ -2406,10 +2360,11 @@ class _FloatingTimelineCompasWidgetState
                       ),
 
                       // ── 5. Estado del Acorde heredado debajo de la onda ──
-                      Container(
-                        key: const ValueKey(
-                          'floating_timeline_active_chord_banner',
-                        ),
+                      if (!widget.isEmbedded)
+                        Container(
+                          key: const ValueKey(
+                            'floating_timeline_active_chord_banner',
+                          ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 4,
