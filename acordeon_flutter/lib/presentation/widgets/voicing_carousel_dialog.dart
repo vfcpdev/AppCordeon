@@ -662,8 +662,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                 ),
               ),
             ),
-                  ),
-                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
