@@ -13,6 +13,8 @@ import 'voicing_gallery_widget.dart';
 class VoicingCarouselDialog extends ConsumerStatefulWidget {
   static double? savedTop;
   static double? savedRight;
+  static double savedWidth = 720;
+  static double savedHeight = 520;
 
   final int accordionNumber;
   final String chordSymbol;
@@ -300,6 +302,35 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
           ],
         ),
       ),
+          Positioned(
+            right: 2,
+            bottom: 2,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeDownRight,
+              child: GestureDetector(
+                onPanUpdate: (d) {
+                  setState(() {
+                    VoicingCarouselDialog.savedWidth =
+                        (VoicingCarouselDialog.savedWidth + d.delta.dx)
+                            .clamp(520.0, 1100.0);
+                    VoicingCarouselDialog.savedHeight =
+                        (VoicingCarouselDialog.savedHeight + d.delta.dy)
+                            .clamp(360.0, 820.0);
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: FaIcon(
+                    FontAwesomeIcons.upRightAndDownLeftFromCenter,
+                    size: 10,
+                    color: context.palette.textFaint,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -356,14 +387,22 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
       elevation: 12,
       color: context.palette.surface,
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 720,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: context.palette.border, width: 1.2),
-        ),
-        padding: const EdgeInsets.all(12),
-        child: Column(
+      child: Stack(
+        children: [
+          Container(
+            width: VoicingCarouselDialog.savedWidth,
+            constraints: BoxConstraints(
+              minWidth: 520,
+              maxWidth: 1100,
+              minHeight: 360,
+              maxHeight: VoicingCarouselDialog.savedHeight,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.palette.border, width: 1.2),
+            ),
+            padding: const EdgeInsets.all(12),
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -435,48 +474,65 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                 ),
                 const SizedBox(width: 6),
                 _squareIconBtn(
+                  tooltip: 'Todos los fuelles',
+                  icon: FontAwesomeIcons.arrowsLeftRight,
+                  filled: _showAllBellows,
+                  color: context.palette.textPrimary,
+                  onTap: () => setState(() => _showAllBellows = true),
+                ),
+                const SizedBox(width: 3),
+                _squareIconBtn(
                   tooltip: 'Abre fuelle',
                   icon: FontAwesomeIcons.arrowLeft,
-                  filled: !isPush,
+                  filled: !_showAllBellows && !isPush,
                   color: context.palette.tintGreenText,
-                  onTap: () => setState(() => _lockedBellows = BellowsMode.pull),
+                  onTap: () => setState(() {
+                    _showAllBellows = false;
+                    _lockedBellows = BellowsMode.pull;
+                  }),
                 ),
                 const SizedBox(width: 3),
                 _squareIconBtn(
                   tooltip: 'Cierra fuelle',
                   icon: FontAwesomeIcons.arrowRight,
-                  filled: isPush,
+                  filled: !_showAllBellows && isPush,
                   color: context.palette.tintRedText,
-                  onTap: () => setState(() => _lockedBellows = BellowsMode.push),
+                  onTap: () => setState(() {
+                    _showAllBellows = false;
+                    _lockedBellows = BellowsMode.push;
+                  }),
                 ),
                 const SizedBox(width: 6),
-                Expanded(
-                  child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment<bool>(value: false, label: Text('Solo')),
-                      ButtonSegment<bool>(value: true, label: Text('Todos')),
-                    ],
-                    selected: {_applyToAllMatching},
-                    onSelectionChanged: (sel) {
-                      if (sel.isNotEmpty) {
-                        setState(() => _applyToAllMatching = sel.first);
-                      }
-                    },
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      visualDensity: const VisualDensity(
-                        horizontal: -3,
-                        vertical: -3,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      textStyle: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                _squareIconBtn(
+                  tooltip: _applyToAllMatching
+                      ? 'Alcance: Todos iguales en el compás'
+                      : 'Alcance: Solo este',
+                  icon: _applyToAllMatching
+                      ? FontAwesomeIcons.layerGroup
+                      : FontAwesomeIcons.square,
+                  filled: _applyToAllMatching,
+                  color: const Color(0xFF2563EB),
+                  onTap: () => setState(
+                    () => _applyToAllMatching = !_applyToAllMatching,
                   ),
                 ),
+                const SizedBox(width: 6),
+                _squareIconBtn(
+                  tooltip: 'Voicings (galería)',
+                  icon: FontAwesomeIcons.tableCells,
+                  filled: _activeTab == 0,
+                  color: const Color(0xFF059669),
+                  onTap: () => setState(() => _activeTab = 0),
+                ),
+                const SizedBox(width: 3),
+                _squareIconBtn(
+                  tooltip: 'Personalizar voicing',
+                  icon: FontAwesomeIcons.sliders,
+                  filled: _activeTab == 1,
+                  color: const Color(0xFFF59E0B),
+                  onTap: () => setState(() => _activeTab = 1),
+                ),
+                const Spacer(),
                 const SizedBox(width: 6),
                 _squareIconBtn(
                   tooltip: 'Reproducir voicing (octava real)',
@@ -516,29 +572,6 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   },
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-
-            // Tabs: Voicings (calculados) | Personalizar (diapasón limpio)
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment<int>(value: 0, label: Text('Voicings')),
-                ButtonSegment<int>(value: 1, label: Text('Personalizar')),
-              ],
-              selected: {_activeTab},
-              onSelectionChanged: (sel) {
-                if (sel.isNotEmpty) {
-                  setState(() => _activeTab = sel.first);
-                }
-              },
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ),
             const SizedBox(height: 6),
 
