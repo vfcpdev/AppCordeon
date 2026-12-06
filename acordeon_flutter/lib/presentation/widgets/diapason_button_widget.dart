@@ -80,7 +80,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.w900,
-                color: Colors.white.withValues(alpha: 0.92),
+                color: context.palette.onSolidAccent.withValues(alpha: 0.92),
                 shadows: [
                   Shadow(color: context.palette.shadow, offset: Offset(0, 1), blurRadius: 3),
                   Shadow(color: context.palette.shadow, blurRadius: 2),
@@ -234,7 +234,9 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: pullUseWhite ? Colors.white : const Color(0xFF15803D),
+                    color: pullUseWhite
+                        ? context.palette.onSolidAccent
+                        : const Color(0xFF15803D),
                     height: 1.0,
                     shadows: pullShadows,
                   ),
@@ -256,7 +258,9 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: pushUseWhite ? Colors.white : const Color(0xFF991B1B),
+                    color: pushUseWhite
+                        ? context.palette.onSolidAccent
+                        : const Color(0xFF991B1B),
                     height: 1.0,
                     shadows: pushShadows,
                   ),
