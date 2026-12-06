@@ -222,7 +222,8 @@ class DiapasonButtonWidget extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Row(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Expanded(
             child: Center(
@@ -242,8 +243,8 @@ class DiapasonButtonWidget extends StatelessWidget {
             ),
           ),
           Container(
-            width: 1,
-            height: size * 0.5,
+            width: size * 0.62,
+            height: 1,
             color: (pullUseWhite || pushUseWhite) ? Colors.white54 : context.palette.textMuted,
           ),
           Expanded(
