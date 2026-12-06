@@ -90,10 +90,12 @@ class HomeScreen extends ConsumerWidget {
                                           ),
                                           const SizedBox(width: 10),
                                         ],
-                                        ],
                                       ],
                                     ),
-                                        // DIAPASÓN 2 (Comparativo)
+                                  ],
+                                ),
+                                const SizedBox(width: 10),
+                                // DIAPASÓN 2 (Comparativo)
                                         if (state.showDiapason2) ...[
                                           _buildDiapasonColumn(
                                             context: context,
