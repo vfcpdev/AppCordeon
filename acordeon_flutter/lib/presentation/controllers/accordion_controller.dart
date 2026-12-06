@@ -6329,7 +6329,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// resaltando cada botón físico en el diapasón con su dirección de fuelle y respetando `scaleSpeed`.
   BellowsMode? _preScaleBellows1;
 
-  void playScaleSequence({required bool fullRange}) {
+  final List<int> _lastScaleChordMidis = [];
+
+  void playScaleSequence({required bool fullRange, bool asChords = false}) {
     stopScaleSequence();
     final seq = getScaleMidiSequence(fullRange: fullRange);
     if (seq.isEmpty) {
@@ -6337,6 +6339,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
     _preScaleBellows1 = state.bellows1;
+
+    const majorScaleTypes = ['maj', 'min', 'min', 'maj', 'maj', 'min', 'dim'];
+    const minorScaleTypes = ['min', 'dim', 'maj', 'min', 'min', 'maj', 'maj'];
 
     void scheduleNext(int step) {
       if (_disposed) return;
@@ -6346,20 +6351,61 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
       if (_lastScaleMidiNote != null) {
         _audioBridge.noteOff(_lastScaleMidiNote!);
+        _lastScaleMidiNote = null;
       }
+      for (final m in _lastScaleChordMidis) {
+        _audioBridge.noteOff(m);
+      }
+      _lastScaleChordMidis.clear();
+
       final midi = seq[step];
-      final match = _findButtonForMidi(midi);
-      final playMidi = match?.midi ?? midi;
-      _audioBridge.noteOn(playMidi, velocity: 0.78);
-      _lastScaleMidiNote = playMidi;
-      state = state.copyWith(
-        isScaleFullRange: fullRange,
-        isPlayingScale: true,
-        activeScaleStepIndex: step,
-        playingChordNotes: const {},
-        activeButtons: match != null ? {match.buttonId} : const {},
-        bellows1: match?.bellows ?? state.bellows1,
-      );
+      if (asChords) {
+        final types =
+            state.freeChordType == 'min' ? minorScaleTypes : majorScaleTypes;
+        final chordType = types[step % 7];
+        final pcs = ChordCatalog.notesFor(
+          root: midi % 12,
+          type: chordType,
+          extension: '',
+        );
+        final baseOctave = (midi ~/ 12) * 12;
+        final chordMidis = <int>[];
+        final btnIds = <String>{};
+        BellowsMode? stepBellows;
+        for (final pc in pcs) {
+          final targetMidi = baseOctave + (pc % 12);
+          final m = _findButtonForMidi(targetMidi);
+          final playM = m?.midi ?? targetMidi;
+          _audioBridge.noteOn(playM, velocity: 0.72);
+          chordMidis.add(playM);
+          if (m != null) {
+            btnIds.add(m.buttonId);
+            stepBellows ??= m.bellows;
+          }
+        }
+        _lastScaleChordMidis.addAll(chordMidis);
+        state = state.copyWith(
+          isScaleFullRange: fullRange,
+          isPlayingScale: true,
+          activeScaleStepIndex: step,
+          playingChordNotes: const {},
+          activeButtons: btnIds,
+          bellows1: stepBellows ?? state.bellows1,
+        );
+      } else {
+        final match = _findButtonForMidi(midi);
+        final playMidi = match?.midi ?? midi;
+        _audioBridge.noteOn(playMidi, velocity: 0.78);
+        _lastScaleMidiNote = playMidi;
+        state = state.copyWith(
+          isScaleFullRange: fullRange,
+          isPlayingScale: true,
+          activeScaleStepIndex: step,
+          playingChordNotes: const {},
+          activeButtons: match != null ? {match.buttonId} : const {},
+          bellows1: match?.bellows ?? state.bellows1,
+        );
+      }
 
       final stepMs = (340.0 / state.scaleSpeed).round().clamp(110, 1100);
       _scaleSequenceTimer = Timer(
@@ -6379,6 +6425,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _audioBridge.noteOff(_lastScaleMidiNote!);
       _lastScaleMidiNote = null;
     }
+    for (final m in _lastScaleChordMidis) {
+      _audioBridge.noteOff(m);
+    }
+    _lastScaleChordMidis.clear();
     if (state.isPlayingScale || state.activeScaleStepIndex != null) {
       final restoredBellows = _preScaleBellows1 ?? state.bellows1;
       _preScaleBellows1 = null;

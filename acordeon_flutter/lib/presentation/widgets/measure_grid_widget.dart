@@ -9,6 +9,7 @@ import '../../core/constants/layout_constants.dart';
 import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
+import 'active_chord_banner_widget.dart';
 import 'bpm_input_control.dart';
 import 'chord_detector_widget.dart';
 import 'compas_library_dialog.dart';
@@ -1248,8 +1249,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       !state.isScaleFullRange) {
                                     notifier.stopScaleSequence();
                                   } else {
+                                    final isNoteOnly =
+                                        ref.read(noteOnlyModeProvider);
                                     notifier.playScaleSequence(
                                       fullRange: false,
+                                      asChords: !isNoteOnly,
                                     );
                                   }
                                 },
