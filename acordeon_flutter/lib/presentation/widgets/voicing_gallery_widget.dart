@@ -179,23 +179,37 @@ class VoicingGalleryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: SingleChildScrollView(
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in items)
-              VoicingGalleryCard(
-                item: item,
-                isSelected: item.index == selectedIndex,
-                rows: rows,
-                onTap: () => onSelect(item.index),
-              ),
-          ],
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 8.0;
+        final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 400.0;
+        final cols = maxW >= 400 ? 3 : (maxW >= 250 ? 2 : 1);
+        final cardWidth = ((maxW - spacing * (cols - 1)) / cols).clamp(
+          104.0,
+          180.0,
+        );
+        return SizedBox(
+          height: maxHeight,
+          child: SingleChildScrollView(
+            child: Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final item in items)
+                  SizedBox(
+                    width: cardWidth,
+                    child: VoicingGalleryCard(
+                      item: item,
+                      isSelected: item.index == selectedIndex,
+                      rows: rows,
+                      onTap: () => onSelect(item.index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

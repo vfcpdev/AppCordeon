@@ -362,12 +362,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
         children: [
           Container(
             width: VoicingCarouselDialog.savedWidth,
-            constraints: BoxConstraints(
-              minWidth: 520,
-              maxWidth: 1100,
-              minHeight: 360,
-              maxHeight: VoicingCarouselDialog.savedHeight,
-            ),
+            height: VoicingCarouselDialog.savedHeight,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: context.palette.border, width: 1.2),
@@ -584,14 +579,22 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
 
             const SizedBox(height: 8),
 
-            // Vista principal: Diapasón a la izquierda + Galería a la derecha
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 240,
-                  child: Container(
-                    constraints: const BoxConstraints(maxHeight: 380),
+            // Vista principal responsive: Diapasón a la izquierda + Galería a la derecha
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final panelH = constraints.maxHeight;
+                  final diapasonW = (constraints.maxWidth * 0.34).clamp(
+                    195.0,
+                    250.0,
+                  );
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: diapasonW,
+                        child: Container(
+                          height: panelH,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A),
@@ -770,7 +773,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                         items: galleryItems,
                         selectedIndex: _currentIndex,
                         rows: rows,
-                        maxHeight: _activeTab == 1 ? 340 : 380,
+                        maxHeight: (_activeTab == 1 ? panelH - 38 : panelH)
+                            .clamp(120.0, 900.0),
                         onSelect: (idx) {
                           if (idx < voicings.length) {
                             setState(() => _editingCustomId = null);
@@ -798,6 +802,9 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                   ),
                 ),
               ],
+            );
+                },
+              ),
             ),
 
             if (showDuplicateWarning) ...[
