@@ -778,40 +778,73 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Selector de modo: Melodía vs Acorde
+                  // Barra superior: Melodía, Acorde y Grabar (cuadrados)
                   Row(
                     children: [
-                      Expanded(
-                        child: _ModeChip(
-                          label: 'Secuencia de melodía',
-                          icon: FontAwesomeIcons.music,
-                          selected: _captureMode == _MicCaptureMode.melody,
-                          enabled: !_isRecording && !_isPlayingPreview,
-                          onTap: () {
-                            setState(() {
-                              _captureMode = _MicCaptureMode.melody;
-                            });
-                            if (_rawFrames.isNotEmpty) {
-                              _analyzeRecordedFrames();
-                            }
-                          },
-                        ),
+                      _ModeSquareBtn(
+                        label: 'Melodía',
+                        icon: FontAwesomeIcons.music,
+                        selected: _captureMode == _MicCaptureMode.melody,
+                        enabled: !_isRecording && !_isAnalyzing && !_isPlayingPreview,
+                        onTap: () {
+                          setState(() => _captureMode = _MicCaptureMode.melody);
+                          if (_rawFrames.isNotEmpty) _analyzeRecordedFrames();
+                        },
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: _ModeChip(
-                          label: 'Acorde',
-                          icon: FontAwesomeIcons.layerGroup,
-                          selected: _captureMode == _MicCaptureMode.chord,
-                          enabled: !_isRecording && !_isPlayingPreview,
-                          onTap: () {
-                            setState(() {
-                              _captureMode = _MicCaptureMode.chord;
-                            });
-                            if (_rawFrames.isNotEmpty) {
-                              _analyzeRecordedFrames();
-                            }
-                          },
+                      _ModeSquareBtn(
+                        label: 'Acorde',
+                        icon: FontAwesomeIcons.layerGroup,
+                        selected: _captureMode == _MicCaptureMode.chord,
+                        enabled: !_isRecording && !_isAnalyzing && !_isPlayingPreview,
+                        onTap: () {
+                          setState(() => _captureMode = _MicCaptureMode.chord);
+                          if (_rawFrames.isNotEmpty) _analyzeRecordedFrames();
+                        },
+                      ),
+                      const Spacer(),
+                      InkWell(
+                        key: const ValueKey('mic_modal_record_btn'),
+                        onTap: _isAnalyzing ? null : _toggleRecording,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 64,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(0xFF991B1B),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              FaIcon(
+                                _isRecording
+                                    ? FontAwesomeIcons.stop
+                                    : (_countdownRemainingSec > 0
+                                        ? FontAwesomeIcons.xmark
+                                        : FontAwesomeIcons.microphone),
+                                size: 15,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _isAnalyzing
+                                    ? 'Analiz...'
+                                    : (_countdownRemainingSec > 0
+                                        ? '${_countdownRemainingSec}s'
+                                        : (_isRecording ? 'Detener' : 'Grabar')),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

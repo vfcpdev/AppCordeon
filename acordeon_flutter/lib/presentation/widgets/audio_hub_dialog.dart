@@ -339,7 +339,9 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                               child: Row(
                                                 children: [
                                                   FaIcon(
-                                                    FontAwesomeIcons.music,
+                                                    name.toLowerCase().startsWith('mic_')
+                                                        ? FontAwesomeIcons.microphone
+                                                        : FontAwesomeIcons.music,
                                                     size: 11,
                                                     color: palette.tintBlueText,
                                                   ),
