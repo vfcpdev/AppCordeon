@@ -227,6 +227,8 @@ pub fn poll_mic_detection() -> MicDetectionState {
         harm[p] /= norm_h;
     }
 
+static LAST_CHORD_CLS: Mutex<Option<usize>> = Mutex::new(None);
+
     let probs = ChordMlpModel::predict_probs(&harm, &bass);
     let mut best_cls = 0usize;
     let mut best_prob = 0.0_f32;
@@ -235,6 +237,15 @@ pub fn poll_mic_detection() -> MicDetectionState {
             best_prob = p;
             best_cls = idx;
         }
+    }
+    if let Ok(mut prev_guard) = LAST_CHORD_CLS.lock() {
+        if let Some(prev) = *prev_guard {
+            let prev_prob = probs.get(prev).copied().unwrap_or(0.0);
+            if best_cls != prev && best_prob < prev_prob + 0.08 {
+                best_cls = prev;
+            }
+        }
+        *prev_guard = Some(best_cls);
     }
     let root = best_cls / ChordMlpModel::NUM_QUALITIES;
     let q_idx = best_cls % ChordMlpModel::NUM_QUALITIES;
