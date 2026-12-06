@@ -7333,12 +7333,22 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
     ),
   );
 
-  return ChordVoicingFinder.findVoicings(
+  final calculated = ChordVoicingFinder.findVoicings(
     pitchClasses: pcs,
     trebleData: trebleData,
     bellows: BellowsMode.both,
     maxButtons: pcs.length == 1 ? 1 : 5,
   );
+
+  final chordSymbol = freeChordRoot >= 0
+      ? '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}'
+      : compasChord;
+  final custom = ref
+      .read(accordionSimulatorProvider.notifier)
+      .getCustomVoicings(chordSymbol, accordionNumber: accordionNumber)
+      .map((c) => ChordVoicing(bellows: c.bellows, buttonIds: c.buttonIds));
+
+  return [...calculated, ...custom];
 });
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
