@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +12,6 @@ import '../controllers/accordion_controller.dart';
 import 'accordion_button_3d.dart';
 import 'bass_rhythm_capture_dialog.dart';
 import 'bass_rhythm_pattern_library_dialog.dart';
-import 'bpm_input_control.dart';
 
 class CloseBassesNotifier extends Notifier<bool> {
   @override
@@ -125,12 +124,8 @@ class BassPanelWidget extends ConsumerWidget {
         ],
       ),
       child: ConstrainedBox(
-        // Ancho reducido al 50% del contenedor original de bajos.
-        constraints: const BoxConstraints(maxWidth: 160),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
-          child: IntrinsicWidth(
+        constraints: const BoxConstraints(maxWidth: 166),
+        child: IntrinsicWidth(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -154,13 +149,7 @@ class BassPanelWidget extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.max,
                     children: [
-                      const Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: _BassBpmCompactWidget(),
-                        ),
-                      ),
+                      const Spacer(),
                       const Spacer(),
                       IconButton(
                         key: ValueKey('bass_panel_collapse_btn_$accordionNumber'),
@@ -344,10 +333,16 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
+            const Padding(
+              padding: EdgeInsets.fromLTRB(6, 4, 6, 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _BassBpmCompactWidget(),
+              ),
+            ),
           ],
         ),
         ),
-          ),
         ),
       ),
     );
@@ -744,9 +739,12 @@ class BassPanelWidget extends ConsumerWidget {
           bottom: BorderSide(color: context.palette.border, width: 0.6),
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.max,
-        children: [
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Botón Play homogéneo 29x29 px
           Tooltip(
             message: 'Retroceder',
@@ -936,6 +934,7 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           ],
         ],
+      ),
       ),
     );
   }
