@@ -809,8 +809,8 @@ class _FloatingTimelineCompasWidgetState
                                   onTap: uiCtrl.zoomOut,
                                   borderRadius: BorderRadius.circular(6),
                                   child: Container(
-                                    width: 28,
-                                    height: 28,
+                                    width: 32,
+                                    height: 32,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: context.palette.borderSubtle,
@@ -818,7 +818,7 @@ class _FloatingTimelineCompasWidgetState
                                     ),
                                     child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassMinus,
-                                      size: 11,
+                                      size: 13,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
@@ -831,8 +831,8 @@ class _FloatingTimelineCompasWidgetState
                                   onTap: uiCtrl.zoomIn,
                                   borderRadius: BorderRadius.circular(6),
                                   child: Container(
-                                    width: 28,
-                                    height: 28,
+                                    width: 32,
+                                    height: 32,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: context.palette.borderSubtle,
@@ -840,7 +840,7 @@ class _FloatingTimelineCompasWidgetState
                                     ),
                                     child: FaIcon(
                                       FontAwesomeIcons.magnifyingGlassPlus,
-                                      size: 11,
+                                      size: 13,
                                       color: context.palette.textSecondary,
                                     ),
                                   ),
@@ -1234,7 +1234,7 @@ class _FloatingTimelineCompasWidgetState
                                           : 'Activar bucle A-B')
                                     : 'Define puntos A y B (A < B) para activar el bucle',
                                 icon: FontAwesomeIcons.repeat,
-                                label: 'Bucle',
+                                label: '',
                                 active: state.isLoopAbEnabled,
                                 enabled: state.hasValidLoopAb,
                                 activeColor: const Color(0xFFD97706),
@@ -1264,9 +1264,7 @@ class _FloatingTimelineCompasWidgetState
                                 icon: _isOptimizingSegment
                                     ? FontAwesomeIcons.spinner
                                     : FontAwesomeIcons.wandMagicSparkles,
-                                label: _isOptimizingSegment
-                                    ? 'Optimizando...'
-                                    : 'Optimizar segmento',
+                                label: '',
                                 active: canOptimizeSegment,
                                 enabled:
                                     canOptimizeSegment && !_isOptimizingSegment,
@@ -1282,7 +1280,7 @@ class _FloatingTimelineCompasWidgetState
                                     ? 'Auto-acorde activo: aplica acordes automáticamente al reproducir'
                                     : 'Activar aplicación automática de acordes al reproducir',
                                 icon: FontAwesomeIcons.bolt,
-                                label: 'Auto-acorde',
+                                label: '',
                                 active: state.isPlaybackAutoChordDetectEnabled,
                                 activeColor: const Color(0xFF0284C7),
                                 onTap: notifier.togglePlaybackAutoChordDetect,

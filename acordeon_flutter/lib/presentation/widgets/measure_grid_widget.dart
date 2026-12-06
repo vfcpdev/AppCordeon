@@ -4458,7 +4458,7 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
           height: 40.0,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
-            color: isOpen ? context.palette.textPrimary : context.palette.surfaceMuted,
+            color: isOpen ? const Color(0xFF0284C7) : context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isOpen ? const Color(0xFF38BDF8) : context.palette.border,
@@ -4471,7 +4471,7 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
               FaIcon(
                 FontAwesomeIcons.timeline,
                 size: 13.0,
-                color: isOpen ? const Color(0xFF38BDF8) : context.palette.textSecondary,
+                color: isOpen ? Colors.white : context.palette.textSecondary,
               ),
               const SizedBox(height: 3),
               FittedBox(
