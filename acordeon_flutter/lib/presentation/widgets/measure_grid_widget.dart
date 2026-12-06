@@ -518,7 +518,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   'Optimizar',
                                                   maxLines: 1,
                                                   style: TextStyle(
-                                                    fontSize: 7.5,
+                                                    fontSize: 7.7,
                                                     fontWeight: FontWeight.w800,
                                                     color:
                                                         state
@@ -583,7 +583,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   'XML',
                                                   maxLines: 1,
                                                   style: TextStyle(
-                                                    fontSize: 7.5,
+                                                    fontSize: 7.7,
                                                     fontWeight: FontWeight.w800,
                                                     color: context.palette.textSecondary,
                                                   ),
@@ -1386,7 +1386,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               child: Text(
                                 'Abre',
                                 style: TextStyle(
-                                  fontSize: 7.5,
+                                  fontSize: 7.7,
                                   fontWeight: FontWeight.bold,
                                   color: context.palette.tintBlueText,
                                 ),
@@ -1428,7 +1428,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               child: Text(
                                 'Cierra',
                                 style: TextStyle(
-                                  fontSize: 7.5,
+                                  fontSize: 7.7,
                                   fontWeight: FontWeight.bold,
                                   color: context.palette.tintRedText,
                                 ),
@@ -3319,7 +3319,7 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                             child: Text(
                               widget.timeText,
                               style: TextStyle(
-                                fontSize: 7.5,
+                                fontSize: 7.7,
                                 fontWeight: (isCellSelected || isPlaying)
                                     ? FontWeight.w800
                                     : FontWeight.w600,
@@ -3344,12 +3344,11 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                       ],
                     ],
                   ),
-                  // Barra inferior de cada casilla: Prohibido (anular acorde) + Deshacer a su derecha
+                  // Barra inferior de cada casilla: Prohibido a la izquierda + Deshacer a la derecha
                   Padding(
-                    padding: const EdgeInsets.only(top: 1, bottom: 1),
+                    padding: const EdgeInsets.fromLTRB(4, 1, 4, 1),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Tooltip(
                           message: hasChord
