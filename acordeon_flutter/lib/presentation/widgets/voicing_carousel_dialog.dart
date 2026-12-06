@@ -845,6 +845,46 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
           ],
         ),
       ),
+          // Borde derecho redimensionable
+          Positioned(
+            top: 12,
+            bottom: 16,
+            right: 0,
+            width: 8,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeLeftRight,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onPanUpdate: (d) {
+                  setState(() {
+                    VoicingCarouselDialog.savedWidth =
+                        (VoicingCarouselDialog.savedWidth + d.delta.dx)
+                            .clamp(520.0, 1100.0);
+                  });
+                },
+              ),
+            ),
+          ),
+          // Borde inferior redimensionable
+          Positioned(
+            left: 12,
+            right: 16,
+            bottom: 0,
+            height: 8,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeUpDown,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onPanUpdate: (d) {
+                  setState(() {
+                    VoicingCarouselDialog.savedHeight =
+                        (VoicingCarouselDialog.savedHeight + d.delta.dy)
+                            .clamp(360.0, 820.0);
+                  });
+                },
+              ),
+            ),
+          ),
           Positioned(
             right: 2,
             bottom: 2,
