@@ -374,7 +374,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                 const SizedBox(width: 4),
                 Text(
                   voicings.isEmpty
-                      ? 'Custom'
+                      ? 'Personalizado'
                       : '${_currentIndex + 1}/${voicings.length}',
                   style: TextStyle(
                     fontSize: 11.5,
@@ -615,6 +615,31 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               ),
             ),
             const SizedBox(height: 8),
+
+            // Galería simultánea de todos los Voicings del acorde debajo del diapasón
+            if (voicings.isNotEmpty) ...[
+              Container(
+                constraints: const BoxConstraints(maxHeight: 160),
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (int idx = 0; idx < voicings.length; idx++)
+                        _buildVoicingGalleryCard(
+                          context: context,
+                          idx: idx,
+                          voicing: voicings[idx],
+                          voicings: voicings,
+                          rows: rows,
+                          notation: state.notation,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
 
             if (showDuplicateWarning) ...[
               Container(
