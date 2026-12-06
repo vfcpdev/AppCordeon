@@ -501,7 +501,7 @@ class DiapasonWidget extends ConsumerWidget {
               isDetectorSelected: isDetector,
               isChordPull: isChordPull,
               isChordPush: isChordPush,
-              showGloss: !isPrimary,
+              showGloss: false,
               hasActiveChord: activeChordPitchClasses.isNotEmpty,
               showBellowsArrow: isPressed || isDetector || isChordArrow,
               bellowsMode: currentBellows,

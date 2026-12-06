@@ -40,6 +40,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
   final List<Set<String>> _undoStack = [];
   final TextEditingController _customNameController = TextEditingController();
   int _activeTab = 0; // 0: Voicings, 1: Personalizar
+  String? _editingCustomId;
+  bool _showAllBellows = true;
   bool _applyToAllMatching = false;
   bool _setAsDefault = false;
   bool _initialized = false;
@@ -326,12 +328,36 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
         duplicateIdx != null &&
         duplicateIdx != _currentIndex;
 
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final customVoicings = notifier.getCustomVoicings(widget.chordSymbol);
+
+    final galleryItems = <VoicingGalleryItem>[
+      for (int idx = 0; idx < voicings.length; idx++)
+        if (_showAllBellows || voicings[idx].bellows == _lockedBellows)
+          VoicingGalleryItem(
+            index: idx,
+            bellows: voicings[idx].bellows,
+            buttonIds: idx == _currentIndex
+                ? _editedButtonIds
+                : Set<String>.from(voicings[idx].buttonIds as Iterable),
+          ),
+      for (int cIdx = 0; cIdx < customVoicings.length; cIdx++)
+        if (_showAllBellows || customVoicings[cIdx].bellows == _lockedBellows)
+          VoicingGalleryItem(
+            index: voicings.length + cIdx,
+            bellows: customVoicings[cIdx].bellows,
+            buttonIds: customVoicings[cIdx].buttonIds,
+            isCustom: true,
+            customName: customVoicings[cIdx].name,
+          ),
+    ];
+
     return Material(
       elevation: 12,
       color: context.palette.surface,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: 560,
+        width: 720,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: context.palette.border, width: 1.2),

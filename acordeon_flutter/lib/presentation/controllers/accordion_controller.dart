@@ -6463,6 +6463,56 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   final Map<String, ({int index, BellowsMode bellows})> _defaultChordVoicings =
       {};
+  final Map<
+    String,
+    List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
+  > _customChordVoicings = {};
+
+  List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
+  getCustomVoicings(String chordSymbol) =>
+      List.unmodifiable(_customChordVoicings[chordSymbol] ?? const []);
+
+  void addCustomVoicing({
+    required String chordSymbol,
+    required String name,
+    required BellowsMode bellows,
+    required Set<String> buttonIds,
+  }) {
+    if (chordSymbol.isEmpty || buttonIds.isEmpty) return;
+    final list = _customChordVoicings.putIfAbsent(chordSymbol, () => []);
+    list.add((
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name.trim(),
+      bellows: bellows,
+      buttonIds: Set<String>.from(buttonIds),
+    ));
+  }
+
+  void updateCustomVoicing({
+    required String chordSymbol,
+    required String id,
+    required String name,
+    required BellowsMode bellows,
+    required Set<String> buttonIds,
+  }) {
+    final list = _customChordVoicings[chordSymbol];
+    if (list == null) return;
+    final idx = list.indexWhere((v) => v.id == id);
+    if (idx < 0) return;
+    list[idx] = (
+      id: id,
+      name: name.trim(),
+      bellows: bellows,
+      buttonIds: Set<String>.from(buttonIds),
+    );
+  }
+
+  void deleteCustomVoicing({
+    required String chordSymbol,
+    required String id,
+  }) {
+    _customChordVoicings[chordSymbol]?.removeWhere((v) => v.id == id);
+  }
 
   ({int index, BellowsMode bellows})? getDefaultChordVoicing(
     String chordSymbol,
