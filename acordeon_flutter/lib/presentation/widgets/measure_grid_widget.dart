@@ -1,4 +1,4 @@
-﻿import 'package:flutter/gestures.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
@@ -508,14 +508,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     ),
                   ),
 
+                  const SizedBox(height: 6),
+                  const _CompasAudioTransportBar(),
+                  const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 3.0,
                       vertical: 4.0,
                     ),
-                      const SizedBox(height: 6),
-                      const _CompasAudioTransportBar(),
-                      const SizedBox(height: 6),
                     child: Container(
                       constraints: const BoxConstraints(
                         maxHeight: CompasCardMetrics.measureRowHeight * 4 + 28,
