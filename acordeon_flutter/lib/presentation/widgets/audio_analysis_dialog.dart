@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../controllers/accordion_controller.dart';
 import 'compas_library_dialog.dart';
+import 'floating_timeline_compas_widget.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'score_viewer_dialog.dart';
 
@@ -110,7 +111,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Cabecera del Análisis
-            Row(
+            // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
+              Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
@@ -275,6 +278,8 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                   ),
                 ),
               ),
+              // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -292,7 +297,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
               ),
             ] else ...[
             // Fila de Tonalidad y Afinación Recomendada
-            Row(
+            // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
+              Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Tarjeta Tonalidad Detectada
@@ -440,7 +447,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Row(
+                                  // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
+              Row(
                                     children: [
                                       Flexible(
                                         child: Text(
@@ -1016,7 +1025,15 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                     Border.all(color: context.palette.borderSubtle),
                               ),
                               child: ExcludeSemantics(
-                                child: ListView.separated(
+                                child: widget.embedded
+                                    ? const Stack(
+                                        children: [
+                                          FloatingTimelineCompasWidget(
+                                            isEmbedded: true,
+                                          ),
+                                        ],
+                                      )
+                                    : ListView.separated(
                                 padding: const EdgeInsets.all(8),
                                 itemCount: filteredChords.length,
                                 separatorBuilder: (context, _) => Divider(
@@ -1087,7 +1104,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Row(
+                                          // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
+              Row(
                                             children: [
                                               Container(
                                                 width: 60,
@@ -1164,7 +1183,9 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
                           ),
                           ),
                           const SizedBox(height: 8),
-                          Row(
+                          // Tarjetas principales de Tonalidad y Afinación (ocultas cuando está embebido)
+            if (!widget.embedded)
+              Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               TextButton(

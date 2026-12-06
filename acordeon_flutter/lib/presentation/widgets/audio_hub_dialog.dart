@@ -438,9 +438,9 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                state.audioReport!.detectedKeyLatina,
+                                'BPM: ${state.audioReport!.bpm.round()} · Tonalidad: ${state.audioReport!.keyName}',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w900,
                                   color: palette.textPrimary,
                                 ),
