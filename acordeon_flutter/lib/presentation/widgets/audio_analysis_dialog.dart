@@ -13,10 +13,13 @@ class AudioAnalysisDialog extends ConsumerStatefulWidget {
   final AudioAnalysisReport? report;
   final String fileName;
 
+  final bool embedded;
+
   const AudioAnalysisDialog({
     super.key,
     this.report,
     required this.fileName,
+    this.embedded = false,
   });
 
   @override
@@ -575,7 +578,8 @@ class _AudioAnalysisDialogState extends ConsumerState<AudioAnalysisDialog> {
             const SizedBox(height: 10),
 
             // Barra de acciones cuadradas: Ver Partitura + Guardar (izq) y Cargar (der)
-            Container(
+            if (!widget.embedded)
+              Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: context.palette.surfaceMuted,

@@ -4,7 +4,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
 import '../controllers/accordion_controller.dart';
 import 'audio_analysis_dialog.dart';
+import 'compas_library_dialog.dart';
 import 'mic_capture_dialog.dart';
+import 'score_viewer_dialog.dart';
 
 class AudioHubDialog extends ConsumerStatefulWidget {
   const AudioHubDialog({super.key});
@@ -123,6 +125,38 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     ),
                     const Spacer(),
                     _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.eye,
+                      title: 'Partitura',
+                      subtitle: 'Ver',
+                      active: hasAudio,
+                      activeBg: palette.tintBlue,
+                      activeBorder: const Color(0xFF0284C7),
+                      activeText: palette.tintBlueText,
+                      onTap: hasAudio
+                          ? () => showDialog<void>(
+                                context: context,
+                                builder: (_) => const ScoreViewerDialog(),
+                              )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
+                      icon: FontAwesomeIcons.floppyDisk,
+                      title: 'Guardar',
+                      subtitle: 'XML',
+                      active: hasAudio,
+                      activeBg: palette.tintPurple,
+                      activeBorder: const Color(0xFF9333EA),
+                      activeText: palette.tintPurpleText,
+                      onTap: hasAudio
+                          ? () => showDialog<void>(
+                                context: context,
+                                builder: (_) => const CompasLibraryDialog(),
+                              )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.gaugeHigh,
                       title: 'BPM',
                       subtitle: '',
@@ -142,27 +176,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                       activeBorder: const Color(0xFF16A34A),
                       activeText: palette.tintGreenText,
                       onTap: () => setState(() => _analyzeKey = !_analyzeKey),
-                    ),
-                    const SizedBox(width: 8),
-                    _HubOptionSquareBtn(
-                      icon: FontAwesomeIcons.wandMagicSparkles,
-                      title: 'Analizar',
-                      subtitle: '',
-                      active: hasAudio,
-                      activeBg: const Color(0xFF0284C7),
-                      activeBorder: const Color(0xFF0284C7),
-                      activeText: palette.onSolidAccent,
-                      onTap: hasAudio
-                          ? () {
-                              Navigator.of(context).pop();
-                              showDialog<void>(
-                                context: context,
-                                builder: (_) => AudioAnalysisDialog(
-                                  fileName: state.loadedAudioFileName ?? '',
-                                ),
-                              );
-                            }
-                          : null,
                     ),
                   ],
                 ),
@@ -184,7 +197,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                           ),
                         ),
                       )
-                    : (_selectedTab == 1 ? const MicCaptureDialog(embedded: true) : AudioAnalysisDialog(fileName: state.loadedAudioFileName ?? "")),
+                    : (_selectedTab == 1 ? const MicCaptureDialog(embedded: true) : AudioAnalysisDialog(fileName: state.loadedAudioFileName ?? "", embedded: true)),
               ),
             ],
           ),
