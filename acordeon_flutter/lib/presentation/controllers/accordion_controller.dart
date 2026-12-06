@@ -7351,7 +7351,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
           bellows: c.bellows,
           buttonIds: c.buttonIds,
           averageButtonIndex: 0.0,
-          coveredPitchClasses: pcs,
+          coveredPitchClasses: pcs.length,
         ),
       );
 
