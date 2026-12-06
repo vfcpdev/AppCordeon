@@ -102,6 +102,19 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
     });
   }
 
+  int? _findMatchingExistingVoicingIndex(List<dynamic> voicings) {
+    for (int i = 0; i < voicings.length; i++) {
+      final v = voicings[i];
+      if (v.bellows != _lockedBellows) continue;
+      final ids = Set<String>.from(v.buttonIds as Iterable);
+      if (ids.length == _editedButtonIds.length &&
+          ids.containsAll(_editedButtonIds)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
   void _restore(List<dynamic> voicings) {
     if (voicings.isEmpty) return;
     final v = voicings[_currentIndex % voicings.length];
@@ -290,6 +303,11 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
     final isPush = _lockedBellows == BellowsMode.push;
     final accentColor =
         isPush ? context.palette.tintRedText : context.palette.tintGreenText;
+    final duplicateIdx = _findMatchingExistingVoicingIndex(voicings);
+    final showDuplicateWarning =
+        _undoStack.isNotEmpty &&
+        duplicateIdx != null &&
+        duplicateIdx != _currentIndex;
 
     return Material(
       elevation: 12,
@@ -576,6 +594,41 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
               ),
             ),
             const SizedBox(height: 8),
+
+            if (showDuplicateWarning) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.shade700, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.triangleExclamation,
+                      size: 12,
+                      color: Colors.amber.shade800,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Este Voicing ya existe es el # ${duplicateIdx + 1}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.amber.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
 
             // Fijar como predeterminado
             InkWell(

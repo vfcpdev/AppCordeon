@@ -6105,7 +6105,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: defVoicing?.index ?? 0,
-      bellows1: defVoicing?.bellows ?? state.bellows1,
+      bellows1: defVoicing?.bellows ?? BellowsMode.both,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
