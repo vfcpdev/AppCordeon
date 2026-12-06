@@ -127,25 +127,41 @@ class DiapasonButtonWidget extends StatelessWidget {
                 }
                 final isPush = arrowBellows == BellowsMode.push;
                 return Positioned(
-                  right: -4,
+                  right: -5,
                   top: 0,
                   bottom: 0,
                   child: IgnorePointer(
                     child: Center(
-                      child: FaIcon(
-                        isPush
-                            ? FontAwesomeIcons.caretRight
-                            : FontAwesomeIcons.caretLeft,
-                        size: 14.0,
-                        color: isPush
-                            ? context.palette.tintRedText
-                            : context.palette.tintGreenText,
-                        shadows: const [
-                          Shadow(
-                            color: Colors.white,
-                            blurRadius: 3.0,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isPush
+                                ? context.palette.tintRedText
+                                : context.palette.tintGreenText,
+                            width: 1.5,
                           ),
-                        ],
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Colors.black26,
+                              blurRadius: 3.0,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: FaIcon(
+                          isPush
+                              ? FontAwesomeIcons.arrowRight
+                              : FontAwesomeIcons.arrowLeft,
+                          size: 10.0,
+                          color: isPush
+                              ? context.palette.tintRedText
+                              : context.palette.tintGreenText,
+                        ),
                       ),
                     ),
                   ),
