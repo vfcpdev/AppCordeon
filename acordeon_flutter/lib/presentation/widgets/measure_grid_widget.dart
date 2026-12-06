@@ -693,7 +693,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               }
                             }
                           },
-                          child: RawScrollbar(
+                          child: ref.watch(
+                                floatingTimelineProvider.select(
+                                  (s) => s.isVisible,
+                                ),
+                              )
+                              ? const FloatingTimelineCompasWidget()
+                              : RawScrollbar(
                             controller: _compasScrollController,
                             thumbVisibility: true,
                             trackVisibility: true,
