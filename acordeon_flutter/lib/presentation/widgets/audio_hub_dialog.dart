@@ -430,6 +430,42 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                         ),
                                                       ),
                                                     ),
+                                                  const SizedBox(width: 6),
+                                                  Tooltip(
+                                                    message: 'Quitar de la lista',
+                                                    child: InkWell(
+                                                      onTap: () {
+                                                        setState(() {
+                                                          _appPlaylist.removeAt(
+                                                            idx,
+                                                          );
+                                                          if (_selectedBankFile
+                                                                  ?.path ==
+                                                              f.path) {
+                                                            _selectedBankFile =
+                                                                null;
+                                                          }
+                                                        });
+                                                      },
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            4,
+                                                          ),
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets.all(
+                                                              4,
+                                                            ),
+                                                        child: FaIcon(
+                                                          FontAwesomeIcons
+                                                              .trash,
+                                                          size: 10.5,
+                                                          color: palette
+                                                              .tintRedText,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ],
                                               ),
                                             ),
