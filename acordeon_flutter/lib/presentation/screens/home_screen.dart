@@ -197,7 +197,17 @@ class HomeScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (accordionNumber == 1)
-                  BassPanelWidget(accordionNumber: accordionNumber),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BassPanelWidget(accordionNumber: accordionNumber),
+                      const SizedBox(height: 6),
+                      const SizedBox(
+                        width: 210,
+                        child: BassBottomChordAndDetectorColumn(),
+                      ),
+                    ],
+                  ),
                 DiapasonWidget(
                   accordionNumber: accordionNumber,
                   currentTuning: currentTuning,

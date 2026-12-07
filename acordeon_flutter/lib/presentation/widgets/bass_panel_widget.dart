@@ -1028,6 +1028,122 @@ class BassPanelWidget extends ConsumerWidget {
 
 }
 
+class BassBottomChordAndDetectorColumn extends ConsumerWidget {
+  const BassBottomChordAndDetectorColumn({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final chordLabel = state.sustainedVisualChord.isNotEmpty
+        ? state.sustainedVisualChord
+        : (state.activeCompasChord.isNotEmpty
+              ? state.activeCompasChord
+              : (state.freeChordRoot >= 0
+                    ? '${ChordCatalog.latinRootNames[state.freeChordRoot]}${state.freeChordType == 'maj' || state.freeChordType.isEmpty ? '' : ' ${state.freeChordType}'}'
+                    : '—'));
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: context.palette.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.circleInfo,
+                    size: 10,
+                    color: context.palette.tintGreenText,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Estado del Acorde',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: context.palette.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                chordLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: context.palette.tintGreenText,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: context.palette.border),
+          ),
+          child: Row(
+            children: [
+              FaIcon(
+                FontAwesomeIcons.microchip,
+                size: 10,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'Detector',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    color: context.palette.textPrimary,
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: notifier.toggleDetectorMode,
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: state.detectorMode
+                        ? context.palette.tintGreenText
+                        : context.palette.tintRedText,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: FaIcon(
+                    FontAwesomeIcons.powerOff,
+                    size: 10,
+                    color: context.palette.onSolidAccent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _BassBpmCompactWidget extends ConsumerWidget {
   const _BassBpmCompactWidget();
 
