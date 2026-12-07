@@ -151,7 +151,7 @@ class AppHeaderWidget extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: palette.border),
                     ),
-       e              child: FaIcon(
+                    child: FaIcon(
                       isDark ? FontAwesomeIcons.sun : FontAwesomeIcons.moon,
                       size: 12,
                       color: palette.textSecondary,
