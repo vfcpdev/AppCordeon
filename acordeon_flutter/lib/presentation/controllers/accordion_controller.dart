@@ -6831,18 +6831,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final found = _defaultChordVoicings[key];
     if (found != null) return found;
 
-    final symbol = ChordCatalog.symbolFor(
-      root: root,
-      type: type,
-      extension: state.freeChordFourth,
-    );
-    if (symbol.isNotEmpty) {
-      final bySymbol = _defaultChordVoicings[_voicingKey(accordionNumber, symbol)];
-      if (bySymbol != null) return bySymbol;
-      if (accordionNumber == 1) {
-        final legacySymbol =
-            _defaultChordVoicings[_legacyVoicingKey(1, symbol)];
-        if (legacySymbol != null) return legacySymbol;
+    for (final latin in const [false, true]) {
+      final symbol = ChordCatalog.symbolFor(
+        root: root,
+        type: type,
+        extension: state.freeChordFourth,
+        latin: latin,
+      );
+      if (symbol.isNotEmpty) {
+        final bySymbol =
+            _defaultChordVoicings[_voicingKey(accordionNumber, symbol)];
+        if (bySymbol != null) return bySymbol;
+        if (accordionNumber == 1) {
+          final legacySymbol =
+              _defaultChordVoicings[_legacyVoicingKey(1, symbol)];
+          if (legacySymbol != null) return legacySymbol;
+        }
       }
     }
 
