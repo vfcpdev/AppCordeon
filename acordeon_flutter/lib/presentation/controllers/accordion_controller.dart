@@ -7023,6 +7023,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       buttonIds: Set<String>.from(buttonIds),
     ));
     _saveCustomVoicings();
+    ref.invalidate(allChordVoicingsProvider(accordionNumber));
+    ref.invalidate(compasVoicingsProvider(accordionNumber));
   }
 
   void updateCustomVoicing({
@@ -7045,6 +7047,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       buttonIds: Set<String>.from(buttonIds),
     );
     _saveCustomVoicings();
+    ref.invalidate(allChordVoicingsProvider(accordionNumber));
+    ref.invalidate(compasVoicingsProvider(accordionNumber));
   }
 
   void deleteCustomVoicing({
@@ -7055,6 +7059,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final key = _voicingKey(accordionNumber, chordSymbol);
     _customChordVoicings[key]?.removeWhere((v) => v.id == id);
     _saveCustomVoicings();
+    ref.invalidate(allChordVoicingsProvider(accordionNumber));
+    ref.invalidate(compasVoicingsProvider(accordionNumber));
   }
 
   ({int index, BellowsMode bellows})? getDefaultChordVoicing(

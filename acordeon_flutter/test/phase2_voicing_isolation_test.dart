@@ -108,4 +108,54 @@ void main() {
     expect(state.compasVoicingIndex, 2);
     expect(state.bellows1, BellowsMode.push);
   });
+
+  test('Custom voicing: agregar, editar y borrar actualiza getCustomVoicings y allChordVoicingsProvider', () {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0); // Do
+
+    final baseCount = container.read(allChordVoicingsProvider(1)).length;
+
+    notifier.addCustomVoicing(
+      chordSymbol: 'Do',
+      name: 'Mi Voicing',
+      bellows: BellowsMode.pull,
+      buttonIds: {'F1_0', 'F1_1', 'F1_2'},
+      accordionNumber: 1,
+    );
+
+    final customList = notifier.getCustomVoicings('Do', accordionNumber: 1);
+    expect(customList.length, 1);
+    expect(customList.first.name, 'Mi Voicing');
+    expect(
+      container.read(allChordVoicingsProvider(1)).length,
+      baseCount + 1,
+    );
+
+    // Editar
+    notifier.updateCustomVoicing(
+      chordSymbol: 'Do',
+      id: customList.first.id,
+      name: 'Mi Voicing Editado',
+      bellows: BellowsMode.push,
+      buttonIds: {'F1_0', 'F1_2', 'F1_3'},
+      accordionNumber: 1,
+    );
+    final editedList = notifier.getCustomVoicings('Do', accordionNumber: 1);
+    expect(editedList.first.name, 'Mi Voicing Editado');
+    expect(editedList.first.bellows, BellowsMode.push);
+    expect(editedList.first.buttonIds, {'F1_0', 'F1_2', 'F1_3'});
+
+    // Borrar
+    notifier.deleteCustomVoicing(
+      chordSymbol: 'Do',
+      id: editedList.first.id,
+      accordionNumber: 1,
+    );
+    expect(notifier.getCustomVoicings('Do', accordionNumber: 1), isEmpty);
+    expect(container.read(allChordVoicingsProvider(1)).length, baseCount);
+  });
 }

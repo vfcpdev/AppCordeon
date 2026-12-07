@@ -870,6 +870,10 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                             _editingCustomId = null;
                                             _customNameController.clear();
                                             _customButtonIds.clear();
+                                            if (_currentIndex >=
+                                                calculatedCount) {
+                                              _currentIndex = 0;
+                                            }
                                           });
                                         },
                                       ),
@@ -914,7 +918,7 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                             rows: rows,
                             maxHeight: gConstraints.maxHeight,
                             onSelect: (idx) {
-                              if (idx < voicings.length) {
+                              if (idx < calculatedCount) {
                                 setState(() {
                                   _editingCustomId = null;
                                   if (_activeTab == 1) {
@@ -927,9 +931,10 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
                                   }
                                 });
                                 _selectVoicing(voicings, idx);
-                              } else {
+                              } else if (idx - calculatedCount <
+                                  customVoicings.length) {
                                 final c =
-                                    customVoicings[idx - voicings.length];
+                                    customVoicings[idx - calculatedCount];
                                 setState(() {
                                   _currentIndex = idx;
                                   _editingCustomId = c.id;
