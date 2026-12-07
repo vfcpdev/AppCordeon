@@ -542,6 +542,7 @@ class BassPanelWidget extends ConsumerWidget {
                   AccordionButton3D(
                     size: _buttonSize,
                     isPressed: isPressed,
+                    showGloss: false,
                     hasActiveChord: activeChordPitchClasses.isNotEmpty || isPressed,
                     bellowsMode: currentBellows,
                     buttonType: btn.type,

@@ -248,14 +248,14 @@ class _AccordionButton3DPainter extends CustomPainter {
       ).createShader(Rect.fromCircle(center: center, radius: radius));
     } else if (!chordTint) {
       if (hasActiveChord) {
-        // Hay un acorde activo y este botón no participa: gris atenuado.
+        // Hay un acorde activo y este botón no participa: negro atenuado.
         bodyPaint.shader = RadialGradient(
           center: const Alignment(-0.35, -0.35),
           radius: 0.88,
           colors: const [
-            Color(0xFF64748B),
-            Color(0xFF475569),
-            Color(0xFF334155),
+            Color(0xFF1E293B),
+            Color(0xFF0F172A),
+            Color(0xFF020617),
           ],
           stops: const [0.0, 0.55, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
