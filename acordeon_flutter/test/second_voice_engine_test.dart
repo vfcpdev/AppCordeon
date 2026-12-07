@@ -1,8 +1,8 @@
 import 'package:acordeon_flutter/core/audio/audio_engine_bridge.dart';
-import 'package:acordeon_flutter/core/constants/accordion_tunings.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/domain/models/accordion_data.dart';
+import 'package:acordeon_flutter/domain/models/tuning.dart';
 import 'package:acordeon_flutter/domain/theory/second_voice_engine.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,7 +67,7 @@ void main() {
   });
 
   test('Misma afinacion (Cinco Letras): cerrando elige boton inferior inmediato y matchBellows vs preferSameRow', () {
-    final treble5L = AccordionData.buildTrebleData(offset: 0);
+    final treble5L = AccordionData.getTransposedTreble(0);
     // Hilera medio (Mib): B3 cerrando es Mib4 (63), B4 cerrando es Sol4 (67)
     final row2 = treble5L['row2']!;
     final b3 = row2.firstWhere((b) => b.btnIndex == 3);
@@ -127,8 +127,8 @@ void main() {
   });
 
   test('Afinaciones distintas (5L Sib-Mib-Lab vs Brillante Si-Mi-La): resuelve por MIDI real', () {
-    final treble5L = AccordionData.buildTrebleData(offset: 0);
-    final trebleSiMiLa = AccordionData.buildTrebleData(offset: 1); // +1 semitono
+    final treble5L = AccordionData.getTransposedTreble(0);
+    final trebleSiMiLa = AccordionData.getTransposedTreble(1); // +1 semitono
 
     final b3 = treble5L['row2']!.firstWhere((b) => b.btnIndex == 3); // Mib4 = 63
     final res = SecondVoiceEngine.resolve(
@@ -159,8 +159,15 @@ void main() {
     addTearDown(container.dispose);
 
     final notifier = container.read(accordionSimulatorProvider.notifier);
-    notifier.setTuning(1, AccordionTunings.cincoLetras);
-    notifier.setTuning(2, AccordionTunings.brillante);
+    const siMiLa = TuningDefinition(
+      id: 'si_mi_la',
+      name: 'Brillante (B - E - A)',
+      rowsDescription: 'Si - Mi - La',
+      offset: 1,
+      preferFlats: false,
+    );
+    notifier.setTuning(1, TuningRegistry.defaultTunings.first);
+    notifier.setTuning(2, siMiLa);
     notifier.toggleSecondVoice();
 
     var state = container.read(accordionSimulatorProvider);

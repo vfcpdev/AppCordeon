@@ -34,9 +34,6 @@ class DiapasonWidget extends ConsumerWidget {
     final isSecondVoiceActive = ref.watch(
       accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
     );
-    final activeSecondVoice = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeSecondVoice),
-    );
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final trebleData = ref.watch(
       accordionSimulatorProvider.select(
@@ -454,12 +451,6 @@ class DiapasonWidget extends ConsumerWidget {
     final activeCompasVoicing = ref.watch(
       activeCompasVoicingProvider(accordionNumber),
     );
-    final isSecondVoiceActive = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
-    );
-    final activeSecondVoice = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeSecondVoice),
-    );
     final useSecondVoiceTarget =
         accordionNumber == 2 &&
         isSecondVoiceActive &&
@@ -773,12 +764,6 @@ class _VerticalVoicingControl extends ConsumerWidget {
     final currentVoicingPos = isActive
         ? (state.compasVoicingIndexFor(accordionNumber) % voicings.length) + 1
         : 0;
-    final isSecondVoiceActive = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
-    );
-    final activeSecondVoice = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeSecondVoice),
-    );
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Container(
