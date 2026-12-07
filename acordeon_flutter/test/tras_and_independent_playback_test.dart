@@ -425,6 +425,36 @@ void main() {
     expect(player2.pitchSemitones, 0);
   });
 
+  test('Cargar solo Audio 1 y activar 2da Voz espeja el mismo audio en Audio 2 con pitch +4 st', () {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final player1 = _SpyAudioFilePlayer();
+    final player2 = _SpyAudioFilePlayer();
+    final container = ProviderContainer(
+      overrides: [
+        audioEngineProvider.overrideWithValue(spy),
+        audioFilePlayerProvider.overrideWithValue(player1),
+        audioFilePlayer2Provider.overrideWithValue(player2),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    final dummyBytes = Uint8List.fromList(List<int>.filled(32, 7));
+    notifier.loadAudioBytes(dummyBytes, 'melodia.wav');
+    expect(player2.isLoaded, isFalse);
+
+    notifier.toggleDualAudioSync();
+    expect(notifier.toggleSecondVoice(), isTrue);
+
+    expect(player2.isLoaded, isTrue);
+    expect(player2.pitchSemitones, 4);
+
+    notifier.togglePlayAudio();
+    expect(player1.playing, isTrue);
+    expect(player2.playing, isTrue);
+  });
+
   testWidgets('TrackInfoCardWidget del Diapason 2 muestra Audio 2, Play 1+2 e Hilera D2 sin SYNC; SYNC de D1 incluye Sincronizar Acordeones y Audios', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();

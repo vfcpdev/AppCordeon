@@ -1567,6 +1567,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         _audioBridge.noteOff(res.targetMidi);
       }
     }
+    if (next &&
+        !_audioPlayer2.isLoaded &&
+        _loadedAudioBytes != null &&
+        _loadedAudioBytes!.isNotEmpty) {
+      loadAudioBytes2(
+        _loadedAudioBytes!,
+        state.loadedAudioFileName ?? 'audio_2.wav',
+      );
+    }
     state = state.copyWith(
       isSecondVoiceActive: next,
       isTransposeA2Active: next ? false : state.isTransposeA2Active,
@@ -3402,6 +3411,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         state.isDualAudioSynced &&
         _audioPlayer2.isLoaded &&
         !state.isPlayingAudio2) {
+      state = state.copyWith(currentAudioTime2: state.currentAudioTime);
       toggleAudio2PlayPause(syncPartner: false);
     }
     if (state.isAudioCoupled) {
