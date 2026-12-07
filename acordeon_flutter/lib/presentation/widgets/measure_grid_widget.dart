@@ -4551,6 +4551,37 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (state.loadedAudioFileName != null) ...[
+                Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: state.audioReport != null
+                        ? context.palette.tintGreenText.withValues(alpha: 0.14)
+                        : context.palette.surfaceSunken,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: state.audioReport != null
+                          ? context.palette.tintGreenText
+                          : context.palette.border,
+                      width: 0.7,
+                    ),
+                  ),
+                  child: Text(
+                    state.audioReport != null ? 'Analizado' : 'Sin analizar',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: state.audioReport != null
+                          ? context.palette.tintGreenText
+                          : context.palette.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
               Text(
                 '${_fmt(pos)} / ${_fmt(duration)}',
                 style: TextStyle(

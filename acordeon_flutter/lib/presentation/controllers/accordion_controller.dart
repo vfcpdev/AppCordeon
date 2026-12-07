@@ -6793,6 +6793,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     bool setAsDefault = false,
     bool applyToAllMatching = false,
   }) {
+    if (applyToAllMatching && chordSymbol.isNotEmpty) {
+      final entry = (index: voicingIndex, bellows: bellows);
+      _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)] = entry;
+    }
     if (setAsDefault && chordSymbol.isNotEmpty) {
       final entry = (index: voicingIndex, bellows: bellows);
       _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)] = entry;
