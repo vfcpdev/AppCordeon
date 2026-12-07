@@ -449,9 +449,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                     message: 'Quitar de la lista',
                                                     child: InkWell(
                                                       onTap: () {
-                                                        if (f.existsSync()) {
-                                                          f.deleteSync();
-                                                        }
                                                         setState(() {
                                                           _appPlaylist.removeAt(
                                                             idx,
