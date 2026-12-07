@@ -208,38 +208,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     ),
                     const SizedBox(width: 8),
                     _HubOptionSquareBtn(
-                      icon: FontAwesomeIcons.fileAudio,
-                      title: 'Sin analizar',
-                      subtitle: '',
-                      active: true,
-                      activeBg: palette.tintBlue,
-                      activeBorder: const Color(0xFF0284C7),
-                      activeText: palette.tintBlueText,
-                      onTap: () async {
-                        final files = await FilePicker.pickFiles(
-                          type: FileType.audio,
-                        );
-                        if (files.isEmpty) return;
-                        final f = files.first;
-                        final bytes = await f.readAsBytes();
-                        notifier.deleteAllGridChords();
-                        notifier.activeSavedAnalysisId = null;
-                        notifier.loadAudioBytes(bytes, f.name);
-                        final filePath = f.path;
-                        if (filePath != null && filePath.isNotEmpty) {
-                          final added = File(filePath);
-                          setState(() {
-                            _selectedBankFile = added;
-                            if (!_appPlaylist.any((e) => e.path == added.path)) {
-                              _appPlaylist.insert(0, added);
-                            }
-                          });
-                          _savePersistedBank();
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    _HubOptionSquareBtn(
                       icon: FontAwesomeIcons.floppyDisk,
                       title: 'Guardar',
                       subtitle: '',
