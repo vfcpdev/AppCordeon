@@ -2768,10 +2768,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _currentBeatNotes = [];
       _audioBridge.noteOff(84);
       _audioBridge.noteOff(76);
+      _stopMainMetronome();
+      if (AcordeonEngineFFI.instance.isAvailable) {
+        AcordeonEngineFFI.instance.setMetronome(
+          active: false,
+          bpm: _standaloneMetronomeBpm,
+          volume: state.metronomeVolume,
+        );
+      }
       _syncStandaloneMetronome();
       return;
     }
 
+    _stopMainMetronome();
     _stopStandaloneMetronome();
     _fixedChordTimer?.cancel();
     _fixedChordTimer = null;
@@ -3891,6 +3900,31 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncMainMetronome();
   }
 
+  /// Alterna Play/Pause desde la ventana del Compás / Metrónomo.
+  ///
+  /// Si hay reproducción de audio/compás activa, la pausa; si el metrónomo
+  /// independiente está activo, lo pausa; si ambos están detenidos, inicia el
+  /// reproductor cuando hay audio cargado o el metrónomo cuando no hay audio.
+  void toggleCompasMetronomePlayPause() {
+    if (state.isPlayingAudio) {
+      togglePlayAudio();
+      if (state.isMetronomeActive) {
+        state = state.copyWith(isMetronomeActive: false);
+        _syncMainMetronome();
+      }
+      return;
+    }
+    if (state.isMetronomeActive) {
+      toggleMetronome();
+      return;
+    }
+    if (state.loadedAudioFileName != null) {
+      togglePlayAudio();
+    } else {
+      toggleMetronome();
+    }
+  }
+
 
   /// Ajusta el volumen del click del metrónomo [0.0, 1.0].
   void setMetronomeVolume(double vol) {
@@ -4064,7 +4098,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Pulsos por compás del metrónomo principal.
   ///
   /// - {Q}: retorna `4` (compás estándar 4/4 independiente del patrón de bajos).
-  int get _standaloneMetronomeBeatsPerMeasure => 4;
+  int get _standaloneMetronomeBeatsPerMeasure =>
+      state.measures.isNotEmpty ? state.measures.first.beats.length : 4;
 
   double _rhythmClockStep(BassRhythmPattern? pattern) {
     if (pattern == null || pattern.hits.isEmpty) return 1;

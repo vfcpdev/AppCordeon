@@ -125,19 +125,21 @@ class _CompasConfigPanelState extends ConsumerState<CompasConfigPanel> {
             Row(
               children: [
                 FilledButton.icon(
-                  onPressed: notifier.togglePlayAudio,
+                  onPressed: notifier.toggleCompasMetronomePlayPause,
                   style: FilledButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: FaIcon(
-                    state.isPlayingAudio
+                    (state.isPlayingAudio || state.isMetronomeActive)
                         ? FontAwesomeIcons.pause
                         : FontAwesomeIcons.play,
                     size: 11,
                   ),
                   label: Text(
-                    state.isPlayingAudio ? 'Pausar' : 'Play',
+                    (state.isPlayingAudio || state.isMetronomeActive)
+                        ? 'Pausar'
+                        : 'Play',
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
