@@ -15,6 +15,18 @@ typedef AcordeonTrackDoubleNative = Double Function();
 typedef AcordeonTrackDoubleDart = double Function();
 typedef AcordeonTrackLoadEncodedNative = Double Function(Pointer<Uint8>, IntPtr);
 typedef AcordeonTrackLoadEncodedDart = double Function(Pointer<Uint8>, int);
+typedef AcordeonTrackSlotLoadEncodedNative = Double Function(Int32, Pointer<Uint8>, IntPtr);
+typedef AcordeonTrackSlotLoadEncodedDart = double Function(int, Pointer<Uint8>, int);
+typedef AcordeonTrackSlotVoidNative = Void Function(Int32);
+typedef AcordeonTrackSlotVoidDart = void Function(int);
+typedef AcordeonTrackSlotSeekNative = Void Function(Int32, Double);
+typedef AcordeonTrackSlotSeekDart = void Function(int, double);
+typedef AcordeonTrackSlotFloatNative = Void Function(Int32, Float);
+typedef AcordeonTrackSlotFloatDart = void Function(int, double);
+typedef AcordeonTrackSlotPitchNative = Void Function(Int32, Int32);
+typedef AcordeonTrackSlotPitchDart = void Function(int, int);
+typedef AcordeonTrackSlotDoubleNative = Double Function(Int32);
+typedef AcordeonTrackSlotDoubleDart = double Function(int);
 typedef AcordeonInitNative = Void Function(Float sampleRate);
 typedef AcordeonInitDart = void Function(double sampleRate);
 
@@ -141,6 +153,16 @@ class AcordeonEngineFFI {
   AcordeonTrackPitchDart? _trackSetPitchFn;
   AcordeonTrackDoubleDart? _trackPositionFn;
   AcordeonTrackDoubleDart? _trackDurationFn;
+  AcordeonTrackSlotLoadEncodedDart? _trackSlotLoadEncodedFn;
+  AcordeonTrackSlotVoidDart? _trackSlotPlayFn;
+  AcordeonTrackSlotVoidDart? _trackSlotPauseFn;
+  AcordeonTrackSlotVoidDart? _trackSlotStopFn;
+  AcordeonTrackSlotSeekDart? _trackSlotSeekFn;
+  AcordeonTrackSlotFloatDart? _trackSlotSetVolumeFn;
+  AcordeonTrackSlotFloatDart? _trackSlotSetRateFn;
+  AcordeonTrackSlotPitchDart? _trackSlotSetPitchFn;
+  AcordeonTrackSlotDoubleDart? _trackSlotPositionFn;
+  AcordeonTrackSlotDoubleDart? _trackSlotDurationFn;
   AcordeonDetectChordDart? _detectChordFn;
   AcordeonAnalyzeEncodedDart? _analyzeEncodedFn;
   AcordeonAnalyzeDart? _analyzeFn;
@@ -213,6 +235,20 @@ class AcordeonEngineFFI {
         _trackSetPitchFn = _lib!.lookupFunction<AcordeonTrackPitchNative, AcordeonTrackPitchDart>('acordeon_track_set_pitch');
         _trackPositionFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_position');
         _trackDurationFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_duration');
+        try {
+          _trackSlotLoadEncodedFn = _lib!.lookupFunction<AcordeonTrackSlotLoadEncodedNative, AcordeonTrackSlotLoadEncodedDart>('acordeon_track_slot_load_encoded');
+          _trackSlotPlayFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_play');
+          _trackSlotPauseFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_pause');
+          _trackSlotStopFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_stop');
+          _trackSlotSeekFn = _lib!.lookupFunction<AcordeonTrackSlotSeekNative, AcordeonTrackSlotSeekDart>('acordeon_track_slot_seek');
+          _trackSlotSetVolumeFn = _lib!.lookupFunction<AcordeonTrackSlotFloatNative, AcordeonTrackSlotFloatDart>('acordeon_track_slot_set_volume');
+          _trackSlotSetRateFn = _lib!.lookupFunction<AcordeonTrackSlotFloatNative, AcordeonTrackSlotFloatDart>('acordeon_track_slot_set_rate');
+          _trackSlotSetPitchFn = _lib!.lookupFunction<AcordeonTrackSlotPitchNative, AcordeonTrackSlotPitchDart>('acordeon_track_slot_set_pitch');
+          _trackSlotPositionFn = _lib!.lookupFunction<AcordeonTrackSlotDoubleNative, AcordeonTrackSlotDoubleDart>('acordeon_track_slot_position');
+          _trackSlotDurationFn = _lib!.lookupFunction<AcordeonTrackSlotDoubleNative, AcordeonTrackSlotDoubleDart>('acordeon_track_slot_duration');
+        } catch (_) {
+          _trackSlotLoadEncodedFn = null;
+        }
         _detectChordFn = _lib!.lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>('acordeon_detect_chord_ffi');
         _analyzeFn = _lib!.lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>('acordeon_analyze_audio_ffi');
         _beatChordsFn = _lib!.lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>('acordeon_detect_beat_chords_ffi');
@@ -312,6 +348,50 @@ class AcordeonEngineFFI {
   void trackSetPitch(int semitones) => _trackSetPitchFn?.call(semitones);
   double get trackPosition => _trackPositionFn?.call() ?? 0.0;
   double get trackDuration => _trackDurationFn?.call() ?? 0.0;
+
+  double trackSlotLoadEncoded(int slot, Uint8List bytes) {
+    if (!_isAvailable || bytes.length < 16) return 0.0;
+    if (_trackSlotLoadEncodedFn == null) {
+      return slot == 0 ? trackLoadEncoded(bytes) : 0.0;
+    }
+    final ptr = calloc<Uint8>(bytes.length);
+    try {
+      ptr.asTypedList(bytes.length).setAll(0, bytes);
+      return _trackSlotLoadEncodedFn!(slot, ptr, bytes.length);
+    } finally {
+      calloc.free(ptr);
+    }
+  }
+
+  void trackSlotPlay(int slot) => _trackSlotPlayFn != null
+      ? _trackSlotPlayFn!(slot)
+      : (slot == 0 ? trackPlay() : null);
+  void trackSlotPause(int slot) => _trackSlotPauseFn != null
+      ? _trackSlotPauseFn!(slot)
+      : (slot == 0 ? trackPause() : null);
+  void trackSlotStop(int slot) => _trackSlotStopFn != null
+      ? _trackSlotStopFn!(slot)
+      : (slot == 0 ? trackStop() : null);
+  void trackSlotSeek(int slot, double seconds) => _trackSlotSeekFn != null
+      ? _trackSlotSeekFn!(slot, seconds)
+      : (slot == 0 ? trackSeek(seconds) : null);
+  void trackSlotSetVolume(int slot, double volume) =>
+      _trackSlotSetVolumeFn != null
+          ? _trackSlotSetVolumeFn!(slot, volume)
+          : (slot == 0 ? trackSetVolume(volume) : null);
+  void trackSlotSetRate(int slot, double rate) => _trackSlotSetRateFn != null
+      ? _trackSlotSetRateFn!(slot, rate)
+      : (slot == 0 ? trackSetRate(rate) : null);
+  void trackSlotSetPitch(int slot, int semitones) =>
+      _trackSlotSetPitchFn != null
+          ? _trackSlotSetPitchFn!(slot, semitones)
+          : (slot == 0 ? trackSetPitch(semitones) : null);
+  double trackSlotPosition(int slot) => _trackSlotPositionFn != null
+      ? _trackSlotPositionFn!(slot)
+      : (slot == 0 ? trackPosition : 0.0);
+  double trackSlotDuration(int slot) => _trackSlotDurationFn != null
+      ? _trackSlotDurationFn!(slot)
+      : (slot == 0 ? trackDuration : 0.0);
 
   void noteOff(int midiNote) {
     if (_isAvailable && _noteOffFn != null) {

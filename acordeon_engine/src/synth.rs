@@ -97,6 +97,15 @@ pub struct AccordionSynth {
     track_rate: f32,
     track_pitch_semitones: i32,
     track_grain_phase: f32,
+    track2_original_samples: Vec<f32>,
+    track2_samples: Vec<f32>,
+    track2_sample_rate: f32,
+    track2_playing: bool,
+    track2_pos: f64,
+    track2_volume: f32,
+    track2_rate: f32,
+    track2_pitch_semitones: i32,
+    track2_grain_phase: f32,
 }
 
 impl AccordionSynth {
@@ -144,6 +153,15 @@ impl AccordionSynth {
             track_rate: 1.0,
             track_pitch_semitones: 0,
             track_grain_phase: 0.0,
+            track2_original_samples: Vec::new(),
+            track2_samples: Vec::new(),
+            track2_sample_rate: 44_100.0,
+            track2_playing: false,
+            track2_pos: 0.0,
+            track2_volume: 0.8,
+            track2_rate: 1.0,
+            track2_pitch_semitones: 0,
+            track2_grain_phase: 0.0,
         }
     }
 
@@ -347,7 +365,12 @@ impl AccordionSynth {
 
     #[inline]
     fn sample_track_at(&self, pos: f64) -> f32 {
-        let len = self.track_samples.len();
+        Self::sample_pcm_at(&self.track_samples, pos)
+    }
+
+    #[inline]
+    fn sample_pcm_at(samples: &[f32], pos: f64) -> f32 {
+        let len = samples.len();
         if len == 0 || pos < 0.0 {
             return 0.0;
         }
@@ -356,13 +379,142 @@ impl AccordionSynth {
             return 0.0;
         }
         let frac = (pos - idx as f64) as f32;
-        let s0 = self.track_samples[idx];
+        let s0 = samples[idx];
         let s1 = if idx + 1 < len {
-            self.track_samples[idx + 1]
+            samples[idx + 1]
         } else {
             s0
         };
         s0 + (s1 - s0) * frac
+    }
+
+    // ─────────────────────────── Pista multipista (Slot 0 / 1) ───────────────────────────
+
+    pub fn track_slot_load_pcm(&mut self, slot: i32, samples: Vec<f32>, sample_rate: f32) -> f64 {
+        if slot == 0 {
+            return self.track_load_pcm(samples, sample_rate);
+        }
+        self.track2_original_samples = samples.clone();
+        self.track2_samples = if self.track2_pitch_semitones != 0 {
+            crate::pitch_shifter::pitch_shift_wsola(&samples, self.track2_pitch_semitones)
+        } else {
+            samples
+        };
+        self.track2_sample_rate = if sample_rate > 0.0 { sample_rate } else { 44_100.0 };
+        self.track2_pos = 0.0;
+        self.track2_playing = false;
+        self.track2_grain_phase = 0.0;
+        self.track_slot_duration(slot)
+    }
+
+    pub fn track_slot_play(&mut self, slot: i32) {
+        if slot == 0 {
+            self.track_play();
+        } else if !self.track2_samples.is_empty() {
+            self.track2_playing = true;
+        }
+    }
+
+    pub fn track_slot_pause(&mut self, slot: i32) {
+        if slot == 0 {
+            self.track_pause();
+        } else {
+            self.track2_playing = false;
+        }
+    }
+
+    pub fn track_slot_stop(&mut self, slot: i32) {
+        if slot == 0 {
+            self.track_stop();
+        } else {
+            self.track2_playing = false;
+            self.track2_pos = 0.0;
+            self.track2_grain_phase = 0.0;
+        }
+    }
+
+    pub fn track_slot_seek(&mut self, slot: i32, seconds: f64) {
+        if slot == 0 {
+            self.track_seek(seconds);
+            return;
+        }
+        if self.track2_samples.is_empty() {
+            return;
+        }
+        let target = (seconds.max(0.0) * (self.track2_sample_rate as f64))
+            .min((self.track2_samples.len() - 1) as f64);
+        self.track2_pos = target;
+    }
+
+    pub fn track_slot_set_volume(&mut self, slot: i32, volume: f32) {
+        if slot == 0 {
+            self.track_set_volume(volume);
+        } else {
+            self.track2_volume = volume.clamp(0.0, 1.0);
+        }
+    }
+
+    pub fn track_slot_set_rate(&mut self, slot: i32, rate: f32) {
+        if slot == 0 {
+            self.track_set_rate(rate);
+        } else {
+            self.track2_rate = if rate.is_finite() {
+                rate.clamp(0.25, 3.0)
+            } else {
+                1.0
+            };
+        }
+    }
+
+    pub fn prepare_pitch_render_slot(&mut self, slot: i32, semitones: i32) -> Option<(i32, Vec<f32>)> {
+        if slot == 0 {
+            return self.prepare_pitch_render(semitones);
+        }
+        let clamped = semitones.clamp(-12, 12);
+        if clamped == self.track2_pitch_semitones {
+            return None;
+        }
+        if self.track2_original_samples.is_empty() {
+            self.track2_pitch_semitones = clamped;
+            return None;
+        }
+        if clamped == 0 {
+            self.track2_pitch_semitones = 0;
+            self.track2_samples = self.track2_original_samples.clone();
+            return None;
+        }
+        Some((clamped, self.track2_original_samples.clone()))
+    }
+
+    pub fn apply_rendered_pitch_slot(&mut self, slot: i32, semitones: i32, rendered: Vec<f32>) {
+        if slot == 0 {
+            self.apply_rendered_pitch(semitones, rendered);
+            return;
+        }
+        if rendered.len() == self.track2_original_samples.len() {
+            self.track2_pitch_semitones = semitones.clamp(-12, 12);
+            self.track2_samples = rendered;
+        }
+    }
+
+    pub fn track_slot_position(&self, slot: i32) -> f64 {
+        if slot == 0 {
+            return self.track_position();
+        }
+        if self.track2_sample_rate <= 0.0 {
+            return 0.0;
+        }
+        self.track2_pos / (self.track2_sample_rate as f64)
+    }
+
+    pub fn track_slot_duration(&self, slot: i32) -> f64 {
+        if slot == 0 {
+            return self.track_duration();
+        }
+        if self.track2_samples.is_empty() || self.track2_sample_rate <= 0.0 {
+            return 0.0;
+        }
+        (self.track2_samples.len() as f64) / (self.track2_sample_rate as f64)
     }
 
     // ─────────────────────────── Metrónomo ───────────────────────────
@@ -624,6 +776,18 @@ impl DspRenderer for AccordionSynth {
                 if self.track_pos >= (self.track_samples.len() as f64) {
                     self.track_playing = false;
                     self.track_pos = 0.0;
+                }
+            }
+
+            if self.track2_playing && !self.track2_samples.is_empty() {
+                let step = (self.track2_rate as f64) * (self.track2_sample_rate as f64)
+                    / (self.sample_rate as f64);
+                let sample = Self::sample_pcm_at(&self.track2_samples, self.track2_pos);
+                sum += sample * self.track2_volume * 1.8;
+                self.track2_pos += step;
+                if self.track2_pos >= (self.track2_samples.len() as f64) {
+                    self.track2_playing = false;
+                    self.track2_pos = 0.0;
                 }
             }
 

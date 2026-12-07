@@ -5,4 +5,5 @@ import 'audio_file_player_stub.dart'
 
 export 'audio_file_player_interface.dart';
 
-AudioFilePlayer createAudioFilePlayer() => getAudioFilePlayer();
+AudioFilePlayer createAudioFilePlayer({int trackSlot = 0}) =>
+    getAudioFilePlayer(trackSlot: trackSlot);

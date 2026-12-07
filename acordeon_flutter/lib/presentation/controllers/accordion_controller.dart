@@ -254,6 +254,7 @@ class AccordionSimulatorState {
   final int compasVoicingIndex2;
   final int customVoicingsRevision;
   final bool isTransposeA2Active;
+  final bool isDualAudioSynced;
   final bool isIndependentA2Active;
   final bool isSecondVoiceActive;
   final int secondVoiceKeyRoot;
@@ -370,6 +371,12 @@ class AccordionSimulatorState {
   /// Hilera física objetivo del acordeón (Afuera / Medio / Adentro) a cuya escala
   /// se alinean el tono del audio y los acordes del compás.
   final AccordionHilera selectedHilera;
+  final AccordionHilera selectedHilera2;
+  final String? loadedAudioFileName2;
+  final bool isPlayingAudio2;
+  final double currentAudioTime2;
+  final double totalAudioDuration2;
+  final double audioVolume2;
 
   /// Indica si el modo Optimizar (eliminación de acordes repetidos redundantes) está activo.
   final bool isOptimizeChordsActive;
@@ -647,6 +654,7 @@ class AccordionSimulatorState {
     this.compasVoicingIndex2 = 0,
     this.customVoicingsRevision = 0,
     this.isTransposeA2Active = false,
+    this.isDualAudioSynced = false,
     this.isIndependentA2Active = false,
     this.isSecondVoiceActive = false,
     this.secondVoiceKeyRoot = -1,
@@ -671,6 +679,12 @@ class AccordionSimulatorState {
     Set<int>? mutedMeasures,
     this.isAudioMetronomeAutoSync = true,
     this.selectedHilera = AccordionHilera.medio,
+    this.selectedHilera2 = AccordionHilera.medio,
+    this.loadedAudioFileName2,
+    this.isPlayingAudio2 = false,
+    this.currentAudioTime2 = 0.0,
+    this.totalAudioDuration2 = 0.0,
+    this.audioVolume2 = 0.8,
     this.isOptimizeChordsActive = false,
     this.isScaleFullRange = false,
     this.isPlayingScale = false,
@@ -760,6 +774,7 @@ class AccordionSimulatorState {
     int? compasVoicingIndex2,
     int? customVoicingsRevision,
     bool? isTransposeA2Active,
+    bool? isDualAudioSynced,
     bool? isIndependentA2Active,
     bool? isSecondVoiceActive,
     int? secondVoiceKeyRoot,
@@ -784,6 +799,13 @@ class AccordionSimulatorState {
     Set<int>? mutedMeasures,
     bool? isAudioMetronomeAutoSync,
     AccordionHilera? selectedHilera,
+    AccordionHilera? selectedHilera2,
+    String? loadedAudioFileName2,
+    bool clearAudio2 = false,
+    bool? isPlayingAudio2,
+    double? currentAudioTime2,
+    double? totalAudioDuration2,
+    double? audioVolume2,
     bool? isOptimizeChordsActive,
     bool? isScaleFullRange,
     bool? isPlayingScale,
@@ -918,6 +940,7 @@ class AccordionSimulatorState {
       customVoicingsRevision:
           customVoicingsRevision ?? this.customVoicingsRevision,
       isTransposeA2Active: isTransposeA2Active ?? this.isTransposeA2Active,
+      isDualAudioSynced: isDualAudioSynced ?? this.isDualAudioSynced,
       isIndependentA2Active:
           isIndependentA2Active ?? this.isIndependentA2Active,
       isSecondVoiceActive: isSecondVoiceActive ?? this.isSecondVoiceActive,
@@ -951,6 +974,13 @@ class AccordionSimulatorState {
       isAudioMetronomeAutoSync:
           isAudioMetronomeAutoSync ?? this.isAudioMetronomeAutoSync,
       selectedHilera: selectedHilera ?? this.selectedHilera,
+      selectedHilera2: selectedHilera2 ?? this.selectedHilera2,
+      loadedAudioFileName2:
+          clearAudio2 ? null : (loadedAudioFileName2 ?? this.loadedAudioFileName2),
+      isPlayingAudio2: isPlayingAudio2 ?? this.isPlayingAudio2,
+      currentAudioTime2: currentAudioTime2 ?? this.currentAudioTime2,
+      totalAudioDuration2: totalAudioDuration2 ?? this.totalAudioDuration2,
+      audioVolume2: audioVolume2 ?? this.audioVolume2,
       isOptimizeChordsActive:
           isOptimizeChordsActive ?? this.isOptimizeChordsActive,
       isScaleFullRange: isScaleFullRange ?? this.isScaleFullRange,
@@ -1032,6 +1062,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   late AudioAnalyzer _analyzer;
   late AudioFileLoader _fileLoader;
   late AudioFilePlayer _audioPlayer;
+  late AudioFilePlayer _audioPlayer2;
+  Timer? _audio2Timer;
   late DemoTrackGenerator _demoGenerator;
   late FreeChordPlaybackCoordinator _freeChordCoordinator;
   Uint8List? _loadedAudioBytes;
@@ -1299,6 +1331,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _analyzer = ref.read(audioAnalyzerProvider);
     _fileLoader = ref.read(audioFileLoaderProvider);
     _audioPlayer = ref.read(audioFilePlayerProvider);
+    _audioPlayer2 = ref.read(audioFilePlayer2Provider);
     _demoGenerator = ref.read(demoTrackGeneratorProvider);
     _freeChordCoordinator = FreeChordPlaybackCoordinator(
       () => state,
@@ -1315,6 +1348,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _disposed = true;
       _transportController.dispose();
       _playbackTimer?.cancel();
+      _audio2Timer?.cancel();
       _beatChordReleaseTimer?.cancel();
       _standaloneMetronomeTimer?.cancel();
       _fixedChordTimer?.cancel();
@@ -1411,13 +1445,68 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleDiapason1() => toggleDiapason(1);
   void toggleDiapason2() => toggleDiapason(2);
+  void toggleDualAudioSync() {
+    final next = !state.isDualAudioSynced;
+    if (!next && state.isSecondVoiceActive) {
+      final nextButtons = Set<String>.from(state.activeButtons);
+      for (final res in state.activeSecondVoices.values) {
+        nextButtons.remove('a2_${res.targetButton.id}');
+        _audioBridge.noteOff(res.targetMidi);
+      }
+      state = state.copyWith(
+        isDualAudioSynced: false,
+        isSecondVoiceActive: false,
+        activeButtons: nextButtons,
+        clearActiveSecondVoice: true,
+      );
+      return;
+    }
+    state = state.copyWith(isDualAudioSynced: next);
+  }
+
+  void resetIndAndSecondVoiceModes() {
+    final nextButtons = Set<String>.from(state.activeButtons);
+    for (final res in state.activeSecondVoices.values) {
+      nextButtons.remove('a2_${res.targetButton.id}');
+      _audioBridge.noteOff(res.targetMidi);
+    }
+    state = state.copyWith(
+      isIndependentA2Active: false,
+      isSecondVoiceActive: false,
+      freeChord2: const FreeChordState(),
+      activeButtons: nextButtons,
+      clearActiveSecondVoice: true,
+    );
+  }
+
   void toggleTransposeA2() {
     final next = !state.isTransposeA2Active;
+    final nextButtons = Set<String>.from(state.activeButtons);
+    if (!next) {
+      for (final btnId in _transposedPressedMidis.keys) {
+        nextButtons.remove('a2_$btnId');
+      }
+      for (final midi in _transposedPressedMidis.values) {
+        _audioBridge.noteOff(midi);
+      }
+      _transposedPressedMidis.clear();
+    } else {
+      for (final id in state.activeButtons) {
+        if (id.startsWith('a1_')) {
+          nextButtons.add('a2_${id.substring(3)}');
+        } else if (!id.startsWith('a2_')) {
+          nextButtons.add('a2_$id');
+        }
+      }
+    }
     state = state.copyWith(
       isTransposeA2Active: next,
-      isIndependentA2Active: next ? false : state.isIndependentA2Active,
-      isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
-      clearActiveSecondVoice: next,
+      isIndependentA2Active: false,
+      isSecondVoiceActive: false,
+      freeChord2: const FreeChordState(),
+      bellows2: next ? state.bellows1 : state.bellows2,
+      activeButtons: nextButtons,
+      clearActiveSecondVoice: true,
     );
   }
 
@@ -1436,8 +1525,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  void toggleSecondVoice() {
+  bool toggleSecondVoice() {
     final next = !state.isSecondVoiceActive;
+    if (next && !state.isDualAudioSynced) {
+      return false;
+    }
     final nextButtons = Set<String>.from(state.activeButtons);
     if (!next) {
       for (final res in state.activeSecondVoices.values) {
@@ -1458,6 +1550,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: nextButtons,
       clearActiveSecondVoice: !next,
     );
+    return true;
   }
 
   void setSecondVoiceKeyRoot(int rootPc) {
@@ -2832,6 +2925,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.detectorSelectedButtons.isNotEmpty) {
       _recalculateDetectedChord();
     }
+    if (accordionNumber == 1 && state.isTransposeA2Active) {
+      state = state.copyWith(bellows2: m);
+    }
     if (accordionNumber == 1 && state.isSecondVoiceActive) {
       if (state.activeSecondVoices.isNotEmpty) {
         _recalculateActiveSecondVoices();
@@ -2907,6 +3003,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void toggleSyncVolume() =>
       state = state.copyWith(syncVolume: !state.syncVolume);
 
+  final Map<String, int> _transposedPressedMidis = {};
+
   TrebleButtonModel? _findTrebleButton(
     Map<String, List<TrebleButtonModel>> trebleData,
     String buttonId,
@@ -2932,7 +3030,28 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
     SecondVoiceResolution? resolvedSecondVoice;
     TrebleButtonModel? nextLastSecondVoiceBtn;
+    int? transposedMidi2;
+    BellowsMode? syncedBellows2;
+
     if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isTransposeA2Active) {
+      final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
+      final dstBtn2 = _findTrebleButton(state.trebleData2, buttonId);
+      final effectiveBellows = state.bellows1 == BellowsMode.both
+          ? (srcBtn1?.pull == midiNote ? BellowsMode.pull : BellowsMode.push)
+          : state.bellows1;
+      syncedBellows2 = effectiveBellows;
+      if (dstBtn2 != null) {
+        next.add('a2_$buttonId');
+        final candidateMidi2 = effectiveBellows == BellowsMode.pull
+            ? dstBtn2.pull
+            : dstBtn2.push;
+        if (!state.isMuted2 && (candidateMidi2 != midiNote || state.isMuted1)) {
+          transposedMidi2 = candidateMidi2;
+          _transposedPressedMidis[buttonId] = candidateMidi2;
+        }
+      }
+    } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
       final srcBtn = _findTrebleButton(state.trebleData1, buttonId);
       if (srcBtn != null) {
@@ -2964,13 +3083,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: next,
       activeSecondVoices: nextSecondVoices,
       lastSecondVoiceButton: nextLastSecondVoiceBtn,
-      bellows2: resolvedSecondVoice?.targetBellows ?? state.bellows2,
+      bellows2: syncedBellows2 ??
+          resolvedSecondVoice?.targetBellows ??
+          state.bellows2,
     );
 
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (!isMuted) {
       final vol = accordionNumber == 2 ? state.volume2 : state.volume1;
       _audioBridge.noteOn(midiNote, velocity: vol.clamp(0.0, 1.0));
+    }
+    if (transposedMidi2 != null) {
+      _audioBridge.noteOn(
+        transposedMidi2,
+        velocity: state.volume2.clamp(0.0, 1.0),
+      );
     }
     if (resolvedSecondVoice != null && !state.isMuted2) {
       _audioBridge.noteOn(
@@ -2990,6 +3117,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final nextSecondVoices =
         Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
     if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isTransposeA2Active) {
+      next.remove('a2_$buttonId');
+      final transposedMidi2 = _transposedPressedMidis.remove(buttonId);
+      if (transposedMidi2 != null) {
+        _audioBridge.noteOff(transposedMidi2);
+      }
+    } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
       final active2nd = nextSecondVoices.remove(buttonId);
       if (active2nd != null) {
@@ -3170,7 +3304,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// {P}: existe un archivo cargado o el Compás puede funcionar con su metrónomo.
   /// {Q}: el transporte se reproduce; `isAudioCoupled` solo decide si el reloj
   /// del Compás sigue la posición del archivo o avanza de manera independiente.
-  void togglePlayAudio() {
+  void togglePlayAudio({bool syncPartner = true}) {
     final nextPlaying = !state.isPlayingAudio;
     _playbackTimer?.cancel();
 
@@ -3181,6 +3315,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         playingChordNotes: const {},
       );
       _audioPlayer.pause();
+      if (syncPartner && state.isDualAudioSynced && state.isPlayingAudio2) {
+        toggleAudio2PlayPause(syncPartner: false);
+      }
       for (final n in _currentBeatNotes) {
         _audioBridge.noteOff(n);
       }
@@ -3226,6 +3363,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _audioPlayer.play();
     } else {
       _audioPlayer.pause();
+    }
+    if (syncPartner &&
+        state.isDualAudioSynced &&
+        _audioPlayer2.isLoaded &&
+        !state.isPlayingAudio2) {
+      toggleAudio2PlayPause(syncPartner: false);
     }
     if (state.isAudioCoupled) {
       state = state.copyWith(currentCompasTime: state.currentAudioTime);
@@ -3397,9 +3540,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     });
   }
 
-  void stopAudio() {
+  void stopAudio({bool syncPartner = true}) {
     _playbackTimer?.cancel();
     _audioPlayer.stop();
+    if (syncPartner && state.isDualAudioSynced) {
+      stopAudio2(syncPartner: false);
+    }
     _currentBeatNotes = [];
     _audioBridge.noteOff(84);
     _audioBridge.noteOff(76);
@@ -4916,6 +5062,136 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// 2. Aplica el pitch-shifting WSOLA en Rust sin cambiar la duración ni el BPM.
   /// 3. Transpone y cuantiza todos los acordes del compás para garantizar que pertenezcan
   ///    a la escala diatónica de la hilera seleccionada.
+  void setTargetHilera2(AccordionHilera hilera) {
+    state = state.copyWith(selectedHilera2: hilera);
+  }
+
+  Future<AudioLoadResult> pickAndLoadAudio2() async {
+    try {
+      final picked = await _fileLoader.pickAudioFile();
+      if (picked == null) return const AudioLoadCancelled();
+      return loadAudioBytes2(picked.bytes, picked.name);
+    } catch (e) {
+      return AudioLoadFailure('Error al cargar audio 2: $e');
+    }
+  }
+
+  AudioLoadResult loadAudioBytes2(Uint8List bytes, String fileName) {
+    if (bytes.isEmpty) {
+      return const AudioLoadFailure('Archivo de audio vacío.');
+    }
+    _audio2Timer?.cancel();
+    _audioPlayer2.stop();
+    try {
+      _audioPlayer2.load(bytes, _mimeTypeFor(fileName));
+      _audioPlayer2.setVolume(state.audioVolume2);
+    } catch (e) {
+      return AudioLoadFailure('No se pudo inicializar audio 2: $e');
+    }
+    final dur = _audioPlayer2.durationSeconds;
+    state = state.copyWith(
+      loadedAudioFileName2: fileName,
+      isPlayingAudio2: false,
+      currentAudioTime2: 0.0,
+      totalAudioDuration2: dur > 0 ? dur : 0.0,
+    );
+    return AudioLoadSuccess(fileName);
+  }
+
+  void toggleAudio2PlayPause({bool syncPartner = true}) {
+    if (!_audioPlayer2.isLoaded) return;
+    final nextPlaying = !state.isPlayingAudio2;
+    if (nextPlaying) {
+      _audioPlayer2.seek(state.currentAudioTime2);
+      _audioPlayer2.play();
+      _startAudio2Ticker();
+    } else {
+      _audioPlayer2.pause();
+      _audio2Timer?.cancel();
+    }
+    state = state.copyWith(isPlayingAudio2: nextPlaying);
+    if (syncPartner && state.isDualAudioSynced) {
+      if (nextPlaying && !state.isPlayingAudio) {
+        togglePlayAudio(syncPartner: false);
+      } else if (!nextPlaying && state.isPlayingAudio) {
+        togglePlayAudio(syncPartner: false);
+      }
+    }
+  }
+
+  void stopAudio2({bool syncPartner = true}) {
+    _audio2Timer?.cancel();
+    _audioPlayer2.stop();
+    state = state.copyWith(
+      isPlayingAudio2: false,
+      currentAudioTime2: 0.0,
+    );
+    if (syncPartner && state.isDualAudioSynced && state.isPlayingAudio) {
+      stopAudio(syncPartner: false);
+    }
+  }
+
+  void seekAudio2(double seconds) {
+    final maxDur = state.totalAudioDuration2 > 0
+        ? state.totalAudioDuration2
+        : _audioPlayer2.durationSeconds;
+    final clamped = seconds.clamp(0.0, maxDur > 0 ? maxDur : 0.0);
+    if (_audioPlayer2.isLoaded) {
+      _audioPlayer2.seek(clamped);
+    }
+    state = state.copyWith(currentAudioTime2: clamped);
+  }
+
+  void setAudioVolume2(double vol) {
+    final clamped = vol.clamp(0.0, 1.0);
+    _audioPlayer2.setVolume(clamped);
+    state = state.copyWith(audioVolume2: clamped);
+  }
+
+  void playBothAudioTracks() {
+    if (_audioPlayer.isLoaded && !state.isPlayingAudio) {
+      togglePlayAudio();
+    }
+    if (_audioPlayer2.isLoaded && !state.isPlayingAudio2) {
+      toggleAudio2PlayPause();
+    }
+  }
+
+  void pauseBothAudioTracks() {
+    if (state.isPlayingAudio) togglePlayAudio();
+    if (state.isPlayingAudio2) toggleAudio2PlayPause();
+  }
+
+  void stopBothAudioTracks() {
+    stopAudio();
+    stopAudio2();
+  }
+
+  void _startAudio2Ticker() {
+    _audio2Timer?.cancel();
+    _audio2Timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      if (_disposed || !state.isPlayingAudio2) {
+        _audio2Timer?.cancel();
+        return;
+      }
+      final pos = _audioPlayer2.positionSeconds;
+      final dur = _audioPlayer2.durationSeconds;
+      if (dur > 0 && pos >= dur - 0.08) {
+        _audio2Timer?.cancel();
+        _audioPlayer2.stop();
+        state = state.copyWith(
+          isPlayingAudio2: false,
+          currentAudioTime2: 0.0,
+        );
+        return;
+      }
+      state = state.copyWith(
+        currentAudioTime2: pos,
+        totalAudioDuration2: dur > 0 ? dur : state.totalAudioDuration2,
+      );
+    });
+  }
+
   void setTargetHilera(AccordionHilera hilera) {
     final targetRoot = HileraScaleQuantizer.rootModForHilera(
       state.tuning1,
@@ -5197,8 +5473,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(syncDiapason: !state.syncDiapason);
   }
 
-  /// Activa o desactiva de una vez los 3 enlaces de sincronización unificados:
-  /// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás/Canción.
+  /// Activa o desactiva de una vez los 4 enlaces de sincronización unificados:
+  /// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás/Canción, 4) Sincronizar Acordeones.
   void setAllSyncLinks(bool enabled) {
     final syncedTime = enabled ? state.compasTime : state.currentAudioTime;
     state = state.copyWith(
@@ -5206,6 +5482,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isAudioMetronomeAutoSync: enabled,
       syncDiapason: enabled,
       transport: state.transport.copyWith(isBassBpmSyncedWithCompas: enabled),
+      isTransposeA2Active: enabled,
+      isDualAudioSynced: enabled,
+      bellows2: enabled ? state.bellows1 : state.bellows2,
       bassBpm: enabled
           ? (state.audioReport?.bpm ?? state.manualMetronomeBpm).toDouble()
           : state.bassBpm,
@@ -6608,9 +6887,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? state.compasVoicingIndex2
           : (defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? BellowsMode.both,
-      bellows2: state.isIndependentA2Active
-          ? state.bellows2
-          : (defVoicing2?.bellows ?? BellowsMode.both),
+      bellows2: state.isTransposeA2Active
+          ? (defVoicing1?.bellows ?? BellowsMode.both)
+          : (state.isIndependentA2Active
+                ? state.bellows2
+                : (defVoicing2?.bellows ?? BellowsMode.both)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -6690,9 +6971,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? state.compasVoicingIndex2
           : (defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? state.bellows1,
-      bellows2: state.isIndependentA2Active
-          ? state.bellows2
-          : (defVoicing2?.bellows ?? state.bellows2),
+      bellows2: state.isTransposeA2Active
+          ? (defVoicing1?.bellows ?? state.bellows1)
+          : (state.isIndependentA2Active
+                ? state.bellows2
+                : (defVoicing2?.bellows ?? state.bellows2)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,

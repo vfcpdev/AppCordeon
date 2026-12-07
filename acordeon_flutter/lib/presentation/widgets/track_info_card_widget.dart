@@ -18,11 +18,15 @@ import 'second_voice_panel.dart';
 /// 3. Bloque contiguo de opciones: Tono, BPM y Cargar Acordes juntos.
 /// 4. Desacople eficaz hacia ventana flotante y re-acople inmediato.
 class TrackInfoCardWidget extends ConsumerWidget {
+  static const bool _showIndAndSecondVoiceButtons = false;
+
   final bool isFloating;
+  final int accordionNumber;
 
   const TrackInfoCardWidget({
     super.key,
     this.isFloating = false,
+    this.accordionNumber = 1,
   });
 
   @override
@@ -54,16 +58,18 @@ class TrackInfoCardWidget extends ConsumerWidget {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: accordionNumber == 2
+            ? _buildDiapason2Controls(context, state, notifier)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
           // ─── Botón cuadrado de Micrófono (Windows) a la izquierda de A1 y A2 ─
           // ─── Botón unificado de Audio y Micrófono (Nota musical) ────
           Tooltip(
             message: 'Centro de Audio, Micrófono y Análisis',
             child: InkWell(
               key: const ValueKey('track_audio_hub_btn'),
-              onTap: () => AudioHubDialog.show(context),
+              onTap: () => AudioHubDialog.show(context, initialAccordion: 1),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 width: AudioTransportConstants.loadAudioButtonSize,
@@ -110,119 +116,68 @@ class TrackInfoCardWidget extends ConsumerWidget {
             activeText: context.palette.tintBlueText,
             onTap: notifier.toggleDiapason2,
           ),
-          const SizedBox(width: 6),
+          if (_showIndAndSecondVoiceButtons) ...[
+            const SizedBox(width: 6),
 
-          // ─── Botón Tras: replica botones físicos de A1 en A2 y detecta acorde ─
-          Tooltip(
-            message: state.isTransposeA2Active
-                ? 'Tras activo: proyecta los mismos botones de A1 sobre A2'
-                : 'Activar Tras: proyectar botones de A1 en Diapasón 2',
-            child: InkWell(
-              key: const ValueKey('track_transpose_a2_btn'),
-              onTap: notifier.toggleTransposeA2,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: AudioTransportConstants.loadAudioButtonSize,
-                height: AudioTransportConstants.loadAudioButtonSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: state.isTransposeA2Active
-                      ? const Color(0xFF7C3AED)
-                      : context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: state.isTransposeA2Active
-                        ? const Color(0xFF6D28D9)
-                        : context.palette.border,
-                    width: 1.2,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FaIcon(
-                      FontAwesomeIcons.arrowsLeftRight,
-                      size: 18,
-                      color: state.isTransposeA2Active
-                          ? Colors.white
-                          : context.palette.textMuted,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Tras',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: state.isTransposeA2Active
-                            ? Colors.white
-                            : context.palette.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-
-          // ─── Botón Ind: acordes independientes entre Diapasón 1 y 2 ─────
-          Tooltip(
-            message: state.isIndependentA2Active
-                ? 'Ind activo: cada diapasón construye su acorde de forma independiente'
-                : 'Activar Ind: construir acordes independientes en cada diapasón',
-            child: InkWell(
-              key: const ValueKey('track_independent_a2_btn'),
-              onTap: notifier.toggleIndependentA2,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: AudioTransportConstants.loadAudioButtonSize,
-                height: AudioTransportConstants.loadAudioButtonSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: state.isIndependentA2Active
-                      ? const Color(0xFF0D9488)
-                      : context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
+            // ─── Botón Ind: acordes independientes entre Diapasón 1 y 2 ─────
+            Tooltip(
+              message: state.isIndependentA2Active
+                  ? 'Ind activo: cada diapasón construye su acorde de forma independiente'
+                  : 'Activar Ind: construir acordes independientes en cada diapasón',
+              child: InkWell(
+                key: const ValueKey('track_independent_a2_btn'),
+                onTap: notifier.toggleIndependentA2,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: AudioTransportConstants.loadAudioButtonSize,
+                  height: AudioTransportConstants.loadAudioButtonSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: state.isIndependentA2Active
-                        ? const Color(0xFF0F766E)
-                        : context.palette.border,
-                    width: 1.2,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FaIcon(
-                      FontAwesomeIcons.sliders,
-                      size: 18,
+                        ? const Color(0xFF0D9488)
+                        : context.palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
                       color: state.isIndependentA2Active
-                          ? Colors.white
-                          : context.palette.textMuted,
+                          ? const Color(0xFF0F766E)
+                          : context.palette.border,
+                      width: 1.2,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Ind',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FaIcon(
+                        FontAwesomeIcons.sliders,
+                        size: 18,
                         color: state.isIndependentA2Active
                             ? Colors.white
                             : context.palette.textMuted,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 3),
+                      Text(
+                        'Ind',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: state.isIndependentA2Active
+                              ? Colors.white
+                              : context.palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 6),
+            const SizedBox(width: 6),
 
-          // ─── Botón 2da: Segunda Voz automática + ventana no modal + info (i) ──
-          _SecondVoiceButtonGroup(
-            isActive: state.isSecondVoiceActive,
-            onToggle: notifier.toggleSecondVoice,
-          ),
+            // ─── Botón 2da: Segunda Voz automática + ventana no modal + info (i) ──
+            _SecondVoiceButtonGroup(
+              isActive: state.isSecondVoiceActive,
+              onToggle: notifier.toggleSecondVoice,
+            ),
+          ],
           const SizedBox(width: 8),
 
           // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────
@@ -453,11 +408,152 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
 
-          // ─── Control unificado de Sincronización (3 enlaces) ─────────────
+          // ─── Control unificado de Sincronización (4 enlaces) ─────────────
           const _UnifiedSyncMenuButton(),
         ],
         ),
       ),
+    );
+  }
+
+  Widget _buildDiapason2Controls(
+    BuildContext context,
+    AccordionSimulatorState state,
+    AccordionSimulatorNotifier notifier,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Audio 2 (Cargar pista para Diapasón 2)
+        Tooltip(
+          message: state.loadedAudioFileName2 != null
+              ? 'Audio 2: ${state.loadedAudioFileName2} (clic para cambiar)'
+              : 'Cargar archivo de audio 2 (reproducción simultánea en Windows/Web)',
+          child: InkWell(
+            key: const ValueKey('track_audio2_btn'),
+            onTap: () => AudioHubDialog.show(context, initialAccordion: 2),
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: AudioTransportConstants.loadAudioButtonSize,
+              height: AudioTransportConstants.loadAudioButtonSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: state.loadedAudioFileName2 != null
+                    ? const Color(0xFF0D9488)
+                    : context.palette.tintBlue,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: state.loadedAudioFileName2 != null
+                      ? const Color(0xFF0F766E)
+                      : const Color(0xFF0284C7),
+                  width: 1.2,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.music,
+                    size: 18,
+                    color: state.loadedAudioFileName2 != null
+                        ? Colors.white
+                        : context.palette.tintBlueText,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Audio 2',
+                    style: TextStyle(
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w800,
+                      color: state.loadedAudioFileName2 != null
+                          ? Colors.white
+                          : context.palette.tintBlueText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+
+        // 2da Voz (requiere Sincronizar Audios activo en SYNC)
+        _SecondVoiceButtonGroup(
+          isActive: state.isSecondVoiceActive,
+          onToggle: () {
+            if (!state.isSecondVoiceActive && !state.isDualAudioSynced) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Activa "Sincronizar Audios" en el menú SYNC antes de usar 2da Voz.',
+                    ),
+                    duration: Duration(seconds: 3),
+                  ),
+                );
+              return;
+            }
+            notifier.toggleSecondVoice();
+          },
+        ),
+        const SizedBox(width: 6),
+
+        // Selector vertical de Hilera para Diapasón 2 (Af / Med / Ad)
+        SizedBox(
+          height: AudioTransportConstants.loadAudioButtonSize,
+          width: 38,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final h in AccordionHilera.values) ...[
+                if (h != AccordionHilera.afuera) const SizedBox(height: 2),
+                Expanded(
+                  child: Tooltip(
+                    message:
+                        'Hilera D2 ${h.label} · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning2, h)}',
+                    child: InkWell(
+                      key: ValueKey('hilera2_btn_${h.name}'),
+                      borderRadius: BorderRadius.circular(5),
+                      onTap: () => notifier.setTargetHilera2(h),
+                      child: Container(
+                        width: double.infinity,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: state.selectedHilera2 == h
+                              ? const Color(0xFF0284C7)
+                              : context.palette.surface,
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: state.selectedHilera2 == h
+                                ? const Color(0xFF0369A1)
+                                : context.palette.border,
+                            width: 0.9,
+                          ),
+                        ),
+                        child: Text(
+                          switch (h) {
+                            AccordionHilera.afuera => 'Af',
+                            AccordionHilera.medio => 'Med',
+                            AccordionHilera.adentro => 'Ad',
+                          },
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            color: state.selectedHilera2 == h
+                                ? Colors.white
+                                : context.palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -474,12 +570,14 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
 
     final activeCount = (state.isAudioCoupled ? 1 : 0) +
         (state.syncDiapason ? 1 : 0) +
-        (state.isBassBpmSyncedWithCompas ? 1 : 0);
+        (state.isBassBpmSyncedWithCompas ? 1 : 0) +
+        (state.isTransposeA2Active ? 1 : 0) +
+        (state.isDualAudioSynced ? 1 : 0);
 
     final Color bg;
     final Color border;
     final Color fg;
-    if (activeCount == 3) {
+    if (activeCount == 5) {
       bg = context.palette.tintGreen;
       border = const Color(0xFF16A34A);
       fg = context.palette.tintGreenText;
@@ -603,6 +701,24 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                     value: s.isBassBpmSyncedWithCompas,
                     onTap: n.toggleBassBpmSyncWithCompas,
                   ),
+                  const SizedBox(height: 6),
+                  _SyncLinkTile(
+                    tileKey: const ValueKey('sync_link_accordions'),
+                    title: 'Sincronizar Acordeones',
+                    subtitle:
+                        'Proyecta los botones y fuelle del Diapasón 1 en el 2',
+                    value: s.isTransposeA2Active,
+                    onTap: n.toggleTransposeA2,
+                  ),
+                  const SizedBox(height: 6),
+                  _SyncLinkTile(
+                    tileKey: const ValueKey('sync_link_dual_audio'),
+                    title: 'Sincronizar Audios',
+                    subtitle:
+                        'Al reproducir en un acordeón, reproduce también el otro',
+                    value: s.isDualAudioSynced,
+                    onTap: n.toggleDualAudioSync,
+                  ),
                 ],
               ),
             );
@@ -611,7 +727,7 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
       ],
       builder: (context, controller, child) {
         return Tooltip(
-          message: 'Gestionar sincronización ($activeCount/3 activos)',
+          message: 'Gestionar sincronización ($activeCount/5 activos)',
           child: InkWell(
             key: const ValueKey('unified_sync_menu_btn'),
             onTap: () {
@@ -621,7 +737,7 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                 controller.open();
               }
             },
-            onDoubleTap: () => notifier.setAllSyncLinks(activeCount < 3),
+            onDoubleTap: () => notifier.setAllSyncLinks(activeCount < 5),
             borderRadius: BorderRadius.circular(8),
             child: Container(
               width: 56,
@@ -663,7 +779,7 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      '$activeCount/3',
+                      '$activeCount/5',
                       style: TextStyle(
                         fontSize: 8.5,
                         fontWeight: FontWeight.w900,
@@ -1008,13 +1124,17 @@ class _SecondVoiceButtonGroupState extends State<_SecondVoiceButtonGroup> {
           child: InkWell(
             key: const ValueKey('track_second_voice_btn'),
             onTap: () {
-              final willActivate = !widget.isActive;
+              final wasActive = widget.isActive;
               widget.onToggle();
-              if (willActivate) {
+              if (!wasActive) {
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (mounted) {
-                    _openOverlay();
-                    setState(() {});
+                    // Solo abre la ventana no modal si efectivamente se activó 2da Voz.
+                    final container = ProviderScope.containerOf(context);
+                    if (container.read(accordionSimulatorProvider).isSecondVoiceActive) {
+                      _openOverlay();
+                      setState(() {});
+                    }
                   }
                 });
               } else {

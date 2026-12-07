@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'audio_file_player_interface.dart';
 
-AudioFilePlayer getAudioFilePlayer() => AudioFilePlayerStub();
+AudioFilePlayer getAudioFilePlayer({int trackSlot = 0}) => AudioFilePlayerStub();
 
 /// Implementación sin audio para plataformas no web.
 /// Mantiene la misma API para que el controlador funcione igual.

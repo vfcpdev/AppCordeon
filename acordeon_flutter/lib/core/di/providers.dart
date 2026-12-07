@@ -52,7 +52,14 @@ final demoTrackGeneratorProvider =
 
 /// Reproductor del archivo de audio cargado (independiente del sintetizador).
 final audioFilePlayerProvider = Provider<AudioFilePlayer>((ref) {
-  final player = createAudioFilePlayer();
+  final player = createAudioFilePlayer(trackSlot: 0);
+  ref.onDispose(player.stop);
+  return player;
+});
+
+/// Reproductor del segundo archivo de audio (Diapasón 2 / mezcla simultánea).
+final audioFilePlayer2Provider = Provider<AudioFilePlayer>((ref) {
+  final player = createAudioFilePlayer(trackSlot: 1);
   ref.onDispose(player.stop);
   return player;
 });

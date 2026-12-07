@@ -287,6 +287,165 @@ pub extern "C" fn acordeon_track_duration() -> f64 {
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_track_slot_load_encoded(
+    slot: i32,
+    bytes_ptr: *const u8,
+    len: usize,
+) -> f64 {
+    if bytes_ptr.is_null() || len < 16 {
+        return 0.0;
+    }
+    catch_unwind(AssertUnwindSafe(|| {
+        let slice = unsafe { std::slice::from_raw_parts(bytes_ptr, len) };
+        let decoded = match audio_analysis::decoder::decode_audio_bytes(slice) {
+            Ok(d) => d,
+            Err(_) => return 0.0,
+        };
+        let driver_lock = DRIVER.get_or_init(|| Mutex::new(AudioDriver::new(44100.0)));
+        if let Ok(driver) = driver_lock.lock() {
+            if let Ok(mut synth) = driver.synth().lock() {
+                return synth.track_slot_load_pcm(slot, decoded.mono, decoded.sample_rate);
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_play(slot: i32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_play(slot);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_pause(slot: i32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_pause(slot);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_stop(slot: i32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_stop(slot);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_seek(slot: i32, seconds: f64) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_seek(slot, seconds);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_set_volume(slot: i32, volume: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_set_volume(slot, volume);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_set_rate(slot: i32, rate: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(mut s) = drv.synth().lock() {
+                    s.track_slot_set_rate(slot, rate);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_set_pitch(slot: i32, semitones: i32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        let synth_arc = DRIVER
+            .get()
+            .and_then(|d| d.lock().ok())
+            .map(|drv| drv.synth().clone());
+
+        if let Some(synth_arc) = synth_arc {
+            let job = {
+                synth_arc
+                    .lock()
+                    .ok()
+                    .and_then(|mut s| s.prepare_pitch_render_slot(slot, semitones))
+            };
+            if let Some((clamped, original)) = job {
+                let rendered = pitch_shifter::pitch_shift_wsola(&original, clamped);
+                if let Ok(mut s) = synth_arc.lock() {
+                    s.apply_rendered_pitch_slot(slot, clamped, rendered);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_position(slot: i32) -> f64 {
+    catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(s) = drv.synth().lock() {
+                    return s.track_slot_position(slot);
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_track_slot_duration(slot: i32) -> f64 {
+    catch_unwind(AssertUnwindSafe(|| {
+        if let Some(d) = DRIVER.get() {
+            if let Ok(drv) = d.lock() {
+                if let Ok(s) = drv.synth().lock() {
+                    return s.track_slot_duration(slot);
+                }
+            }
+        }
+        0.0
+    }))
+    .unwrap_or(0.0)
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_note_off(midi_note: u8) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {

@@ -15,12 +15,14 @@ import 'score_viewer_dialog.dart';
 import 'tuning_picker_dialog.dart';
 
 class AudioHubDialog extends ConsumerStatefulWidget {
-  const AudioHubDialog({super.key});
+  final int initialAccordion;
 
-  static Future<void> show(BuildContext context) {
+  const AudioHubDialog({super.key, this.initialAccordion = 1});
+
+  static Future<void> show(BuildContext context, {int initialAccordion = 1}) {
     return showDialog<void>(
       context: context,
-      builder: (_) => const AudioHubDialog(),
+      builder: (_) => AudioHubDialog(initialAccordion: initialAccordion),
     );
   }
 
@@ -29,6 +31,7 @@ class AudioHubDialog extends ConsumerStatefulWidget {
 }
 
 class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
+  late int _targetAccordion = widget.initialAccordion == 2 ? 2 : 1;
   int _selectedTab = 0;
   bool _analyzeBpm = true;
   bool _analyzeKey = true;
@@ -66,6 +69,18 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
         _appPlaylist.map((f) => f.path).toList(),
       );
     } catch (_) {}
+  }
+
+  void _loadBytesForTargetAccordion(
+    AccordionSimulatorNotifier notifier,
+    dynamic bytes,
+    String fileName,
+  ) {
+    if (_targetAccordion == 2) {
+      notifier.loadAudioBytes2(bytes, fileName);
+    } else {
+      notifier.loadAudioBytes(bytes, fileName);
+    }
   }
 
   Directory _playlistDir() {
@@ -113,13 +128,63 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        'Centro de Audio',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w900,
-                          color: palette.textPrimary,
-                        ),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Centro de Audio',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w900,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: palette.surfaceSunken,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: palette.borderSubtle),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final acc in const [1, 2])
+                                  InkWell(
+                                    key: ValueKey('audio_hub_tab_$acc'),
+                                    onTap: () => setState(
+                                      () => _targetAccordion = acc,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _targetAccordion == acc
+                                            ? (acc == 1
+                                                ? const Color(0xFF0284C7)
+                                                : const Color(0xFF0D9488))
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Acordeón $acc',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: _targetAccordion == acc
+                                              ? Colors.white
+                                              : palette.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     IconButton(
@@ -284,10 +349,13 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                       );
                                       await src.copy(dest.path);
                                       final bytes = await dest.readAsBytes();
-                                      notifier.deleteAllGridChords();
-                                      notifier.clearAudioReport();
-                                      notifier.activeSavedAnalysisId = null;
-                                      notifier.loadAudioBytes(
+                                      if (_targetAccordion == 1) {
+                                        notifier.deleteAllGridChords();
+                                        notifier.clearAudioReport();
+                                        notifier.activeSavedAnalysisId = null;
+                                      }
+                                      _loadBytesForTargetAccordion(
+                                        notifier,
                                         bytes,
                                         dest.uri.pathSegments.last,
                                       );
@@ -353,7 +421,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                               );
                                               final bytes =
                                                   await f.readAsBytes();
-                                              notifier.loadAudioBytes(
+                                              _loadBytesForTargetAccordion(
+                                                notifier,
                                                 bytes,
                                                 name,
                                               );
@@ -412,7 +481,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                         });
                                                         final bytes = await f
                                                             .readAsBytes();
-                                                        notifier.loadAudioBytes(
+                                                        _loadBytesForTargetAccordion(
+                                                          notifier,
                                                           bytes,
                                                           name,
                                                         );
@@ -668,7 +738,8 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   final bytes =
                                                       await _selectedBankFile!
                                                           .readAsBytes();
-                                                  notifier.loadAudioBytes(
+                                                  _loadBytesForTargetAccordion(
+                                                    notifier,
                                                     bytes,
                                                     _selectedBankFile!
                                                         .uri
@@ -822,33 +893,36 @@ class _HubOptionSquareBtn extends StatelessWidget {
             width: 1.2,
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FaIcon(
-              icon,
-              size: 14,
-              color: active ? activeText : palette.textMuted,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w900,
-                color: active ? activeText : palette.textSecondary,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FaIcon(
+                icon,
+                size: 14,
+                color: active ? activeText : palette.textMuted,
               ),
-            ),
-            if (subtitle.isNotEmpty)
+              const SizedBox(height: 3),
               Text(
-                subtitle,
+                title,
                 style: TextStyle(
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
-                  color: active ? activeText.withValues(alpha: 0.9) : palette.textMuted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  color: active ? activeText : palette.textSecondary,
                 ),
               ),
-          ],
+              if (subtitle.isNotEmpty)
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: active ? activeText.withValues(alpha: 0.9) : palette.textMuted,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

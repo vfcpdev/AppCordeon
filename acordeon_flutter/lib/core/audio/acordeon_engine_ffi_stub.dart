@@ -46,6 +46,17 @@ class AcordeonEngineFFI {
   double get trackPosition => 0.0;
   double get trackDuration => 0.0;
 
+  double trackSlotLoadEncoded(int slot, Uint8List bytes) => 0.0;
+  void trackSlotPlay(int slot) {}
+  void trackSlotPause(int slot) {}
+  void trackSlotStop(int slot) {}
+  void trackSlotSeek(int slot, double seconds) {}
+  void trackSlotSetVolume(int slot, double volume) {}
+  void trackSlotSetRate(int slot, double rate) {}
+  void trackSlotSetPitch(int slot, int semitones) {}
+  double trackSlotPosition(int slot) => 0.0;
+  double trackSlotDuration(int slot) => 0.0;
+
   String? detectChordJson(List<int> midiNotes) => null;
 
   String? analyzeEncodedBytesJson(Uint8List bytes) => null;

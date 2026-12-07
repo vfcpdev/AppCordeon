@@ -170,7 +170,12 @@ void main() {
     );
     notifier.setTuning(1, TuningRegistry.defaultTunings.first);
     notifier.setTuning(2, siMiLa);
-    notifier.toggleSecondVoice();
+    // Sin Sincronizar Audios no permite activar 2da Voz
+    expect(notifier.toggleSecondVoice(), isFalse);
+    expect(container.read(accordionSimulatorProvider).isSecondVoiceActive, isFalse);
+
+    notifier.toggleDualAudioSync();
+    expect(notifier.toggleSecondVoice(), isTrue);
 
     var state = container.read(accordionSimulatorProvider);
     expect(state.isSecondVoiceActive, isTrue);
@@ -216,6 +221,7 @@ void main() {
     addTearDown(container.dispose);
 
     final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.toggleDualAudioSync();
     notifier.toggleSecondVoice();
     notifier.setSecondVoiceKeyRoot(3); // Mib Mayor
     notifier.setBellows(1, BellowsMode.push);

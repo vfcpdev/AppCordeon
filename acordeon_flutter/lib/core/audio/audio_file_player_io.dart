@@ -21,10 +21,10 @@ typedef _MciSendStringDart = int Function(
   int hwndCallback,
 );
 
-AudioFilePlayer getAudioFilePlayer() {
+AudioFilePlayer getAudioFilePlayer({int trackSlot = 0}) {
   if (Platform.isWindows) {
     if (AcordeonEngineFFI.instance.trackPlayerAvailable) {
-      return RustAudioFilePlayer();
+      return RustAudioFilePlayer(trackSlot: trackSlot);
     }
     try {
       return WindowsMciAudioPlayer();
@@ -39,9 +39,12 @@ AudioFilePlayer getAudioFilePlayer() {
 /// Reproductor nativo de audio en Windows sobre el motor Rust (`Symphonia` + `WSOLA` + `WASAPI`).
 /// Permite cambio real de tono (pitch shifting) sin cambiar el tempo y sincronización 0 ms con el metrónomo.
 class RustAudioFilePlayer implements AudioFilePlayer {
+  final int trackSlot;
   bool _isLoaded = false;
   double _durationSeconds = 0.0;
   double _volume = 0.8;
+
+  RustAudioFilePlayer({this.trackSlot = 0});
 
   @override
   bool get isLoaded => _isLoaded;
@@ -52,7 +55,8 @@ class RustAudioFilePlayer implements AudioFilePlayer {
   @override
   double get positionSeconds {
     if (!_isLoaded) return 0.0;
-    return AcordeonEngineFFI.instance.trackPosition
+    return AcordeonEngineFFI.instance
+        .trackSlotPosition(trackSlot)
         .clamp(0.0, _durationSeconds);
   }
 
@@ -65,41 +69,42 @@ class RustAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void load(Uint8List bytes, String mimeType) {
-    AcordeonEngineFFI.instance.trackStop();
+    AcordeonEngineFFI.instance.trackSlotStop(trackSlot);
     _isLoaded = false;
     _durationSeconds = 0.0;
     if (bytes.isEmpty) return;
 
-    final dur = AcordeonEngineFFI.instance.trackLoadEncoded(bytes);
+    final dur = AcordeonEngineFFI.instance.trackSlotLoadEncoded(trackSlot, bytes);
     if (dur > 0.0) {
       _durationSeconds = dur;
       _isLoaded = true;
-      AcordeonEngineFFI.instance.trackSetVolume(_volume);
+      AcordeonEngineFFI.instance.trackSlotSetVolume(trackSlot, _volume);
     }
   }
 
   @override
   void play() {
     if (!_isLoaded) return;
-    AcordeonEngineFFI.instance.trackPlay();
+    AcordeonEngineFFI.instance.trackSlotPlay(trackSlot);
   }
 
   @override
   void pause() {
     if (!_isLoaded) return;
-    AcordeonEngineFFI.instance.trackPause();
+    AcordeonEngineFFI.instance.trackSlotPause(trackSlot);
   }
 
   @override
   void stop() {
     if (!_isLoaded) return;
-    AcordeonEngineFFI.instance.trackStop();
+    AcordeonEngineFFI.instance.trackSlotStop(trackSlot);
   }
 
   @override
   void seek(double seconds) {
     if (!_isLoaded) return;
-    AcordeonEngineFFI.instance.trackSeek(
+    AcordeonEngineFFI.instance.trackSlotSeek(
+      trackSlot,
       seconds.clamp(0.0, _durationSeconds),
     );
   }
@@ -107,21 +112,21 @@ class RustAudioFilePlayer implements AudioFilePlayer {
   @override
   void setVolume(double volume) {
     _volume = volume.clamp(0.0, 1.0);
-    AcordeonEngineFFI.instance.trackSetVolume(_volume);
+    AcordeonEngineFFI.instance.trackSlotSetVolume(trackSlot, _volume);
   }
 
   @override
   void setPlaybackRate(double rate) {
-    AcordeonEngineFFI.instance.trackSetRate(rate);
+    AcordeonEngineFFI.instance.trackSlotSetRate(trackSlot, rate);
   }
 
   @override
   void setPitchSemitones(int semitones) {
-    AcordeonEngineFFI.instance.trackSetPitch(semitones);
+    AcordeonEngineFFI.instance.trackSlotSetPitch(trackSlot, semitones);
   }
 
   void dispose() {
-    AcordeonEngineFFI.instance.trackStop();
+    AcordeonEngineFFI.instance.trackSlotStop(trackSlot);
     _isLoaded = false;
     _durationSeconds = 0.0;
   }

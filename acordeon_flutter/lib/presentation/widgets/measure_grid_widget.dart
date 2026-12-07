@@ -405,70 +405,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         child: _CompasBpmCompactWidget(),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    _DeleteAllChordsButton(
-                                      isEnabled: hasMarks || hasSelectedCell,
-                                      tooltip: allMarked
-                                          ? 'Borrar todos los acordes de la cuadrícula'
-                                          : (hasMarks
-                                              ? 'Borrar acordes de los cuadros seleccionados'
-                                              : (hasSelectedCell
-                                                  ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
-                                                  : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
-                                      onTap: () {
-                                        if (!hasMarks && !hasSelectedCell) {
-                                          ScaffoldMessenger.of(context)
-                                            ..hideCurrentSnackBar()
-                                            ..showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
-                                                ),
-                                                duration: Duration(seconds: 2),
-                                              ),
-                                            );
-                                          return;
-                                        }
-                                        if (hasMarks) {
-                                          final deleted = allMarked
-                                              ? notifier.deleteAllGridChords()
-                                              : notifier.deleteMarkedGridChords();
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                allMarked
-                                                    ? (deleted > 0
-                                                          ? 'Acordes borrados de la cuadrícula.'
-                                                          : 'La cuadrícula ya está vacía.')
-                                                    : (deleted > 0
-                                                          ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
-                                                          : 'No hay acordes en los cuadros seleccionados.'),
-                                              ),
-                                              duration: const Duration(seconds: 2),
-                                            ),
-                                          );
-                                        } else if (hasSelectedCell) {
-                                          final hadChord =
-                                              selectedChord != null &&
-                                              selectedChord.isNotEmpty;
-                                          notifier.resetSelectedBeatChord();
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                hadChord
-                                                    ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
-                                                    : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
-                                              ),
-                                              duration: const Duration(seconds: 2),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                    ),
                                   ],
                                 ),
                               ],
@@ -1017,16 +953,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 5. Acordes Completos por Fuelle (cuadrado 22x22 en la misma fila)
-                                _CompleteChordsButton(
-                                  accordionNumber: widget.accordionNumber,
-                                  hasYellowDecisions:
-                                      state.yellowDecisionBeats.isNotEmpty,
-                                  yellowDecisionsCount:
-                                      state.yellowDecisionBeats.length,
-                                ),
-                                const SizedBox(width: 3),
-
                                 // 7. Selección múltiple de casillas de acorde
                                 Tooltip(
                                   message: state.isMultiBeatAssignmentMode
@@ -1070,6 +996,72 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       ),
                                     ),
                                   ),
+                                ),
+                                const SizedBox(width: 3),
+
+                                // 8. Borrar / Resetear acordes de casillas o cuadrícula
+                                _DeleteAllChordsButton(
+                                  isEnabled: hasMarks || hasSelectedCell,
+                                  tooltip: allMarked
+                                      ? 'Borrar todos los acordes de la cuadrícula'
+                                      : (hasMarks
+                                          ? 'Borrar acordes de los cuadros seleccionados'
+                                          : (hasSelectedCell
+                                              ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
+                                              : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
+                                  onTap: () {
+                                    if (!hasMarks && !hasSelectedCell) {
+                                      ScaffoldMessenger.of(context)
+                                        ..hideCurrentSnackBar()
+                                        ..showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
+                                            ),
+                                            duration: Duration(seconds: 2),
+                                          ),
+                                        );
+                                      return;
+                                    }
+                                    if (hasMarks) {
+                                      final deleted = allMarked
+                                          ? notifier.deleteAllGridChords()
+                                          : notifier.deleteMarkedGridChords();
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            allMarked
+                                                ? (deleted > 0
+                                                      ? 'Acordes borrados de la cuadrícula.'
+                                                      : 'La cuadrícula ya está vacía.')
+                                                : (deleted > 0
+                                                      ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
+                                                      : 'No hay acordes en los cuadros seleccionados.'),
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    } else if (hasSelectedCell) {
+                                      final hadChord =
+                                          selectedChord != null &&
+                                          selectedChord.isNotEmpty;
+                                      notifier.resetSelectedBeatChord();
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            hadChord
+                                                ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
+                                                : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
+                                          ),
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    }
+                                  },
                                 ),
                               ],
                             ),
@@ -3394,6 +3386,7 @@ class _DeleteAllChordsButton extends StatelessWidget {
 
 /// Botón y menú de opciones para gestionar acordes completos según el fuelle
 /// colocado inmediatamente a la derecha del control de BPM.
+// ignore: unused_element
 class _CompleteChordsButton extends ConsumerWidget {
   final int accordionNumber;
   final bool hasYellowDecisions;
@@ -4321,61 +4314,6 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     color: context.palette.tintBlueText,
                   ),
                 ),
-                Container(
-                  width: 1,
-                  height: 18,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: context.palette.border,
-                ),
-                // Selector de métrica: 2/4, 3/4, 4/4
-                for (final beats in const [2, 3, 4]) ...[
-                  Builder(
-                    builder: (context) {
-                      final currentBeats = state.measures.isNotEmpty
-                          ? state.measures.first.beats.length
-                          : 4;
-                      final isSel = currentBeats == beats;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 3),
-                        child: InkWell(
-                          key: ValueKey('compas_timesig_${beats}_4'),
-                          borderRadius: BorderRadius.circular(5),
-                          onTap: () => notifier.setCompasBeatsPerBar(beats),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSel
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.primary.withValues(alpha: 0.16)
-                                  : context.palette.surface,
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: isSel
-                                    ? Theme.of(context).colorScheme.primary
-                                    : context.palette.border,
-                                width: isSel ? 1.2 : 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              '$beats/4',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                color: isSel
-                                    ? Theme.of(context).colorScheme.primary
-                                    : context.palette.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
               ],
             ),
             ),

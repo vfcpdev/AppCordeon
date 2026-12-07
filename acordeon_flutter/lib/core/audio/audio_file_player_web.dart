@@ -7,7 +7,7 @@ import 'package:web/web.dart' as web;
 
 import 'audio_file_player_interface.dart';
 
-AudioFilePlayer getAudioFilePlayer() => WebAudioFilePlayer();
+AudioFilePlayer getAudioFilePlayer({int trackSlot = 0}) => WebAudioFilePlayer();
 
 /// Reproduce el archivo cargado usando un elemento `<audio>` con un Blob URL.
 /// No requiere plugins: funciona en cualquier navegador moderno.

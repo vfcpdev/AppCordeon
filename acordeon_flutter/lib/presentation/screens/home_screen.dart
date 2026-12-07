@@ -140,14 +140,29 @@ class HomeScreen extends ConsumerWidget {
                                                 : null,
                                           ),
                                           const SizedBox(width: 6),
-                                          if (!isCompas2Undocked)
-                                            const MeasureGridWithChordQualityWidget(
-                                              accordionNumber: 2,
-                                              width:
-                                                  CompasCardMetrics.gridWidth * 0.95,
-                                            )
-                                          else
-                                            _buildDockPlaceholder(context, 2, notifier),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const TrackInfoCardWidget(
+                                                accordionNumber: 2,
+                                              ),
+                                              if (!isCompas2Undocked)
+                                                const MeasureGridWithChordQualityWidget(
+                                                  accordionNumber: 2,
+                                                  width:
+                                                      CompasCardMetrics.gridWidth *
+                                                      0.95,
+                                                )
+                                              else
+                                                _buildDockPlaceholder(
+                                                  context,
+                                                  2,
+                                                  notifier,
+                                                ),
+                                            ],
+                                          ),
                                           const SizedBox(width: 10),
                                         ],
                                       ],
