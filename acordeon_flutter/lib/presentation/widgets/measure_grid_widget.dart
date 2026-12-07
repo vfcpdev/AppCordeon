@@ -4,6 +4,7 @@ import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/audio_transport_constants.dart';
 import '../../core/constants/enums.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/text/chord_text_fitter.dart';
@@ -760,8 +761,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: SizedBox(
-                        width: effectiveWidth > 380 ? effectiveWidth : 380,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: effectiveWidth > 380 ? effectiveWidth : 380,
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -790,13 +793,15 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     onTap: notifier.toggleSustainCompasChord,
                                     borderRadius: BorderRadius.circular(6),
                                     child: Container(
-                                      width: 29.0,
-                                      height: 29.0,
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
                                       decoration: BoxDecoration(
                                         color: state.sustainCompasChord
                                             ? const Color(0xFF0284C7)
                                             : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: state.sustainCompasChord
                                               ? const Color(0xFF0369A1)
@@ -809,7 +814,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           state.sustainCompasChord
                                               ? FontAwesomeIcons.infinity
                                               : FontAwesomeIcons.one,
-                                          size: 13.0,
+                                          size: 20.0,
                                           color: state.sustainCompasChord
                                               ? Colors.white
                                               : context.palette.textMuted,
@@ -844,13 +849,15 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         : null,
                                     borderRadius: BorderRadius.circular(6),
                                     child: Container(
-                                      width: 29.0,
-                                      height: 29.0,
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
                                       decoration: BoxDecoration(
                                         color: state.isMultiBeatAssignmentMode
                                             ? const Color(0xFF7C3AED)
                                             : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: state.isMultiBeatAssignmentMode
                                               ? const Color(0xFF6D28D9)
@@ -861,7 +868,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       child: Center(
                                         child: FaIcon(
                                           FontAwesomeIcons.squareCheck,
-                                          size: 14.0,
+                                          size: 20.0,
                                           color: canToggleMultiBeatAssignment
                                               ? (state.isMultiBeatAssignmentMode
                                                   ? Colors.white
@@ -938,11 +945,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       },
                                       borderRadius: BorderRadius.circular(6),
                                       child: Container(
-                                        width: 29.0,
-                                        height: 29.0,
+                                        width: AudioTransportConstants
+                                            .loadAudioButtonSize,
+                                        height: AudioTransportConstants
+                                            .loadAudioButtonSize,
                                         decoration: BoxDecoration(
                                           color: context.palette.tintBlue,
-                                          borderRadius: BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(8),
                                           border: Border.all(
                                             color: const Color(0xFF38BDF8),
                                             width: 0.8,
@@ -951,7 +960,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         child: const Center(
                                           child: FaIcon(
                                             FontAwesomeIcons.objectGroup,
-                                            size: 13.0,
+                                            size: 20.0,
                                             color: Color(0xFF0284C7),
                                           ),
                                         ),
@@ -973,13 +982,15 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       onTap: notifier.toggleAllBeatMarks,
                                       borderRadius: BorderRadius.circular(6),
                                       child: Container(
-                                        width: 29.0,
-                                        height: 29.0,
+                                        width: AudioTransportConstants
+                                            .loadAudioButtonSize,
+                                        height: AudioTransportConstants
+                                            .loadAudioButtonSize,
                                         decoration: BoxDecoration(
                                           color: allMarked
                                               ? const Color(0xFF2563EB)
                                               : context.palette.surfaceSunken,
-                                          borderRadius: BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(8),
                                           border: Border.all(
                                             color: allMarked
                                                 ? const Color(0xFF1D4ED8)
@@ -990,7 +1001,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         child: Center(
                                           child: FaIcon(
                                             FontAwesomeIcons.checkDouble,
-                                            size: 13.0,
+                                            size: 20.0,
                                             color: allMarked
                                                 ? Colors.white
                                                 : const Color(0xFF2563EB),
@@ -3185,11 +3196,11 @@ class _BeatBellowsArrows extends StatelessWidget {
               child: Stack(
                 children: [
                   Container(
-                    width: 29.0,
-                    height: 29.0,
+                    width: AudioTransportConstants.loadAudioButtonSize,
+                    height: AudioTransportConstants.loadAudioButtonSize,
                     decoration: BoxDecoration(
                       color: isPull ? const Color(0xFF16A34A) : context.palette.surfaceSunken,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isPull
                             ? const Color(0xFF16A34A)
@@ -3244,8 +3255,8 @@ class _BeatBellowsArrows extends StatelessWidget {
               child: Stack(
                 children: [
                   Container(
-                    width: 29.0,
-                    height: 29.0,
+                    width: AudioTransportConstants.loadAudioButtonSize,
+                    height: AudioTransportConstants.loadAudioButtonSize,
                     decoration: BoxDecoration(
                       color: isPush ? const Color(0xFFDC2626) : context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(6),
@@ -3358,11 +3369,11 @@ class _DeleteAllChordsButton extends StatelessWidget {
         onTapDown: (_) => onTap(),
         behavior: HitTestBehavior.opaque,
         child: Container(
-          width: 29.0,
-          height: 29.0,
+          width: AudioTransportConstants.loadAudioButtonSize,
+          height: AudioTransportConstants.loadAudioButtonSize,
           decoration: BoxDecoration(
             color: isEnabled ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isEnabled ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
               width: 0.8,
@@ -3469,13 +3480,13 @@ class _CompleteChordsButton extends ConsumerWidget {
       elevation: 6,
       onSelected: (val) => _handleAction(context, ref, val),
       child: Container(
-        width: 29.0,
-        height: 29.0,
+        width: AudioTransportConstants.loadAudioButtonSize,
+        height: AudioTransportConstants.loadAudioButtonSize,
         decoration: BoxDecoration(
           color: hasYellowDecisions
               ? context.palette.tintAmber
               : context.palette.surfaceSunken,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: hasYellowDecisions
                 ? const Color(0xFFEAB308)
@@ -3488,7 +3499,7 @@ class _CompleteChordsButton extends ConsumerWidget {
           children: [
             FaIcon(
               FontAwesomeIcons.checkDouble,
-              size: 13.5,
+              size: 20.0,
               color: hasYellowDecisions
                   ? const Color(0xFFB45309)
                   : const Color(0xFF0284C7),
@@ -3793,11 +3804,11 @@ class _AutoChordDetectButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: Container(
-          width: 29.0,
-          height: 29.0,
+          width: AudioTransportConstants.loadAudioButtonSize,
+          height: AudioTransportConstants.loadAudioButtonSize,
           decoration: BoxDecoration(
             color: isActive ? activeBg : context.palette.surfaceSunken,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isActive ? activeBorder : context.palette.border,
               width: 0.8,
@@ -3806,7 +3817,7 @@ class _AutoChordDetectButton extends StatelessWidget {
           child: Center(
             child: FaIcon(
               FontAwesomeIcons.bolt,
-              size: 13.5,
+              size: 20.0,
               color: isActive ? Colors.white : context.palette.textMuted,
             ),
           ),
