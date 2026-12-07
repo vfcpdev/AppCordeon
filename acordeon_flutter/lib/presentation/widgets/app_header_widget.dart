@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../core/constants/enums.dart';
+import '../controllers/accordion_controller.dart';
 import '../controllers/theme_controller.dart';
 import 'music_theory_dialog.dart';
 
@@ -12,6 +14,10 @@ class AppHeaderWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final notation = ref.watch(
+      accordionSimulatorProvider.select((s) => s.notation),
+    );
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Container(
       width: double.infinity,
@@ -145,13 +151,47 @@ class AppHeaderWidget extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: palette.border),
                     ),
-                    child: FaIcon(
+       e              child: FaIcon(
                       isDark ? FontAwesomeIcons.sun : FontAwesomeIcons.moon,
                       size: 12,
                       color: palette.textSecondary,
                     ),
                   ),
                 ),
+              ),
+
+              const SizedBox(width: 6),
+
+              // Toggle de notación Latina / Alemana a la derecha del botón de tema
+              ToggleButtons(
+                key: const ValueKey('free_chord_notation_toggle'),
+                direction: Axis.horizontal,
+                isSelected: [
+                  notation == NotationMode.latina,
+                  notation == NotationMode.alemana,
+                ],
+                onPressed: (idx) {
+                  notifier.setNotation(
+                    idx == 0 ? NotationMode.latina : NotationMode.alemana,
+                  );
+                },
+                borderRadius: BorderRadius.circular(8),
+                selectedColor: palette.onSolidAccent,
+                color: palette.textSecondary,
+                fillColor: const Color(0xFF0284C7),
+                borderColor: palette.border,
+                selectedBorderColor: const Color(0xFF0284C7),
+                constraints: const BoxConstraints.tightFor(width: 52, height: 26),
+                children: const [
+                  Text(
+                    'Latina',
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Alemana',
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+                  ),
+                ],
               ),
             ],
           ),
