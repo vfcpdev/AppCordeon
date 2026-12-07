@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
+'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -457,6 +457,12 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                     message: 'Quitar de la lista',
                                                     child: InkWell(
                                                       onTap: () {
+                                                        if (state.loadedAudioFileName ==
+                                                            name) {
+                                                          notifier.stopAudio();
+                                                          notifier
+                                                              .clearAudioReport();
+                                                        }
                                                         setState(() {
                                                           _appPlaylist.removeAt(
                                                             idx,
