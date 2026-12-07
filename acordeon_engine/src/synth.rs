@@ -883,4 +883,45 @@ mod tests {
         assert!(peak(&buf) > 0.01);
         synth.apply_command(SynthCommand::NoteOff(55));
     }
+
+    #[test]
+    fn dual_tracks_mix_simultaneously() {
+        let sr = 44_100.0;
+        let n = 44_100; // 1 segundo
+        let tone_a: Vec<f32> = (0..n)
+            .map(|i| (2.0 * std::f32::consts::PI * 440.0 * (i as f32) / sr).sin() * 0.25)
+            .collect();
+        let tone_b: Vec<f32> = (0..n)
+            .map(|i| (2.0 * std::f32::consts::PI * 660.0 * (i as f32) / sr).sin() * 0.25)
+            .collect();
+
+        let mut synth = AccordionSynth::new(sr);
+        let d0 = synth.track_slot_load_pcm(0, tone_a.clone(), sr);
+        let d1 = synth.track_slot_load_pcm(1, tone_b.clone(), sr);
+        assert!((d0 - 1.0).abs() < 0.01);
+        assert!((d1 - 1.0).abs() < 0.01);
+
+        // Solo slot 0
+        synth.track_slot_play(0);
+        let only_0 = render(&mut synth, 4_410);
+        assert!(peak(&only_0) > 0.1);
+        assert!(synth.track_slot_position(0) > 0.05);
+        assert_eq!(synth.track_slot_position(1), 0.0);
+
+        // Ambos slots simultáneos (0 y 1)
+        synth.track_slot_seek(0, 0.0);
+        synth.track_slot_play(0);
+        synth.track_slot_play(1);
+        let both = render(&mut synth, 4_410);
+        assert!(synth.track_slot_position(0) > 0.05);
+        assert!(synth.track_slot_position(1) > 0.05);
+
+        // La mezcla de ambos difiere de solo slot 0
+        let diff: f32 = both
+            .iter()
+            .zip(only_0.iter())
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0, f32::max);
+        assert!(diff > 0.05, "la pista 2 no se mezcló en la salida ({diff})");
+    }
 }
