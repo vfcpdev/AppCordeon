@@ -1723,9 +1723,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void clearAudioReport() {
     stopAudio();
     _loadedAudioBytes = null;
+    activeSavedAnalysisId = null;
     // Invalida hidrataciones pendientes de la pista cerrada.
     _audioLoadGeneration++;
-    state = state.copyWith(clearAudio: true, isPlayingAudio: false);
+    state = state.copyWith(
+      clearAudio: true,
+      isPlayingAudio: false,
+      currentAudioTime: 0.0,
+      totalAudioDuration: 0.0,
+    );
   }
 
   void updateAudioKey(int rootMod, String mode) {

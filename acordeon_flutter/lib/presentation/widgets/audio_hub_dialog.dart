@@ -458,8 +458,10 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                     child: InkWell(
                                                       onTap: () {
                                                         if (state.loadedAudioFileName ==
-                                                            name) {
-                                                          notifier.stopAudio();
+                                                                name ||
+                                                            _selectedBankFile
+                                                                    ?.path ==
+                                                                f.path) {
                                                           notifier
                                                               .clearAudioReport();
                                                         }
