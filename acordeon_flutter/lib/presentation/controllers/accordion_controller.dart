@@ -7454,20 +7454,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
     if (state.detectorMode || state.isPlayingScale) return null;
+    final fc = state.freeChordFor(accordionNumber);
+    final isIndA2 = accordionNumber == 2 && state.isIndependentA2Active;
+    final isFixed = state.isFreeChordFixedFor(accordionNumber);
     final compasChord = state.activeCompasChord;
     final Set<int> pcs;
-    if (state.syncDiapason &&
-        !state.isFreeChordFixed &&
-        !state.isFreeChordBeingEdited &&
+    if (!isIndA2 &&
+        state.syncDiapason &&
+        !isFixed &&
+        !fc.isBeingEdited &&
         compasChord.isNotEmpty) {
       pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
-    } else if (state.freeChordRoot >= 0) {
+    } else if (fc.root >= 0) {
       pcs = ChordCatalog.notesFor(
-        root: state.freeChordRoot,
-        type: state.freeChordType,
-        extension: state.freeChordFourth,
+        root: fc.root,
+        type: fc.type,
+        extension: fc.fourth,
       ).map((n) => n % 12).toSet();
-    } else if (compasChord.isNotEmpty) {
+    } else if (!isIndA2 && compasChord.isNotEmpty) {
       pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
     } else {
       return null;
@@ -7481,8 +7485,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows: BellowsMode.both,
       maxButtons: pcs.length == 1 ? 1 : 5,
     );
-    final custom = compasChord.isNotEmpty
-        ? getCustomVoicings(compasChord, accordionNumber: accordionNumber)
+    final customKey = (isIndA2 && fc.root >= 0)
+        ? '${ChordCatalog.latinRootNames[fc.root]}${fc.type == 'maj' || fc.type.isEmpty ? '' : ' ${fc.type}'}'
+        : compasChord;
+    final custom = customKey.isNotEmpty
+        ? getCustomVoicings(customKey, accordionNumber: accordionNumber)
         : const <ChordVoicing>[];
     final voicings = <ChordVoicing>[
       ...custom.whereType<ChordVoicing>(),
@@ -7517,8 +7524,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         return midis;
       }
     }
-    if (state.freeChordRoot >= 0) {
-      final notes = _freeChordCoordinator.calculateNotes(state.freeChord);
+    final fc = state.freeChordFor(accordionNumber);
+    if (fc.root >= 0) {
+      final notes = _freeChordCoordinator.calculateNotes(fc);
       if (notes.isNotEmpty) {
         final sorted = List<int>.from(notes)..sort();
         return sorted;
@@ -7964,15 +7972,17 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
     ),
   );
-  final freeChordRoot = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordRoot),
+  final isIndA2 = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => accordionNumber == 2 && s.isIndependentA2Active,
+    ),
   );
-  final freeChordType = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordType),
+  final freeChord = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
   );
-  final freeChordFourth = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFourth),
-  );
+  final freeChordRoot = freeChord.root;
+  final freeChordType = freeChord.type;
+  final freeChordFourth = freeChord.fourth;
   final detectorMode = ref.watch(
     accordionSimulatorProvider.select((s) => s.detectorMode),
   );
@@ -7993,11 +8003,11 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   );
 
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+    accordionSimulatorProvider.select(
+      (s) => s.isFreeChordFixedFor(accordionNumber),
+    ),
   );
-  final isFreeChordBeingEdited = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
-  );
+  final isFreeChordBeingEdited = freeChord.isBeingEdited;
 
   final generated = freeChordRoot >= 0
       ? ChordCatalog.notesFor(
@@ -8037,7 +8047,8 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final Set<int> baseChordPcs;
   if (detectorMode) {
     baseChordPcs = const <int>{};
-  } else if (syncDiapason &&
+  } else if (!isIndA2 &&
+      syncDiapason &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasPcs.isNotEmpty) {
@@ -8045,7 +8056,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   } else {
     baseChordPcs =
         (freeChordRoot >= 0 &&
-            (isFreeChordFixed || !isPlaying || !syncDiapason))
+            (isFreeChordFixed || !isPlaying || !syncDiapason || isIndA2))
         ? generated.map((n) => n % 12).toSet()
         : const <int>{};
   }
@@ -8160,30 +8171,33 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   ref,
   accordionNumber,
 ) {
+  final isIndA2 = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => accordionNumber == 2 && s.isIndependentA2Active,
+    ),
+  );
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+    accordionSimulatorProvider.select(
+      (s) => s.isFreeChordFixedFor(accordionNumber),
+    ),
   );
-  final isFreeChordBeingEdited = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
+  final freeChord = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
   );
+  final isFreeChordBeingEdited = freeChord.isBeingEdited;
   final compasChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.activeCompasChord),
   );
-  final freeChordRoot = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordRoot),
-  );
-  final freeChordType = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordType),
-  );
-  final freeChordFourth = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFourth),
-  );
+  final freeChordRoot = freeChord.root;
+  final freeChordType = freeChord.type;
+  final freeChordFourth = freeChord.fourth;
 
   Set<int> pcs;
-  if (syncDiapason &&
+  if (!isIndA2 &&
+      syncDiapason &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasChord.isNotEmpty) {
@@ -8194,7 +8208,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       type: freeChordType,
       extension: freeChordFourth,
     ).map((n) => n % 12).toSet();
-  } else if (compasChord.isNotEmpty) {
+  } else if (!isIndA2 && compasChord.isNotEmpty) {
     pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
   } else {
     pcs = const <int>{};

@@ -10,11 +10,13 @@ class ChordModifiersPanel extends ConsumerWidget {
   static double savedLeft = 420.0;
   static double savedTop = 140.0;
 
+  final int accordionNumber;
   final VoidCallback onClose;
   final void Function(Offset delta) onDragDelta;
 
   const ChordModifiersPanel({
     super.key,
+    this.accordionNumber = 1,
     required this.onClose,
     required this.onDragDelta,
   });
@@ -23,6 +25,7 @@ class ChordModifiersPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final state = ref.watch(accordionSimulatorProvider);
+    final fc = state.freeChordFor(accordionNumber);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Material(
@@ -102,52 +105,51 @@ class ChordModifiersPanel extends ConsumerWidget {
                     context: context,
                     sigla: '7',
                     tooltip: 'Séptima dominante',
-                    isActive: state.freeChordFourth == 'dom7',
+                    isActive: fc.fourth == 'dom7',
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('dom7'),
+                    onTap: () => notifier.setFreeChordFourth('dom7', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: 'maj7',
                     tooltip: 'Séptima mayor',
-                    isActive: state.freeChordFourth == 'maj7',
+                    isActive: fc.fourth == 'maj7',
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('maj7'),
+                    onTap: () => notifier.setFreeChordFourth('maj7', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '6',
                     tooltip: 'Sexta mayor',
-                    isActive: state.freeChordFourth == 'maj6',
+                    isActive: fc.fourth == 'maj6',
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('maj6'),
+                    onTap: () => notifier.setFreeChordFourth('maj6', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: 'add9',
                     tooltip: 'Novena añadida',
-                    isActive: state.freeChordFourth == 'add9',
+                    isActive: fc.fourth == 'add9',
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('add9'),
+                    onTap: () => notifier.setFreeChordFourth('add9', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '8',
                     tooltip: 'Octava añadida',
-                    isActive: state.freeChordFourth == 'octave',
+                    isActive: fc.fourth == 'octave',
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('octave'),
+                    onTap: () => notifier.setFreeChordFourth('octave', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '—',
                     tooltip: 'Sin extensión',
                     isActive:
-                        state.freeChordRoot >= 0 &&
-                        (state.freeChordFourth == 'none' ||
-                            state.freeChordFourth.isEmpty),
+                        fc.root >= 0 &&
+                        (fc.fourth == 'none' || fc.fourth.isEmpty),
                     activeColor: const Color(0xFF7C3AED),
-                    onTap: () => notifier.setFreeChordFourth('none'),
+                    onTap: () => notifier.setFreeChordFourth('none', accordionNumber: accordionNumber),
                   ),
                 ],
               ),
@@ -168,41 +170,34 @@ class ChordModifiersPanel extends ConsumerWidget {
                     sigla: '—',
                     tooltip: 'Fundamental (sin bajo alterado)',
                     isActive:
-                        state.freeChordRoot >= 0 &&
-                        (state.freeChordBass.isEmpty ||
-                            state.freeChordBass == 'none'),
+                        fc.root >= 0 &&
+                        (fc.bass.isEmpty || fc.bass == 'none'),
                     activeColor: const Color(0xFF0D9488),
-                    onTap: () => notifier.setFreeChordBass(''),
+                    onTap: () => notifier.setFreeChordBass('', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '/3',
                     tooltip: '1ª Inversión (Bajo en 3ra)',
-                    isActive:
-                        state.freeChordBass == '3' ||
-                        state.freeChordBass == '/3',
+                    isActive: fc.bass == '3' || fc.bass == '/3',
                     activeColor: const Color(0xFF0D9488),
-                    onTap: () => notifier.setFreeChordBass('3'),
+                    onTap: () => notifier.setFreeChordBass('3', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '/5',
                     tooltip: '2ª Inversión (Bajo en 5ta)',
-                    isActive:
-                        state.freeChordBass == '5' ||
-                        state.freeChordBass == '/5',
+                    isActive: fc.bass == '5' || fc.bass == '/5',
                     activeColor: const Color(0xFF0D9488),
-                    onTap: () => notifier.setFreeChordBass('5'),
+                    onTap: () => notifier.setFreeChordBass('5', accordionNumber: accordionNumber),
                   ),
                   _buildOptionButton(
                     context: context,
                     sigla: '/7',
                     tooltip: '3ª Inversión (Bajo en 7ma)',
-                    isActive:
-                        state.freeChordBass == '7' ||
-                        state.freeChordBass == '/7',
+                    isActive: fc.bass == '7' || fc.bass == '/7',
                     activeColor: const Color(0xFF0D9488),
-                    onTap: () => notifier.setFreeChordBass('7'),
+                    onTap: () => notifier.setFreeChordBass('7', accordionNumber: accordionNumber),
                   ),
                 ],
               ),

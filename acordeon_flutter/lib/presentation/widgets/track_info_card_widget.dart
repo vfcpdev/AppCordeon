@@ -162,6 +162,59 @@ class TrackInfoCardWidget extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(width: 6),
+
+          // ─── Botón Ind: acordes independientes entre Diapasón 1 y 2 ─────
+          Tooltip(
+            message: state.isIndependentA2Active
+                ? 'Ind activo: cada diapasón construye su acorde de forma independiente'
+                : 'Activar Ind: construir acordes independientes en cada diapasón',
+            child: InkWell(
+              key: const ValueKey('track_independent_a2_btn'),
+              onTap: notifier.toggleIndependentA2,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: state.isIndependentA2Active
+                      ? const Color(0xFF0D9488)
+                      : context.palette.surfaceMuted,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: state.isIndependentA2Active
+                        ? const Color(0xFF0F766E)
+                        : context.palette.border,
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.sliders,
+                      size: 18,
+                      color: state.isIndependentA2Active
+                          ? Colors.white
+                          : context.palette.textMuted,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Ind',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: state.isIndependentA2Active
+                            ? Colors.white
+                            : context.palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
 
           // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────

@@ -178,4 +178,89 @@ void main() {
     expect(updatedText, contains('Do#'));
     expect(updatedText, contains('Mi'));
   });
+
+  test('Ind es mutuamente excluyente con Tras y permite acordes independientes en A1 y A2', () {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    // A1 construye Do Mayor (0)
+    notifier.setFreeChordRoot(0);
+    // Activar Tras y luego Ind: Ind debe desactivar Tras y heredar Do si A2 estaba vacío
+    notifier.toggleTransposeA2();
+    expect(container.read(accordionSimulatorProvider).isTransposeA2Active, isTrue);
+
+    notifier.toggleIndependentA2();
+    var state = container.read(accordionSimulatorProvider);
+    expect(state.isIndependentA2Active, isTrue);
+    expect(state.isTransposeA2Active, isFalse);
+    expect(state.freeChord2.root, 0);
+
+    // En modo Ind, cambiar A2 a Sol menor (root 7, min) no altera A1 (Do Mayor)
+    notifier.setFreeChordRoot(7, accordionNumber: 2);
+    notifier.setFreeChordType('min', accordionNumber: 2);
+
+    state = container.read(accordionSimulatorProvider);
+    expect(state.freeChord.root, 0);
+    expect(state.freeChord.type, 'maj');
+    expect(state.freeChord2.root, 7);
+    expect(state.freeChord2.type, 'min');
+
+    // Pitch classes independientes por diapasón
+    expect(container.read(activeChordPitchClassesProvider(1)), {0, 4, 7});
+    expect(container.read(activeChordPitchClassesProvider(2)), {7, 10, 2});
+
+    // Reproducir en A2 toca las notas de Sol menor, no de Do Mayor
+    spy.notesOn.clear();
+    notifier.playFreeChord(accordionNumber: 2);
+    expect(spy.notesOn.map((m) => m % 12).toSet(), {7, 10, 2});
+  });
+
+  testWidgets('TonicNotesMatrixWidget del Acordeón 2 edita su propio acorde en modo Ind sin alterar A1', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TonicNotesMatrixWidget(accordionNumber: 2),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final element = tester.element(find.byType(TonicNotesMatrixWidget));
+    final container = ProviderScope.containerOf(element);
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+
+    notifier.setFreeChordRoot(0); // Do Mayor en A1
+    notifier.toggleIndependentA2();
+    await tester.pumpAndSettle();
+
+    // Tocar Fa (5) en la matriz de tónicas del Acordeón 2
+    await tester.tap(find.byKey(const ValueKey('tonic_matrix_btn_5')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    final state = container.read(accordionSimulatorProvider);
+    expect(state.freeChord.root, 0); // A1 sigue en Do
+    expect(state.freeChord2.root, 5); // A2 cambió a Fa
+
+    final bannerText = tester
+        .widget<Text>(find.byKey(const ValueKey('tonic_chord_header_banner_2')))
+        .textSpan!
+        .toPlainText();
+    expect(bannerText, contains('Fa'));
+    expect(bannerText, contains('La'));
+    expect(bannerText, contains('Do'));
+  });
 }

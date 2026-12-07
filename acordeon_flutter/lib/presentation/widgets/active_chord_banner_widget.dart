@@ -52,6 +52,10 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     final notation = state.notation;
     final isLatin = notation != NotationMode.alemana;
 
+    final fc = state.freeChordFor(accordionNumber);
+    final isIndA2 = accordionNumber == 2 && state.isIndependentA2Active;
+    final isFixed = state.isFreeChordFixedFor(accordionNumber);
+
     String chordLabel = customChord ?? '';
     final transposed = (chordLabel.isEmpty &&
             accordionNumber == 2 &&
@@ -63,18 +67,18 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     }
     if (chordLabel.isEmpty) {
       // 1. Acorde activo en el Compás (seleccionado o reproduciéndose)
-      final compasChord = state.activeCompasChord;
+      final compasChord = isIndA2 ? '' : state.activeCompasChord;
       final formattedCompasChord = compasChord.isNotEmpty
           ? ChordCatalog.formatChordForNotation(compasChord, notation)
           : '';
 
       // 2. Acorde del constructor armónico si la tónica está definida (root >= 0)
-      final formattedFreeChord = state.freeChordRoot >= 0
+      final formattedFreeChord = fc.root >= 0
           ? ChordCatalog.symbolFor(
-              root: state.freeChordRoot,
-              type: state.freeChordType.isNotEmpty ? state.freeChordType : 'maj',
-              extension: state.freeChordFourth,
-              bass: state.freeChordBass,
+              root: fc.root,
+              type: fc.type.isNotEmpty ? fc.type : 'maj',
+              extension: fc.fourth,
+              bass: fc.bass,
               latin: isLatin,
               display: true,
             )
@@ -86,16 +90,19 @@ class ActiveChordBannerWidget extends ConsumerWidget {
           ? detectedChord.formattedSymbol(notation)
           : '';
 
-      if (state.syncDiapason &&
-          !state.isFreeChordFixed &&
-          !state.isFreeChordBeingEdited &&
+      if (!isIndA2 &&
+          state.syncDiapason &&
+          !isFixed &&
+          !fc.isBeingEdited &&
           formattedCompasChord.isNotEmpty) {
         chordLabel = formattedCompasChord;
       } else if (formattedFreeChord.isNotEmpty) {
         chordLabel = formattedFreeChord;
       } else if (formattedDetectedChord.isNotEmpty) {
         chordLabel = formattedDetectedChord;
-      } else if (state.syncDiapason && formattedCompasChord.isNotEmpty) {
+      } else if (!isIndA2 &&
+          state.syncDiapason &&
+          formattedCompasChord.isNotEmpty) {
         chordLabel = formattedCompasChord;
       }
     }
@@ -166,10 +173,8 @@ class ActiveChordBannerWidget extends ConsumerWidget {
             _ChordModifiersToggleButton(
               accordionNumber: accordionNumber,
               hasActiveModifiers:
-                  (state.freeChordFourth.isNotEmpty &&
-                      state.freeChordFourth != 'none') ||
-                  (state.freeChordBass.isNotEmpty &&
-                      state.freeChordBass != 'none'),
+                  (fc.fourth.isNotEmpty && fc.fourth != 'none') ||
+                  (fc.bass.isNotEmpty && fc.bass != 'none'),
             ),
             const SizedBox(width: 4),
             SegmentedButton<bool>(
@@ -184,7 +189,10 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                   noteOnlyCtrl.setNoteOnly(nextNoteOnly);
                   ref
                       .read(accordionSimulatorProvider.notifier)
-                      .syncNoteOnlyMode(nextNoteOnly);
+                      .syncNoteOnlyMode(
+                        nextNoteOnly,
+                        accordionNumber: accordionNumber,
+                      );
                 }
               },
               showSelectedIcon: false,
@@ -239,6 +247,7 @@ class _ChordModifiersToggleButtonState
           top: panelTop,
           left: panelLeft,
           child: ChordModifiersPanel(
+            accordionNumber: widget.accordionNumber,
             onClose: () {
               entry.remove();
               if (_overlayEntry == entry) {

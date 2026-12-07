@@ -59,7 +59,9 @@ class DiapasonWidget extends ConsumerWidget {
     );
 
     final isFreeChordBeingEdited = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).isBeingEdited,
+      ),
     );
     final isClearSynced = ref.watch(
       accordionSimulatorProvider.select((s) => s.isClearSynced),
@@ -119,10 +121,11 @@ class DiapasonWidget extends ConsumerWidget {
             behavior: HitTestBehavior.translucent,
             onSecondaryTap: () {
               final s = ref.read(accordionSimulatorProvider);
+              final fc = s.freeChordFor(accordionNumber);
               final chordLabel = s.sustainedVisualChord.isNotEmpty
                   ? s.sustainedVisualChord
-                  : (s.freeChordRoot >= 0
-                        ? '${ChordCatalog.latinRootNames[s.freeChordRoot]}${s.freeChordType == 'maj' ? '' : ' ${s.freeChordType}'}'
+                  : (fc.root >= 0
+                        ? '${ChordCatalog.latinRootNames[fc.root]}${fc.type == 'maj' ? '' : ' ${fc.type}'}'
                         : '');
               if (chordLabel.isEmpty) return;
               double panelLeft = VoicingCarouselDialog.savedLeft ?? 24;
@@ -419,10 +422,14 @@ class DiapasonWidget extends ConsumerWidget {
       accordionSimulatorProvider.select((s) => s.detectorMode),
     );
     final freeChordOctave = ref.watch(
-      accordionSimulatorProvider.select((s) => s.freeChordOctave),
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).octave,
+      ),
     );
     final isFreeChordFixed = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+      accordionSimulatorProvider.select(
+        (s) => s.isFreeChordFixedFor(accordionNumber),
+      ),
     );
     final isPlayingScale = ref.watch(
       accordionSimulatorProvider.select((s) => s.isPlayingScale),

@@ -14,8 +14,9 @@ import 'active_chord_banner_widget.dart';
 ///   - Poscondición {Q}: `state.freeChordType == quality.value`.
 class ChordQualitySelectorWidget extends ConsumerWidget {
   static const double layoutWidth = 0;
+  final int accordionNumber;
 
-  const ChordQualitySelectorWidget({super.key});
+  const ChordQualitySelectorWidget({super.key, this.accordionNumber = 1});
 
   static const qualities = [
     (symbol: 'M', name: 'Mayor', value: 'maj'),
@@ -29,7 +30,9 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedValue = ref.watch(
-      accordionSimulatorProvider.select((state) => state.freeChordType),
+      accordionSimulatorProvider.select(
+        (state) => state.freeChordFor(accordionNumber).type,
+      ),
     );
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
@@ -53,7 +56,10 @@ class ChordQualitySelectorWidget extends ConsumerWidget {
                         : () {
                             final willDeactivate =
                                 selectedValue == quality.value;
-                            notifier.setFreeChordType(quality.value);
+                            notifier.setFreeChordType(
+                              quality.value,
+                              accordionNumber: accordionNumber,
+                            );
                             if (willDeactivate) {
                               ref
                                   .read(noteOnlyModeProvider.notifier)

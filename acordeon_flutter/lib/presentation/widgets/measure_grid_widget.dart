@@ -240,11 +240,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       }
     }
 
+    final fc = state.freeChordFor(widget.accordionNumber);
     final constructorChord = ChordCatalog.symbolFor(
-      root: state.freeChordRoot,
-      type: state.freeChordType,
-      extension: state.freeChordFourth,
-      bass: state.freeChordBass,
+      root: fc.root,
+      type: fc.type,
+      extension: fc.fourth,
+      bass: fc.bass,
       latin: state.notation != NotationMode.alemana,
     );
     final hasSelectedCell =
@@ -1761,6 +1762,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final transposed = (!isPrimary && state.isTransposeA2Active)
         ? ref.watch(transposedA2ChordResultProvider)
         : null;
+    final fc = state.freeChordFor(widget.accordionNumber);
+    final isIndA2 = !isPrimary && state.isIndependentA2Active;
 
     if (transposed != null) {
       targetChord = transposed.formattedSymbol(notation);
@@ -1768,7 +1771,17 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           ? transposed.pitchClasses
           : ChordCatalog.pitchClassesForChordSymbol(targetChord);
       contextLabel = 'Tras';
-    } else if (activeBeat != null && activeBeat.chord.trim().isNotEmpty) {
+    } else if (isIndA2 && fc.root >= 0) {
+      targetChord = ChordCatalog.symbolFor(
+        root: fc.root,
+        type: fc.type.isNotEmpty ? fc.type : 'maj',
+        extension: fc.fourth,
+        bass: fc.bass,
+        latin: isLatin,
+        display: true,
+      );
+      contextLabel = 'Ind';
+    } else if (!isIndA2 && activeBeat != null && activeBeat.chord.trim().isNotEmpty) {
       targetChord = activeBeat.chord.trim();
       targetBellows = activeBeat.bellows != BellowsMode.both
           ? activeBeat.bellows

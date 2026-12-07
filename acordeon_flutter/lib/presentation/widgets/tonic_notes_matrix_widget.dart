@@ -76,7 +76,8 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 1.5),
                     child: Row(
                       children: row.map((rootIndex) {
-                        final isSelected = state.freeChordRoot == rootIndex;
+                        final fc = state.freeChordFor(accordionNumber);
+                        final isSelected = fc.root == rootIndex;
                         final rootName = rootNames[rootIndex];
 
                         return Expanded(
@@ -89,6 +90,7 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                 onTap: () => notifier.setFreeChordRoot(
                                   rootIndex,
                                   noteOnly: isNoteOnly,
+                                  accordionNumber: accordionNumber,
                                 ),
                                 onDoubleTap: isNoteOnly
                                     ? null
@@ -97,16 +99,19 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                                                 .read(
                                                   accordionSimulatorProvider,
                                                 )
-                                                .freeChordRoot !=
+                                                .freeChordFor(accordionNumber)
+                                                .root !=
                                             rootIndex) {
                                           notifier.setFreeChordRoot(
                                             rootIndex,
                                             noteOnly: false,
+                                            accordionNumber: accordionNumber,
                                           );
                                         }
                                         final type = ref
                                             .read(accordionSimulatorProvider)
-                                            .freeChordType;
+                                            .freeChordFor(accordionNumber)
+                                            .type;
                                         final chordLabel =
                                             '$rootName${type == 'maj' || type.isEmpty ? '' : ' $type'}';
                                         double panelLeft =
@@ -205,7 +210,9 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
                       color: context.palette.surfaceSunken,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const ChordQualitySelectorWidget(),
+                    child: ChordQualitySelectorWidget(
+                      accordionNumber: accordionNumber,
+                    ),
                   ),
                 ),
               ],
