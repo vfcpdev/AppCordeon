@@ -171,18 +171,8 @@ class DiapasonButtonWidget extends StatelessWidget {
   }
 
   Widget _buildNoteContent(BuildContext context, String pushName, String pullName, bool bodyTinted) {
-    final useWhite = bodyTinted;
-    const whiteOutlineShadows = [
-      Shadow(color: Colors.white, offset: Offset(-0.8, -0.8), blurRadius: 0.8),
-      Shadow(color: Colors.white, offset: Offset(0.8, -0.8), blurRadius: 0.8),
-      Shadow(color: Colors.white, offset: Offset(-0.8, 0.8), blurRadius: 0.8),
-      Shadow(color: Colors.white, offset: Offset(0.8, 0.8), blurRadius: 0.8),
-    ];
-    final labelShadows = useWhite
-        ? whiteOutlineShadows
-        : const [
-            Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
-          ];
+    final palette = context.palette;
+    final useTintedText = bodyTinted;
 
     // Fuelle abriendo: solo muestra la nota de abrir (pull).
     if (bellowsMode == BellowsMode.pull) {
@@ -197,9 +187,8 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
-                color: useWhite ? Colors.black : const Color(0xFF15803D),
+                color: useTintedText ? palette.onSolidAccent : palette.tintGreenText,
                 height: 1.0,
-                shadows: labelShadows,
               ),
             ),
           ),
@@ -220,9 +209,8 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w900,
-                color: useWhite ? Colors.black : const Color(0xFF991B1B),
+                color: useTintedText ? palette.onSolidAccent : palette.tintRedText,
                 height: 1.0,
-                shadows: labelShadows,
               ),
             ),
           ),
@@ -230,21 +218,9 @@ class DiapasonButtonWidget extends StatelessWidget {
       );
     }
 
-    // Fuelle en Ambos: muestra ambas notas (Abre a la izquierda en azul, Cierra a la derecha en rojo).
-    final pullUseWhite = isPressed || isDetectorSelected || isChordPull;
-    final pushUseWhite = isPressed || isDetectorSelected || isChordPush;
-
-    final pullShadows = pullUseWhite
-        ? whiteOutlineShadows
-        : const [
-            Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
-          ];
-
-    final pushShadows = pushUseWhite
-        ? whiteOutlineShadows
-        : const [
-            Shadow(color: Colors.white70, offset: Offset(0, 0.5), blurRadius: 1),
-          ];
+    // Fuelle en Ambos: muestra ambas notas (Abre arriba, Cierra abajo).
+    final pullTinted = isPressed || isDetectorSelected || isChordPull;
+    final pushTinted = isPressed || isDetectorSelected || isChordPush;
 
     return SizedBox(
       width: size,
@@ -261,11 +237,10 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: pullUseWhite
-                        ? Colors.black
-                        : const Color(0xFF15803D),
+                    color: pullTinted
+                        ? palette.onSolidAccent
+                        : palette.tintGreenText,
                     height: 1.0,
-                    shadows: pullShadows,
                   ),
                 ),
               ),
@@ -274,7 +249,9 @@ class DiapasonButtonWidget extends StatelessWidget {
           Container(
             width: size * 0.62,
             height: 1,
-            color: (pullUseWhite || pushUseWhite) ? Colors.white54 : context.palette.textMuted,
+            color: (pullTinted || pushTinted)
+                ? palette.onSolidAccent.withValues(alpha: 0.54)
+                : palette.textMuted,
           ),
           Expanded(
             child: Center(
@@ -285,11 +262,10 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
-                    color: pushUseWhite
-                        ? Colors.black
-                        : const Color(0xFF991B1B),
+                    color: pushTinted
+                        ? palette.onSolidAccent
+                        : palette.tintRedText,
                     height: 1.0,
-                    shadows: pushShadows,
                   ),
                 ),
               ),
