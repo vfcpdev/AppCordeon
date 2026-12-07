@@ -1,4 +1,4 @@
-﻿import 'package:flutter/gestures.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +14,7 @@ import 'audio_hub_dialog.dart';
 import 'bpm_input_control.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'chord_detector_widget.dart';
+import 'compas_config_panel.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
 import 'scale_theory_modal_dialog.dart';
@@ -4023,7 +4024,32 @@ class _MetronomeButton extends StatelessWidget {
       child: GestureDetector(
         key: ValueKey('metronome_toggle_btn_$accordionNumber'),
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => onTap(),
+        onTapDown: (_) {
+          onTap();
+          double panelLeft = CompasConfigPanel.savedLeft;
+          double panelTop = CompasConfigPanel.savedTop;
+          late OverlayEntry entry;
+          entry = OverlayEntry(
+            builder: (ctx) => StatefulBuilder(
+              builder: (ctx, setOverlayState) => Positioned(
+                top: panelTop,
+                left: panelLeft,
+                child: CompasConfigPanel(
+                  onClose: () => entry.remove(),
+                  onDragDelta: (delta) {
+                    setOverlayState(() {
+                      panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
+                      panelLeft = (panelLeft + delta.dx).clamp(0.0, 1400.0);
+                      CompasConfigPanel.savedTop = panelTop;
+                      CompasConfigPanel.savedLeft = panelLeft;
+                    });
+                  },
+                ),
+              ),
+            ),
+          );
+          Overlay.of(context).insert(entry);
+        },
         child: Container(
           width: 40.0,
           height: 40.0,
@@ -4793,6 +4819,61 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     color: context.palette.tintBlueText,
                   ),
                 ),
+                Container(
+                  width: 1,
+                  height: 18,
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  color: context.palette.border,
+                ),
+                // Selector de métrica: 2/4, 3/4, 4/4
+                for (final beats in const [2, 3, 4]) ...[
+                  Builder(
+                    builder: (context) {
+                      final currentBeats = state.measures.isNotEmpty
+                          ? state.measures.first.beats.length
+                          : 4;
+                      final isSel = currentBeats == beats;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 3),
+                        child: InkWell(
+                          key: ValueKey('compas_timesig_${beats}_4'),
+                          borderRadius: BorderRadius.circular(5),
+                          onTap: () => notifier.setCompasBeatsPerBar(beats),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSel
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.primary.withValues(alpha: 0.16)
+                                  : context.palette.surface,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: isSel
+                                    ? Theme.of(context).colorScheme.primary
+                                    : context.palette.border,
+                                width: isSel ? 1.2 : 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              '$beats/4',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: isSel
+                                    ? Theme.of(context).colorScheme.primary
+                                    : context.palette.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
             ),

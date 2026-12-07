@@ -6787,6 +6787,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int accordionNumber = 1,
   }) => _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)];
 
+  /// Ajusta la métrica de los compases del grid a 2/4, 3/4 o 4/4 (2, 3 o 4 tiempos por compás).
+  void setCompasBeatsPerBar(int beatsPerBar) {
+    final target = beatsPerBar.clamp(2, 4);
+    final updated = state.measures.map((row) {
+      final current = row.beats;
+      if (current.length == target) return row;
+      final nextBeats = List<MeasureBeat>.generate(target, (i) {
+        if (i < current.length) return current[i];
+        return MeasureBeat(barIndex: row.barNumber - 1, beatIndex: i);
+      });
+      return MeasureRow(barNumber: row.barNumber, beats: nextBeats);
+    }).toList();
+    state = state.copyWith(measures: updated);
+  }
+
   /// Aplica un voicing seleccionado o personalizado desde el modal carrusel.
   void applyVoicingSelection({
     required int voicingIndex,
