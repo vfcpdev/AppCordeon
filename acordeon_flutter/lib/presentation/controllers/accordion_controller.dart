@@ -6878,6 +6878,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void playFreeChord() {
+    final activeVoicing = ref.read(activeCompasVoicingProvider(1));
+    if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
+      final midis = <int>[];
+      for (final row in state.trebleData1.values) {
+        for (final btn in row) {
+          if (activeVoicing.buttonIds.contains(btn.id)) {
+            midis.add(
+              activeVoicing.bellows == BellowsMode.push ? btn.push : btn.pull,
+            );
+          }
+        }
+      }
+      if (midis.isNotEmpty) {
+        playExactMidiNotes(midis);
+        return;
+      }
+    }
     final useArpeggio = state.freeChord.mode == 'melodic';
     _freeChordCoordinator.playFreeChord(
       arpeggio: useArpeggio,
