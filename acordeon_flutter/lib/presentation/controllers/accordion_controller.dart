@@ -7164,6 +7164,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         return;
       }
     }
+    if (state.freeChordRoot < 0) return;
     final useArpeggio = state.freeChord.mode == 'melodic';
     _freeChordCoordinator.playFreeChord(
       arpeggio: useArpeggio,
@@ -7172,6 +7173,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   Future<void> arpeggioFreeChord() async {
+    if (state.freeChordRoot < 0) return;
     _freeChordCoordinator.playFreeChord(
       arpeggio: true,
       highlight: const Duration(milliseconds: 900),

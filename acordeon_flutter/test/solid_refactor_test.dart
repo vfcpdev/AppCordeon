@@ -190,6 +190,7 @@ void main() {
       final c = makeContainer();
       addTearDown(c.dispose);
       final n = c.read(accordionSimulatorProvider.notifier);
+      n.setFreeChordRoot(0);
       n.setFreeChordType('min');
       n.playFreeChord();
       expect(engine.calls, containsAll(['on:60', 'on:63', 'on:67']));
