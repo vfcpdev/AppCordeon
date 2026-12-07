@@ -732,7 +732,8 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           ),
             const SizedBox(width: 6),
-            Expanded(
+            Flexible(
+              fit: FlexFit.loose,
               child: Text(
                 'Capturando… ($patternCount)',
                 key: ValueKey('bass_rhythm_capture_label_$accordionNumber'),
