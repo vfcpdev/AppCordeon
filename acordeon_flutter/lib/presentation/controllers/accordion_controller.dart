@@ -1914,7 +1914,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
-    final quantizedMeasures = semitoneOffset != 0
+    final quantizedMeasures =
+        (semitoneOffset != 0 && mode.toLowerCase() != 'minor')
         ? _transposeAndQuantizeMeasures(
             newMeasures,
             semitones: 0,

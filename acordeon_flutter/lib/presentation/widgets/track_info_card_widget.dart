@@ -65,26 +65,30 @@ class TrackInfoCardWidget extends ConsumerWidget {
               onTap: () => AudioHubDialog.show(context),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                width: 48,
-                height: 52,
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: context.palette.tintBlue,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF0284C7)),
+                  border: Border.all(
+                    color: const Color(0xFF0284C7),
+                    width: 1.2,
+                  ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     FaIcon(
                       FontAwesomeIcons.music,
-                      size: 16,
+                      size: 20,
                       color: context.palette.tintBlueText,
                     ),
                     const SizedBox(height: 3),
                     Text(
                       'Audio',
                       style: TextStyle(
-                        fontSize: 8.5,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         color: context.palette.tintBlueText,
                       ),

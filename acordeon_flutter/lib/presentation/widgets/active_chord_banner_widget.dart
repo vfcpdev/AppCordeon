@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
+import 'chord_modifiers_panel.dart';
 
 /// Controla si la matriz de notas opera en modo "Solo Nota" (true) o "Acorde" (false).
 class NoteOnlyModeNotifier extends Notifier<bool> {
@@ -150,6 +152,15 @@ class ActiveChordBannerWidget extends ConsumerWidget {
             ),
           ] else ...[
             const SizedBox(width: 6),
+            _ChordModifiersToggleButton(
+              accordionNumber: accordionNumber,
+              hasActiveModifiers:
+                  (state.freeChordFourth.isNotEmpty &&
+                      state.freeChordFourth != 'none') ||
+                  (state.freeChordBass.isNotEmpty &&
+                      state.freeChordBass != 'none'),
+            ),
+            const SizedBox(width: 4),
             SegmentedButton<bool>(
               segments: const [
                 ButtonSegment<bool>(value: true, label: Text('Nota')),
@@ -177,6 +188,121 @@ class ActiveChordBannerWidget extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ChordModifiersToggleButton extends StatefulWidget {
+  final int accordionNumber;
+  final bool hasActiveModifiers;
+
+  const _ChordModifiersToggleButton({
+    required this.accordionNumber,
+    required this.hasActiveModifiers,
+  });
+
+  @override
+  State<_ChordModifiersToggleButton> createState() =>
+      _ChordModifiersToggleButtonState();
+}
+
+class _ChordModifiersToggleButtonState
+    extends State<_ChordModifiersToggleButton> {
+  static OverlayEntry? _overlayEntry;
+
+  void _togglePanel() {
+    if (_overlayEntry != null) {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+      if (mounted) setState(() {});
+      return;
+    }
+
+    double panelLeft = ChordModifiersPanel.savedLeft;
+    double panelTop = ChordModifiersPanel.savedTop;
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setOverlayState) => Positioned(
+          top: panelTop,
+          left: panelLeft,
+          child: ChordModifiersPanel(
+            onClose: () {
+              entry.remove();
+              if (_overlayEntry == entry) {
+                _overlayEntry = null;
+              }
+              if (mounted) setState(() {});
+            },
+            onDragDelta: (delta) {
+              setOverlayState(() {
+                panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
+                panelLeft = (panelLeft + delta.dx).clamp(0.0, 1400.0);
+                ChordModifiersPanel.savedTop = panelTop;
+                ChordModifiersPanel.savedLeft = panelLeft;
+              });
+            },
+          ),
+        ),
+      ),
+    );
+    _overlayEntry = entry;
+    Overlay.of(context).insert(entry);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = _overlayEntry != null;
+    final isHighlighted = isOpen || widget.hasActiveModifiers;
+    final palette = context.palette;
+
+    return Tooltip(
+      message: 'Extensión y Bajo (/) (ventana no modal)',
+      child: InkWell(
+        key: ValueKey('chord_modifiers_toggle_btn_${widget.accordionNumber}'),
+        onTap: _togglePanel,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          height: 26,
+          padding: const EdgeInsets.symmetric(horizontal: 7),
+          decoration: BoxDecoration(
+            color: isHighlighted
+                ? const Color(0xFF7C3AED).withValues(alpha: 0.14)
+                : palette.surfaceMuted,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: isHighlighted
+                  ? const Color(0xFF7C3AED)
+                  : palette.border,
+              width: isHighlighted ? 1.1 : 0.8,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaIcon(
+                FontAwesomeIcons.sliders,
+                size: 11,
+                color: isHighlighted
+                    ? const Color(0xFF7C3AED)
+                    : palette.textSecondary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Ext / Bajo',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: isHighlighted
+                      ? const Color(0xFF7C3AED)
+                      : palette.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
