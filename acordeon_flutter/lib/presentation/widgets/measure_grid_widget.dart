@@ -1628,7 +1628,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
               ),
             ),
           ),
-          else
             _buildChordBellowsInfoCard(context, state, effectiveWidth),
         ],
       ),
