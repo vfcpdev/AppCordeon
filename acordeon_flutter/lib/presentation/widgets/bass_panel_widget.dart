@@ -290,6 +290,10 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+              child: _buildChordStateCard(context, state),
+            ),
           ],
         ),
         ),
@@ -1030,13 +1034,10 @@ class BassPanelWidget extends ConsumerWidget {
 
 }
 
-class BassBottomChordAndDetectorColumn extends ConsumerWidget {
-  const BassBottomChordAndDetectorColumn({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(accordionSimulatorProvider);
-    final notifier = ref.read(accordionSimulatorProvider.notifier);
+  Widget _buildChordStateCard(
+    BuildContext context,
+    AccordionSimulatorState state,
+  ) {
     final chordLabel = state.sustainedVisualChord.isNotEmpty
         ? state.sustainedVisualChord
         : (state.activeCompasChord.isNotEmpty
@@ -1048,122 +1049,79 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
         ? 'Compás'
         : (state.freeChordRoot >= 0 ? 'Constructor' : '');
     final hasChord = chordLabel != '—';
-    final hasDetected = state.detectorSelectedButtons.isNotEmpty;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: context.palette.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: hasChord
-                  ? context.palette.tintGreenText
-                  : context.palette.border,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: hasChord
+              ? context.palette.tintGreenText
+              : context.palette.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  FaIcon(
-                    FontAwesomeIcons.circleInfo,
-                    size: 10,
-                    color: context.palette.tintGreenText,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Estado del Acorde',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: context.palette.textPrimary,
-                    ),
-                  ),
-                  if (contextLabel.isNotEmpty) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.palette.surfaceSunken,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        contextLabel,
-                        style: TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              FaIcon(
+                FontAwesomeIcons.circleInfo,
+                size: 10,
+                color: context.palette.tintGreenText,
               ),
-              const SizedBox(height: 3),
-              Text(
-                'Acorde: $chordLabel',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: context.palette.textPrimary,
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  'Estado del Acorde',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.palette.textPrimary,
+                  ),
                 ),
               ),
-              if (hasChord) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    FaIcon(
-                      FontAwesomeIcons.arrowRight,
-                      size: 9,
-                      color: context.palette.tintRedText,
+              if (contextLabel.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: context.palette.surfaceSunken,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    contextLabel,
+                    style: TextStyle(
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
+                      color: context.palette.textSecondary,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Cierra',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.tintRedText,
-                      ),
-                    ),
-                    const Spacer(),
-                    FaIcon(
-                      FontAwesomeIcons.arrowLeft,
-                      size: 9,
-                      color: context.palette.tintGreenText,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Abre',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: context.palette.tintGreenText,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ],
           ),
-        ),
-        const SizedBox(height: 6),
-        const ChordDetectorWidget(),
-      ],
+          const SizedBox(height: 3),
+          Text(
+            'Acorde: $chordLabel',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: context.palette.textPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
-}
 
 class _BassBpmCompactWidget extends ConsumerWidget {
   const _BassBpmCompactWidget();
