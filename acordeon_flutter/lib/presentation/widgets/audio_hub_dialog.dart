@@ -35,10 +35,14 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   List<File> _appPlaylist = [];
   File? _selectedBankFile;
 
+  /// Tripla de Hoare:
+  /// - Precondición {P}: Al abrir el Centro de Audio, puede existir caché en `audio_playlist`.
+  /// - Ejecución {C}: Inicia `_appPlaylist` vacío sin cargar archivos antiguos del directorio.
+  /// - Poscondición {Q}: `_appPlaylist.isEmpty` hasta que el usuario agregue pistas explícitamente.
   @override
   void initState() {
     super.initState();
-    _loadAppPlaylist();
+    _appPlaylist = [];
   }
 
   Directory _playlistDir() {
