@@ -10,10 +10,7 @@ import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
-import 'audio_hub_dialog.dart';
-import 'bpm_input_control.dart';
 import 'edit_audio_key_bpm_dialog.dart';
-import 'chord_detector_widget.dart';
 import 'compas_config_panel.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
@@ -188,7 +185,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       }
     });
 
-    final bpm = state.audioReport?.bpm ?? 120;
     final totalBeats = state.measures.length * 4;
     final allMarked = totalBeats > 0 &&
         (state.isMultiBeatAssignmentMode
@@ -263,14 +259,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         selectedBeat >= 0 &&
         selectedBeat < state.measures[selectedBar].beats.length;
     final assignmentTargetCount = state.multiBeatAssignmentTargets.length;
-    final insertTargetLabel = hasSelectedCell
-        ? 'Compás ${selectedBar + 1} · Tiempo ${selectedBeat + 1}'
-        : 'sin casilla seleccionada';
-    final canInsertChord =
-        constructorChord.isNotEmpty &&
-        (state.isMultiBeatAssignmentMode
-            ? assignmentTargetCount > 0
-            : hasSelectedCell);
     final canToggleMultiBeatAssignment =
         constructorChord.isNotEmpty || state.isMultiBeatAssignmentMode;
 
@@ -279,13 +267,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         ((state.multiBeatChord != null && state.multiBeatChord!.isNotEmpty)
             ? state.multiBeatChord
             : (constructorChord.isNotEmpty ? constructorChord : null));
-
-    final hasOccurrences =
-        chordToEdit != null &&
-        state.measures.any(
-          (m) => m.beats.any((b) => b.chord.trim() == chordToEdit),
-        );
-    final isEditActive = selectedChord != null || hasOccurrences;
 
     // Estado del fuelle para los botones situados en la barra de herramientas:
     // Determina si hay casillas seleccionadas o marcadas con acordes para cambiar dirección
@@ -1636,76 +1617,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     );
   }
 
-  /// Marcador de posición cuando el Detector de Acordes está desacoplado (flotante).
-  Widget _buildDetectorDockPlaceholder(
-    BuildContext context,
-    double effectiveWidth,
-    AccordionSimulatorNotifier notifier,
-  ) {
-    return Container(
-      width: effectiveWidth,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-      decoration: BoxDecoration(
-        color: context.palette.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: context.palette.border),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FaIcon(
-                  FontAwesomeIcons.microchip,
-                  size: 9,
-                  color: Color(0xFF7C3AED),
-                ),
-                SizedBox(width: 4),
-                Text(
-                  'Detector (Móvil)',
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.bold,
-                    color: context.palette.textMuted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 10),
-            InkWell(
-              key: const ValueKey('re_dock_detector_btn'),
-              onTap: notifier.toggleUndockChordDetector,
-              borderRadius: BorderRadius.circular(4),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: context.palette.tintPurple,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: const Color(0xFFC4B5FD),
-                    width: 0.8,
-                  ),
-                ),
-                child: const Text(
-                  'Acoplar',
-                  style: TextStyle(
-                    fontSize: 7.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF6D28D9),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Sección informativa que reporta si el acorde está completo o incompleto según el fuelle.
   Widget _buildChordBellowsInfoCard(
     BuildContext context,
@@ -2036,147 +1947,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     );
   }
 }
-
-/// Control de BPM compacto y editable con cuadro de texto y botones de subir / bajar
-
-  Widget _buildClearHarmonicSelectionsSquareButton({
-    required BuildContext context,
-    required VoidCallback onTap,
-    bool isSynced = false,
-  }) {
-    final message = isSynced
-        ? 'Limpiar diapasón y selecciones armónicas (Sincronizado)'
-        : 'Limpiar selecciones armónicas (Independiente: Tónica, Cualidad, Estructura, Octava, Extensiones)';
-
-    return Tooltip(
-      message: message,
-      child: InkWell(
-        key: const ValueKey('clear_harmonic_selections_btn'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: 33,
-          height: 33,
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.palette.surfaceSunken,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isSynced ? const Color(0xFF0284C7) : context.palette.border,
-                width: isSynced ? 1.0 : 0.8,
-              ),
-            ),
-            child: const FaIcon(
-              FontAwesomeIcons.broom,
-              size: 14.5,
-              color: Color(0xFFDC2626),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlayContinuousChordSquareButton({
-    required BuildContext context,
-    required bool isPlaying,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: isPlaying
-          ? 'Detener reproducción continua de acordes'
-          : 'Reproducir acorde continuamente en los siguientes compases según BPM',
-      child: InkWell(
-        key: const ValueKey('play_chord_sequence_btn'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: 33,
-          height: 33,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isPlaying ? const Color(0xFF10B981) : context.palette.surfaceSunken,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: isPlaying ? const Color(0xFF059669) : context.palette.border,
-                width: isPlaying ? 1.2 : 0.8,
-              ),
-              boxShadow: isPlaying
-                  ? [
-                      BoxShadow(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.35),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: FaIcon(
-              isPlaying ? FontAwesomeIcons.stop : FontAwesomeIcons.play,
-              size: 14.5,
-              color: isPlaying ? Colors.white : const Color(0xFF059669),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddChordSquareButton({
-    required BuildContext context,
-    required bool canInsertChord,
-    required bool isMultiBeatMode,
-    required String targetLabel,
-    required int targetCount,
-    required String chordSymbol,
-    required VoidCallback onTap,
-  }) {
-    final tooltip = isMultiBeatMode
-        ? (canInsertChord
-            ? 'Asignar $chordSymbol a $targetCount caja${targetCount == 1 ? '' : 's'}'
-            : 'Selecciona las cajas de destino para asignar $chordSymbol')
-        : (canInsertChord
-            ? 'Agregar $chordSymbol a $targetLabel'
-            : 'Selecciona un acorde y una casilla del Compás');
-
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        key: const ValueKey('insert_chord_to_compas_btn'),
-        onTap: canInsertChord ? onTap : null,
-        borderRadius: BorderRadius.circular(6),
-        child: SizedBox(
-          width: 33,
-          height: 33,
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: canInsertChord
-                  ? const Color(0xFF059669)
-                  : context.palette.surfaceSunken,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: canInsertChord
-                    ? const Color(0xFF047857)
-                    : context.palette.border,
-                width: 0.8,
-              ),
-            ),
-            child: FaIcon(
-              FontAwesomeIcons.plus,
-              size: 14.5,
-              color: canInsertChord ? Colors.white : context.palette.textFaint,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-
 
 /// Modificadores de cualidad y extensión armónica para digitación rápida
 enum _ChordModKey {
@@ -3572,53 +3342,6 @@ class _BeatMarkCheckbox extends StatelessWidget {
   }
 }
 
-/// Botón cuadrado azul de la minibarra con ícono de check que marca o desmarca
-/// todos los tiempos de la cuadrícula del Compás.
-class _SelectAllBeatsButton extends StatelessWidget {
-  final bool allMarked;
-  final VoidCallback onTap;
-
-  const _SelectAllBeatsButton({
-    super.key,
-    required this.allMarked,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: allMarked ? 'Deseleccionar todos' : 'Seleccionar todos los acordes',
-      child: GestureDetector(
-        onTapDown: (_) => onTap(),
-        behavior: HitTestBehavior.opaque,
-        child: Semantics(
-          checked: allMarked,
-          label: 'Seleccionar todos los tiempos',
-          child: Container(
-            width: 29.0,
-            height: 29.0,
-            decoration: BoxDecoration(
-              color: allMarked ? const Color(0xFF0284C7) : Colors.white,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: const Color(0xFF0284C7),
-                width: 0.8,
-              ),
-            ),
-            child: Center(
-              child: FaIcon(
-                FontAwesomeIcons.check,
-                size: 13,
-                color: allMarked ? Colors.white : const Color(0xFF0284C7),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Botón cuadrado rojo con icono de basura de la minibarra: borra los acordes
 /// según el estado de selección de la cuadrícula (todos o casillas marcadas directamente).
 class _DeleteAllChordsButton extends StatelessWidget {
@@ -3653,50 +3376,6 @@ class _DeleteAllChordsButton extends StatelessWidget {
           ),
           child: const Center(
             child: FaIcon(FontAwesomeIcons.trash, size: 13.5, color: Colors.white),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón naranja con ícono de deselección: desmarca todas las casillas
-/// marcadas en la cuadrícula del Compás sin borrar los acordes escritos.
-class _ClearMarksButton extends StatelessWidget {
-  final VoidCallback onTap;
-  final bool isEnabled;
-
-  const _ClearMarksButton({
-    required this.onTap,
-    this.isEnabled = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: isEnabled ? 'Desmarcar selección' : 'Sin casillas marcadas',
-      child: GestureDetector(
-        onTapDown: (_) => onTap(),
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: 29.0,
-          height: 29.0,
-          decoration: BoxDecoration(
-            color: isEnabled ? const Color(0xFFF59E0B) : context.palette.tintAmberBorder,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: isEnabled ? const Color(0xFFF59E0B) : context.palette.tintAmberBorder,
-              width: 0.8,
-            ),
-          ),
-          child: Center(
-            child: FaIcon(
-              FontAwesomeIcons.squareXmark,
-              size: 13.5,
-              color: isEnabled
-                  ? context.palette.onSolidAccent
-                  : context.palette.tintAmberText,
-            ),
           ),
         ),
       ),
@@ -4136,192 +3815,6 @@ class _AutoChordDetectButton extends StatelessWidget {
               size: 13.5,
               color: isActive ? Colors.white : context.palette.textMuted,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón de control y menú para ajustes de sincronización y fase del pulso (Beat Nudge / Sync).
-class _BeatAdjustButton extends StatelessWidget {
-  final int accordionNumber;
-  final double nudgeOffsetSeconds;
-  final void Function(double delta) onNudge;
-  final VoidCallback onSync;
-  final VoidCallback onReset;
-
-  const _BeatAdjustButton({
-    required this.accordionNumber,
-    required this.nudgeOffsetSeconds,
-    required this.onNudge,
-    required this.onSync,
-    required this.onReset,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ms = (nudgeOffsetSeconds * 1000).round();
-    final isNudged = ms != 0;
-
-    return PopupMenuButton<String>(
-      key: ValueKey('beat_adjust_menu_btn_$accordionNumber'),
-      tooltip:
-          'Ajustes del Beat (Fase/Sincronización): ${ms >= 0 ? "+" : ""}$ms ms',
-      padding: EdgeInsets.zero,
-      offset: const Offset(0, 24),
-      onSelected: (val) {
-        switch (val) {
-          case '-50ms':
-            onNudge(-0.050);
-            break;
-          case '-25ms':
-            onNudge(-0.025);
-            break;
-          case '+25ms':
-            onNudge(0.025);
-            break;
-          case '+50ms':
-            onNudge(0.050);
-            break;
-          case 'sync':
-            onSync();
-            break;
-          case 'reset':
-            onReset();
-            break;
-        }
-      },
-      itemBuilder: (ctx) => [
-        PopupMenuItem<String>(
-          enabled: false,
-          height: 28,
-          child: Text(
-            'Ajustes del Beat (Desfase: ${ms >= 0 ? "+" : ""}$ms ms)',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 11,
-              color: context.palette.textPrimary,
-            ),
-          ),
-        ),
-        const PopupMenuDivider(height: 4),
-        const PopupMenuItem<String>(
-          value: 'sync',
-          height: 32,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.arrowsRotate,
-                size: 12,
-                color: Color(0xFF2563EB),
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Sincronizar Beat al audio actual',
-                style: TextStyle(fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: '-50ms',
-          height: 30,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.backward,
-                size: 11,
-                color: Color(0xFFD97706),
-              ),
-              SizedBox(width: 8),
-              Text('Atrasar Beat -50 ms', style: TextStyle(fontSize: 11)),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: '-25ms',
-          height: 30,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.backwardStep,
-                size: 11,
-                color: Color(0xFFD97706),
-              ),
-              SizedBox(width: 8),
-              Text('Atrasar Beat -25 ms', style: TextStyle(fontSize: 11)),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: '+25ms',
-          height: 30,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.forwardStep,
-                size: 11,
-                color: Color(0xFF16A34A),
-              ),
-              SizedBox(width: 8),
-              Text('Adelantar Beat +25 ms', style: TextStyle(fontSize: 11)),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: '+50ms',
-          height: 30,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.forward,
-                size: 11,
-                color: Color(0xFF16A34A),
-              ),
-              SizedBox(width: 8),
-              Text('Adelantar Beat +50 ms', style: TextStyle(fontSize: 11)),
-            ],
-          ),
-        ),
-        const PopupMenuDivider(height: 4),
-        const PopupMenuItem<String>(
-          value: 'reset',
-          height: 30,
-          child: Row(
-            children: [
-              FaIcon(
-                FontAwesomeIcons.rotateLeft,
-                size: 11,
-                color: Color(0xFFDC2626),
-              ),
-              SizedBox(width: 8),
-              Text(
-                'Restablecer desfase (0 ms)',
-                style: TextStyle(fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-      ],
-      child: Container(
-        width: 29.0,
-        height: 29.0,
-        decoration: BoxDecoration(
-          color: isNudged ? context.palette.tintBlue : context.palette.surfaceSunken,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: isNudged ? const Color(0xFF3B82F6) : context.palette.border,
-            width: 0.8,
-          ),
-        ),
-        child: Center(
-          child: FaIcon(
-            FontAwesomeIcons.sliders,
-            size: 13.5,
-            color: isNudged
-                ? const Color(0xFF1D4ED8)
-                : context.palette.textMuted,
           ),
         ),
       ),

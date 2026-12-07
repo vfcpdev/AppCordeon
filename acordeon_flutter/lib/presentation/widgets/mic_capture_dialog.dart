@@ -90,16 +90,12 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   Timer? _pollTimer;
   Timer? _previewTimer;
   double _level = 0.0;
-  String? _liveNote;
-  String? _liveChord;
   final Stopwatch _stopwatch = Stopwatch();
   final List<_RawMicFrame> _rawFrames = [];
   final List<_CapturedMicEvent> _events = [];
-  int? _previewIndex;
   bool _hadSilenceSinceLastNote = true;
   bool _exportAsWav = true;
   List<File> _savedPlaylist = [];
-  String? _playingPlaylistPath;
 
   @override
   void initState() {
@@ -127,46 +123,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
         setState(() => _savedPlaylist = files);
       }
     } catch (_) {}
-  }
-
-  Future<void> _togglePlayPlaylistFile(File file) async {
-    if (_playingPlaylistPath == file.path && _isPlayingAudio) {
-      _audioProcess?.kill();
-      _audioProcess = null;
-      if (mounted) {
-        setState(() {
-          _isPlayingAudio = false;
-          _playingPlaylistPath = null;
-        });
-      }
-      return;
-    }
-    if (!file.path.toLowerCase().endsWith('.wav')) return;
-    _audioProcess?.kill();
-    _stopPreview();
-    setState(() {
-      _isPlayingAudio = true;
-      _playingPlaylistPath = file.path;
-    });
-    try {
-      final path = file.path.replaceAll("'", "''");
-      final proc = await Process.start('powershell', [
-        '-NoProfile',
-        '-Command',
-        "(New-Object Media.SoundPlayer '$path').PlaySync()",
-      ]);
-      _audioProcess = proc;
-      await proc.exitCode;
-    } catch (_) {
-    } finally {
-      _audioProcess = null;
-      if (mounted) {
-        setState(() {
-          _isPlayingAudio = false;
-          _playingPlaylistPath = null;
-        });
-      }
-    }
   }
 
   @override
@@ -250,8 +206,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     _stopwatch.start();
     setState(() {
       _isRecording = true;
-      _liveNote = null;
-      _liveChord = null;
     });
 
     _pollTimer = Timer.periodic(const Duration(milliseconds: 90), (_) {
@@ -340,10 +294,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       _events
         ..clear()
         ..addAll(analyzed);
-      _liveNote = analyzed.isNotEmpty ? analyzed.last.noteName : null;
-      _liveChord = analyzed.isNotEmpty && analyzed.last.chordSymbol.isNotEmpty
-          ? analyzed.last.chordSymbol
-          : null;
       _isAnalyzing = false;
     });
     if (analyzed.isNotEmpty) {
@@ -404,144 +354,8 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     if (mounted) {
       setState(() {
         _isPlayingPreview = false;
-        _previewIndex = null;
       });
     }
-  }
-
-  void _playPreviewOnDiapason() {
-    if (_events.isEmpty || _isPlayingPreview) return;
-    final notifier = ref.read(accordionSimulatorProvider.notifier);
-    setState(() {
-      _isPlayingPreview = true;
-      _previewIndex = 0;
-    });
-
-    var idx = 0;
-    void step() {
-      if (!mounted || !_isPlayingPreview || idx >= _events.length) {
-        _stopPreview();
-        return;
-      }
-      final ev = _events[idx];
-      setState(() => _previewIndex = idx);
-      if (_captureMode == _MicCaptureMode.chord && ev.chordSymbol.isNotEmpty) {
-        notifier.setFreeChordRoot(ev.midi % 12);
-        notifier.setFreeChordType(_inferChordType(ev.chordSymbol));
-        notifier.playFreeChord();
-      } else {
-        notifier.previewScaleNote(ev.midi, idx);
-      }
-      final int delayMs;
-      if (idx + 1 < _events.length) {
-        delayMs = (_events[idx + 1].timeMs - ev.timeMs).clamp(60, 4000);
-      } else {
-        delayMs = ev.durationMs.clamp(180, 2000);
-      }
-      idx++;
-      _previewTimer = Timer(Duration(milliseconds: delayMs), step);
-    }
-
-    final initialDelayMs = _events.first.timeMs.clamp(0, 600);
-    if (initialDelayMs > 40) {
-      _previewTimer = Timer(Duration(milliseconds: initialDelayMs), step);
-    } else {
-      step();
-    }
-  }
-
-  void _deleteEventAt(int index) {
-    if (_isRecording || _isAnalyzing || _isPlayingPreview) return;
-    setState(() => _events.removeAt(index));
-  }
-
-  void _clearAllEvents() {
-    if (_isRecording || _isAnalyzing || _isPlayingPreview) return;
-    setState(() {
-      _rawFrames.clear();
-      _events.clear();
-      _liveNote = null;
-      _liveChord = null;
-    });
-  }
-
-  Future<void> _importAudioOrMidi() async {
-    final res = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['mid', 'midi', 'mp3', 'wav'],
-    );
-    final path = res.isNotEmpty ? res.first.path : null;
-    if (path == null) return;
-    final file = File(path);
-    if (!file.existsSync()) return;
-
-    final lower = path.toLowerCase();
-    if (lower.endsWith('.wav') || lower.endsWith('.mp3')) {
-      setState(() {
-        if (!_savedPlaylist.any((f) => f.path == file.path)) {
-          _savedPlaylist.insert(0, file);
-        }
-        if (lower.endsWith('.wav')) {
-          _recordedWavFile = file;
-        }
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Archivo importado: ${file.uri.pathSegments.last}')),
-        );
-      }
-    } else if (lower.endsWith('.mid') || lower.endsWith('.midi')) {
-      final bytes = await file.readAsBytes();
-      final imported = _parseSimpleMidi(bytes);
-      if (mounted) {
-        setState(() {
-          _events
-            ..clear()
-            ..addAll(imported);
-          if (!_savedPlaylist.any((f) => f.path == file.path)) {
-            _savedPlaylist.insert(0, file);
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'MIDI importado (${imported.length} notas): ${file.uri.pathSegments.last}',
-            ),
-          ),
-        );
-      }
-    }
-  }
-
-  List<_CapturedMicEvent> _parseSimpleMidi(Uint8List bytes) {
-    final result = <_CapturedMicEvent>[];
-    if (bytes.length < 14) return result;
-    const noteNames = [
-      'Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa',
-      'Fa♯', 'Sol', 'Sol♯', 'La', 'Si♭', 'Si',
-    ];
-    // Escaneo ligero de eventos Note On (0x90..0x9F) para vista previa en diapasón
-    var timeMs = 0;
-    for (var i = 14; i + 2 < bytes.length; i++) {
-      final status = bytes[i];
-      if ((status & 0xF0) == 0x90 && bytes[i + 2] > 0) {
-        final midi = bytes[i + 1].clamp(0, 127);
-        final name = '${noteNames[midi % 12]}${(midi ~/ 12) - 1}';
-        result.add(
-          _CapturedMicEvent(
-            timeMs: timeMs,
-            durationMs: 280,
-            midi: midi,
-            noteName: name,
-            chordSymbol: '',
-            chordName: '',
-          ),
-        );
-        timeMs += 280;
-        i += 2;
-      }
-    }
-    return result;
   }
 
   String _getExportDirectory() {
@@ -1013,64 +827,6 @@ class _ModeSquareBtn extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 color: selected ? palette.tintBlueText : palette.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeChip extends StatelessWidget {
-  final String label;
-  final FaIconData icon;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  const _ModeChip({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? palette.tintBlue : palette.surfaceMuted,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? palette.tintBlueBorder : palette.border,
-            width: selected ? 1.4 : 1.0,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FaIcon(
-              icon,
-              size: 12,
-              color: selected ? palette.tintBlueText : palette.textSecondary,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? palette.tintBlueText : palette.textPrimary,
-                ),
               ),
             ),
           ],
