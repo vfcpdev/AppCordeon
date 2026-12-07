@@ -691,7 +691,10 @@ class BassPanelWidget extends ConsumerWidget {
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Tooltip(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Tooltip(
             message: isCapturing
                 ? 'Capturando patrón… ($patternCount)'
                 : 'Capturar patrón rítmico de bajos',
