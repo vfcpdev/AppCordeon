@@ -6651,6 +6651,43 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void setFreeChordMode(String mode) =>
       state = state.copyWith(freeChordMode: mode);
   Timer? _fixedChordTimer;
+  int _arpeggioPlaybackEpoch = 0;
+  final Set<int> _activeFreeChordMidis = {};
+
+  void _silenceFreeChordMidis() {
+    if (_activeFreeChordMidis.isEmpty) return;
+    for (final midi in _activeFreeChordMidis) {
+      _audioBridge.noteOff(midi);
+    }
+    _activeFreeChordMidis.clear();
+  }
+
+  void _restartFixedChordTimer({
+    required bool melodic,
+    required int noteCount,
+  }) {
+    _fixedChordTimer?.cancel();
+    _fixedChordTimer = null;
+    if (!state.isFreeChordFixed) return;
+    final intervalMs = melodic
+        ? (noteCount * 220 + 250).clamp(600, 4000)
+        : 950;
+    _fixedChordTimer = Timer.periodic(
+      Duration(milliseconds: intervalMs),
+      (_) {
+        if (_disposed || !state.isFreeChordFixed) {
+          _fixedChordTimer?.cancel();
+          _fixedChordTimer = null;
+          return;
+        }
+        if (melodic) {
+          arpeggioFreeChord();
+        } else {
+          playFreeChord();
+        }
+      },
+    );
+  }
 
   void toggleFreeChordFixed() {
     final nextFixed = !state.isFreeChordFixed;
@@ -6658,19 +6695,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _fixedChordTimer?.cancel();
     _fixedChordTimer = null;
     if (nextFixed) {
-      playFreeChord();
-      _fixedChordTimer = Timer.periodic(
-        const Duration(milliseconds: 950),
-        (_) {
-          if (_disposed || !state.isFreeChordFixed) {
-            _fixedChordTimer?.cancel();
-            _fixedChordTimer = null;
-            return;
-          }
-          playFreeChord();
-        },
-      );
+      if (state.freeChordMode == 'melodic') {
+        arpeggioFreeChord();
+      } else {
+        playFreeChord();
+      }
     } else {
+      _arpeggioPlaybackEpoch++;
+      _silenceFreeChordMidis();
       state = state.copyWith(
         playingChordNotes: const {},
         activeButtons: const {},
@@ -6680,6 +6712,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Reproduce una lista de notas MIDI con su altura exacta en octava.
   void playExactMidiNotes(List<int> midis) {
     if (midis.isEmpty) return;
+    _activeFreeChordMidis.addAll(midis);
     for (final midi in midis) {
       _audioBridge.noteOn(midi, velocity: 0.8);
     }
@@ -6687,6 +6720,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (_disposed) return;
       for (final midi in midis) {
         _audioBridge.noteOff(midi);
+        _activeFreeChordMidis.remove(midi);
       }
     });
   }
@@ -7188,11 +7222,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return voicings[idx % voicings.length];
   }
 
-  void playFreeChord() {
-    final activeVoicing = _resolveActiveVoicingFromState(1);
+  List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
+    final activeVoicing = _resolveActiveVoicingFromState(accordionNumber);
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
+      final trebleData =
+          accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
       final midis = <int>[];
-      for (final row in state.trebleData1.values) {
+      for (final row in trebleData.values) {
         for (final btn in row) {
           if (activeVoicing.buttonIds.contains(btn.id)) {
             midis.add(
@@ -7202,24 +7238,54 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         }
       }
       if (midis.isNotEmpty) {
-        playExactMidiNotes(midis);
-        return;
+        midis.sort();
+        return midis;
       }
     }
-    if (state.freeChordRoot < 0) return;
-    final useArpeggio = state.freeChord.mode == 'melodic';
-    _freeChordCoordinator.playFreeChord(
-      arpeggio: useArpeggio,
-      highlight: const Duration(milliseconds: 900),
-    );
+    if (state.freeChordRoot >= 0) {
+      final notes = _freeChordCoordinator.calculateNotes(state.freeChord);
+      if (notes.isNotEmpty) {
+        final sorted = List<int>.from(notes)..sort();
+        return sorted;
+      }
+    }
+    return const [];
+  }
+
+  void playFreeChord() {
+    _arpeggioPlaybackEpoch++;
+    _silenceFreeChordMidis();
+    if (state.freeChordMode != 'harmonic') {
+      state = state.copyWith(freeChordMode: 'harmonic');
+    }
+    final midis = _resolveActiveChordMidiNotes(accordionNumber: 1);
+    if (midis.isEmpty) return;
+    playExactMidiNotes(midis);
+    if (state.isFreeChordFixed) {
+      _restartFixedChordTimer(melodic: false, noteCount: midis.length);
+    }
   }
 
   Future<void> arpeggioFreeChord() async {
-    if (state.freeChordRoot < 0) return;
-    _freeChordCoordinator.playFreeChord(
-      arpeggio: true,
-      highlight: const Duration(milliseconds: 900),
-    );
+    final epoch = ++_arpeggioPlaybackEpoch;
+    _silenceFreeChordMidis();
+    if (state.freeChordMode != 'melodic') {
+      state = state.copyWith(freeChordMode: 'melodic');
+    }
+    final midis = _resolveActiveChordMidiNotes(accordionNumber: 1);
+    if (midis.isEmpty) return;
+    if (state.isFreeChordFixed) {
+      _restartFixedChordTimer(melodic: true, noteCount: midis.length);
+    }
+    for (final midi in midis) {
+      if (_disposed || _arpeggioPlaybackEpoch != epoch) break;
+      _activeFreeChordMidis.add(midi);
+      _audioBridge.noteOn(midi, velocity: 0.8);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (_disposed) break;
+      _audioBridge.noteOff(midi);
+      _activeFreeChordMidis.remove(midi);
+    }
   }
 
   // Sección 3: Detector de Acordes

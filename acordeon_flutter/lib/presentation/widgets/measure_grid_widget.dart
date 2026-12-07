@@ -760,9 +760,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // 0a. Play Acorde Libre (siempre disponible)
+                                // 0a. Play Acorde Libre (bloque; mutuamente excluyente con ARP)
                                 Tooltip(
-                                  message: 'Reproducir Acorde',
+                                  message: 'Reproducir Acorde (Bloque)',
                                   child: InkWell(
                                     key: ValueKey(
                                       'free_chord_play_btn_${widget.accordionNumber}',
@@ -775,18 +775,29 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       height: AudioTransportConstants
                                           .loadAudioButtonSize,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF0284C7),
+                                        color: state.freeChordMode != 'melodic'
+                                            ? const Color(0xFF0284C7)
+                                            : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: const Color(0xFF0369A1),
-                                          width: 0.8,
+                                          color: state.freeChordMode != 'melodic'
+                                              ? (state.isFreeChordFixed
+                                                  ? const Color(0xFF38BDF8)
+                                                  : const Color(0xFF0369A1))
+                                              : context.palette.border,
+                                          width: state.freeChordMode != 'melodic' &&
+                                                  state.isFreeChordFixed
+                                              ? 2.0
+                                              : 0.8,
                                         ),
                                       ),
-                                      child: const Center(
+                                      child: Center(
                                         child: FaIcon(
                                           FontAwesomeIcons.play,
                                           size: 20.0,
-                                          color: Colors.white,
+                                          color: state.freeChordMode != 'melodic'
+                                              ? Colors.white
+                                              : context.palette.textMuted,
                                         ),
                                       ),
                                     ),
@@ -794,9 +805,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 0b. Arpegio Acorde Libre (texto ARP)
+                                // 0b. Arpegio Acorde Libre (mutuamente excluyente con Play)
                                 Tooltip(
-                                  message: 'Reproducir Arpegio',
+                                  message: 'Reproducir Arpegio (Voicing activo)',
                                   child: InkWell(
                                     key: ValueKey(
                                       'free_chord_arpeggio_btn_${widget.accordionNumber}',
@@ -809,20 +820,31 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       height: AudioTransportConstants
                                           .loadAudioButtonSize,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF059669),
+                                        color: state.freeChordMode == 'melodic'
+                                            ? const Color(0xFF059669)
+                                            : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: const Color(0xFF047857),
-                                          width: 0.8,
+                                          color: state.freeChordMode == 'melodic'
+                                              ? (state.isFreeChordFixed
+                                                  ? const Color(0xFF34D399)
+                                                  : const Color(0xFF047857))
+                                              : context.palette.border,
+                                          width: state.freeChordMode == 'melodic' &&
+                                                  state.isFreeChordFixed
+                                              ? 2.0
+                                              : 0.8,
                                         ),
                                       ),
-                                      child: const Center(
+                                      child: Center(
                                         child: Text(
                                           'ARP',
                                           style: TextStyle(
                                             fontSize: 15.0,
                                             fontWeight: FontWeight.w900,
-                                            color: Colors.white,
+                                            color: state.freeChordMode == 'melodic'
+                                                ? Colors.white
+                                                : context.palette.textMuted,
                                             letterSpacing: 0.5,
                                           ),
                                         ),

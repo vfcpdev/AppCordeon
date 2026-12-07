@@ -1,0 +1,97 @@
+import 'package:acordeon_flutter/core/audio/audio_engine_bridge.dart';
+import 'package:acordeon_flutter/core/di/providers.dart';
+import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _SpyAudioEngine implements AudioEngine {
+  final List<int> notesOn = [];
+  final List<int> notesOff = [];
+
+  @override
+  Future<void> init({double sampleRate = 44100.0}) async {}
+
+  @override
+  void allNotesOff() {}
+
+  @override
+  void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) {}
+
+  @override
+  void setVolume(double volume) {}
+
+  @override
+  void noteOn(int midiNote, {double velocity = 0.8}) {
+    notesOn.add(midiNote);
+  }
+
+  @override
+  void noteOff(int midiNote) {
+    notesOff.add(midiNote);
+  }
+}
+
+void main() {
+  test('arpeggioFreeChord reproduce las notas reales según el voicing activo (distintas octavas)', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0); // Do Mayor
+    final voicings = container.read(allChordVoicingsProvider(1));
+    expect(voicings.length, greaterThan(1));
+
+    // Voicing 0 en arpegio
+    await notifier.arpeggioFreeChord();
+    final firstVoicingNotes = List<int>.from(spy.notesOn);
+    expect(firstVoicingNotes, isNotEmpty);
+
+    // Cambiar a otra posición/octava del voicing
+    spy.notesOn.clear();
+    notifier.nextCompasVoicing(voicings.length, accordionNumber: 1);
+    notifier.nextCompasVoicing(voicings.length, accordionNumber: 1);
+    await notifier.arpeggioFreeChord();
+    final shiftedVoicingNotes = List<int>.from(spy.notesOn);
+    expect(shiftedVoicingNotes, isNotEmpty);
+    expect(shiftedVoicingNotes, isNot(equals(firstVoicingNotes)));
+  });
+
+  test('Play y ARP son mutuamente excluyentes y ambos obedecen a Fijo', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0);
+
+    // Iniciar en modo arpegio (no bloqueante para poder interrumpir)
+    final arpFuture = notifier.arpeggioFreeChord();
+    expect(container.read(accordionSimulatorProvider).freeChordMode, 'melodic');
+
+    // Al pulsar Play, cambia a 'harmonic' e interrumpe el arpegio
+    notifier.playFreeChord();
+    expect(container.read(accordionSimulatorProvider).freeChordMode, 'harmonic');
+    await arpFuture;
+
+    // Activar Fijo en modo 'melodic' repite arpegio y desactivarlo lo detiene
+    spy.notesOn.clear();
+    final arpFuture2 = notifier.arpeggioFreeChord();
+    notifier.toggleFreeChordFixed();
+    expect(container.read(accordionSimulatorProvider).isFreeChordFixed, isTrue);
+    expect(container.read(accordionSimulatorProvider).freeChordMode, 'melodic');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(spy.notesOn, isNotEmpty);
+
+    notifier.toggleFreeChordFixed();
+    expect(container.read(accordionSimulatorProvider).isFreeChordFixed, isFalse);
+    await arpFuture2;
+  });
+}
