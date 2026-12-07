@@ -292,54 +292,6 @@ class BassPanelWidget extends ConsumerWidget {
             // Selector de Ritmo y Biblioteca en la parte inferior del contenedor de bajos
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
-              child: Row(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  Expanded(
-                    child: _buildPatternQuickSelector(context, state, notifier),
-                  ),
-                  const SizedBox(width: 4),
-                  Tooltip(
-                    message: 'Biblioteca de patrones',
-                    child: InkWell(
-                      key: ValueKey('bass_rhythm_library_btn_$accordionNumber'),
-                      onTap: () => BassRhythmPatternLibraryDialog.show(
-                        context,
-                        accordionNumber: accordionNumber,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                      child: Container(
-                        width: 29.0,
-                        height: 29.0,
-                        decoration: BoxDecoration(
-                          color: context.palette.surfaceSunken,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: context.palette.border,
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.library_music_outlined,
-                            size: 16,
-                            color: context.palette.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const Padding(
-              padding: EdgeInsets.fromLTRB(6, 4, 6, 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: _BassBpmCompactWidget(),
-              ),
-            ),
           ],
         ),
         ),
