@@ -1269,6 +1269,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final savedVisibility = loadAccordionVisibility();
 
+    Future.microtask(_loadPersistedVoicings);
+
     return AccordionSimulatorState(
       notation: NotationMode.latina,
       showDiapason1: savedVisibility?.showDiapason1 ?? true,
@@ -6828,6 +6830,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final key = _freeChordVoicingKey(accordionNumber, root, type);
     final found = _defaultChordVoicings[key];
     if (found != null) return found;
+
+    final symbol = ChordCatalog.symbolFor(
+      root: root,
+      type: type,
+      extension: state.freeChordFourth,
+    );
+    if (symbol.isNotEmpty) {
+      final bySymbol = _defaultChordVoicings[_voicingKey(accordionNumber, symbol)];
+      if (bySymbol != null) return bySymbol;
+      if (accordionNumber == 1) {
+        final legacySymbol =
+            _defaultChordVoicings[_legacyVoicingKey(1, symbol)];
+        if (legacySymbol != null) return legacySymbol;
+      }
+    }
+
     if (accordionNumber == 1) {
       final legacy = '${state.tuning1.name}_${root}_$type';
       return _defaultChordVoicings[legacy];
@@ -6871,6 +6889,26 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             );
           }).toList();
           _customChordVoicings[e.key] = list;
+        }
+      }
+      if (!_disposed && state.freeChordRoot >= 0 && state.freeChordType.isNotEmpty) {
+        final def1 = _lookupDefaultFreeChordVoicing(
+          1,
+          state.freeChordRoot,
+          state.freeChordType,
+        );
+        final def2 = _lookupDefaultFreeChordVoicing(
+          2,
+          state.freeChordRoot,
+          state.freeChordType,
+        );
+        if (def1 != null || def2 != null) {
+          state = state.copyWith(
+            compasVoicingIndex: def1?.index ?? state.compasVoicingIndex,
+            bellows1: def1?.bellows ?? state.bellows1,
+            compasVoicingIndex2: def2?.index ?? state.compasVoicingIndex2,
+            bellows2: def2?.bellows ?? state.bellows2,
+          );
         }
       }
     } catch (_) {

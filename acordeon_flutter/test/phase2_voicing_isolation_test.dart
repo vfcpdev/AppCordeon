@@ -79,4 +79,33 @@ void main() {
     expect(state.compasVoicingIndex2, 3);
     expect(state.bellows2, BellowsMode.push);
   });
+
+  test('Cinco Letras + Do Mayor restaura voicing predeterminado guardado desde Compás al iniciar', () async {
+    SharedPreferences.setMockInitialValues({});
+
+    final c1 = ProviderContainer();
+    final n1 = c1.read(accordionSimulatorProvider.notifier);
+    // Simular guardado desde el Compás (sin freeChordRoot seleccionado) en Cinco Letras
+    n1.applyVoicingSelection(
+      voicingIndex: 2,
+      bellows: BellowsMode.push,
+      accordionNumber: 1,
+      chordSymbol: 'C',
+      setAsDefault: true,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    c1.dispose();
+
+    // Simular reinicio de app: build() pre-carga SharedPreferences
+    final c2 = ProviderContainer();
+    addTearDown(c2.dispose);
+    final n2 = c2.read(accordionSimulatorProvider.notifier);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // Seleccionar Do Mayor (root 0) en Cinco Letras
+    n2.setFreeChordRoot(0);
+    final state = c2.read(accordionSimulatorProvider);
+    expect(state.compasVoicingIndex, 2);
+    expect(state.bellows1, BellowsMode.push);
+  });
 }
