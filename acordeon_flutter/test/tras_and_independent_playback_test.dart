@@ -4,6 +4,7 @@ import 'package:acordeon_flutter/core/audio/audio_file_player.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/domain/theory/hilera_scale_quantizer.dart';
+import 'package:acordeon_flutter/domain/theory/second_voice_engine.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/active_chord_banner_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/tonic_notes_matrix_widget.dart';
@@ -46,6 +47,7 @@ class _SpyAudioFilePlayer implements AudioFilePlayer {
   double dur = 10.0;
   double pos = 0.0;
   double vol = 0.8;
+  int pitchSemitones = 0;
 
   @override
   bool get isLoaded => loaded;
@@ -76,7 +78,7 @@ class _SpyAudioFilePlayer implements AudioFilePlayer {
   @override
   void setPlaybackRate(double rate) {}
   @override
-  void setPitchSemitones(int semitones) {}
+  void setPitchSemitones(int semitones) => pitchSemitones = semitones;
 }
 
 void main() {
@@ -406,6 +408,21 @@ void main() {
     notifier.toggleAudio2PlayPause();
     expect(player1.playing, isTrue);
     expect(player2.playing, isTrue);
+
+    // Al activar 2da Voz ajusta el pitch de Audio 2 (+4 st en +3a, -8 st en -6a, +12 st en 8a)
+    expect(notifier.toggleSecondVoice(), isTrue);
+    expect(player2.pitchSemitones, 4);
+    expect(container.read(accordionSimulatorProvider).audioPitchSemitones2, 4);
+
+    notifier.setSecondVoiceIntervalMode(SecondVoiceIntervalMode.sixthBelow);
+    expect(player2.pitchSemitones, -8);
+
+    notifier.setSecondVoiceIntervalMode(SecondVoiceIntervalMode.octave);
+    expect(player2.pitchSemitones, 12);
+
+    // Al desactivar 2da Voz restaura el pitch de Audio 2 a 0
+    notifier.toggleSecondVoice();
+    expect(player2.pitchSemitones, 0);
   });
 
   testWidgets('TrackInfoCardWidget del Diapason 2 muestra Audio 2, Play 1+2 e Hilera D2 sin SYNC; SYNC de D1 incluye Sincronizar Acordeones y Audios', (tester) async {

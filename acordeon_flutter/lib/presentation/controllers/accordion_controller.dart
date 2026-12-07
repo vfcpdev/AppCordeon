@@ -377,6 +377,7 @@ class AccordionSimulatorState {
   final double currentAudioTime2;
   final double totalAudioDuration2;
   final double audioVolume2;
+  final int audioPitchSemitones2;
 
   /// Indica si el modo Optimizar (eliminación de acordes repetidos redundantes) está activo.
   final bool isOptimizeChordsActive;
@@ -685,6 +686,7 @@ class AccordionSimulatorState {
     this.currentAudioTime2 = 0.0,
     this.totalAudioDuration2 = 0.0,
     this.audioVolume2 = 0.8,
+    this.audioPitchSemitones2 = 0,
     this.isOptimizeChordsActive = false,
     this.isScaleFullRange = false,
     this.isPlayingScale = false,
@@ -806,6 +808,7 @@ class AccordionSimulatorState {
     double? currentAudioTime2,
     double? totalAudioDuration2,
     double? audioVolume2,
+    int? audioPitchSemitones2,
     bool? isOptimizeChordsActive,
     bool? isScaleFullRange,
     bool? isPlayingScale,
@@ -981,6 +984,7 @@ class AccordionSimulatorState {
       currentAudioTime2: currentAudioTime2 ?? this.currentAudioTime2,
       totalAudioDuration2: totalAudioDuration2 ?? this.totalAudioDuration2,
       audioVolume2: audioVolume2 ?? this.audioVolume2,
+      audioPitchSemitones2: audioPitchSemitones2 ?? this.audioPitchSemitones2,
       isOptimizeChordsActive:
           isOptimizeChordsActive ?? this.isOptimizeChordsActive,
       isScaleFullRange: isScaleFullRange ?? this.isScaleFullRange,
@@ -1445,6 +1449,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleDiapason1() => toggleDiapason(1);
   void toggleDiapason2() => toggleDiapason(2);
+  int _secondVoiceAudioPitchSemitones(SecondVoiceIntervalMode mode) =>
+      switch (mode) {
+        SecondVoiceIntervalMode.thirdAbove => 4,
+        SecondVoiceIntervalMode.sixthBelow => -8,
+        SecondVoiceIntervalMode.octave => 12,
+      };
+
+  void _syncAudio2SecondVoicePitch({
+    required bool active,
+    SecondVoiceIntervalMode? mode,
+  }) {
+    final targetPitch = active
+        ? _secondVoiceAudioPitchSemitones(mode ?? state.secondVoiceIntervalMode)
+        : 0;
+    _audioPlayer2.setPitchSemitones(targetPitch);
+    state = state.copyWith(audioPitchSemitones2: targetPitch);
+  }
+
   void toggleDualAudioSync() {
     final next = !state.isDualAudioSynced;
     if (!next && state.isSecondVoiceActive) {
@@ -1453,9 +1475,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         nextButtons.remove('a2_${res.targetButton.id}');
         _audioBridge.noteOff(res.targetMidi);
       }
+      _audioPlayer2.setPitchSemitones(0);
       state = state.copyWith(
         isDualAudioSynced: false,
         isSecondVoiceActive: false,
+        audioPitchSemitones2: 0,
         activeButtons: nextButtons,
         clearActiveSecondVoice: true,
       );
@@ -1470,9 +1494,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       nextButtons.remove('a2_${res.targetButton.id}');
       _audioBridge.noteOff(res.targetMidi);
     }
+    _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
+      audioPitchSemitones2: 0,
       freeChord2: const FreeChordState(),
       activeButtons: nextButtons,
       clearActiveSecondVoice: true,
@@ -1499,10 +1525,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         }
       }
     }
+    _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isTransposeA2Active: next,
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
+      audioPitchSemitones2: 0,
       freeChord2: const FreeChordState(),
       bellows2: next ? state.bellows1 : state.bellows2,
       activeButtons: nextButtons,
@@ -1514,10 +1542,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final next = !state.isIndependentA2Active;
     final shouldSeedA2 =
         next && state.freeChord2.root < 0 && state.freeChord.root >= 0;
+    _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isIndependentA2Active: next,
       isTransposeA2Active: next ? false : state.isTransposeA2Active,
       isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
+      audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
       freeChord2: shouldSeedA2 ? state.freeChord : state.freeChord2,
       compasVoicingIndex2:
@@ -1550,6 +1580,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: nextButtons,
       clearActiveSecondVoice: !next,
     );
+    _syncAudio2SecondVoicePitch(active: next);
     return true;
   }
 
@@ -1560,7 +1591,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void setSecondVoiceIntervalMode(SecondVoiceIntervalMode mode) {
     state = state.copyWith(secondVoiceIntervalMode: mode);
-    if (state.isSecondVoiceActive) _recalculateActiveSecondVoices();
+    if (state.isSecondVoiceActive) {
+      _recalculateActiveSecondVoices();
+      _syncAudio2SecondVoicePitch(active: true, mode: mode);
+    }
   }
 
   void setSecondVoiceBellowsPreference(SecondVoiceBellowsPreference pref) {
@@ -5085,6 +5119,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     try {
       _audioPlayer2.load(bytes, _mimeTypeFor(fileName));
       _audioPlayer2.setVolume(state.audioVolume2);
+      if (state.isSecondVoiceActive) {
+        final pitch = _secondVoiceAudioPitchSemitones(
+          state.secondVoiceIntervalMode,
+        );
+        _audioPlayer2.setPitchSemitones(pitch);
+      }
     } catch (e) {
       return AudioLoadFailure('No se pudo inicializar audio 2: $e');
     }
