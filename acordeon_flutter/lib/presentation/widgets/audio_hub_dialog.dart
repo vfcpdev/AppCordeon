@@ -33,6 +33,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   int _selectedTab = 0;
   bool _analyzeBpm = true;
   bool _analyzeKey = true;
+  bool _scanEnabled = true;
   List<File> _appPlaylist = [];
   File? _selectedBankFile;
 
@@ -648,11 +649,29 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                               icon: FontAwesomeIcons.arrowsRotate,
                                               title: 'Escanear',
                                               subtitle: '',
-                                              active: true,
+                                              active: _scanEnabled,
                                               activeBg: const Color(0xFF0284C7),
                                               activeBorder:
                                                   const Color(0xFF0284C7),
                                               activeText: palette.onSolidAccent,
+                                              onTap: () => setState(
+                                                () => _scanEnabled =
+                                                    !_scanEnabled,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            _HubOptionSquareBtn(
+                                              key: const ValueKey(
+                                                'analysis_open_audio_btn',
+                                              ),
+                                              icon: FontAwesomeIcons.folderOpen,
+                                              title: 'Abrir',
+                                              subtitle: '',
+                                              active: true,
+                                              activeBg: palette.tintGreen,
+                                              activeBorder:
+                                                  const Color(0xFF16A34A),
+                                              activeText: palette.tintGreenText,
                                               onTap: () async {
                                                 if (_selectedBankFile != null) {
                                                   final bytes =
@@ -661,14 +680,21 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                   notifier.loadAudioBytes(
                                                     bytes,
                                                     _selectedBankFile!
-                                                        .uri.pathSegments.last,
+                                                        .uri
+                                                        .pathSegments
+                                                        .last,
                                                   );
                                                 }
-                                                await notifier
-                                                    .analyzeLoadedAudio(
-                                                  analyzeBpm: _analyzeBpm,
-                                                  analyzeChords: true,
-                                                );
+                                                if (_scanEnabled) {
+                                                  await notifier
+                                                      .analyzeLoadedAudio(
+                                                    analyzeBpm: _analyzeBpm,
+                                                    analyzeChords: _analyzeKey,
+                                                  );
+                                                }
+                                                if (context.mounted) {
+                                                  Navigator.of(context).pop();
+                                                }
                                               },
                                             ),
                                             if (state.audioReport != null) ...[

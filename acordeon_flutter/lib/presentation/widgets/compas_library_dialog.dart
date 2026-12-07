@@ -33,6 +33,7 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
   String _folderPath = '';
   String? _defaultFolderPath;
   String? _selectedFileName;
+  double? _saveProgress;
   static const _kDefaultFolderKey = 'compas_default_folder_v1';
 
   Future<void> _pickDefaultFolder() async {
@@ -98,7 +99,8 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
     });
   }
 
-  void _handleSaveXml() {
+  Future<void> _handleSaveXml() async {
+    if (_saveProgress != null) return;
     final state = ref.read(accordionSimulatorProvider);
     final hasRecordedChords = state.measures.any(
       (m) => m.beats.any((b) => b.chord.trim().isNotEmpty),
@@ -121,22 +123,38 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
       return;
     }
 
+    setState(() => _saveProgress = 0.15);
+    await Future<void>.delayed(Duration.zero);
+
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final xml = notifier.exportMeasuresToXml(
       audioName: audioName,
       version: version,
     );
+    if (!mounted) return;
+    setState(() => _saveProgress = 0.55);
+    await Future<void>.delayed(Duration.zero);
+
     final saved = saveCompasXmlToAppFolder(
       audioName: audioName,
       version: version,
       xmlContent: xml,
     );
+    if (!mounted) return;
+    setState(() => _saveProgress = 0.85);
+    await Future<void>.delayed(Duration.zero);
 
     if (saved != null) {
       _refreshList();
+      if (!mounted) return;
+      setState(() => _saveProgress = 1.0);
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (!mounted) return;
+      setState(() => _saveProgress = null);
       _setStatus('Guardado "${saved.audioName}" (${saved.version}) en JSON.');
     } else {
-      _setStatus('No se pudo guardar el archivo XML en disco.', isError: true);
+      setState(() => _saveProgress = null);
+      _setStatus('No se pudo guardar el archivo en disco.', isError: true);
     }
   }
 
@@ -439,7 +457,9 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                               : 'Registra al menos un acorde en el grid de compases para guardar',
                           child: ElevatedButton.icon(
                             key: const ValueKey('compas_save_xml_confirm_btn'),
-                            onPressed: hasRecordedChords ? _handleSaveXml : null,
+                            onPressed: (hasRecordedChords && _saveProgress == null)
+                                ? _handleSaveXml
+                                : null,
                             icon: const FaIcon(
                               FontAwesomeIcons.floppyDisk,
                               size: 12,
@@ -471,6 +491,31 @@ class _CompasLibraryDialogState extends ConsumerState<CompasLibraryDialog> {
                   ],
                 ),
               ),
+              if (_saveProgress != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: _saveProgress,
+                          minHeight: 5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${(_saveProgress! * 100).round()}%',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 10),
 
               // Sección 2: Barra de Importar + Título de Lista
