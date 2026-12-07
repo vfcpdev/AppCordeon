@@ -2932,7 +2932,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         _lastPlayedBeat = currentBeat;
         _playBeatChord(currentBar, currentBeat);
         if (state.isMetronomeActive && !AcordeonEngineFFI.instance.isAvailable) {
-          playMetronomeTick(currentBeat, beatsPerMeasure: 4);
+          final beatsPerBar =
+              state.measures.isNotEmpty ? state.measures.first.beats.length : 4;
+          playMetronomeTick(currentBeat, beatsPerMeasure: beatsPerBar);
         }
       }
       if (state.selectedBassRhythmPattern != null &&
