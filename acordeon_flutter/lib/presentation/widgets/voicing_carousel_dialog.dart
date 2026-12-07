@@ -131,15 +131,48 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
     });
   }
 
+  List<int> _sortedMidisFor(
+    Set<String> buttonIds,
+    BellowsMode bellows,
+    Map<String, List<dynamic>> trebleData,
+  ) {
+    final midis = <int>[];
+    for (final row in trebleData.values) {
+      for (final btn in row) {
+        if (buttonIds.contains(btn.id)) {
+          midis.add(bellows == BellowsMode.push ? btn.push : btn.pull);
+        }
+      }
+    }
+    midis.sort();
+    return midis;
+  }
+
   int? _findMatchingExistingVoicingIndex(List<dynamic> voicings) {
     final activeSet = _activeTab == 1 ? _customButtonIds : _editedButtonIds;
+    if (activeSet.isEmpty) return null;
+    final state = ref.read(accordionSimulatorProvider);
+    final tuning = widget.accordionNumber == 1 ? state.tuning1 : state.tuning2;
+    final trebleData = AccordionData.getTransposedTreble(tuning.offset);
+    final activeMidis = _sortedMidisFor(activeSet, _lockedBellows, trebleData);
+
     for (int i = 0; i < voicings.length; i++) {
       final v = voicings[i];
       if (v.bellows != _lockedBellows) continue;
-      final ids = Set<String>.from(v.buttonIds as Iterable);
-      if (ids.length == activeSet.length && ids.containsAll(activeSet)) {
-        return i;
+      final vMidis = _sortedMidisFor(
+        Set<String>.from(v.buttonIds as Iterable),
+        v.bellows as BellowsMode,
+        trebleData,
+      );
+      if (vMidis.length != activeMidis.length) continue;
+      var matches = true;
+      for (int k = 0; k < vMidis.length; k++) {
+        if (vMidis[k] != activeMidis[k]) {
+          matches = false;
+          break;
+        }
       }
+      if (matches) return i;
     }
     return null;
   }
