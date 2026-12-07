@@ -290,10 +290,6 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
-            Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
-              child: _buildChordStateCard(context, state),
-            ),
           ],
         ),
         ),
