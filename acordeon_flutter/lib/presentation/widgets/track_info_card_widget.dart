@@ -215,6 +215,59 @@ class TrackInfoCardWidget extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(width: 6),
+
+          // ─── Botón 2da: Segunda Voz automática en Diapasón 2 ───────────
+          Tooltip(
+            message: state.isSecondVoiceActive
+                ? '2da Voz activa: Diapasón 2 armoniza en tiempo real al Diapasón 1'
+                : 'Activar 2da Voz: armonía automática en Diapasón 2 (terceras, sextas, octavas)',
+            child: InkWell(
+              key: const ValueKey('track_second_voice_btn'),
+              onTap: notifier.toggleSecondVoice,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: state.isSecondVoiceActive
+                      ? const Color(0xFFD97706)
+                      : context.palette.surfaceMuted,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: state.isSecondVoiceActive
+                        ? const Color(0xFFB45309)
+                        : context.palette.border,
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.music,
+                      size: 18,
+                      color: state.isSecondVoiceActive
+                          ? Colors.white
+                          : context.palette.textMuted,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '2da',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: state.isSecondVoiceActive
+                            ? Colors.white
+                            : context.palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
 
           // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────

@@ -33,6 +33,7 @@ import '../../domain/models/free_chord_state.dart';
 import '../../domain/models/measure_json_serializer.dart';
 import '../../domain/models/measure_models.dart';
 import '../../domain/models/tuning.dart';
+import '../../domain/theory/second_voice_engine.dart';
 import '../../domain/services/bass_rhythm_catalog.dart';
 import '../../domain/services/bass_row_pair_resolver.dart';
 import '../../domain/services/compas_xml_serializer.dart';
@@ -254,8 +255,18 @@ class AccordionSimulatorState {
   final int customVoicingsRevision;
   final bool isTransposeA2Active;
   final bool isIndependentA2Active;
+  final bool isSecondVoiceActive;
+  final int secondVoiceKeyRoot;
+  final SecondVoiceIntervalMode secondVoiceIntervalMode;
+  final SecondVoiceBellowsPreference secondVoiceBellowsPreference;
+  final SecondVoiceResolution? activeSecondVoice;
+  final TrebleButtonModel? lastSecondVoiceButton;
   final String freeChordMode2;
   final bool isFreeChordFixed2;
+
+  int get effectiveSecondVoiceKeyRoot => secondVoiceKeyRoot >= 0
+      ? secondVoiceKeyRoot
+      : HileraScaleQuantizer.rootModForHilera(tuning1, selectedHilera);
 
   FreeChordState freeChordFor(int accordionNumber) =>
       (accordionNumber == 2 && isIndependentA2Active) ? freeChord2 : freeChord;
@@ -634,6 +645,13 @@ class AccordionSimulatorState {
     this.customVoicingsRevision = 0,
     this.isTransposeA2Active = false,
     this.isIndependentA2Active = false,
+    this.isSecondVoiceActive = false,
+    this.secondVoiceKeyRoot = -1,
+    this.secondVoiceIntervalMode = SecondVoiceIntervalMode.thirdAbove,
+    this.secondVoiceBellowsPreference =
+        SecondVoiceBellowsPreference.matchBellows,
+    this.activeSecondVoice,
+    this.lastSecondVoiceButton,
     this.freeChordMode2 = 'harmonic',
     this.isFreeChordFixed2 = false,
     this.sustainedVisualChord = '',
@@ -740,6 +758,13 @@ class AccordionSimulatorState {
     int? customVoicingsRevision,
     bool? isTransposeA2Active,
     bool? isIndependentA2Active,
+    bool? isSecondVoiceActive,
+    int? secondVoiceKeyRoot,
+    SecondVoiceIntervalMode? secondVoiceIntervalMode,
+    SecondVoiceBellowsPreference? secondVoiceBellowsPreference,
+    SecondVoiceResolution? activeSecondVoice,
+    bool clearActiveSecondVoice = false,
+    TrebleButtonModel? lastSecondVoiceButton,
     String? freeChordMode2,
     bool? isFreeChordFixed2,
     String? sustainedVisualChord,
@@ -892,6 +917,17 @@ class AccordionSimulatorState {
       isTransposeA2Active: isTransposeA2Active ?? this.isTransposeA2Active,
       isIndependentA2Active:
           isIndependentA2Active ?? this.isIndependentA2Active,
+      isSecondVoiceActive: isSecondVoiceActive ?? this.isSecondVoiceActive,
+      secondVoiceKeyRoot: secondVoiceKeyRoot ?? this.secondVoiceKeyRoot,
+      secondVoiceIntervalMode:
+          secondVoiceIntervalMode ?? this.secondVoiceIntervalMode,
+      secondVoiceBellowsPreference:
+          secondVoiceBellowsPreference ?? this.secondVoiceBellowsPreference,
+      activeSecondVoice: clearActiveSecondVoice
+          ? null
+          : (activeSecondVoice ?? this.activeSecondVoice),
+      lastSecondVoiceButton:
+          lastSecondVoiceButton ?? this.lastSecondVoiceButton,
       freeChordMode2: freeChordMode2 ?? this.freeChordMode2,
       isFreeChordFixed2: isFreeChordFixed2 ?? this.isFreeChordFixed2,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
@@ -1377,6 +1413,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       isTransposeA2Active: next,
       isIndependentA2Active: next ? false : state.isIndependentA2Active,
+      isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
+      clearActiveSecondVoice: next,
     );
   }
 
@@ -1387,10 +1425,35 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       isIndependentA2Active: next,
       isTransposeA2Active: next ? false : state.isTransposeA2Active,
+      isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
+      clearActiveSecondVoice: next,
       freeChord2: shouldSeedA2 ? state.freeChord : state.freeChord2,
       compasVoicingIndex2:
           shouldSeedA2 ? state.compasVoicingIndex : state.compasVoicingIndex2,
     );
+  }
+
+  void toggleSecondVoice() {
+    final next = !state.isSecondVoiceActive;
+    state = state.copyWith(
+      isSecondVoiceActive: next,
+      isTransposeA2Active: next ? false : state.isTransposeA2Active,
+      isIndependentA2Active: next ? false : state.isIndependentA2Active,
+      showDiapason2: next ? true : state.showDiapason2,
+      clearActiveSecondVoice: !next,
+    );
+  }
+
+  void setSecondVoiceKeyRoot(int rootPc) {
+    state = state.copyWith(secondVoiceKeyRoot: rootPc);
+  }
+
+  void setSecondVoiceIntervalMode(SecondVoiceIntervalMode mode) {
+    state = state.copyWith(secondVoiceIntervalMode: mode);
+  }
+
+  void setSecondVoiceBellowsPreference(SecondVoiceBellowsPreference pref) {
+    state = state.copyWith(secondVoiceBellowsPreference: pref);
   }
 
   void toggleUndockCompas(int accordionNumber) {
@@ -2756,6 +2819,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void toggleSyncVolume() =>
       state = state.copyWith(syncVolume: !state.syncVolume);
 
+  TrebleButtonModel? _findTrebleButton(
+    Map<String, List<TrebleButtonModel>> trebleData,
+    String buttonId,
+  ) {
+    for (final row in trebleData.values) {
+      for (final btn in row) {
+        if (btn.id == buttonId) return btn;
+      }
+    }
+    return null;
+  }
+
   // Interacción táctil / audio
   void pressButton(String buttonId, int midiNote, {int? accordionNumber}) {
     if (state.detectorMode) {
@@ -2764,12 +2839,47 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     final key = accordionNumber != null ? 'a${accordionNumber}_$buttonId' : buttonId;
     final next = Set<String>.from(state.activeButtons)..add(key);
-    state = state.copyWith(activeButtons: next);
+
+    SecondVoiceResolution? resolvedSecondVoice;
+    TrebleButtonModel? nextLastSecondVoiceBtn;
+    if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isSecondVoiceActive) {
+      final srcBtn = _findTrebleButton(state.trebleData1, buttonId);
+      if (srcBtn != null) {
+        resolvedSecondVoice = SecondVoiceEngine.resolve(
+          sourceButton: srcBtn,
+          sourceBellows: state.bellows1,
+          sourceMidi: midiNote,
+          trebleData2: state.trebleData2,
+          keyRootPc: state.effectiveSecondVoiceKeyRoot,
+          intervalMode: state.secondVoiceIntervalMode,
+          bellowsPreference: state.secondVoiceBellowsPreference,
+          sameTuning: state.tuning1.offset == state.tuning2.offset,
+          lastTargetButton: state.lastSecondVoiceButton,
+        );
+        if (resolvedSecondVoice != null) {
+          next.add('a2_${resolvedSecondVoice.targetButton.id}');
+          nextLastSecondVoiceBtn = resolvedSecondVoice.targetButton;
+        }
+      }
+    }
+
+    state = state.copyWith(
+      activeButtons: next,
+      activeSecondVoice: resolvedSecondVoice,
+      lastSecondVoiceButton: nextLastSecondVoiceBtn,
+    );
 
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (!isMuted) {
       final vol = accordionNumber == 2 ? state.volume2 : state.volume1;
       _audioBridge.noteOn(midiNote, velocity: vol.clamp(0.0, 1.0));
+    }
+    if (resolvedSecondVoice != null && !state.isMuted2) {
+      _audioBridge.noteOn(
+        resolvedSecondVoice.targetMidi,
+        velocity: state.volume2.clamp(0.0, 1.0),
+      );
     }
   }
 
@@ -2779,6 +2889,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final next = Set<String>.from(state.activeButtons)
       ..remove(key)
       ..remove(buttonId);
+
+    final active2nd = state.activeSecondVoice;
+    if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isSecondVoiceActive &&
+        active2nd != null &&
+        active2nd.sourceButton.id == buttonId) {
+      next.remove('a2_${active2nd.targetButton.id}');
+      _audioBridge.noteOff(active2nd.targetMidi);
+    }
+
     state = state.copyWith(activeButtons: next);
     _audioBridge.noteOff(midiNote);
   }
