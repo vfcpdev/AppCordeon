@@ -251,6 +251,7 @@ class AccordionSimulatorState {
   /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás en A1 y A2.
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
+  final int customVoicingsRevision;
   int compasVoicingIndexFor(int accordionNumber) =>
       accordionNumber == 1 ? compasVoicingIndex : compasVoicingIndex2;
 
@@ -616,6 +617,7 @@ class AccordionSimulatorState {
     this.sustainCompasChord = false,
     this.compasVoicingIndex = 0,
     this.compasVoicingIndex2 = 0,
+    this.customVoicingsRevision = 0,
     this.sustainedVisualChord = '',
     required this.sequenceMode,
     required this.visibleGridRows,
@@ -716,6 +718,7 @@ class AccordionSimulatorState {
     bool? sustainCompasChord,
     int? compasVoicingIndex,
     int? compasVoicingIndex2,
+    int? customVoicingsRevision,
     String? sustainedVisualChord,
     bool? sequenceMode,
     int? visibleGridRows,
@@ -860,6 +863,8 @@ class AccordionSimulatorState {
       sustainCompasChord: sustainCompasChord ?? this.sustainCompasChord,
       compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
       compasVoicingIndex2: compasVoicingIndex2 ?? this.compasVoicingIndex2,
+      customVoicingsRevision:
+          customVoicingsRevision ?? this.customVoicingsRevision,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
       sequenceMode: sequenceMode ?? this.sequenceMode,
       visibleGridRows: visibleGridRows ?? this.visibleGridRows,
@@ -7023,8 +7028,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       buttonIds: Set<String>.from(buttonIds),
     ));
     _saveCustomVoicings();
-    ref.invalidate(allChordVoicingsProvider(accordionNumber));
-    ref.invalidate(compasVoicingsProvider(accordionNumber));
+    state = state.copyWith(
+      customVoicingsRevision: state.customVoicingsRevision + 1,
+    );
   }
 
   void updateCustomVoicing({
@@ -7047,8 +7053,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       buttonIds: Set<String>.from(buttonIds),
     );
     _saveCustomVoicings();
-    ref.invalidate(allChordVoicingsProvider(accordionNumber));
-    ref.invalidate(compasVoicingsProvider(accordionNumber));
+    state = state.copyWith(
+      customVoicingsRevision: state.customVoicingsRevision + 1,
+    );
   }
 
   void deleteCustomVoicing({
@@ -7059,8 +7066,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final key = _voicingKey(accordionNumber, chordSymbol);
     _customChordVoicings[key]?.removeWhere((v) => v.id == id);
     _saveCustomVoicings();
-    ref.invalidate(allChordVoicingsProvider(accordionNumber));
-    ref.invalidate(compasVoicingsProvider(accordionNumber));
+    state = state.copyWith(
+      customVoicingsRevision: state.customVoicingsRevision + 1,
+    );
   }
 
   ({int index, BellowsMode bellows})? getDefaultChordVoicing(
@@ -7922,6 +7930,9 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
     maxButtons: pcs.length == 1 ? 1 : 5,
   );
 
+  ref.watch(
+    accordionSimulatorProvider.select((s) => s.customVoicingsRevision),
+  );
   final chordSymbol = freeChordRoot >= 0
       ? '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}'
       : compasChord;
