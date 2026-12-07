@@ -2767,8 +2767,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     _stopStandaloneMetronome();
+    _fixedChordTimer?.cancel();
+    _fixedChordTimer = null;
     state = state.copyWith(
       isPlayingAudio: true,
+      isFreeChordFixed: false,
       isFreeChordBeingEdited: false,
       isManualBeatSelection: false,
     );
@@ -6811,7 +6814,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _saveDefaultVoicings();
     }
     state = state.copyWith(
-      compasVoicingIndex: voicingIndex,
+      compasVoicingIndex: accordionNumber == 1
+          ? voicingIndex
+          : state.compasVoicingIndex,
       freeChordOctave: 'all',
       bellows1: accordionNumber == 1 ? bellows : state.bellows1,
       bellows2: accordionNumber == 2 ? bellows : state.bellows2,
