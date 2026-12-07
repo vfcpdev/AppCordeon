@@ -515,6 +515,14 @@ class _AccordionButton3DPainter extends CustomPainter {
       // Modo Ambos: borde claro sobre las dos mitades.
       borderPaint.color = Colors.white.withValues(alpha: 0.85);
       borderPaint.strokeWidth = 1.4;
+    } else if (hasActiveChord &&
+        !chordTint &&
+        !isPressed &&
+        !isDetectorSelected &&
+        !isSelectedForRhythm) {
+      // Botón no seleccionado en negro: borde gris visible.
+      borderPaint.color = const Color(0xFF94A3B8);
+      borderPaint.strokeWidth = 1.3;
     } else if (buttonType == ButtonType.fundamental) {
       // Bajos fundamentales: Borde sutil ámbar
       borderPaint.color = const Color(0xFFF59E0B).withValues(alpha: 0.70);
