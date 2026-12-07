@@ -6253,11 +6253,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final nextType = (isClearing || noteOnly)
         ? ''
         : (state.freeChordType.isEmpty ? 'maj' : state.freeChordType);
-    final chordKey = (!isClearing && !noteOnly && root >= 0)
-        ? '${state.tuning1.name}_${root}_$nextType'
-        : '';
-    final defVoicing =
-        chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
+    final defVoicing1 = (!isClearing && !noteOnly && root >= 0)
+        ? _lookupDefaultFreeChordVoicing(1, root, nextType)
+        : null;
+    final defVoicing2 = (!isClearing && !noteOnly && root >= 0)
+        ? _lookupDefaultFreeChordVoicing(2, root, nextType)
+        : null;
     state = state.copyWith(
       freeChordRoot: isClearing ? -1 : root,
       freeChordType: nextType,
@@ -6267,9 +6268,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
-      compasVoicingIndex: defVoicing?.index ?? 0,
-      compasVoicingIndex2: 0,
-      bellows1: defVoicing?.bellows ?? BellowsMode.both,
+      compasVoicingIndex: defVoicing1?.index ?? 0,
+      compasVoicingIndex2: defVoicing2?.index ?? 0,
+      bellows1: defVoicing1?.bellows ?? BellowsMode.both,
+      bellows2: defVoicing2?.bellows ?? BellowsMode.both,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -6297,20 +6299,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void setFreeChordType(String type) {
     if (state.isPlayingScale) stopScaleSequence();
     final nextType = state.freeChordType == type ? '' : type;
-    final chordKey = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
-        ? '${state.tuning1.name}_${state.freeChordRoot}_$nextType'
-        : '';
-    final defVoicing =
-        chordKey.isNotEmpty ? _defaultChordVoicings[chordKey] : null;
+    final defVoicing1 = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
+        ? _lookupDefaultFreeChordVoicing(1, state.freeChordRoot, nextType)
+        : null;
+    final defVoicing2 = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
+        ? _lookupDefaultFreeChordVoicing(2, state.freeChordRoot, nextType)
+        : null;
     state = state.copyWith(
       freeChordType: nextType,
       isFreeChordBeingEdited: true,
       sustainedVisualChord: '',
       activeButtons: const {},
       playingChordNotes: const {},
-      compasVoicingIndex: defVoicing?.index ?? 0,
-      compasVoicingIndex2: 0,
-      bellows1: defVoicing?.bellows ?? state.bellows1,
+      compasVoicingIndex: defVoicing1?.index ?? 0,
+      compasVoicingIndex2: defVoicing2?.index ?? 0,
+      bellows1: defVoicing1?.bellows ?? state.bellows1,
+      bellows2: defVoicing2?.bellows ?? state.bellows2,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -6798,7 +6802,36 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   String _voicingKey(int accordionNumber, String chordSymbol) {
     final tuningName =
         (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
+    return 'a${accordionNumber}_${tuningName}_$chordSymbol';
+  }
+
+  String _legacyVoicingKey(int accordionNumber, String chordSymbol) {
+    final tuningName =
+        (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
     return '${tuningName}_$chordSymbol';
+  }
+
+  String _freeChordVoicingKey(int accordionNumber, int root, String type) {
+    final tuningName =
+        (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
+    return 'a${accordionNumber}_${tuningName}_${root}_$type';
+  }
+
+  ({int index, BellowsMode bellows})? _lookupDefaultFreeChordVoicing(
+    int accordionNumber,
+    int root,
+    String type,
+  ) {
+    if (root < 0 || type.isEmpty) return null;
+    _loadPersistedVoicings();
+    final key = _freeChordVoicingKey(accordionNumber, root, type);
+    final found = _defaultChordVoicings[key];
+    if (found != null) return found;
+    if (accordionNumber == 1) {
+      final legacy = '${state.tuning1.name}_${root}_$type';
+      return _defaultChordVoicings[legacy];
+    }
+    return null;
   }
 
   Future<void> _loadPersistedVoicings() async {
@@ -6886,10 +6919,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
   getCustomVoicings(String chordSymbol, {int accordionNumber = 1}) {
     _loadPersistedVoicings();
-    return List.unmodifiable(
-      _customChordVoicings[_voicingKey(accordionNumber, chordSymbol)] ??
-          const [],
-    );
+    final key = _voicingKey(accordionNumber, chordSymbol);
+    final list = _customChordVoicings[key];
+    if (list != null) return List.unmodifiable(list);
+    if (accordionNumber == 1) {
+      final legacy = _customChordVoicings[_legacyVoicingKey(1, chordSymbol)];
+      if (legacy != null) return List.unmodifiable(legacy);
+    }
+    return const [];
   }
 
   void addCustomVoicing({
@@ -6946,7 +6983,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ({int index, BellowsMode bellows})? getDefaultChordVoicing(
     String chordSymbol, {
     int accordionNumber = 1,
-  }) => _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)];
+  }) {
+    _loadPersistedVoicings();
+    final key = _voicingKey(accordionNumber, chordSymbol);
+    final found = _defaultChordVoicings[key];
+    if (found != null) return found;
+    if (accordionNumber == 1) {
+      return _defaultChordVoicings[_legacyVoicingKey(1, chordSymbol)];
+    }
+    return null;
+  }
 
   /// Ajusta la métrica de los compases del grid a 2/4, 3/4 o 4/4 (2, 3 o 4 tiempos por compás).
   void setCompasBeatsPerBar(int beatsPerBar) {
@@ -6980,10 +7026,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final entry = (index: voicingIndex, bellows: bellows);
       _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)] = entry;
       if (state.freeChordRoot >= 0) {
-        final tuningName =
-            (accordionNumber == 1 ? state.tuning1 : state.tuning2).name;
         _defaultChordVoicings[
-              '${tuningName}_${state.freeChordRoot}_${state.freeChordType}'
+              _freeChordVoicingKey(
+                accordionNumber,
+                state.freeChordRoot,
+                state.freeChordType,
+              )
             ] =
             entry;
       }
@@ -7056,8 +7104,49 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     playFreeChord();
   }
 
+  ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
+    if (state.detectorMode || state.isPlayingScale) return null;
+    final compasChord = state.activeCompasChord;
+    final Set<int> pcs;
+    if (state.syncDiapason &&
+        !state.isFreeChordFixed &&
+        !state.isFreeChordBeingEdited &&
+        compasChord.isNotEmpty) {
+      pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+    } else if (state.freeChordRoot >= 0) {
+      pcs = ChordCatalog.notesFor(
+        root: state.freeChordRoot,
+        type: state.freeChordType,
+        extension: state.freeChordFourth,
+      ).map((n) => n % 12).toSet();
+    } else if (compasChord.isNotEmpty) {
+      pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
+    } else {
+      return null;
+    }
+    if (pcs.isEmpty) return null;
+
+    final trebleData = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+    final calculated = ChordVoicingFinder.findVoicings(
+      pitchClasses: pcs,
+      trebleData: trebleData,
+      bellows: BellowsMode.both,
+      maxButtons: pcs.length == 1 ? 1 : 5,
+    );
+    final custom = compasChord.isNotEmpty
+        ? getCustomVoicings(compasChord, accordionNumber: accordionNumber)
+        : const <ChordVoicing>[];
+    final voicings = <ChordVoicing>[
+      ...custom.whereType<ChordVoicing>(),
+      ...calculated,
+    ];
+    if (voicings.isEmpty) return null;
+    final idx = state.compasVoicingIndexFor(accordionNumber);
+    return voicings[idx % voicings.length];
+  }
+
   void playFreeChord() {
-    final activeVoicing = ref.read(activeCompasVoicingProvider(1));
+    final activeVoicing = _resolveActiveVoicingFromState(1);
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
       final midis = <int>[];
       for (final row in state.trebleData1.values) {

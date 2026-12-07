@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import '../controllers/accordion_controller.dart';
 import '../controllers/theme_controller.dart';
-import 'audio_load_feedback.dart';
 import 'music_theory_dialog.dart';
 
 class AppHeaderWidget extends ConsumerWidget {
@@ -12,8 +10,6 @@ class AppHeaderWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(accordionSimulatorProvider);
-    final notifier = ref.read(accordionSimulatorProvider.notifier);
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 

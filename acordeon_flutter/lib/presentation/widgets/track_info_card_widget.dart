@@ -1,19 +1,13 @@
 ﻿import 'dart:async';
-import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_palette.dart';
 import 'audio_hub_dialog.dart';
-import 'mic_capture_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../../domain/theory/hilera_scale_quantizer.dart';
 import '../controllers/accordion_controller.dart';
-import 'audio_analysis_dialog.dart';
-import 'audio_load_feedback.dart';
-import 'edit_audio_key_bpm_dialog.dart';
 
 /// Barra de transporte disponible desde que se carga una pista.
 ///
@@ -30,14 +24,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
     this.isFloating = false,
   });
 
-  static String _formatTime(double seconds) {
-    if (seconds.isNaN || seconds.isInfinite || seconds < 0) return '00:00';
-    final totalSec = seconds.toInt();
-    final mins = (totalSec ~/ 60).toString().padLeft(2, '0');
-    final secs = (totalSec % 60).toString().padLeft(2, '0');
-    return '$mins:$secs';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(accordionSimulatorProvider);
@@ -46,12 +32,6 @@ class TrackInfoCardWidget extends ConsumerWidget {
 
     // Oculto cuando desacoplada: la versión flotante es LA barra activa.
     if (state.isSongBarUndocked != isFloating) return const SizedBox.shrink();
-
-    final hasAudio = state.loadedAudioFileName != null;
-    final isPlaying = state.isPlayingAudio;
-    final totalDur = state.totalAudioDuration > 0
-        ? state.totalAudioDuration
-        : (report?.duration ?? 0.0);
 
     return Container(
       margin: isFloating ? EdgeInsets.zero : const EdgeInsets.only(bottom: 8),
@@ -753,180 +733,6 @@ class _MarqueeTextState extends State<_MarqueeText> {
         widget.text,
         style: widget.style,
         maxLines: 1,
-      ),
-    );
-  }
-}
-
-/// Botón pequeño y elegante de transporte para la barra horizontal.
-class _PlaybackMiniBtn extends StatelessWidget {
-  final dynamic icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final bool isPrimary;
-  final bool isPlaying;
-  final double size;
-  final double iconSize;
-
-  const _PlaybackMiniBtn({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.isPrimary = false,
-    this.isPlaying = false,
-    this.size = 22,
-    this.iconSize = 8.5,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bgColor = isPrimary
-        ? (isPlaying ? const Color(0xFFEF4444) : const Color(0xFF0284C7))
-        : context.palette.surface;
-    final iconColor = isPrimary ? Colors.white : context.palette.textSecondary;
-    final borderColor = isPrimary ? bgColor : context.palette.border;
-
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: borderColor, width: 0.8),
-            boxShadow: isPrimary
-                ? [
-                    BoxShadow(
-                      color: bgColor.withValues(alpha: 0.3),
-                      blurRadius: 3,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: FaIcon(
-              icon,
-              size: iconSize,
-              color: iconColor,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Badge clickeable agrupado para opciones conjuntas (Tono, BPM, Cargar Acordes).
-class _GroupedOptionBadge extends StatelessWidget {
-  final dynamic icon;
-  final String label;
-  final String tooltip;
-  final Color background;
-  final Color border;
-  final Color foreground;
-  final VoidCallback onTap;
-
-  const _GroupedOptionBadge({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.tooltip,
-    required this.background,
-    required this.border,
-    required this.foreground,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: border, width: 0.8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FaIcon(icon, size: 8.5, color: foreground),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
-                  color: foreground,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botón cuadrado (68x68) con ícono de acordeón para alternar A1 (Verde) y A2 (Azul).
-class _LiveMicSquareBtn extends StatelessWidget {
-  const _LiveMicSquareBtn();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Tooltip(
-      message: 'Capturar sonido de acordeón real (Windows)',
-      child: InkWell(
-        key: const ValueKey('live_mic_accordion_btn'),
-        onTap: () => MicCaptureDialog.show(context),
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 48,
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-          decoration: BoxDecoration(
-            color: palette.surfaceMuted,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: palette.border,
-              width: 1.0,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              FaIcon(
-                FontAwesomeIcons.microphone,
-                size: 16,
-                color: palette.textSecondary,
-              ),
-              const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'Mic',
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w800,
-                    color: palette.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

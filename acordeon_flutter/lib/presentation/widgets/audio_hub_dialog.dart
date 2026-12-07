@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
 import '../controllers/accordion_controller.dart';
-import 'audio_analysis_dialog.dart';
 import 'edit_audio_key_bpm_dialog.dart';
 import 'compas_library_dialog.dart';
 import 'floating_timeline_compas_widget.dart';
@@ -77,22 +76,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
       dir.createSync(recursive: true);
     }
     return dir;
-  }
-
-  void _loadAppPlaylist() {
-    try {
-      final dir = _playlistDir();
-      final files = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) {
-            final n = f.path.toLowerCase();
-            return n.endsWith('.mp3') || n.endsWith('.wav');
-          })
-          .toList()
-        ..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-      if (mounted) setState(() => _appPlaylist = files);
-    } catch (_) {}
   }
 
   @override
@@ -793,77 +776,6 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-  Future<void> _showAudioKeyBpmDialog(
-    BuildContext context,
-    AccordionSimulatorState state,
-    AccordionSimulatorNotifier notifier,
-  ) async {
-    final report = state.audioReport;
-    if (report == null) return;
-    const keys = [
-      'Do Mayor', 'Do♯ Mayor', 'Re Mayor', 'Mi♭ Mayor', 'Mi Mayor', 'Fa Mayor',
-      'Fa♯ Mayor', 'Sol Mayor', 'Sol♯ Mayor', 'La Mayor', 'Si♭ Mayor', 'Si Mayor',
-      'Do Menor', 'Do♯ Menor', 'Re Menor', 'Mi♭ Menor', 'Mi Menor', 'Fa Menor',
-      'Fa♯ Menor', 'Sol Menor', 'Sol♯ Menor', 'La Menor', 'Si♭ Menor', 'Si Menor',
-    ];
-    var selectedKey = keys.contains(report.mainKey.keyNameLat)
-        ? report.mainKey.keyNameLat
-        : 'Do Mayor';
-    final bpmCtrl = TextEditingController(text: '${report.bpm.round()}');
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Tono y BPM del audio'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selectedKey,
-                items: keys
-                    .map((k) => DropdownMenuItem(value: k, child: Text(k)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setLocal(() => selectedKey = v);
-                },
-                decoration: const InputDecoration(labelText: 'Tonalidad'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: bpmCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'BPM (40 - 240)'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final bpm =
-                    (int.tryParse(bpmCtrl.text.trim()) ?? report.bpm.round())
-                        .clamp(40, 240);
-                final idx = keys.indexOf(selectedKey);
-                final rootMod = idx >= 0 ? (idx % 12) : 0;
-                final mode = (idx >= 12) ? 'Minor' : 'Major';
-                notifier.updateAudioKeyAndBpm(
-                  rootMod: rootMod,
-                  mode: mode,
-                  bpm: bpm,
-                );
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Aplicar'),
-            ),
-          ],
         ),
       ),
     );

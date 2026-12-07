@@ -9,7 +9,6 @@ import '../widgets/app_header_widget.dart';
 import '../widgets/bass_panel_widget.dart';
 import '../widgets/chord_detector_widget.dart';
 import '../widgets/diapason_widget.dart';
-import '../widgets/floating_timeline_compas_widget.dart';
 import '../widgets/free_chord_widget.dart';
 import '../widgets/measure_grid_with_chord_quality_widget.dart';
 import '../widgets/multi_beat_chord_dialog.dart';
