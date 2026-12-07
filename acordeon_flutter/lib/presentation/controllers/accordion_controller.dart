@@ -7765,13 +7765,6 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   accordionNumber,
 ) {
   final isPrimary = accordionNumber == 1;
-  final isTransposeA2Active = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
-  );
-  if (!isPrimary && isTransposeA2Active) {
-    final transposed = ref.watch(transposedA2ChordResultProvider);
-    if (transposed != null) return transposed.pitchClasses;
-  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
@@ -7953,13 +7946,6 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   if (pcs.isEmpty) return const [];
 
   final isPrimary = accordionNumber == 1;
-  final isTransposeA2Active = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
-  );
-  if (!isPrimary && isTransposeA2Active) {
-    final transposed = ref.watch(transposedA2ChordResultProvider);
-    if (transposed != null) return transposed.pitchClasses;
-  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
   );
@@ -8022,13 +8008,6 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   if (pcs.isEmpty) return const [];
 
   final isPrimary = accordionNumber == 1;
-  final isTransposeA2Active = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
-  );
-  if (!isPrimary && isTransposeA2Active) {
-    final transposed = ref.watch(transposedA2ChordResultProvider);
-    if (transposed != null) return transposed.pitchClasses;
-  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
@@ -8064,8 +8043,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 });
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
-final ProviderFamily<ChordVoicing?, int> activeCompasVoicingProvider =
-    Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
+final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
   if (accordionNumber == 2) {
     final isTranspose = ref.watch(
       accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
