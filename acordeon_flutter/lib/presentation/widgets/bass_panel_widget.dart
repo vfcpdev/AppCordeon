@@ -1208,7 +1208,7 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
                   ),
                   const SizedBox(width: 3),
                   InkWell(
-                    onTap: hasDetected ? notifier.playDetectedChord : null,
+                    onTap: hasDetected ? notifier.playDetectorChord : null,
                     borderRadius: BorderRadius.circular(5),
                     child: Container(
                       width: 22,
@@ -1229,9 +1229,7 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
                   ),
                   const SizedBox(width: 3),
                   InkWell(
-                    onTap: hasDetected
-                        ? notifier.clearDetectorSelection
-                        : null,
+                    onTap: hasDetected ? notifier.clearDetector : null,
                     borderRadius: BorderRadius.circular(5),
                     child: Container(
                       width: 22,
