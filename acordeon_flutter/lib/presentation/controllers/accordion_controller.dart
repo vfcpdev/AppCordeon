@@ -28,6 +28,7 @@ import '../../domain/models/accordion_data.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../../domain/models/bass_matrix_layout.dart';
 import '../../domain/models/bass_rhythm_pattern.dart';
+import '../../domain/models/diapason_state.dart';
 import '../../domain/models/free_chord_state.dart';
 import '../../domain/models/measure_json_serializer.dart';
 import '../../domain/models/measure_models.dart';
@@ -247,8 +248,66 @@ class AccordionSimulatorState {
   final Set<int> playingChordNotes;
   /// Si es `true`, el acorde del compás queda sonando hasta el siguiente acorde; si es `false` (por defecto), solo ejecuta el ataque inicial y se silencia manteniendo la visualización.
   final bool sustainCompasChord;
-  /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás.
+  /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás en A1 y A2.
   final int compasVoicingIndex;
+  final int compasVoicingIndex2;
+  int compasVoicingIndexFor(int accordionNumber) =>
+      accordionNumber == 1 ? compasVoicingIndex : compasVoicingIndex2;
+
+  DiapasonState get diapason1 => DiapasonState(
+        id: 1,
+        isVisible: showDiapason1,
+        tuning: tuning1,
+        bellows: bellows1,
+        isBassCollapsed: isBass1Collapsed,
+        mirror: mirror1,
+        volume: volume1,
+        isMuted: isMuted1,
+        compasVoicingIndex: compasVoicingIndex,
+      );
+
+  DiapasonState get diapason2 => DiapasonState(
+        id: 2,
+        isVisible: showDiapason2,
+        tuning: tuning2,
+        bellows: bellows2,
+        isBassCollapsed: isBass2Collapsed,
+        mirror: mirror2,
+        volume: volume2,
+        isMuted: isMuted2,
+        compasVoicingIndex: compasVoicingIndex2,
+      );
+
+  DiapasonState diapason(int accordionNumber) =>
+      accordionNumber == 1 ? diapason1 : diapason2;
+
+  AccordionSimulatorState copyWithDiapason(
+    int accordionNumber,
+    DiapasonState d,
+  ) {
+    if (accordionNumber == 1) {
+      return copyWith(
+        showDiapason1: d.isVisible,
+        tuning1: d.tuning,
+        bellows1: d.bellows,
+        isBass1Collapsed: d.isBassCollapsed,
+        mirror1: d.mirror,
+        volume1: d.volume,
+        isMuted1: d.isMuted,
+        compasVoicingIndex: d.compasVoicingIndex,
+      );
+    }
+    return copyWith(
+      showDiapason2: d.isVisible,
+      tuning2: d.tuning,
+      bellows2: d.bellows,
+      isBass2Collapsed: d.isBassCollapsed,
+      mirror2: d.mirror,
+      volume2: d.volume,
+      isMuted2: d.isMuted,
+      compasVoicingIndex2: d.compasVoicingIndex,
+    );
+  }
   /// Acorde que permanece visualizado en el diapasón durante beats vacíos de prolongación hasta el siguiente cambio.
   final String sustainedVisualChord;
   final bool sequenceMode;
@@ -556,6 +615,7 @@ class AccordionSimulatorState {
     required this.playingChordNotes,
     this.sustainCompasChord = false,
     this.compasVoicingIndex = 0,
+    this.compasVoicingIndex2 = 0,
     this.sustainedVisualChord = '',
     required this.sequenceMode,
     required this.visibleGridRows,
@@ -655,6 +715,7 @@ class AccordionSimulatorState {
     Set<int>? playingChordNotes,
     bool? sustainCompasChord,
     int? compasVoicingIndex,
+    int? compasVoicingIndex2,
     String? sustainedVisualChord,
     bool? sequenceMode,
     int? visibleGridRows,
@@ -798,6 +859,7 @@ class AccordionSimulatorState {
       playingChordNotes: playingChordNotes ?? this.playingChordNotes,
       sustainCompasChord: sustainCompasChord ?? this.sustainCompasChord,
       compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
+      compasVoicingIndex2: compasVoicingIndex2 ?? this.compasVoicingIndex2,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
       sequenceMode: sequenceMode ?? this.sequenceMode,
       visibleGridRows: visibleGridRows ?? this.visibleGridRows,
@@ -1258,24 +1320,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  // Toggles de cabecera
-  void toggleDiapason1() {
-    final next1 = !state.showDiapason1;
-    state = state.copyWith(showDiapason1: next1);
+  // Toggles de cabecera (unificados por número de diapasón)
+  void toggleDiapason(int accordionNumber) {
+    final current = state.diapason(accordionNumber);
+    final updated = current.copyWith(isVisible: !current.isVisible);
+    state = state.copyWithDiapason(accordionNumber, updated);
     saveAccordionVisibility(
-      showDiapason1: next1,
+      showDiapason1: state.showDiapason1,
       showDiapason2: state.showDiapason2,
     );
   }
 
-  void toggleDiapason2() {
-    final next2 = !state.showDiapason2;
-    state = state.copyWith(showDiapason2: next2);
-    saveAccordionVisibility(
-      showDiapason1: state.showDiapason1,
-      showDiapason2: next2,
-    );
-  }
+  void toggleDiapason1() => toggleDiapason(1);
+  void toggleDiapason2() => toggleDiapason(2);
 
   void toggleUndockCompas(int accordionNumber) {
     if (accordionNumber == 1) {
@@ -1320,6 +1377,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
+      compasVoicingIndex2: 0,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -2542,24 +2600,64 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   // Controles Diapasón 1
-  void setTuning1(TuningDefinition t) => state = state.copyWith(tuning1: t);
-  void setBellows1(BellowsMode m) {
-    state = state.copyWith(bellows1: m);
+  // Controles unificados de Diapasón (1 o 2)
+  void setTuning(int accordionNumber, TuningDefinition t) {
+    final d = state.diapason(accordionNumber).copyWith(tuning: t);
+    state = state.copyWithDiapason(accordionNumber, d);
+  }
+
+  void setBellows(int accordionNumber, BellowsMode m) {
+    final d = state.diapason(accordionNumber).copyWith(bellows: m);
+    state = state.copyWithDiapason(accordionNumber, d);
     if (state.detectorSelectedButtons.isNotEmpty) {
       _recalculateDetectedChord();
     }
   }
 
-  void toggleBass1() =>
-      state = state.copyWith(isBass1Collapsed: !state.isBass1Collapsed);
-  void toggleMirror1() => state = state.copyWith(mirror1: !state.mirror1);
-  void setVolume1(double vol) {
-    state = state.copyWith(
-      volume1: vol,
-      volume2: state.syncVolume ? vol : state.volume2,
+  void toggleBass(int accordionNumber) {
+    final d = state.diapason(accordionNumber);
+    state = state.copyWithDiapason(
+      accordionNumber,
+      d.copyWith(isBassCollapsed: !d.isBassCollapsed),
     );
-    _audioBridge.setVolume(vol);
   }
+
+  void toggleMirror(int accordionNumber) {
+    final d = state.diapason(accordionNumber);
+    state = state.copyWithDiapason(
+      accordionNumber,
+      d.copyWith(mirror: !d.mirror),
+    );
+  }
+
+  void setVolume(int accordionNumber, double vol) {
+    final clamped = vol.clamp(0.0, 1.0);
+    final d = state.diapason(accordionNumber).copyWith(volume: clamped);
+    state = state.copyWithDiapason(accordionNumber, d);
+    if (state.syncVolume) {
+      final other = accordionNumber == 1 ? 2 : 1;
+      state = state.copyWithDiapason(
+        other,
+        state.diapason(other).copyWith(volume: clamped),
+      );
+    }
+    _audioBridge.setVolume(clamped);
+  }
+
+  void toggleMute(int accordionNumber) {
+    final d = state.diapason(accordionNumber);
+    state = state.copyWithDiapason(
+      accordionNumber,
+      d.copyWith(isMuted: !d.isMuted),
+    );
+  }
+
+  // Controles Diapasón 1 (compatibilidad)
+  void setTuning1(TuningDefinition t) => setTuning(1, t);
+  void setBellows1(BellowsMode m) => setBellows(1, m);
+  void toggleBass1() => toggleBass(1);
+  void toggleMirror1() => toggleMirror(1);
+  void setVolume1(double vol) => setVolume(1, vol);
 
   /// Volumen independiente de la sección Compás: controla la pista cargada y
   /// la intensidad de los acordes sintetizados que marca la cuadrícula.
@@ -2569,33 +2667,41 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _audioPlayer.setVolume(clamped);
   }
 
-  void toggleMute1() => state = state.copyWith(isMuted1: !state.isMuted1);
+  void toggleMute1() => toggleMute(1);
 
-  // Controles Diapasón 2
-  void setTuning2(TuningDefinition t) => state = state.copyWith(tuning2: t);
-  void setBellows2(BellowsMode m) => state = state.copyWith(bellows2: m);
-  void toggleBass2() =>
-      state = state.copyWith(isBass2Collapsed: !state.isBass2Collapsed);
-  void toggleMirror2() => state = state.copyWith(mirror2: !state.mirror2);
-  void setVolume2(double vol) => state = state.copyWith(volume2: vol);
-  void toggleMute2() => state = state.copyWith(isMuted2: !state.isMuted2);
+  // Controles Diapasón 2 (compatibilidad)
+  void setTuning2(TuningDefinition t) => setTuning(2, t);
+  void setBellows2(BellowsMode m) => setBellows(2, m);
+  void toggleBass2() => toggleBass(2);
+  void toggleMirror2() => toggleMirror(2);
+  void setVolume2(double vol) => setVolume(2, vol);
+  void toggleMute2() => toggleMute(2);
   void toggleSyncVolume() =>
       state = state.copyWith(syncVolume: !state.syncVolume);
 
   // Interacción táctil / audio
-  void pressButton(String buttonId, int midiNote) {
+  void pressButton(String buttonId, int midiNote, {int? accordionNumber}) {
     if (state.detectorMode) {
       toggleDetectorButton(buttonId, midiNote);
       return;
     }
-    final next = Set<String>.from(state.activeButtons)..add(buttonId);
+    final key = accordionNumber != null ? 'a${accordionNumber}_$buttonId' : buttonId;
+    final next = Set<String>.from(state.activeButtons)..add(key);
     state = state.copyWith(activeButtons: next);
-    _audioBridge.noteOn(midiNote);
+
+    final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
+    if (!isMuted) {
+      final vol = accordionNumber == 2 ? state.volume2 : state.volume1;
+      _audioBridge.noteOn(midiNote, velocity: vol.clamp(0.0, 1.0));
+    }
   }
 
-  void releaseButton(String buttonId, int midiNote) {
+  void releaseButton(String buttonId, int midiNote, {int? accordionNumber}) {
     if (state.detectorMode) return;
-    final next = Set<String>.from(state.activeButtons)..remove(buttonId);
+    final key = accordionNumber != null ? 'a${accordionNumber}_$buttonId' : buttonId;
+    final next = Set<String>.from(state.activeButtons)
+      ..remove(key)
+      ..remove(buttonId);
     state = state.copyWith(activeButtons: next);
     _audioBridge.noteOff(midiNote);
   }
@@ -2637,16 +2743,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(sustainCompasChord: next);
   }
 
-  void nextCompasVoicing(int totalVoicings) {
+  void nextCompasVoicing(int totalVoicings, {int accordionNumber = 1}) {
     if (totalVoicings <= 1) return;
-    final nextIdx = (state.compasVoicingIndex + 1) % totalVoicings;
-    state = state.copyWith(compasVoicingIndex: nextIdx);
+    final curr = state.compasVoicingIndexFor(accordionNumber);
+    final nextIdx = (curr + 1) % totalVoicings;
+    state = accordionNumber == 1
+        ? state.copyWith(compasVoicingIndex: nextIdx)
+        : state.copyWith(compasVoicingIndex2: nextIdx);
   }
 
-  void previousCompasVoicing(int totalVoicings) {
+  void previousCompasVoicing(int totalVoicings, {int accordionNumber = 1}) {
     if (totalVoicings <= 1) return;
-    final prevIdx = (state.compasVoicingIndex - 1 + totalVoicings) % totalVoicings;
-    state = state.copyWith(compasVoicingIndex: prevIdx);
+    final curr = state.compasVoicingIndexFor(accordionNumber);
+    final prevIdx = (curr - 1 + totalVoicings) % totalVoicings;
+    state = accordionNumber == 1
+        ? state.copyWith(compasVoicingIndex: prevIdx)
+        : state.copyWith(compasVoicingIndex2: prevIdx);
   }
 
   void _playBeatChord(int barIndex, int beatIndex) {
@@ -2678,6 +2790,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         playingChordNotes: const {},
         sustainedVisualChord: '',
         compasVoicingIndex: 0,
+        compasVoicingIndex2: 0,
       );
       return;
     }
@@ -2703,15 +2816,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
 
-    if (chord == 'N.C.') {
-      silencePrevious();
-      state = state.copyWith(
-        playingChordNotes: const {},
-        sustainedVisualChord: '',
-        compasVoicingIndex: 0,
-      );
-      return;
-    }
+      if (chord == 'N.C.') {
+        silencePrevious();
+        state = state.copyWith(
+          playingChordNotes: const {},
+          sustainedVisualChord: '',
+          compasVoicingIndex: 0,
+          compasVoicingIndex2: 0,
+        );
+        return;
+      }
 
     if (isMarkedGate && explicitChord.isNotEmpty) {
       return;
@@ -2732,6 +2846,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       playingChordNotes: notes.toSet(),
       sustainedVisualChord: chord,
       compasVoicingIndex: isNewChord ? 0 : state.compasVoicingIndex,
+      compasVoicingIndex2: isNewChord ? 0 : state.compasVoicingIndex2,
       bellows1: beat.bellows,
     );
 
@@ -6153,6 +6268,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: defVoicing?.index ?? 0,
+      compasVoicingIndex2: 0,
       bellows1: defVoicing?.bellows ?? BellowsMode.both,
       detectorMode: false,
       detectorSelectedButtons: const [],
@@ -6193,6 +6309,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: defVoicing?.index ?? 0,
+      compasVoicingIndex2: 0,
       bellows1: defVoicing?.bellows ?? state.bellows1,
       detectorMode: false,
       detectorSelectedButtons: const [],
@@ -6209,6 +6326,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
+      compasVoicingIndex2: 0,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -6875,6 +6993,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex: accordionNumber == 1
           ? voicingIndex
           : state.compasVoicingIndex,
+      compasVoicingIndex2: accordionNumber == 2
+          ? voicingIndex
+          : state.compasVoicingIndex2,
       freeChordOctave: 'all',
       bellows1: accordionNumber == 1 ? bellows : state.bellows1,
       bellows2: accordionNumber == 2 ? bellows : state.bellows2,
@@ -7619,7 +7740,9 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, ac
   if (voicings.isEmpty) return null;
 
   final idx = ref.watch(
-    accordionSimulatorProvider.select((s) => s.compasVoicingIndex),
+    accordionSimulatorProvider.select(
+      (s) => s.compasVoicingIndexFor(accordionNumber),
+    ),
   );
   return voicings[idx % voicings.length];
 });

@@ -20,8 +20,49 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final showDiapason1 = ref.watch(
+      accordionSimulatorProvider.select((s) => s.showDiapason1),
+    );
+    final showDiapason2 = ref.watch(
+      accordionSimulatorProvider.select((s) => s.showDiapason2),
+    );
+    final tuning1 = ref.watch(
+      accordionSimulatorProvider.select((s) => s.tuning1),
+    );
+    final tuning2 = ref.watch(
+      accordionSimulatorProvider.select((s) => s.tuning2),
+    );
+    final isCompas1Undocked = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isCompas1Undocked),
+    );
+    final compas1Position = ref.watch(
+      accordionSimulatorProvider.select((s) => s.compas1Position),
+    );
+    final isCompas2Undocked = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isCompas2Undocked),
+    );
+    final compas2Position = ref.watch(
+      accordionSimulatorProvider.select((s) => s.compas2Position),
+    );
+    final isSongBarUndocked = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isSongBarUndocked),
+    );
+    final hasLoadedAudio = ref.watch(
+      accordionSimulatorProvider.select((s) => s.loadedAudioFileName != null),
+    );
+    final songBarPosition = ref.watch(
+      accordionSimulatorProvider.select((s) => s.songBarPosition),
+    );
+    final isChordDetectorUndocked = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isChordDetectorUndocked),
+    );
+    final chordDetectorPosition = ref.watch(
+      accordionSimulatorProvider.select((s) => s.chordDetectorPosition),
+    );
+    final showMultiBeatModal = ref.watch(
+      accordionSimulatorProvider.select((s) => s.showMultiBeatModal),
+    );
 
     return Scaffold(
       backgroundColor: context.palette.surfaceSunken,
@@ -51,11 +92,11 @@ class HomeScreen extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 // DIAPASÓN 1 + BAJOS arriba a la izquierda
-                                if (state.showDiapason1) ...[
+                                if (showDiapason1) ...[
                                   _buildDiapasonColumn(
                                     context: context,
                                     accordionNumber: 1,
-                                    currentTuning: state.tuning1,
+                                    currentTuning: tuning1,
                                     onTuningChanged: (t) => t != null
                                         ? notifier.setTuning1(t)
                                         : null,
@@ -74,8 +115,8 @@ class HomeScreen extends ConsumerWidget {
                                           CrossAxisAlignment.start,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        if (state.showDiapason1) ...[
-                                          if (!state.isCompas1Undocked)
+                                        if (showDiapason1) ...[
+                                          if (!isCompas1Undocked)
                                             const MeasureGridWithChordQualityWidget(
                                               accordionNumber: 1,
                                               width:
@@ -84,6 +125,8 @@ class HomeScreen extends ConsumerWidget {
                                           else
                                             _buildDockPlaceholder(context, 1, notifier),
                                           const SizedBox(width: 6),
+                                        ],
+                                        if (showDiapason1 || showDiapason2) ...[
                                           const SizedBox(
                                             width: 76,
                                             child: FreeChordWidget(),
@@ -96,17 +139,17 @@ class HomeScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 10),
                                 // DIAPASÓN 2 (Comparativo)
-                                        if (state.showDiapason2) ...[
+                                        if (showDiapason2) ...[
                                           _buildDiapasonColumn(
                                             context: context,
                                             accordionNumber: 2,
-                                            currentTuning: state.tuning2,
+                                            currentTuning: tuning2,
                                             onTuningChanged: (t) => t != null
                                                 ? notifier.setTuning2(t)
                                                 : null,
                                           ),
                                           const SizedBox(width: 6),
-                                          if (!state.isCompas2Undocked)
+                                          if (!isCompas2Undocked)
                                             const MeasureGridWithChordQualityWidget(
                                               accordionNumber: 2,
                                               width:
@@ -126,39 +169,39 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
               // ─── Capa 2: ventanas flotantes desacopladas (superpuestas) ───
-              if (state.isCompas1Undocked)
+              if (isCompas1Undocked)
                 _buildFloatingCompas(
                   context: context,
                   accordionNumber: 1,
-                  position: state.compas1Position,
+                  position: compas1Position,
                   onPositionChanged: (pos) =>
                       notifier.setCompasPosition(1, pos),
                   onDock: () => notifier.toggleUndockCompas(1),
                 ),
-              if (state.isCompas2Undocked)
+              if (isCompas2Undocked)
                 _buildFloatingCompas(
                   context: context,
                   accordionNumber: 2,
-                  position: state.compas2Position,
+                  position: compas2Position,
                   onPositionChanged: (pos) =>
                       notifier.setCompasPosition(2, pos),
                   onDock: () => notifier.toggleUndockCompas(2),
                 ),
-              if (state.isSongBarUndocked && state.loadedAudioFileName != null)
+              if (isSongBarUndocked && hasLoadedAudio)
                 _buildFloatingSongBar(
                   context: context,
-                  position: state.songBarPosition,
+                  position: songBarPosition,
                   onPositionChanged: notifier.setSongBarPosition,
                   onDock: notifier.toggleUndockSongBar,
                 ),
-              if (state.isChordDetectorUndocked)
+              if (isChordDetectorUndocked)
                 _buildFloatingChordDetector(
                   context: context,
-                  position: state.chordDetectorPosition,
+                  position: chordDetectorPosition,
                   onPositionChanged: notifier.setChordDetectorPosition,
                   onDock: notifier.toggleUndockChordDetector,
                 ),
-              if (state.showMultiBeatModal) const MultiBeatChordDialog(),
+              if (showMultiBeatModal) const MultiBeatChordDialog(),
             ],
           ),
         ),

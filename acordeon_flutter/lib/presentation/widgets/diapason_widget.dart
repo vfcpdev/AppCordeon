@@ -512,12 +512,20 @@ class DiapasonWidget extends ConsumerWidget {
                 if (detectorMode) {
                   notifier.toggleDetectorButton(btn.id, midiToPlay);
                 } else {
-                  notifier.pressButton(btn.id, midiToPlay);
+                  notifier.pressButton(
+                    btn.id,
+                    midiToPlay,
+                    accordionNumber: accordionNumber,
+                  );
                 }
               },
               onPointerUp: () {
                 if (!detectorMode) {
-                  notifier.releaseButton(btn.id, midiToPlay);
+                  notifier.releaseButton(
+                    btn.id,
+                    midiToPlay,
+                    accordionNumber: accordionNumber,
+                  );
                 }
               },
             ),
@@ -722,7 +730,7 @@ class _VerticalVoicingControl extends ConsumerWidget {
         voicings.isNotEmpty;
     final canStep = isActive && voicings.length > 1;
     final currentVoicingPos = isActive
-        ? (state.compasVoicingIndex % voicings.length) + 1
+        ? (state.compasVoicingIndexFor(accordionNumber) % voicings.length) + 1
         : 0;
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
@@ -746,7 +754,10 @@ class _VerticalVoicingControl extends ConsumerWidget {
             child: InkWell(
               key: ValueKey('prev_voicing_btn_$accordionNumber'),
               onTap: canStep
-                  ? () => notifier.previousCompasVoicing(voicings.length)
+                  ? () => notifier.previousCompasVoicing(
+                      voicings.length,
+                      accordionNumber: accordionNumber,
+                    )
                   : null,
               borderRadius: BorderRadius.circular(4),
               child: Container(
@@ -797,7 +808,10 @@ class _VerticalVoicingControl extends ConsumerWidget {
             child: InkWell(
               key: ValueKey('next_voicing_btn_$accordionNumber'),
               onTap: canStep
-                  ? () => notifier.nextCompasVoicing(voicings.length)
+                  ? () => notifier.nextCompasVoicing(
+                      voicings.length,
+                      accordionNumber: accordionNumber,
+                    )
                   : null,
               borderRadius: BorderRadius.circular(4),
               child: Container(

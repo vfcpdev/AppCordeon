@@ -72,7 +72,8 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
         widget.accordionNumber == 1 ? state.bellows1 : state.bellows2;
 
     if (voicings.isNotEmpty) {
-      _currentIndex = state.compasVoicingIndex % voicings.length;
+      _currentIndex =
+          state.compasVoicingIndexFor(widget.accordionNumber) % voicings.length;
       final v = voicings[_currentIndex];
       _lockedBellows = v.bellows;
       _editedButtonIds = Set<String>.from(v.buttonIds);

@@ -13,6 +13,7 @@ class DiapasonState {
   final bool mirror;
   final double volume;
   final bool isMuted;
+  final int compasVoicingIndex;
 
   const DiapasonState({
     required this.id,
@@ -23,6 +24,7 @@ class DiapasonState {
     required this.mirror,
     required this.volume,
     required this.isMuted,
+    this.compasVoicingIndex = 0,
   });
 
   DiapasonState copyWith({
@@ -33,6 +35,7 @@ class DiapasonState {
     bool? mirror,
     double? volume,
     bool? isMuted,
+    int? compasVoicingIndex,
   }) {
     return DiapasonState(
       id: id,
@@ -43,6 +46,7 @@ class DiapasonState {
       mirror: mirror ?? this.mirror,
       volume: volume ?? this.volume,
       isMuted: isMuted ?? this.isMuted,
+      compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
     );
   }
 

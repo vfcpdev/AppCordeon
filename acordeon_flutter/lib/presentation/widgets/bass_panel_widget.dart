@@ -405,7 +405,9 @@ class BassPanelWidget extends ConsumerWidget {
                 ...buttons.asMap().entries.map((entry) {
           final index = rhythmButtonOffset + entry.key + 1;
           final btn = entry.value;
-          final isPressed = state.activeButtons.contains(btn.id);
+          final isPressed =
+              state.activeButtons.contains('a${accordionNumber}_${btn.id}') ||
+              state.activeButtons.contains(btn.id);
           final pushMidi = btn.pushNotes.isNotEmpty ? btn.pushNotes.first : 0;
           final pullMidi = btn.pullNotes.isNotEmpty ? btn.pullNotes.first : 0;
 
@@ -554,7 +556,11 @@ class BassPanelWidget extends ConsumerWidget {
                       rhythmButtonOffset + entry.key,
                     ),
                     onPointerDown: () {
-                      notifier.pressButton(btn.id, midiToPlay);
+                      notifier.pressButton(
+                        btn.id,
+                        midiToPlay,
+                        accordionNumber: accordionNumber,
+                      );
                       if (state.isBassCaptureActive) {
                         // La regla de mapeo vive en el dominio
                         // (BassCaptureMatrixMapper) para mantener alta
@@ -569,8 +575,11 @@ class BassPanelWidget extends ConsumerWidget {
                         }
                       }
                     },
-                    onPointerUp: () =>
-                        notifier.releaseButton(btn.id, midiToPlay),
+                    onPointerUp: () => notifier.releaseButton(
+                      btn.id,
+                      midiToPlay,
+                      accordionNumber: accordionNumber,
+                    ),
                     child: _buildBassButtonLabel(
                       context,
                       pushName,
