@@ -416,7 +416,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                   ),
 
                   const SizedBox(height: 6),
-                  const _CompasAudioTransportBar(),
+                  _CompasAudioTransportBar(
+                    accordionNumber: widget.accordionNumber,
+                  ),
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -4000,7 +4002,9 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
 }
 
 class _CompasAudioTransportBar extends ConsumerWidget {
-  const _CompasAudioTransportBar();
+  final int accordionNumber;
+
+  const _CompasAudioTransportBar({this.accordionNumber = 1});
 
   String _fmt(double sec) {
     final s = sec.clamp(0.0, 36000.0);
@@ -4013,11 +4017,20 @@ class _CompasAudioTransportBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isAcc2 = accordionNumber == 2;
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final duration =
-        state.totalAudioDuration > 0 ? state.totalAudioDuration : 180.0;
-    final pos = state.currentAudioTime.clamp(0.0, duration);
+    final rawDuration = isAcc2
+        ? state.totalAudioDuration2
+        : state.totalAudioDuration;
+    final duration = rawDuration > 0 ? rawDuration : 180.0;
+    final pos = (isAcc2 ? state.currentAudioTime2 : state.currentAudioTime)
+        .clamp(0.0, duration);
+    final fileName =
+        isAcc2 ? state.loadedAudioFileName2 : state.loadedAudioFileName;
+    final isPlaying = isAcc2 ? state.isPlayingAudio2 : state.isPlayingAudio;
+    final pitchSt =
+        isAcc2 ? state.audioPitchSemitones2 : state.audioPitchSemitones;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -4033,7 +4046,7 @@ class _CompasAudioTransportBar extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  state.loadedAudioFileName ?? 'Sin audio cargado',
+                  fileName ?? 'Sin audio cargado',
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10.5,
@@ -4042,7 +4055,7 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   ),
                 ),
               ),
-              if (state.loadedAudioFileName != null) ...[
+              if (!isAcc2 && fileName != null) ...[
                 Container(
                   margin: const EdgeInsets.only(right: 6),
                   padding: const EdgeInsets.symmetric(
@@ -4098,7 +4111,8 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                 max: duration,
                 activeColor: const Color(0xFF0284C7),
                 inactiveColor: context.palette.border,
-                onChanged: (v) => notifier.seekAudio(v),
+                onChanged: (v) =>
+                    isAcc2 ? notifier.seekAudio2(v) : notifier.seekAudio(v),
               ),
             ),
           ),
@@ -4112,8 +4126,12 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () =>
-                      notifier.seekAudio((pos - 5).clamp(0.0, duration)),
+                  onPressed: () {
+                    final target = (pos - 5).clamp(0.0, duration);
+                    isAcc2
+                        ? notifier.seekAudio2(target)
+                        : notifier.seekAudio(target);
+                  },
                   icon: FaIcon(
                     FontAwesomeIcons.backwardStep,
                     size: 13,
@@ -4122,7 +4140,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                 ),
                 const SizedBox(width: 4),
                 InkWell(
-                  onTap: notifier.togglePlayAudio,
+                  onTap: isAcc2
+                      ? notifier.toggleAudio2PlayPause
+                      : notifier.togglePlayAudio,
                   borderRadius: BorderRadius.circular(6),
                   child: Container(
                     width: 31,
@@ -4133,7 +4153,7 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: FaIcon(
-                      state.isPlayingAudio
+                      isPlaying
                           ? FontAwesomeIcons.pause
                           : FontAwesomeIcons.play,
                       size: 12,
@@ -4146,8 +4166,12 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () =>
-                      notifier.seekAudio((pos + 5).clamp(0.0, duration)),
+                  onPressed: () {
+                    final target = (pos + 5).clamp(0.0, duration);
+                    isAcc2
+                        ? notifier.seekAudio2(target)
+                        : notifier.seekAudio(target);
+                  },
                   icon: FaIcon(
                     FontAwesomeIcons.forwardStep,
                     size: 13,
@@ -4159,7 +4183,8 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: notifier.stopAudio,
+                  onPressed:
+                      isAcc2 ? notifier.stopAudio2 : notifier.stopAudio,
                   icon: FaIcon(
                     FontAwesomeIcons.stop,
                     size: 12,
@@ -4175,7 +4200,7 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     children: [
                       InkWell(
                         borderRadius: BorderRadius.circular(4),
-                        onTap: state.audioReport == null
+                        onTap: (isAcc2 || state.audioReport == null)
                             ? null
                             : () => showDialog(
                                   context: context,
@@ -4189,9 +4214,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                             vertical: 2,
                           ),
                           child: Text(
-                            state.audioReport != null
-                                ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + state.audioPitchSemitones) % 12]} (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)'
-                                : '-- (${state.audioPitchSemitones >= 0 ? '+' : ''}${state.audioPitchSemitones}st)',
+                            (!isAcc2 && state.audioReport != null)
+                                ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + pitchSt) % 12]} (${pitchSt >= 0 ? '+' : ''}${pitchSt}st)'
+                                : '-- (${pitchSt >= 0 ? '+' : ''}${pitchSt}st)',
                             style: TextStyle(
                               fontSize: 11.0,
                               fontWeight: FontWeight.w900,
@@ -4208,9 +4233,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           minWidth: 31,
                           minHeight: 31,
                         ),
-                        onPressed: () => notifier.setAudioPitchSemitones(
-                          state.audioPitchSemitones - 1,
-                        ),
+                        onPressed: () => isAcc2
+                            ? notifier.setAudioPitchSemitones2(pitchSt - 1)
+                            : notifier.setAudioPitchSemitones(pitchSt - 1),
                         icon: FaIcon(
                           FontAwesomeIcons.minus,
                           size: 11,
@@ -4225,9 +4250,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           minWidth: 31,
                           minHeight: 31,
                         ),
-                        onPressed: () => notifier.setAudioPitchSemitones(
-                          state.audioPitchSemitones + 1,
-                        ),
+                        onPressed: () => isAcc2
+                            ? notifier.setAudioPitchSemitones2(pitchSt + 1)
+                            : notifier.setAudioPitchSemitones(pitchSt + 1),
                         icon: FaIcon(
                           FontAwesomeIcons.plus,
                           size: 11,

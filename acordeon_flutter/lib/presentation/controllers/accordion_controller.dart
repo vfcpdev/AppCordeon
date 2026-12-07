@@ -1923,6 +1923,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       'no hay reproducción activa tras la carga',
       !state.isPlayingAudio,
     );
+    if (state.isSecondVoiceActive && state.loadedAudioFileName2 == null) {
+      loadAudioBytes2(bytes, fileName);
+    }
     return AudioLoadSuccess(fileName);
   }
 
@@ -5190,6 +5193,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _audioPlayer2.seek(clamped);
     }
     state = state.copyWith(currentAudioTime2: clamped);
+  }
+
+  void setAudioPitchSemitones2(int semitones) {
+    final clamped = semitones.clamp(-12, 12);
+    _audioPlayer2.setPitchSemitones(clamped);
+    state = state.copyWith(audioPitchSemitones2: clamped);
   }
 
   void setAudioVolume2(double vol) {
