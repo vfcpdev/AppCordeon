@@ -174,7 +174,7 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
-            _buildRhythmControls(context, state, notifier),
+
 
             // Panel inline de captura (no modal): permite tocar los bajos
             // mientras el reloj de captura corre.
