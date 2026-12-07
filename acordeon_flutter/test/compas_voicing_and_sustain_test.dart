@@ -43,8 +43,8 @@ void main() {
     });
   });
 
-  group('Sustain vs 1 Vez y persistencia visual en Compás', () {
-    test('por defecto (1 Vez) apaga audio tras el ataque pero mantiene visualización hasta el siguiente acorde',
+  group('Sostenido y persistencia visual en Compás', () {
+    test('mantiene el acorde sostenido hasta el siguiente acorde sin corte automatico de 1 vez',
         () async {
       final engine = _RecordingEngine();
       final container = ProviderContainer(
@@ -57,16 +57,14 @@ void main() {
       notifier.updateMeasureBeat(0, 0, 'Do');
       notifier.updateMeasureBeat(0, 2, 'Sol');
 
-      expect(container.read(accordionSimulatorProvider).sustainCompasChord, isFalse);
-
       // Disparar Beat 0 ('Do')
       notifier.seekAudio(0.0, audition: true);
       expect(engine.events.where((e) => e.startsWith('on:')), isNotEmpty);
       expect(container.read(accordionSimulatorProvider).activeCompasChord, 'Do');
 
-      // Esperar > 280 ms: debe enviar noteOff pero mantener activeCompasChord == 'Do'
+      // Esperar > 280 ms: debe mantener el acorde sostenido sin noteOff automático
       await Future<void>.delayed(const Duration(milliseconds: 350));
-      expect(engine.events.where((e) => e.startsWith('off:')), isNotEmpty);
+      expect(engine.events.where((e) => e.startsWith('off:')), isEmpty);
       expect(container.read(accordionSimulatorProvider).activeCompasChord, 'Do');
       expect(container.read(accordionSimulatorProvider).playingChordNotes, isNotEmpty);
 
@@ -76,28 +74,10 @@ void main() {
       expect(engine.events.where((e) => e.startsWith('on:')), isEmpty);
       expect(container.read(accordionSimulatorProvider).activeCompasChord, 'Do');
 
-      // Avanzar al Beat 2 ('Sol'): cambia a 'Sol'
+      // Avanzar al Beat 2 ('Sol'): silencia 'Do' y cambia a 'Sol'
       notifier.seekAudio(1.0, audition: true);
       expect(container.read(accordionSimulatorProvider).activeCompasChord, 'Sol');
-    });
-
-    test('modo Sostenido mantiene el acorde sonando sin noteOff automático', () async {
-      final engine = _RecordingEngine();
-      final container = ProviderContainer(
-        overrides: [audioEngineProvider.overrideWithValue(engine)],
-      );
-      addTearDown(container.dispose);
-
-      final notifier = container.read(accordionSimulatorProvider.notifier);
-      notifier.toggleSustainCompasChord();
-      expect(container.read(accordionSimulatorProvider).sustainCompasChord, isTrue);
-
-      notifier.updateMeasureBeat(0, 0, 'Do');
-      notifier.seekAudio(0.0, audition: true);
-
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      expect(engine.events.where((e) => e.startsWith('on:')), isNotEmpty);
-      expect(engine.events.where((e) => e.startsWith('off:')), isEmpty);
+      expect(engine.events.where((e) => e.startsWith('off:')), isNotEmpty);
     });
 
     test('nextCompasVoicing y previousCompasVoicing navegan entre posiciones alternativas', () {
