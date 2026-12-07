@@ -10,6 +10,7 @@ import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/music_theory.dart';
 import '../controllers/accordion_controller.dart';
 import 'accordion_button_3d.dart';
+import 'chord_detector_widget.dart';
 import 'bass_rhythm_capture_dialog.dart';
 import 'bass_rhythm_pattern_library_dialog.dart';
 
@@ -1158,115 +1159,7 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: context.palette.surface,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: context.palette.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  FaIcon(
-                    FontAwesomeIcons.microchip,
-                    size: 10,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Detector',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: context.palette.textPrimary,
-                    ),
-                  ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: notifier.toggleDetectorMode,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: state.detectorMode
-                            ? context.palette.tintGreenText
-                            : context.palette.tintRedText,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: FaIcon(
-                        FontAwesomeIcons.powerOff,
-                        size: 9.5,
-                        color: context.palette.onSolidAccent,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  InkWell(
-                    onTap: hasDetected ? notifier.playDetectorChord : null,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: context.palette.surfaceSunken,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: FaIcon(
-                        FontAwesomeIcons.play,
-                        size: 9,
-                        color: hasDetected
-                            ? context.palette.tintGreenText
-                            : context.palette.textFaint,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  InkWell(
-                    onTap: hasDetected ? notifier.clearDetector : null,
-                    borderRadius: BorderRadius.circular(5),
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: context.palette.surfaceSunken,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: FaIcon(
-                        FontAwesomeIcons.trash,
-                        size: 9,
-                        color: hasDetected
-                            ? context.palette.tintRedText
-                            : context.palette.textFaint,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                state.detectedChord?.name ??
-                    'Activa el botón verde para seleccionar botones en el diapasón.',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontStyle: state.detectedChord == null
-                      ? FontStyle.italic
-                      : FontStyle.normal,
-                  color: context.palette.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
+        const ChordDetectorWidget(),
       ],
     );
   }
