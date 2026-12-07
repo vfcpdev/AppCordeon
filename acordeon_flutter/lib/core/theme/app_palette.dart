@@ -65,6 +65,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// (`#0284C7`, `#16A34A`, `#DC2626`, `#7C3AED`, `#D97706`, `#0F172A`, etc.)
   /// en ambos temas (claro y oscuro).
   final Color onSolidAccent;
+  final Color diapasonPullNoteText;
+  final Color diapasonPushNoteText;
 
   const AppPalette({
     required this.surface,
@@ -93,6 +95,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     this.tintRedText = const Color(0xFFB91C1C),
     this.tintPurpleText = const Color(0xFF6D28D9),
     this.onSolidAccent = const Color(0xFFFFFFFF),
+    this.diapasonPullNoteText = const Color(0xFF15803D),
+    this.diapasonPushNoteText = const Color(0xFF991B1B),
   });
 
   /// Paleta del tema claro: reproduce exactamente los colores previos con contraste AA/AAA.
@@ -123,6 +127,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintRedText: Color(0xFFB91C1C),
     tintPurpleText: Color(0xFF6D28D9),
     onSolidAccent: Color(0xFFFFFFFF),
+    diapasonPullNoteText: Color(0xFF15803D),
+    diapasonPushNoteText: Color(0xFF991B1B),
   );
 
   /// Paleta del tema oscuro: superficies pizarra profundas y texto claro con contraste AA/AAA.
@@ -153,6 +159,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintRedText: Color(0xFFFCA5A5),
     tintPurpleText: Color(0xFFD8B4FE),
     onSolidAccent: Color(0xFFFFFFFF),
+    diapasonPullNoteText: Color(0xFF15803D),
+    diapasonPushNoteText: Color(0xFF991B1B),
   );
 
   @override
@@ -183,6 +191,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? tintRedText,
     Color? tintPurpleText,
     Color? onSolidAccent,
+    Color? diapasonPullNoteText,
+    Color? diapasonPushNoteText,
   }) {
     return AppPalette(
       surface: surface ?? this.surface,
@@ -211,6 +221,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       tintRedText: tintRedText ?? this.tintRedText,
       tintPurpleText: tintPurpleText ?? this.tintPurpleText,
       onSolidAccent: onSolidAccent ?? this.onSolidAccent,
+      diapasonPullNoteText: diapasonPullNoteText ?? this.diapasonPullNoteText,
+      diapasonPushNoteText: diapasonPushNoteText ?? this.diapasonPushNoteText,
     );
   }
 
@@ -245,6 +257,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       tintRedText: mix(tintRedText, other.tintRedText),
       tintPurpleText: mix(tintPurpleText, other.tintPurpleText),
       onSolidAccent: mix(onSolidAccent, other.onSolidAccent),
+      diapasonPullNoteText: mix(diapasonPullNoteText, other.diapasonPullNoteText),
+      diapasonPushNoteText: mix(diapasonPushNoteText, other.diapasonPushNoteText),
     );
   }
 }

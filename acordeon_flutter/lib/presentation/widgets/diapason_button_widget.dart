@@ -186,8 +186,10 @@ class DiapasonButtonWidget extends StatelessWidget {
               pullName,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w900,
-                color: useTintedText ? palette.onSolidAccent : palette.tintGreenText,
+                fontWeight: FontWeight.bold,
+                color: useTintedText
+                    ? palette.onSolidAccent
+                    : palette.diapasonPullNoteText,
                 height: 1.0,
               ),
             ),
@@ -208,8 +210,10 @@ class DiapasonButtonWidget extends StatelessWidget {
               pushName,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w900,
-                color: useTintedText ? palette.onSolidAccent : palette.tintRedText,
+                fontWeight: FontWeight.bold,
+                color: useTintedText
+                    ? palette.onSolidAccent
+                    : palette.diapasonPushNoteText,
                 height: 1.0,
               ),
             ),
@@ -236,10 +240,10 @@ class DiapasonButtonWidget extends StatelessWidget {
                   pullName,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.bold,
                     color: pullTinted
                         ? palette.onSolidAccent
-                        : palette.tintGreenText,
+                        : palette.diapasonPullNoteText,
                     height: 1.0,
                   ),
                 ),
@@ -261,10 +265,10 @@ class DiapasonButtonWidget extends StatelessWidget {
                   pushName,
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.bold,
                     color: pushTinted
                         ? palette.onSolidAccent
-                        : palette.tintRedText,
+                        : palette.diapasonPushNoteText,
                     height: 1.0,
                   ),
                 ),
