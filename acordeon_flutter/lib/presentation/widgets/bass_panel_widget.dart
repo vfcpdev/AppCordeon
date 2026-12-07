@@ -1043,6 +1043,11 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
               : (state.freeChordRoot >= 0
                     ? '${ChordCatalog.latinRootNames[state.freeChordRoot]}${state.freeChordType == 'maj' || state.freeChordType.isEmpty ? '' : ' ${state.freeChordType}'}'
                     : '—'));
+    final contextLabel = state.activeCompasChord.isNotEmpty
+        ? 'Compás'
+        : (state.freeChordRoot >= 0 ? 'Constructor' : '');
+    final hasChord = chordLabel != '—';
+    final hasDetected = state.detectorSelectedButtons.isNotEmpty;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1053,7 +1058,11 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
           decoration: BoxDecoration(
             color: context.palette.surface,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: context.palette.border),
+            border: Border.all(
+              color: hasChord
+                  ? context.palette.tintGreenText
+                  : context.palette.border,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1075,19 +1084,76 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
                       color: context.palette.textPrimary,
                     ),
                   ),
+                  if (contextLabel.isNotEmpty) ...[
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceSunken,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        contextLabel,
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          color: context.palette.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 3),
               Text(
-                chordLabel,
+                'Acorde: $chordLabel',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: context.palette.tintGreenText,
+                  color: context.palette.textPrimary,
                 ),
               ),
+              if (hasChord) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.arrowRight,
+                      size: 9,
+                      color: context.palette.tintRedText,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Cierra',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.palette.tintRedText,
+                      ),
+                    ),
+                    const Spacer(),
+                    FaIcon(
+                      FontAwesomeIcons.arrowLeft,
+                      size: 9,
+                      color: context.palette.tintGreenText,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Abre',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.palette.tintGreenText,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -1099,42 +1165,105 @@ class BassBottomChordAndDetectorColumn extends ConsumerWidget {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.palette.border),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              FaIcon(
-                FontAwesomeIcons.microchip,
-                size: 10,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  'Detector',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.textPrimary,
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: notifier.toggleDetectorMode,
-                borderRadius: BorderRadius.circular(5),
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: state.detectorMode
-                        ? context.palette.tintGreenText
-                        : context.palette.tintRedText,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: FaIcon(
-                    FontAwesomeIcons.powerOff,
+              Row(
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.microchip,
                     size: 10,
-                    color: context.palette.onSolidAccent,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Detector',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: context.palette.textPrimary,
+                    ),
+                  ),
+                  const Spacer(),
+                  InkWell(
+                    onTap: notifier.toggleDetectorMode,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: state.detectorMode
+                            ? context.palette.tintGreenText
+                            : context.palette.tintRedText,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: FaIcon(
+                        FontAwesomeIcons.powerOff,
+                        size: 9.5,
+                        color: context.palette.onSolidAccent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  InkWell(
+                    onTap: hasDetected ? notifier.playDetectedChord : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceSunken,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: FaIcon(
+                        FontAwesomeIcons.play,
+                        size: 9,
+                        color: hasDetected
+                            ? context.palette.tintGreenText
+                            : context.palette.textFaint,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  InkWell(
+                    onTap: hasDetected
+                        ? notifier.clearDetectorSelection
+                        : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceSunken,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: FaIcon(
+                        FontAwesomeIcons.trash,
+                        size: 9,
+                        color: hasDetected
+                            ? context.palette.tintRedText
+                            : context.palette.textFaint,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                state.detectedChord?.name ??
+                    'Activa el botón verde para seleccionar botones en el diapasón.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontStyle: state.detectedChord == null
+                      ? FontStyle.italic
+                      : FontStyle.normal,
+                  color: context.palette.textSecondary,
                 ),
               ),
             ],
