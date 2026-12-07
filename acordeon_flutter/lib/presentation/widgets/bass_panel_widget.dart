@@ -785,7 +785,7 @@ class BassPanelWidget extends ConsumerWidget {
         style: TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
-          color: noteTextColor,
+          color: isHighlighted ? Colors.black : const Color(0xFFB91C1C),
           shadows: labelShadows,
         ),
       );
@@ -796,7 +796,7 @@ class BassPanelWidget extends ConsumerWidget {
         style: TextStyle(
           fontSize: 13.0,
           fontWeight: FontWeight.w900,
-          color: noteTextColor,
+          color: isHighlighted ? Colors.black : const Color(0xFF15803D),
           shadows: labelShadows,
         ),
       );
@@ -819,7 +819,7 @@ class BassPanelWidget extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: isHighlighted ? Colors.black : const Color(0xFF4ADE80),
+                    color: isHighlighted ? Colors.black : const Color(0xFF15803D),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
@@ -841,7 +841,7 @@ class BassPanelWidget extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 10.0,
                     fontWeight: FontWeight.w900,
-                    color: isHighlighted ? Colors.black : const Color(0xFFF87171),
+                    color: isHighlighted ? Colors.black : const Color(0xFFB91C1C),
                     height: 1.0,
                     shadows: labelShadows,
                   ),
