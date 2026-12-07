@@ -172,10 +172,19 @@ class DiapasonButtonWidget extends StatelessWidget {
 
   Widget _buildNoteContent(BuildContext context, String pushName, String pullName, bool bodyTinted) {
     final palette = context.palette;
-    final useTintedText = bodyTinted;
+    final bool isSolidDarkBody = isPressed || isDetectorSelected;
+    final bool isChordWhiteBody = !isSolidDarkBody && bodyTinted;
 
     // Fuelle abriendo: solo muestra la nota de abrir (pull).
     if (bellowsMode == BellowsMode.pull) {
+      final Color textColor;
+      if (isSolidDarkBody) {
+        textColor = palette.onSolidAccent;
+      } else if (isChordWhiteBody) {
+        textColor = palette.diapasonActivePullOnWhiteText;
+      } else {
+        textColor = palette.diapasonPullNoteText;
+      }
       return SizedBox(
         width: size,
         height: size,
@@ -187,9 +196,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: useTintedText
-                    ? palette.onSolidAccent
-                    : palette.diapasonPullNoteText,
+                color: textColor,
                 height: 1.0,
               ),
             ),
@@ -200,6 +207,14 @@ class DiapasonButtonWidget extends StatelessWidget {
 
     // Fuelle cerrando: solo muestra la nota de cerrar (push).
     if (bellowsMode == BellowsMode.push) {
+      final Color textColor;
+      if (isSolidDarkBody) {
+        textColor = palette.onSolidAccent;
+      } else if (isChordWhiteBody) {
+        textColor = palette.diapasonActivePushOnWhiteText;
+      } else {
+        textColor = palette.diapasonPushNoteText;
+      }
       return SizedBox(
         width: size,
         height: size,
@@ -211,9 +226,7 @@ class DiapasonButtonWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: useTintedText
-                    ? palette.onSolidAccent
-                    : palette.diapasonPushNoteText,
+                color: textColor,
                 height: 1.0,
               ),
             ),
@@ -223,8 +236,17 @@ class DiapasonButtonWidget extends StatelessWidget {
     }
 
     // Fuelle en Ambos: muestra ambas notas (Abre arriba, Cierra abajo).
-    final pullTinted = isPressed || isDetectorSelected || isChordPull;
-    final pushTinted = isPressed || isDetectorSelected || isChordPush;
+    final bool isBothWhiteBody = isChordWhiteBody && (isChordPull || isChordPush);
+    final Color pullColor = isSolidDarkBody
+        ? palette.onSolidAccent
+        : (isBothWhiteBody
+            ? palette.diapasonActivePullOnWhiteText
+            : palette.diapasonPullNoteText);
+    final Color pushColor = isSolidDarkBody
+        ? palette.onSolidAccent
+        : (isBothWhiteBody
+            ? palette.diapasonActivePushOnWhiteText
+            : palette.diapasonPushNoteText);
 
     return SizedBox(
       width: size,
@@ -241,9 +263,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: pullTinted
-                        ? palette.onSolidAccent
-                        : palette.diapasonPullNoteText,
+                    color: pullColor,
                     height: 1.0,
                   ),
                 ),
@@ -253,7 +273,7 @@ class DiapasonButtonWidget extends StatelessWidget {
           Container(
             width: size * 0.62,
             height: 1,
-            color: (pullTinted || pushTinted)
+            color: isSolidDarkBody
                 ? palette.onSolidAccent.withValues(alpha: 0.54)
                 : palette.textMuted,
           ),
@@ -266,9 +286,7 @@ class DiapasonButtonWidget extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: pushTinted
-                        ? palette.onSolidAccent
-                        : palette.diapasonPushNoteText,
+                    color: pushColor,
                     height: 1.0,
                   ),
                 ),

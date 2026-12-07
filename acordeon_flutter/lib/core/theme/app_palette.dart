@@ -67,6 +67,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color onSolidAccent;
   final Color diapasonPullNoteText;
   final Color diapasonPushNoteText;
+  final Color diapasonActivePullOnWhiteText;
+  final Color diapasonActivePushOnWhiteText;
 
   const AppPalette({
     required this.surface,
@@ -97,6 +99,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     this.onSolidAccent = const Color(0xFFFFFFFF),
     this.diapasonPullNoteText = const Color(0xFF15803D),
     this.diapasonPushNoteText = const Color(0xFF991B1B),
+    this.diapasonActivePullOnWhiteText = const Color(0xFF15803D),
+    this.diapasonActivePushOnWhiteText = const Color(0xFF991B1B),
   });
 
   /// Paleta del tema claro: reproduce exactamente los colores previos con contraste AA/AAA.
@@ -129,9 +133,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onSolidAccent: Color(0xFFFFFFFF),
     diapasonPullNoteText: Color(0xFF15803D),
     diapasonPushNoteText: Color(0xFF991B1B),
+    diapasonActivePullOnWhiteText: Color(0xFF15803D),
+    diapasonActivePushOnWhiteText: Color(0xFF991B1B),
   );
-
-  /// Paleta del tema oscuro: superficies pizarra profundas y texto claro con contraste AA/AAA.
   static const AppPalette dark = AppPalette(
     surface: Color(0xFF1E293B),
     surfaceMuted: Color(0xFF172334),
@@ -159,8 +163,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintRedText: Color(0xFFFCA5A5),
     tintPurpleText: Color(0xFFD8B4FE),
     onSolidAccent: Color(0xFFFFFFFF),
-    diapasonPullNoteText: Color(0xFF15803D),
-    diapasonPushNoteText: Color(0xFF991B1B),
+    diapasonPullNoteText: Color(0xFF4ADE80),
+    diapasonPushNoteText: Color(0xFFF87171),
+    diapasonActivePullOnWhiteText: Color(0xFF15803D),
+    diapasonActivePushOnWhiteText: Color(0xFF991B1B),
   );
 
   @override
@@ -193,6 +199,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onSolidAccent,
     Color? diapasonPullNoteText,
     Color? diapasonPushNoteText,
+    Color? diapasonActivePullOnWhiteText,
+    Color? diapasonActivePushOnWhiteText,
   }) {
     return AppPalette(
       surface: surface ?? this.surface,
@@ -223,6 +231,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       onSolidAccent: onSolidAccent ?? this.onSolidAccent,
       diapasonPullNoteText: diapasonPullNoteText ?? this.diapasonPullNoteText,
       diapasonPushNoteText: diapasonPushNoteText ?? this.diapasonPushNoteText,
+      diapasonActivePullOnWhiteText:
+          diapasonActivePullOnWhiteText ?? this.diapasonActivePullOnWhiteText,
+      diapasonActivePushOnWhiteText:
+          diapasonActivePushOnWhiteText ?? this.diapasonActivePushOnWhiteText,
     );
   }
 
@@ -259,6 +271,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
       onSolidAccent: mix(onSolidAccent, other.onSolidAccent),
       diapasonPullNoteText: mix(diapasonPullNoteText, other.diapasonPullNoteText),
       diapasonPushNoteText: mix(diapasonPushNoteText, other.diapasonPushNoteText),
+      diapasonActivePullOnWhiteText: mix(
+        diapasonActivePullOnWhiteText,
+        other.diapasonActivePullOnWhiteText,
+      ),
+      diapasonActivePushOnWhiteText: mix(
+        diapasonActivePushOnWhiteText,
+        other.diapasonActivePushOnWhiteText,
+      ),
     );
   }
 }
