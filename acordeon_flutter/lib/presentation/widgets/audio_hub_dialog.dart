@@ -293,8 +293,22 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                         '${_playlistDir().path}${Platform.pathSeparator}${src.uri.pathSegments.last}',
                                       );
                                       await src.copy(dest.path);
-                                      _loadAppPlaylist();
-                                      setState(() => _selectedBankFile = dest);
+                                      final bytes = await dest.readAsBytes();
+                                      notifier.deleteAllGridChords();
+                                      notifier.clearAudioReport();
+                                      notifier.activeSavedAnalysisId = null;
+                                      notifier.loadAudioBytes(
+                                        bytes,
+                                        dest.uri.pathSegments.last,
+                                      );
+                                      setState(() {
+                                        _selectedBankFile = dest;
+                                        if (!_appPlaylist.any(
+                                          (e) => e.path == dest.path,
+                                        )) {
+                                          _appPlaylist.insert(0, dest);
+                                        }
+                                      });
                                     },
                                     icon: const FaIcon(
                                       FontAwesomeIcons.plus,
@@ -435,6 +449,9 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                     message: 'Quitar de la lista',
                                                     child: InkWell(
                                                       onTap: () {
+                                                        if (f.existsSync()) {
+                                                          f.deleteSync();
+                                                        }
                                                         setState(() {
                                                           _appPlaylist.removeAt(
                                                             idx,
