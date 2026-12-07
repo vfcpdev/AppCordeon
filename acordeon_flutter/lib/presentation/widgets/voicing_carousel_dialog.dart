@@ -296,10 +296,9 @@ class _VoicingCarouselDialogState extends ConsumerState<VoicingCarouselDialog> {
       accordionNumber: widget.accordionNumber,
     );
 
-    final calculatedCount = (voicings.length - customVoicings.length).clamp(
-      0,
-      voicings.length,
-    );
+    final calculatedCount = (voicings.length - customVoicings.length)
+        .clamp(0, voicings.length)
+        .toInt();
     final galleryItems = <VoicingGalleryItem>[
       for (int idx = 0; idx < calculatedCount; idx++)
         if (_showAllBellows || voicings[idx].bellows == _lockedBellows)

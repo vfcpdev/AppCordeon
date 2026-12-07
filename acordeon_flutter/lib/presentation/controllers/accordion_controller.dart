@@ -8064,7 +8064,8 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 });
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
-final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
+final ProviderFamily<ChordVoicing?, int> activeCompasVoicingProvider =
+    Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
   if (accordionNumber == 2) {
     final isTranspose = ref.watch(
       accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
@@ -8087,7 +8088,8 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, ac
 
 /// Acorde resultante en el Diapasón 2 cuando `Tras` está activo y se replican
 /// los mismos botones físicos activos del Diapasón 1 sobre la afinación 2.
-final transposedA2ChordResultProvider = Provider<DetectedChord?>((ref) {
+final Provider<DetectedChordModel?> transposedA2ChordResultProvider =
+    Provider<DetectedChordModel?>((ref) {
   final isTranspose = ref.watch(
     accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
   );

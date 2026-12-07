@@ -53,6 +53,14 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     final isLatin = notation != NotationMode.alemana;
 
     String chordLabel = customChord ?? '';
+    if (chordLabel.isEmpty &&
+        accordionNumber == 2 &&
+        state.isTransposeA2Active) {
+      final transposed = ref.watch(transposedA2ChordResultProvider);
+      if (transposed != null) {
+        chordLabel = transposed.formattedSymbol(notation);
+      }
+    }
     if (chordLabel.isEmpty) {
       // 1. Acorde activo en el Compás (seleccionado o reproduciéndose)
       final compasChord = state.activeCompasChord;

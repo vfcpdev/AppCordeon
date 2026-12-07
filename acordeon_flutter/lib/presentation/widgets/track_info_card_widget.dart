@@ -109,6 +109,59 @@ class TrackInfoCardWidget extends ConsumerWidget {
             activeText: context.palette.tintBlueText,
             onTap: notifier.toggleDiapason2,
           ),
+          const SizedBox(width: 6),
+
+          // ─── Botón Tras: replica botones físicos de A1 en A2 y detecta acorde ─
+          Tooltip(
+            message: state.isTransposeA2Active
+                ? 'Tras activo: proyecta los mismos botones de A1 sobre A2'
+                : 'Activar Tras: proyectar botones de A1 en Diapasón 2',
+            child: InkWell(
+              key: const ValueKey('track_transpose_a2_btn'),
+              onTap: notifier.toggleTransposeA2,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: AudioTransportConstants.loadAudioButtonSize,
+                height: AudioTransportConstants.loadAudioButtonSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: state.isTransposeA2Active
+                      ? const Color(0xFF7C3AED)
+                      : context.palette.surfaceMuted,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: state.isTransposeA2Active
+                        ? const Color(0xFF6D28D9)
+                        : context.palette.border,
+                    width: 1.2,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FaIcon(
+                      FontAwesomeIcons.arrowsLeftRight,
+                      size: 18,
+                      color: state.isTransposeA2Active
+                          ? Colors.white
+                          : context.palette.textMuted,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Tras',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: state.isTransposeA2Active
+                            ? Colors.white
+                            : context.palette.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
 
           // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────

@@ -760,14 +760,16 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // 0a. Play Acorde Libre (bloque; mutuamente excluyente con ARP)
+                                // 0a. Play Acorde Libre (bloque; mutuamente excluyente con ARP, independiente por diapasón)
                                 Tooltip(
                                   message: 'Reproducir Acorde (Bloque)',
                                   child: InkWell(
                                     key: ValueKey(
                                       'free_chord_play_btn_${widget.accordionNumber}',
                                     ),
-                                    onTap: notifier.playFreeChord,
+                                    onTap: () => notifier.playFreeChord(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
                                       width: AudioTransportConstants
@@ -775,18 +777,31 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       height: AudioTransportConstants
                                           .loadAudioButtonSize,
                                       decoration: BoxDecoration(
-                                        color: state.freeChordMode != 'melodic'
+                                        color: state.freeChordModeFor(
+                                                  widget.accordionNumber,
+                                                ) !=
+                                                'melodic'
                                             ? const Color(0xFF0284C7)
                                             : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: state.freeChordMode != 'melodic'
-                                              ? (state.isFreeChordFixed
+                                          color: state.freeChordModeFor(
+                                                    widget.accordionNumber,
+                                                  ) !=
+                                                  'melodic'
+                                              ? (state.isFreeChordFixedFor(
+                                                      widget.accordionNumber,
+                                                    )
                                                   ? const Color(0xFF38BDF8)
                                                   : const Color(0xFF0369A1))
                                               : context.palette.border,
-                                          width: state.freeChordMode != 'melodic' &&
-                                                  state.isFreeChordFixed
+                                          width: state.freeChordModeFor(
+                                                        widget.accordionNumber,
+                                                      ) !=
+                                                      'melodic' &&
+                                                  state.isFreeChordFixedFor(
+                                                    widget.accordionNumber,
+                                                  )
                                               ? 2.0
                                               : 0.8,
                                         ),
@@ -795,7 +810,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         child: FaIcon(
                                           FontAwesomeIcons.play,
                                           size: 20.0,
-                                          color: state.freeChordMode != 'melodic'
+                                          color: state.freeChordModeFor(
+                                                    widget.accordionNumber,
+                                                  ) !=
+                                                  'melodic'
                                               ? Colors.white
                                               : context.palette.textMuted,
                                         ),
@@ -805,14 +823,16 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 0b. Arpegio Acorde Libre (mutuamente excluyente con Play)
+                                // 0b. Arpegio Acorde Libre (mutuamente excluyente con Play, independiente por diapasón)
                                 Tooltip(
                                   message: 'Reproducir Arpegio (Voicing activo)',
                                   child: InkWell(
                                     key: ValueKey(
                                       'free_chord_arpeggio_btn_${widget.accordionNumber}',
                                     ),
-                                    onTap: notifier.arpeggioFreeChord,
+                                    onTap: () => notifier.arpeggioFreeChord(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
                                       width: AudioTransportConstants
@@ -820,18 +840,31 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       height: AudioTransportConstants
                                           .loadAudioButtonSize,
                                       decoration: BoxDecoration(
-                                        color: state.freeChordMode == 'melodic'
+                                        color: state.freeChordModeFor(
+                                                  widget.accordionNumber,
+                                                ) ==
+                                                'melodic'
                                             ? const Color(0xFF059669)
                                             : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: state.freeChordMode == 'melodic'
-                                              ? (state.isFreeChordFixed
+                                          color: state.freeChordModeFor(
+                                                    widget.accordionNumber,
+                                                  ) ==
+                                                  'melodic'
+                                              ? (state.isFreeChordFixedFor(
+                                                      widget.accordionNumber,
+                                                    )
                                                   ? const Color(0xFF34D399)
                                                   : const Color(0xFF047857))
                                               : context.palette.border,
-                                          width: state.freeChordMode == 'melodic' &&
-                                                  state.isFreeChordFixed
+                                          width: state.freeChordModeFor(
+                                                        widget.accordionNumber,
+                                                      ) ==
+                                                      'melodic' &&
+                                                  state.isFreeChordFixedFor(
+                                                    widget.accordionNumber,
+                                                  )
                                               ? 2.0
                                               : 0.8,
                                         ),
@@ -842,7 +875,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           style: TextStyle(
                                             fontSize: 15.0,
                                             fontWeight: FontWeight.w900,
-                                            color: state.freeChordMode == 'melodic'
+                                            color: state.freeChordModeFor(
+                                                      widget.accordionNumber,
+                                                    ) ==
+                                                    'melodic'
                                                 ? Colors.white
                                                 : context.palette.textMuted,
                                             letterSpacing: 0.5,
@@ -854,16 +890,22 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 0c. Toggle Fijo (mantiene el acorde reproduciéndose)
+                                // 0c. Toggle Fijo (mantiene el acorde reproduciéndose, independiente por diapasón)
                                 Tooltip(
-                                  message: state.isFreeChordFixed
+                                  message: state.isFreeChordFixedFor(
+                                          widget.accordionNumber,
+                                        )
                                       ? 'Fijo activo: el acorde se sigue reproduciendo'
                                       : 'Activar Fijo: mantiene el acorde reproduciéndose',
                                   child: InkWell(
-                                    key: const ValueKey(
-                                      'free_chord_fixed_checkbox',
+                                    key: ValueKey(
+                                      widget.accordionNumber == 1
+                                          ? 'free_chord_fixed_checkbox'
+                                          : 'free_chord_fixed_checkbox_2',
                                     ),
-                                    onTap: notifier.toggleFreeChordFixed,
+                                    onTap: () => notifier.toggleFreeChordFixed(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
                                       width: AudioTransportConstants
@@ -871,12 +913,16 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       height: AudioTransportConstants
                                           .loadAudioButtonSize,
                                       decoration: BoxDecoration(
-                                        color: state.isFreeChordFixed
+                                        color: state.isFreeChordFixedFor(
+                                                widget.accordionNumber,
+                                              )
                                             ? const Color(0xFF059669)
                                             : context.palette.surfaceSunken,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
-                                          color: state.isFreeChordFixed
+                                          color: state.isFreeChordFixedFor(
+                                                  widget.accordionNumber,
+                                                )
                                               ? const Color(0xFF047857)
                                               : context.palette.border,
                                           width: 0.8,
@@ -889,7 +935,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           FaIcon(
                                             FontAwesomeIcons.thumbtack,
                                             size: 18.0,
-                                            color: state.isFreeChordFixed
+                                            color: state.isFreeChordFixedFor(
+                                                    widget.accordionNumber,
+                                                  )
                                                 ? Colors.white
                                                 : context.palette.textMuted,
                                           ),
@@ -899,7 +947,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             style: TextStyle(
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.w800,
-                                              color: state.isFreeChordFixed
+                                              color: state.isFreeChordFixedFor(
+                                                      widget.accordionNumber,
+                                                    )
                                                   ? Colors.white
                                                   : context.palette.textMuted,
                                             ),
