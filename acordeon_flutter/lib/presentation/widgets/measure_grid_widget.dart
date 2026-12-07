@@ -760,6 +760,135 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // 0a. Play Acorde Libre (siempre disponible)
+                                Tooltip(
+                                  message: 'Reproducir Acorde',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'free_chord_play_btn_${widget.accordionNumber}',
+                                    ),
+                                    onTap: notifier.playFreeChord,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0284C7),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: const Color(0xFF0369A1),
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: const Center(
+                                        child: FaIcon(
+                                          FontAwesomeIcons.play,
+                                          size: 20.0,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
+                                // 0b. Arpegio Acorde Libre (texto ARP)
+                                Tooltip(
+                                  message: 'Reproducir Arpegio',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'free_chord_arpeggio_btn_${widget.accordionNumber}',
+                                    ),
+                                    onTap: notifier.arpeggioFreeChord,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF059669),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: const Color(0xFF047857),
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          'ARP',
+                                          style: TextStyle(
+                                            fontSize: 15.0,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
+                                // 0c. Toggle Fijo (mantiene el acorde reproduciéndose)
+                                Tooltip(
+                                  message: state.isFreeChordFixed
+                                      ? 'Fijo activo: el acorde se sigue reproduciendo'
+                                      : 'Activar Fijo: mantiene el acorde reproduciéndose',
+                                  child: InkWell(
+                                    key: const ValueKey(
+                                      'free_chord_fixed_checkbox',
+                                    ),
+                                    onTap: notifier.toggleFreeChordFixed,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      decoration: BoxDecoration(
+                                        color: state.isFreeChordFixed
+                                            ? const Color(0xFF059669)
+                                            : context.palette.surfaceSunken,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: state.isFreeChordFixed
+                                              ? const Color(0xFF047857)
+                                              : context.palette.border,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          FaIcon(
+                                            FontAwesomeIcons.thumbtack,
+                                            size: 18.0,
+                                            color: state.isFreeChordFixed
+                                                ? Colors.white
+                                                : context.palette.textMuted,
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            'Fijo',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: state.isFreeChordFixed
+                                                  ? Colors.white
+                                                  : context.palette.textMuted,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
                                 // 1. Auto-acorde (cuadrado en la misma fila)
                                 _AutoChordDetectButton(
                                   accordionNumber: widget.accordionNumber,
