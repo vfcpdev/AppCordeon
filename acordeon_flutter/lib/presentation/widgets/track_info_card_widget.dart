@@ -8,6 +8,7 @@ import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
 import '../../domain/theory/hilera_scale_quantizer.dart';
 import '../controllers/accordion_controller.dart';
+import 'second_voice_panel.dart';
 
 /// Barra de transporte disponible desde que se carga una pista.
 ///
@@ -217,56 +218,10 @@ class TrackInfoCardWidget extends ConsumerWidget {
           ),
           const SizedBox(width: 6),
 
-          // ─── Botón 2da: Segunda Voz automática en Diapasón 2 ───────────
-          Tooltip(
-            message: state.isSecondVoiceActive
-                ? '2da Voz activa: Diapasón 2 armoniza en tiempo real al Diapasón 1'
-                : 'Activar 2da Voz: armonía automática en Diapasón 2 (terceras, sextas, octavas)',
-            child: InkWell(
-              key: const ValueKey('track_second_voice_btn'),
-              onTap: notifier.toggleSecondVoice,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: AudioTransportConstants.loadAudioButtonSize,
-                height: AudioTransportConstants.loadAudioButtonSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: state.isSecondVoiceActive
-                      ? const Color(0xFFD97706)
-                      : context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: state.isSecondVoiceActive
-                        ? const Color(0xFFB45309)
-                        : context.palette.border,
-                    width: 1.2,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FaIcon(
-                      FontAwesomeIcons.music,
-                      size: 18,
-                      color: state.isSecondVoiceActive
-                          ? Colors.white
-                          : context.palette.textMuted,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '2da',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: state.isSecondVoiceActive
-                            ? Colors.white
-                            : context.palette.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          // ─── Botón 2da: Segunda Voz automática + ventana no modal + info (i) ──
+          _SecondVoiceButtonGroup(
+            isActive: state.isSecondVoiceActive,
+            onToggle: notifier.toggleSecondVoice,
           ),
           const SizedBox(width: 8),
 
@@ -963,6 +918,225 @@ class _AccordionToggleSquareBtn extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SecondVoiceButtonGroup extends StatefulWidget {
+  final bool isActive;
+  final VoidCallback onToggle;
+
+  const _SecondVoiceButtonGroup({
+    required this.isActive,
+    required this.onToggle,
+  });
+
+  @override
+  State<_SecondVoiceButtonGroup> createState() =>
+      _SecondVoiceButtonGroupState();
+}
+
+class _SecondVoiceButtonGroupState extends State<_SecondVoiceButtonGroup> {
+  static OverlayEntry? _overlayEntry;
+
+  @override
+  void didUpdateWidget(covariant _SecondVoiceButtonGroup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isActive && oldWidget.isActive) {
+      _closeOverlay();
+    }
+  }
+
+  void _closeOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  void _openOverlay() {
+    if (_overlayEntry != null) return;
+    double panelLeft = SecondVoicePanel.savedLeft;
+    double panelTop = SecondVoicePanel.savedTop;
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setOverlayState) => Positioned(
+          top: panelTop,
+          left: panelLeft,
+          child: SecondVoicePanel(
+            onClose: () {
+              entry.remove();
+              if (_overlayEntry == entry) {
+                _overlayEntry = null;
+              }
+              if (mounted) setState(() {});
+            },
+            onDragDelta: (delta) {
+              setOverlayState(() {
+                panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
+                panelLeft = (panelLeft + delta.dx).clamp(0.0, 1400.0);
+                SecondVoicePanel.savedTop = panelTop;
+                SecondVoicePanel.savedLeft = panelLeft;
+              });
+            },
+          ),
+        ),
+      ),
+    );
+    _overlayEntry = entry;
+    Overlay.maybeOf(context)?.insert(entry);
+  }
+
+  void _toggleOverlay() {
+    if (_overlayEntry != null) {
+      _closeOverlay();
+    } else {
+      _openOverlay();
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isPanelOpen = _overlayEntry != null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: widget.isActive
+              ? '2da Voz activa: Diapasón 2 armoniza en tiempo real al Diapasón 1'
+              : 'Activar 2da Voz: armonía automática en Diapasón 2 (terceras, sextas, octavas)',
+          child: InkWell(
+            key: const ValueKey('track_second_voice_btn'),
+            onTap: () {
+              final willActivate = !widget.isActive;
+              widget.onToggle();
+              if (willActivate) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    _openOverlay();
+                    setState(() {});
+                  }
+                });
+              } else {
+                _closeOverlay();
+                setState(() {});
+              }
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              width: AudioTransportConstants.loadAudioButtonSize,
+              height: AudioTransportConstants.loadAudioButtonSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: widget.isActive
+                    ? const Color(0xFFD97706)
+                    : context.palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: widget.isActive
+                      ? const Color(0xFFB45309)
+                      : context.palette.border,
+                  width: 1.2,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.music,
+                    size: 18,
+                    color: widget.isActive
+                        ? Colors.white
+                        : context.palette.textMuted,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '2da',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      color: widget.isActive
+                          ? Colors.white
+                          : context.palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        SizedBox(
+          height: AudioTransportConstants.loadAudioButtonSize,
+          width: 24,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: 'Abrir/cerrar controles de Segunda Voz',
+                  child: InkWell(
+                    key: const ValueKey('track_second_voice_panel_btn'),
+                    onTap: _toggleOverlay,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
+                      width: double.infinity,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isPanelOpen
+                            ? const Color(0xFFD97706)
+                            : context.palette.surfaceMuted,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: isPanelOpen
+                              ? const Color(0xFFB45309)
+                              : context.palette.border,
+                          width: 0.9,
+                        ),
+                      ),
+                      child: FaIcon(
+                        FontAwesomeIcons.sliders,
+                        size: 10,
+                        color: isPanelOpen
+                            ? Colors.white
+                            : context.palette.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Expanded(
+                child: Tooltip(
+                  message: 'Información: ¿cómo se calcula la Segunda Voz?',
+                  child: InkWell(
+                    key: const ValueKey('track_second_voice_info_btn'),
+                    onTap: () => SecondVoicePanel.showInfoModal(context),
+                    borderRadius: BorderRadius.circular(5),
+                    child: Container(
+                      width: double.infinity,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceMuted,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: context.palette.border,
+                          width: 0.9,
+                        ),
+                      ),
+                      child: const FaIcon(
+                        FontAwesomeIcons.circleInfo,
+                        size: 10,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:acordeon_flutter/domain/models/accordion_data.dart';
 import 'package:acordeon_flutter/domain/models/tuning.dart';
 import 'package:acordeon_flutter/domain/theory/second_voice_engine.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
+import 'package:acordeon_flutter/presentation/widgets/second_voice_panel.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -188,8 +190,9 @@ void main() {
     expect(state.activeSecondVoice, isNotNull);
     expect(state.activeSecondVoice!.sourceMidi, 63); // Mib4
     expect(state.activeSecondVoice!.targetMidi, 67); // Sol4
+    final targetBtnId = state.activeSecondVoice!.targetButton.id;
     expect(
-      state.activeButtons.contains('a2_${state.activeSecondVoice!.targetButton.id}'),
+      state.activeButtons.contains('a2_$targetBtnId'),
       isTrue,
     );
     expect(spy.notesOn, containsAll([63, 67]));
@@ -197,9 +200,83 @@ void main() {
     notifier.releaseButton(b3.id, b3.push, accordionNumber: 1);
     state = container.read(accordionSimulatorProvider);
     expect(
-      state.activeButtons.contains('a2_${state.activeSecondVoice!.targetButton.id}'),
+      state.activeButtons.contains('a2_$targetBtnId'),
       isFalse,
     );
+    expect(state.activeSecondVoice, isNull);
     expect(spy.notesOff, containsAll([63, 67]));
+  });
+
+  test('Polifonia y recalculo en vivo al cambiar intervalo, fuelle o escala', () {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.toggleSecondVoice();
+    notifier.setSecondVoiceKeyRoot(3); // Mib Mayor
+    notifier.setBellows(1, BellowsMode.push);
+
+    final row2 = container.read(accordionSimulatorProvider).trebleData1['row2']!;
+    final b3 = row2.firstWhere((b) => b.btnIndex == 3); // Mib4 (63) -> Sol4 (67)
+    final b4 = row2.firstWhere((b) => b.btnIndex == 4); // Sol4 (67) -> Sib4 (70)
+
+    notifier.pressButton(b3.id, b3.push, accordionNumber: 1);
+    notifier.pressButton(b4.id, b4.push, accordionNumber: 1);
+
+    var state = container.read(accordionSimulatorProvider);
+    expect(state.activeSecondVoices.length, 2);
+
+    // Cambiar en vivo a Sexta Inferior (-6a): debe recalcular ambos botones activos
+    notifier.setSecondVoiceIntervalMode(SecondVoiceIntervalMode.sixthBelow);
+    state = container.read(accordionSimulatorProvider);
+    expect(state.activeSecondVoices[b3.id]!.targetMidi, 55); // Sol3
+    final b4TargetMidi = state.activeSecondVoices[b4.id]!.targetMidi;
+    expect(b4TargetMidi % 12, 10); // Sib
+
+    // Soltar el primer botón (b3) mantiene b4 activo y libera solo b3
+    spy.notesOff.clear();
+    notifier.releaseButton(b3.id, b3.push, accordionNumber: 1);
+    state = container.read(accordionSimulatorProvider);
+    expect(state.activeSecondVoices.length, 1);
+    expect(state.activeSecondVoices.containsKey(b4.id), isTrue);
+    expect(spy.notesOff, contains(55));
+    expect(spy.notesOff, isNot(contains(b4TargetMidi)));
+  });
+
+  testWidgets('SecondVoicePanel es no modal y su boton (i) abre la ventana modal explicativa', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: SecondVoicePanel(
+              onClose: () {},
+              onDragDelta: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('second_voice_panel')), findsOneWidget);
+    expect(find.byKey(const ValueKey('second_voice_info_btn')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('second_voice_info_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('second_voice_info_modal')), findsOneWidget);
+    expect(find.text('¿Cómo se calcula la Segunda Voz?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('second_voice_info_close_btn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('second_voice_info_modal')), findsNothing);
   });
 }

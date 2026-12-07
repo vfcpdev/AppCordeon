@@ -4,6 +4,7 @@ import '../../core/theme/app_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/enums.dart';
 import '../../domain/theory/chord_catalog.dart';
+import '../../domain/theory/chord_detector_engine.dart';
 import '../controllers/accordion_controller.dart';
 import 'chord_modifiers_panel.dart';
 
@@ -57,6 +58,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     final isFixed = state.isFreeChordFixedFor(accordionNumber);
 
     String chordLabel = customChord ?? '';
+    Set<int>? overridePcs;
     final transposed = (chordLabel.isEmpty &&
             accordionNumber == 2 &&
             state.isTransposeA2Active)
@@ -64,6 +66,30 @@ class ActiveChordBannerWidget extends ConsumerWidget {
         : null;
     if (transposed != null) {
       chordLabel = transposed.formattedSymbol(notation);
+      overridePcs = transposed.pitchClasses;
+    } else if (chordLabel.isEmpty &&
+        accordionNumber == 2 &&
+        state.isSecondVoiceActive) {
+      final secondVoices = ref.watch(secondVoiceResolutionsProvider);
+      if (secondVoices.isNotEmpty) {
+        final midis = secondVoices.map((r) => r.targetMidi).toList();
+        overridePcs = midis.map((m) => m % 12).toSet();
+        if (overridePcs.length >= 2) {
+          final detected = ChordDetectorEngine.detect(
+            midiNotes: midis,
+            notation: notation,
+          );
+          if (detected != null) {
+            chordLabel = detected.formattedSymbol(notation);
+          }
+        }
+        if (chordLabel.isEmpty) {
+          final names = isLatin
+              ? ChordCatalog.latinRootNames
+              : ChordCatalog.germanRootNames;
+          chordLabel = names[secondVoices.last.targetMidi % 12];
+        }
+      }
     }
     if (chordLabel.isEmpty) {
       // 1. Acorde activo en el Compás (seleccionado o reproduciéndose)
@@ -107,8 +133,8 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       }
     }
 
-    final chordNoteCount = transposed != null
-        ? transposed.pitchClasses.length
+    final chordNoteCount = overridePcs != null
+        ? overridePcs.length
         : (chordLabel.isNotEmpty
               ? ChordCatalog.pitchClassesForChordSymbol(chordLabel).length
               : 0);
@@ -152,7 +178,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                           chord: chordLabel,
                           notation: notation,
                           fontSize: 15.8,
-                          overridePitchClasses: transposed?.pitchClasses,
+                          overridePitchClasses: overridePcs,
                           chordColor: context.palette.textPrimary,
                           notesColor: context.palette.tintGreenText,
                         ),

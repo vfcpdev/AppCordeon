@@ -31,9 +31,6 @@ class DiapasonWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPrimary = accordionNumber == 1;
-    final isSecondVoiceActive = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
-    );
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final trebleData = ref.watch(
       accordionSimulatorProvider.select(
@@ -260,10 +257,6 @@ class DiapasonWidget extends ConsumerWidget {
                     // Reserva el espacio original sin dejar que la etiqueta defina el ancho.
                     const SizedBox(height: 30),
                     const SizedBox(height: 10),
-                    if (accordionNumber == 2 && isSecondVoiceActive) ...[
-                      const _SecondVoiceControlPanel(),
-                      const SizedBox(height: 8),
-                    ],
 
                     // ── Hileras de botones + volumen vertical al borde derecho ──
                     Row(
@@ -408,9 +401,6 @@ class DiapasonWidget extends ConsumerWidget {
     final isSecondVoiceActive = ref.watch(
       accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
     );
-    final activeSecondVoice = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeSecondVoice),
-    );
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final isPrimary = accordionNumber == 1;
     final currentTuning = ref.watch(
@@ -451,10 +441,13 @@ class DiapasonWidget extends ConsumerWidget {
     final activeCompasVoicing = ref.watch(
       activeCompasVoicingProvider(accordionNumber),
     );
+    final secondVoiceResolutions = (accordionNumber == 2 && isSecondVoiceActive)
+        ? ref.watch(secondVoiceResolutionsProvider)
+        : const <SecondVoiceResolution>[];
     final useSecondVoiceTarget =
         accordionNumber == 2 &&
         isSecondVoiceActive &&
-        activeSecondVoice != null;
+        secondVoiceResolutions.isNotEmpty;
     final useCompasVoicing = !useSecondVoiceTarget &&
         !detectorMode &&
         !isPlayingScale &&
@@ -494,8 +487,11 @@ class DiapasonWidget extends ConsumerWidget {
           final isChordPull = isPlayingScale
               ? false
               : (useSecondVoiceTarget
-                  ? (activeSecondVoice.targetBellows == BellowsMode.pull &&
-                      activeSecondVoice.targetButton.id == btn.id)
+                  ? secondVoiceResolutions.any(
+                      (r) =>
+                          r.targetBellows == BellowsMode.pull &&
+                          r.targetButton.id == btn.id,
+                    )
                   : (useCompasVoicing
                       ? (activeCompasVoicing.bellows == BellowsMode.pull &&
                           activeCompasVoicing.buttonIds.contains(btn.id))
@@ -504,8 +500,11 @@ class DiapasonWidget extends ConsumerWidget {
           final isChordPush = isPlayingScale
               ? false
               : (useSecondVoiceTarget
-                  ? (activeSecondVoice.targetBellows == BellowsMode.push &&
-                      activeSecondVoice.targetButton.id == btn.id)
+                  ? secondVoiceResolutions.any(
+                      (r) =>
+                          r.targetBellows == BellowsMode.push &&
+                          r.targetButton.id == btn.id,
+                    )
                   : (useCompasVoicing
                       ? (activeCompasVoicing.bellows == BellowsMode.push &&
                           activeCompasVoicing.buttonIds.contains(btn.id))
@@ -890,209 +889,4 @@ class _RowDef {
     required this.buttons,
     required this.topOffset,
   });
-}
-
-class _SecondVoiceControlPanel extends ConsumerWidget {
-  const _SecondVoiceControlPanel();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(accordionSimulatorProvider);
-    final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final isLatin = state.notation != NotationMode.alemana;
-    final rootNames =
-        isLatin ? ChordCatalog.latinRootNames : ChordCatalog.germanRootNames;
-    final effectiveKeyName = rootNames[state.effectiveSecondVoiceKeyRoot % 12];
-    final res = state.activeSecondVoice;
-
-    return Container(
-      key: const ValueKey('second_voice_control_panel'),
-      width: 248,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: const Color(0xFFD97706).withValues(alpha: 0.7),
-          width: 1.0,
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const FaIcon(
-                FontAwesomeIcons.music,
-                size: 10,
-                color: Color(0xFFFBBF24),
-              ),
-              const SizedBox(width: 5),
-              const Text(
-                '2da Voz',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFFFBBF24),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: const Color(0xFF334155), width: 0.8),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int>(
-                    key: const ValueKey('second_voice_key_dropdown'),
-                    value: state.secondVoiceKeyRoot,
-                    isDense: true,
-                    dropdownColor: const Color(0xFF0F172A),
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                    items: [
-                      DropdownMenuItem<int>(
-                        value: -1,
-                        child: Text('Escala: Auto ($effectiveKeyName M)'),
-                      ),
-                      for (int i = 0; i < 12; i++)
-                        DropdownMenuItem<int>(
-                          value: i,
-                          child: Text('Escala: ${rootNames[i]} Mayor'),
-                        ),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) notifier.setSecondVoiceKeyRoot(v);
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              for (final mode in SecondVoiceIntervalMode.values) ...[
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                    child: InkWell(
-                      key: ValueKey('second_voice_mode_${mode.name}'),
-                      onTap: () => notifier.setSecondVoiceIntervalMode(mode),
-                      borderRadius: BorderRadius.circular(5),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: state.secondVoiceIntervalMode == mode
-                              ? const Color(0xFFD97706)
-                              : const Color(0xFF1E293B),
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: state.secondVoiceIntervalMode == mode
-                                ? const Color(0xFFFBBF24)
-                                : const Color(0xFF334155),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          mode.shortLabel,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w800,
-                            color: state.secondVoiceIntervalMode == mode
-                                ? Colors.white
-                                : const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              for (final pref in SecondVoiceBellowsPreference.values) ...[
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                    child: InkWell(
-                      key: ValueKey('second_voice_bellows_${pref.name}'),
-                      onTap: () =>
-                          notifier.setSecondVoiceBellowsPreference(pref),
-                      borderRadius: BorderRadius.circular(5),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: state.secondVoiceBellowsPreference == pref
-                              ? const Color(0xFF0284C7)
-                              : const Color(0xFF1E293B),
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: state.secondVoiceBellowsPreference == pref
-                                ? const Color(0xFF38BDF8)
-                                : const Color(0xFF334155),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          pref.shortLabel,
-                          style: TextStyle(
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w800,
-                            color: state.secondVoiceBellowsPreference == pref
-                                ? Colors.white
-                                : const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (res != null) ...[
-            const SizedBox(height: 5),
-            Container(
-              key: const ValueKey('second_voice_status_banner'),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: res.bellowsInverted
-                      ? const Color(0xFFF59E0B)
-                      : const Color(0xFF10B981),
-                  width: 0.9,
-                ),
-              ),
-              child: Text(
-                '${res.formatNoteName(res.targetMidi, state.notation)} · '
-                'B${res.targetButton.btnIndex} · ${res.targetRowLabel} · '
-                '${res.intervalLabel} · '
-                '${res.bellowsInverted ? "Fuelle invertido" : "Mismo fuelle"}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 9.2,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

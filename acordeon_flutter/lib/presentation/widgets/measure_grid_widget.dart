@@ -9,6 +9,8 @@ import '../../core/constants/enums.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/text/chord_text_fitter.dart';
 import '../../domain/theory/chord_catalog.dart';
+import '../../domain/theory/chord_detector_engine.dart';
+import '../../domain/theory/second_voice_engine.dart';
 import '../controllers/accordion_controller.dart';
 import 'active_chord_banner_widget.dart';
 import 'edit_audio_key_bpm_dialog.dart';
@@ -1762,6 +1764,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final transposed = (!isPrimary && state.isTransposeA2Active)
         ? ref.watch(transposedA2ChordResultProvider)
         : null;
+    final secondVoices = (!isPrimary && state.isSecondVoiceActive)
+        ? ref.watch(secondVoiceResolutionsProvider)
+        : const <SecondVoiceResolution>[];
     final fc = state.freeChordFor(widget.accordionNumber);
     final isIndA2 = !isPrimary && state.isIndependentA2Active;
 
@@ -1771,6 +1776,26 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           ? transposed.pitchClasses
           : ChordCatalog.pitchClassesForChordSymbol(targetChord);
       contextLabel = 'Tras';
+    } else if (secondVoices.isNotEmpty) {
+      final midis = secondVoices.map((r) => r.targetMidi).toList();
+      chordPcs = midis.map((m) => m % 12).toSet();
+      if (chordPcs.length >= 2) {
+        final detected = ChordDetectorEngine.detect(
+          midiNotes: midis,
+          notation: notation,
+        );
+        if (detected != null) {
+          targetChord = detected.formattedSymbol(notation);
+        }
+      }
+      if (targetChord.isEmpty) {
+        final names = isLatin
+            ? ChordCatalog.latinRootNames
+            : ChordCatalog.germanRootNames;
+        targetChord = names[secondVoices.last.targetMidi % 12];
+      }
+      targetBellows = secondVoices.last.targetBellows;
+      contextLabel = '2da Voz';
     } else if (isIndA2 && fc.root >= 0) {
       targetChord = ChordCatalog.symbolFor(
         root: fc.root,
