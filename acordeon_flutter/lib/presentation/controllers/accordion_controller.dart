@@ -252,6 +252,15 @@ class AccordionSimulatorState {
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
   final int customVoicingsRevision;
+  final bool isTransposeA2Active;
+  final String freeChordMode2;
+  final bool isFreeChordFixed2;
+
+  String freeChordModeFor(int accordionNumber) =>
+      accordionNumber == 1 ? freeChordMode : freeChordMode2;
+
+  bool isFreeChordFixedFor(int accordionNumber) =>
+      accordionNumber == 1 ? isFreeChordFixed : isFreeChordFixed2;
   int compasVoicingIndexFor(int accordionNumber) =>
       accordionNumber == 1 ? compasVoicingIndex : compasVoicingIndex2;
 
@@ -618,6 +627,9 @@ class AccordionSimulatorState {
     this.compasVoicingIndex = 0,
     this.compasVoicingIndex2 = 0,
     this.customVoicingsRevision = 0,
+    this.isTransposeA2Active = false,
+    this.freeChordMode2 = 'harmonic',
+    this.isFreeChordFixed2 = false,
     this.sustainedVisualChord = '',
     required this.sequenceMode,
     required this.visibleGridRows,
@@ -719,6 +731,9 @@ class AccordionSimulatorState {
     int? compasVoicingIndex,
     int? compasVoicingIndex2,
     int? customVoicingsRevision,
+    bool? isTransposeA2Active,
+    String? freeChordMode2,
+    bool? isFreeChordFixed2,
     String? sustainedVisualChord,
     bool? sequenceMode,
     int? visibleGridRows,
@@ -865,6 +880,9 @@ class AccordionSimulatorState {
       compasVoicingIndex2: compasVoicingIndex2 ?? this.compasVoicingIndex2,
       customVoicingsRevision:
           customVoicingsRevision ?? this.customVoicingsRevision,
+      isTransposeA2Active: isTransposeA2Active ?? this.isTransposeA2Active,
+      freeChordMode2: freeChordMode2 ?? this.freeChordMode2,
+      isFreeChordFixed2: isFreeChordFixed2 ?? this.isFreeChordFixed2,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
       sequenceMode: sequenceMode ?? this.sequenceMode,
       visibleGridRows: visibleGridRows ?? this.visibleGridRows,
@@ -1248,6 +1266,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _playbackTimer?.cancel();
       _beatChordReleaseTimer?.cancel();
       _standaloneMetronomeTimer?.cancel();
+      _fixedChordTimer?.cancel();
+      _fixedChordTimer2?.cancel();
       _bassCaptureTimer?.cancel();
       _stopActiveBassNotes();
     });
@@ -1340,6 +1360,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleDiapason1() => toggleDiapason(1);
   void toggleDiapason2() => toggleDiapason(2);
+  void toggleTransposeA2() =>
+      state = state.copyWith(isTransposeA2Active: !state.isTransposeA2Active);
 
   void toggleUndockCompas(int accordionNumber) {
     if (accordionNumber == 1) {
@@ -6656,68 +6678,109 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void setFreeChordMode(String mode) =>
       state = state.copyWith(freeChordMode: mode);
   Timer? _fixedChordTimer;
+  Timer? _fixedChordTimer2;
   int _arpeggioPlaybackEpoch = 0;
+  int _arpeggioPlaybackEpoch2 = 0;
   final Set<int> _activeFreeChordMidis = {};
+  final Set<int> _activeFreeChordMidis2 = {};
 
-  void _silenceFreeChordMidis() {
-    if (_activeFreeChordMidis.isEmpty) return;
-    for (final midi in _activeFreeChordMidis) {
+  void _silenceFreeChordMidis({int accordionNumber = 1}) {
+    final activeSet = accordionNumber == 1
+        ? _activeFreeChordMidis
+        : _activeFreeChordMidis2;
+    if (activeSet.isEmpty) return;
+    for (final midi in activeSet) {
       _audioBridge.noteOff(midi);
     }
-    _activeFreeChordMidis.clear();
+    activeSet.clear();
   }
 
   void _restartFixedChordTimer({
+    required int accordionNumber,
     required bool melodic,
     required int noteCount,
   }) {
-    _fixedChordTimer?.cancel();
-    _fixedChordTimer = null;
-    if (!state.isFreeChordFixed) return;
+    if (accordionNumber == 1) {
+      _fixedChordTimer?.cancel();
+      _fixedChordTimer = null;
+    } else {
+      _fixedChordTimer2?.cancel();
+      _fixedChordTimer2 = null;
+    }
+    if (!state.isFreeChordFixedFor(accordionNumber)) return;
     final intervalMs = melodic
         ? (noteCount * 220 + 250).clamp(600, 4000)
         : 950;
-    _fixedChordTimer = Timer.periodic(
+    final timer = Timer.periodic(
       Duration(milliseconds: intervalMs),
       (_) {
-        if (_disposed || !state.isFreeChordFixed) {
-          _fixedChordTimer?.cancel();
-          _fixedChordTimer = null;
+        if (_disposed || !state.isFreeChordFixedFor(accordionNumber)) {
+          if (accordionNumber == 1) {
+            _fixedChordTimer?.cancel();
+            _fixedChordTimer = null;
+          } else {
+            _fixedChordTimer2?.cancel();
+            _fixedChordTimer2 = null;
+          }
           return;
         }
         if (melodic) {
-          arpeggioFreeChord();
+          arpeggioFreeChord(accordionNumber: accordionNumber);
         } else {
-          playFreeChord();
+          playFreeChord(accordionNumber: accordionNumber);
         }
       },
     );
+    if (accordionNumber == 1) {
+      _fixedChordTimer = timer;
+    } else {
+      _fixedChordTimer2 = timer;
+    }
   }
 
-  void toggleFreeChordFixed() {
-    final nextFixed = !state.isFreeChordFixed;
-    state = state.copyWith(isFreeChordFixed: nextFixed);
-    _fixedChordTimer?.cancel();
-    _fixedChordTimer = null;
+  void toggleFreeChordFixed({int accordionNumber = 1}) {
+    final nextFixed = !state.isFreeChordFixedFor(accordionNumber);
+    state = accordionNumber == 1
+        ? state.copyWith(isFreeChordFixed: nextFixed)
+        : state.copyWith(isFreeChordFixed2: nextFixed);
+    if (accordionNumber == 1) {
+      _fixedChordTimer?.cancel();
+      _fixedChordTimer = null;
+    } else {
+      _fixedChordTimer2?.cancel();
+      _fixedChordTimer2 = null;
+    }
     if (nextFixed) {
-      if (state.freeChordMode == 'melodic') {
-        arpeggioFreeChord();
+      if (state.freeChordModeFor(accordionNumber) == 'melodic') {
+        arpeggioFreeChord(accordionNumber: accordionNumber);
       } else {
-        playFreeChord();
+        playFreeChord(accordionNumber: accordionNumber);
       }
     } else {
-      _arpeggioPlaybackEpoch++;
-      _silenceFreeChordMidis();
-      state = state.copyWith(
-        playingChordNotes: const {},
-        activeButtons: const {},
-      );
+      if (accordionNumber == 1) {
+        _arpeggioPlaybackEpoch++;
+      } else {
+        _arpeggioPlaybackEpoch2++;
+      }
+      _silenceFreeChordMidis(accordionNumber: accordionNumber);
+      if (accordionNumber == 1 && !state.isFreeChordFixed2) {
+        state = state.copyWith(
+          playingChordNotes: const {},
+          activeButtons: const {},
+        );
+      }
     }
   }
   /// Reproduce una lista de notas MIDI con su altura exacta en octava.
-  void playExactMidiNotes(List<int> midis) {
+  void playExactMidiNotes(
+    List<int> midis, {
+    int accordionNumber = 1,
+  }) {
     if (midis.isEmpty) return;
-    _activeFreeChordMidis.addAll(midis);
+    final activeSet = accordionNumber == 1
+        ? _activeFreeChordMidis
+        : _activeFreeChordMidis2;
+    activeSet.addAll(midis);
     for (final midi in midis) {
       _audioBridge.noteOn(midi, velocity: 0.8);
     }
@@ -6725,7 +6788,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (_disposed) return;
       for (final midi in midis) {
         _audioBridge.noteOff(midi);
-        _activeFreeChordMidis.remove(midi);
+        activeSet.remove(midi);
       }
     });
   }
@@ -7237,7 +7300,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
-    final activeVoicing = _resolveActiveVoicingFromState(accordionNumber);
+    final bool useTransposeFromA1 =
+        accordionNumber == 2 && state.isTransposeA2Active;
+    final activeVoicing = _resolveActiveVoicingFromState(
+      useTransposeFromA1 ? 1 : accordionNumber,
+    );
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
       final trebleData =
           accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
@@ -7266,39 +7333,63 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return const [];
   }
 
-  void playFreeChord() {
-    _arpeggioPlaybackEpoch++;
-    _silenceFreeChordMidis();
-    if (state.freeChordMode != 'harmonic') {
-      state = state.copyWith(freeChordMode: 'harmonic');
+  void playFreeChord({int accordionNumber = 1}) {
+    if (accordionNumber == 1) {
+      _arpeggioPlaybackEpoch++;
+    } else {
+      _arpeggioPlaybackEpoch2++;
     }
-    final midis = _resolveActiveChordMidiNotes(accordionNumber: 1);
+    _silenceFreeChordMidis(accordionNumber: accordionNumber);
+    if (state.freeChordModeFor(accordionNumber) != 'harmonic') {
+      state = accordionNumber == 1
+          ? state.copyWith(freeChordMode: 'harmonic')
+          : state.copyWith(freeChordMode2: 'harmonic');
+    }
+    final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
-    playExactMidiNotes(midis);
-    if (state.isFreeChordFixed) {
-      _restartFixedChordTimer(melodic: false, noteCount: midis.length);
+    playExactMidiNotes(midis, accordionNumber: accordionNumber);
+    if (state.isFreeChordFixedFor(accordionNumber)) {
+      _restartFixedChordTimer(
+        accordionNumber: accordionNumber,
+        melodic: false,
+        noteCount: midis.length,
+      );
     }
   }
 
-  Future<void> arpeggioFreeChord() async {
-    final epoch = ++_arpeggioPlaybackEpoch;
-    _silenceFreeChordMidis();
-    if (state.freeChordMode != 'melodic') {
-      state = state.copyWith(freeChordMode: 'melodic');
+  Future<void> arpeggioFreeChord({int accordionNumber = 1}) async {
+    final epoch = accordionNumber == 1
+        ? ++_arpeggioPlaybackEpoch
+        : ++_arpeggioPlaybackEpoch2;
+    _silenceFreeChordMidis(accordionNumber: accordionNumber);
+    if (state.freeChordModeFor(accordionNumber) != 'melodic') {
+      state = accordionNumber == 1
+          ? state.copyWith(freeChordMode: 'melodic')
+          : state.copyWith(freeChordMode2: 'melodic');
     }
-    final midis = _resolveActiveChordMidiNotes(accordionNumber: 1);
+    final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
-    if (state.isFreeChordFixed) {
-      _restartFixedChordTimer(melodic: true, noteCount: midis.length);
+    if (state.isFreeChordFixedFor(accordionNumber)) {
+      _restartFixedChordTimer(
+        accordionNumber: accordionNumber,
+        melodic: true,
+        noteCount: midis.length,
+      );
     }
+    final activeSet = accordionNumber == 1
+        ? _activeFreeChordMidis
+        : _activeFreeChordMidis2;
     for (final midi in midis) {
-      if (_disposed || _arpeggioPlaybackEpoch != epoch) break;
-      _activeFreeChordMidis.add(midi);
+      final currentEpoch = accordionNumber == 1
+          ? _arpeggioPlaybackEpoch
+          : _arpeggioPlaybackEpoch2;
+      if (_disposed || currentEpoch != epoch) break;
+      activeSet.add(midi);
       _audioBridge.noteOn(midi, velocity: 0.8);
       await Future<void>.delayed(const Duration(milliseconds: 220));
       if (_disposed) break;
       _audioBridge.noteOff(midi);
-      _activeFreeChordMidis.remove(midi);
+      activeSet.remove(midi);
     }
   }
 
@@ -7674,6 +7765,13 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   accordionNumber,
 ) {
   final isPrimary = accordionNumber == 1;
+  final isTransposeA2Active = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+  );
+  if (!isPrimary && isTransposeA2Active) {
+    final transposed = ref.watch(transposedA2ChordResultProvider);
+    if (transposed != null) return transposed.pitchClasses;
+  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
@@ -7855,6 +7953,13 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   if (pcs.isEmpty) return const [];
 
   final isPrimary = accordionNumber == 1;
+  final isTransposeA2Active = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+  );
+  if (!isPrimary && isTransposeA2Active) {
+    final transposed = ref.watch(transposedA2ChordResultProvider);
+    if (transposed != null) return transposed.pitchClasses;
+  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
   );
@@ -7917,6 +8022,13 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   if (pcs.isEmpty) return const [];
 
   final isPrimary = accordionNumber == 1;
+  final isTransposeA2Active = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+  );
+  if (!isPrimary && isTransposeA2Active) {
+    final transposed = ref.watch(transposedA2ChordResultProvider);
+    if (transposed != null) return transposed.pitchClasses;
+  }
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
@@ -7953,6 +8065,15 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
 final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
+  if (accordionNumber == 2) {
+    final isTranspose = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+    );
+    if (isTranspose) {
+      return ref.watch(activeCompasVoicingProvider(1));
+    }
+  }
+
   final voicings = ref.watch(allChordVoicingsProvider(accordionNumber));
   if (voicings.isEmpty) return null;
 
@@ -7962,6 +8083,39 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, ac
     ),
   );
   return voicings[idx % voicings.length];
+});
+
+/// Acorde resultante en el Diapasón 2 cuando `Tras` está activo y se replican
+/// los mismos botones físicos activos del Diapasón 1 sobre la afinación 2.
+final transposedA2ChordResultProvider = Provider<DetectedChord?>((ref) {
+  final isTranspose = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+  );
+  if (!isTranspose) return null;
+
+  final voicing1 = ref.watch(activeCompasVoicingProvider(1));
+  if (voicing1 == null || voicing1.buttonIds.isEmpty) return null;
+
+  final treble2 = ref.watch(
+    accordionSimulatorProvider.select((s) => s.trebleData2),
+  );
+  final notation = ref.watch(
+    accordionSimulatorProvider.select((s) => s.notation),
+  );
+
+  final midis = <int>[];
+  for (final row in treble2.values) {
+    for (final btn in row) {
+      if (voicing1.buttonIds.contains(btn.id)) {
+        midis.add(voicing1.bellows == BellowsMode.push ? btn.push : btn.pull);
+      }
+    }
+  }
+  if (midis.length < 2) return null;
+  return ChordDetectorEngine.detect(
+    midiNotes: midis,
+    notation: notation,
+  );
 });
 
 /// Selector atómico memoizado de la dirección del fuelle de un acordeón específico (ISP).
