@@ -755,7 +755,6 @@ class BassPanelWidget extends ConsumerWidget {
                 color: Color(0xFFDC2626),
               ),
             ),
-          ],
         ],
       ),
       ),
