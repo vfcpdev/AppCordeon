@@ -3,13 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/audio/acordeon_engine_ffi.dart';
 import '../../core/theme/app_palette.dart';
-import '../controllers/accordion_controller.dart';
 
 enum _MicCaptureMode { melody, chord }
 
@@ -89,41 +87,11 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
   Timer? _countdownTimer;
   Timer? _pollTimer;
   Timer? _previewTimer;
-  double _level = 0.0;
   final Stopwatch _stopwatch = Stopwatch();
   final List<_RawMicFrame> _rawFrames = [];
   final List<_CapturedMicEvent> _events = [];
   bool _hadSilenceSinceLastNote = true;
   bool _exportAsWav = true;
-  List<File> _savedPlaylist = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSavedPlaylist();
-  }
-
-  void _loadSavedPlaylist() {
-    try {
-      final dir = Directory(_getExportDirectory());
-      if (!dir.existsSync()) return;
-      final files = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) {
-            final name = f.uri.pathSegments.last.toLowerCase();
-            return name.startsWith('acordeon_captura_') &&
-                (name.endsWith('.wav') || name.endsWith('.mid'));
-          })
-          .toList()
-        ..sort(
-          (a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()),
-        );
-      if (mounted) {
-        setState(() => _savedPlaylist = files);
-      }
-    } catch (_) {}
-  }
 
   @override
   void dispose() {
@@ -155,7 +123,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       setState(() {
         _isRecording = false;
         _isAnalyzing = true;
-        _level = 0.0;
       });
       Future.microtask(_analyzeRecordedFrames);
       return;
@@ -231,9 +198,7 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
           ),
         );
 
-        setState(() {
-          _level = lvl.clamp(0.0, 1.0);
-        });
+        setState(() {});
       } catch (_) {}
     });
   }
@@ -412,7 +377,6 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File('$dir${Platform.pathSeparator}acordeon_captura_$ts.mid');
     await file.writeAsBytes(header.toBytes());
-    _loadSavedPlaylist();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('MIDI guardado en: ${file.path}')),
@@ -518,23 +482,11 @@ class _MicCaptureDialogState extends ConsumerState<MicCaptureDialog> {
       if (bytes == null) return;
       await file.writeAsBytes(bytes);
     }
-    _loadSavedPlaylist();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Audio WAV guardado en: ${file.path}')),
       );
     }
-  }
-
-  String _inferChordType(String symbol) {
-    final s = symbol.trim();
-    if (s.endsWith('maj7')) return 'maj7';
-    if (s.endsWith('m7')) return 'm7';
-    if (s.endsWith('dim')) return 'dim';
-    if (s.endsWith('aug')) return 'aug';
-    if (s.endsWith('7')) return '7';
-    if (s.endsWith('m') && !s.endsWith('dim')) return 'minor';
-    return 'major';
   }
 
   @override

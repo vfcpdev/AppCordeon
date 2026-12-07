@@ -262,12 +262,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final canToggleMultiBeatAssignment =
         constructorChord.isNotEmpty || state.isMultiBeatAssignmentMode;
 
-    final chordToEdit =
-        selectedChord ??
-        ((state.multiBeatChord != null && state.multiBeatChord!.isNotEmpty)
-            ? state.multiBeatChord
-            : (constructorChord.isNotEmpty ? constructorChord : null));
-
     // Estado del fuelle para los botones situados en la barra de herramientas:
     // Determina si hay casillas seleccionadas o marcadas con acordes para cambiar dirección
     BellowsMode activeBellows = BellowsMode.both;
