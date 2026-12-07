@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/theme/app_palette.dart';
@@ -35,14 +36,36 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   List<File> _appPlaylist = [];
   File? _selectedBankFile;
 
+  static const _kBankPlaylistKey = 'audio_bank_playlist_v1';
+
   /// Tripla de Hoare:
-  /// - Precondición {P}: Al abrir el Centro de Audio, puede existir caché en `audio_playlist`.
-  /// - Ejecución {C}: Inicia `_appPlaylist` vacío sin cargar archivos antiguos del directorio.
-  /// - Poscondición {Q}: `_appPlaylist.isEmpty` hasta que el usuario agregue pistas explícitamente.
+  /// - Precondición {P}: Al abrir el Centro de Audio, puede existir una lista explícita guardada en SharedPreferences.
+  /// - Ejecución {C}: Carga solo las rutas explícitamente vinculadas (sin escanear archivos huérfanos en `audio_playlist`).
+  /// - Poscondición {Q}: `_appPlaylist` refleja exactamente las pistas persistidas por el usuario.
   @override
   void initState() {
     super.initState();
     _appPlaylist = [];
+    _loadPersistedBank();
+  }
+
+  Future<void> _loadPersistedBank() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final paths = prefs.getStringList(_kBankPlaylistKey) ?? const [];
+      final files = paths.map((p) => File(p)).where((f) => f.existsSync()).toList();
+      if (mounted) setState(() => _appPlaylist = files);
+    } catch (_) {}
+  }
+
+  Future<void> _savePersistedBank() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _kBankPlaylistKey,
+        _appPlaylist.map((f) => f.path).toList(),
+      );
+    } catch (_) {}
   }
 
   Directory _playlistDir() {
@@ -202,6 +225,17 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                         notifier.deleteAllGridChords();
                         notifier.activeSavedAnalysisId = null;
                         notifier.loadAudioBytes(bytes, f.name);
+                        final filePath = f.path;
+                        if (filePath != null && filePath.isNotEmpty) {
+                          final added = File(filePath);
+                          setState(() {
+                            _selectedBankFile = added;
+                            if (!_appPlaylist.any((e) => e.path == added.path)) {
+                              _appPlaylist.insert(0, added);
+                            }
+                          });
+                          _savePersistedBank();
+                        }
                       },
                     ),
                     const SizedBox(width: 8),
@@ -313,6 +347,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                           _appPlaylist.insert(0, dest);
                                         }
                                       });
+                                      _savePersistedBank();
                                     },
                                     icon: const FaIcon(
                                       FontAwesomeIcons.plus,
@@ -464,6 +499,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                                                 null;
                                                           }
                                                         });
+                                                        _savePersistedBank();
                                                       },
                                                       borderRadius:
                                                           BorderRadius.circular(
