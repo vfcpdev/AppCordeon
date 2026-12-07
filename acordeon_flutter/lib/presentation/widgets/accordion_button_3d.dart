@@ -303,28 +303,6 @@ class _AccordionButton3DPainter extends CustomPainter {
 
     if (chordTint || bothSplit) {
       // Notas del acorde / bajo: verde = Abre (pull) · rojo = Cierra (push)
-      final pullPaint = Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.35, -0.35),
-          radius: 0.85,
-          colors: const [
-            Color(0xFFDCFCE7),
-            Color(0xFF22C55E),
-            Color(0xFF15803D),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-      final pushPaint = Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.35, -0.35),
-          radius: 0.85,
-          colors: const [
-            Color(0xFFFCA5A5),
-            Color(0xFFEF4444),
-            Color(0xFFB91C1C),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
 
       if (bothSplit) {
         // En agudos y bajos: fondo blanco con difuminado radial y arco grueso verde arriba (abre) / rojo abajo (cierra).
