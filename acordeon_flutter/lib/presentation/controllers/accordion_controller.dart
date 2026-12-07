@@ -247,8 +247,6 @@ class AccordionSimulatorState {
 
   /// Notas MIDI que están sonando en el compás actual (para el diapasón).
   final Set<int> playingChordNotes;
-  /// Si es `true`, el acorde del compás queda sonando hasta el siguiente acorde; si es `false` (por defecto), solo ejecuta el ataque inicial y se silencia manteniendo la visualización.
-  final bool sustainCompasChord;
   /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás en A1 y A2.
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
@@ -650,7 +648,6 @@ class AccordionSimulatorState {
     this.transport = const AudioTransportState(),
     required this.syncDiapason,
     required this.playingChordNotes,
-    this.sustainCompasChord = false,
     this.compasVoicingIndex = 0,
     this.compasVoicingIndex2 = 0,
     this.customVoicingsRevision = 0,
@@ -771,7 +768,6 @@ class AccordionSimulatorState {
     bool? isAudioCoupled,
     double? compasVolume,
     Set<int>? playingChordNotes,
-    bool? sustainCompasChord,
     int? compasVoicingIndex,
     int? compasVoicingIndex2,
     int? customVoicingsRevision,
@@ -937,7 +933,6 @@ class AccordionSimulatorState {
       transport: mergedTransport,
       syncDiapason: syncDiapason ?? this.syncDiapason,
       playingChordNotes: playingChordNotes ?? this.playingChordNotes,
-      sustainCompasChord: sustainCompasChord ?? this.sustainCompasChord,
       compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
       compasVoicingIndex2: compasVoicingIndex2 ?? this.compasVoicingIndex2,
       customVoicingsRevision:
@@ -3215,18 +3210,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   double? _lastSyncedMetronomeBpm;
   double? _lastSyncedMetronomeOffset;
 
-  void toggleSustainCompasChord() {
-    final next = !state.sustainCompasChord;
-    if (!next) {
-      _beatChordReleaseTimer?.cancel();
-      for (final n in _currentBeatNotes) {
-        _audioBridge.noteOff(n);
-      }
-      _currentBeatNotes = [];
-    }
-    state = state.copyWith(sustainCompasChord: next);
-  }
-
   void nextCompasVoicing(int totalVoicings, {int accordionNumber = 1}) {
     if (totalVoicings <= 1) return;
     final curr = state.compasVoicingIndexFor(accordionNumber);
@@ -3287,12 +3270,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final chord = explicitChord;
 
     // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
-    // sin volver a disparar audio hasta que aparezca un nuevo acorde.
+    // y sonido sostenido sin volver a disparar audio hasta que aparezca un nuevo acorde.
     if (chord.isEmpty) {
       if (state.sustainedVisualChord.isNotEmpty) {
-        if (!state.sustainCompasChord) {
-          silencePrevious();
-        }
         return;
       }
       silencePrevious();
@@ -3333,16 +3313,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex2: isNewChord ? 0 : state.compasVoicingIndex2,
       bellows1: beat.bellows,
     );
-
-    if (!state.sustainCompasChord && notes.isNotEmpty) {
-      _beatChordReleaseTimer = Timer(const Duration(milliseconds: 280), () {
-        if (_disposed) return;
-        for (final n in _currentBeatNotes) {
-          _audioBridge.noteOff(n);
-        }
-        _currentBeatNotes = [];
-      });
-    }
   }
 
   /// Inicia o pausa el archivo aunque no exista análisis armónico.

@@ -911,50 +911,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
-                                // 1b. Modo 1 Vez / Sostenido de acorde en compás
-                                Tooltip(
-                                  message: state.sustainCompasChord
-                                      ? 'Sostenido activo (clic para 1 vez)'
-                                      : '1 Vez (clic para sostener)',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'toggle_sustain_compas_chord_btn_${widget.accordionNumber}',
-                                    ),
-                                    onTap: notifier.toggleSustainCompasChord,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      width: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      height: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      decoration: BoxDecoration(
-                                        color: state.sustainCompasChord
-                                            ? const Color(0xFF0284C7)
-                                            : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: state.sustainCompasChord
-                                              ? const Color(0xFF0369A1)
-                                              : context.palette.border,
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          state.sustainCompasChord
-                                              ? FontAwesomeIcons.infinity
-                                              : FontAwesomeIcons.one,
-                                          size: 20.0,
-                                          color: state.sustainCompasChord
-                                              ? Colors.white
-                                              : context.palette.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-
                                 // 7. Selección múltiple de casillas de acorde
                                 Tooltip(
                                   message: state.isMultiBeatAssignmentMode
