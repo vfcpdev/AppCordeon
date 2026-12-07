@@ -2,6 +2,9 @@ import 'package:acordeon_flutter/core/audio/audio_engine_bridge.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
+import 'package:acordeon_flutter/presentation/widgets/active_chord_banner_widget.dart';
+import 'package:acordeon_flutter/presentation/widgets/tonic_notes_matrix_widget.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -92,5 +95,87 @@ void main() {
 
     notifier.toggleFreeChordFixed(accordionNumber: 2);
     await arpA2;
+  });
+
+  testWidgets('ActiveChordBannerWidget del Diapasón 2 muestra el acorde transpuesto y sus notas al activar Tras', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: ActiveChordBannerWidget(
+              accordionNumber: 2,
+              showStructureSelector: true,
+              labelKey: ValueKey('diapason_chord_label_2'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final element = tester.element(find.byType(ActiveChordBannerWidget));
+    final container = ProviderScope.containerOf(element);
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+
+    // A1 = Cinco Letras (Do Mayor), A2 = Rey Vallenato (-3 semitonos -> La Mayor)
+    notifier.setFreeChordRoot(0);
+    await tester.pumpAndSettle();
+
+    // Sin Tras: muestra el acorde base (Do)
+    final labelFinder = find.byKey(const ValueKey('diapason_chord_label_2'));
+    expect(labelFinder, findsOneWidget);
+    var richText = tester.widget<Text>(labelFinder).textSpan!.toPlainText();
+    expect(richText, contains('Do'));
+
+    // Al activar Tras: debe actualizarse a La (La - Do# - Mi)
+    notifier.toggleTransposeA2();
+    await tester.pumpAndSettle();
+
+    richText = tester.widget<Text>(labelFinder).textSpan!.toPlainText();
+    expect(richText, contains('La'));
+    expect(richText, contains('Do#'));
+    expect(richText, contains('Mi'));
+  });
+
+  testWidgets('TonicNotesMatrixWidget del Acordeón 2 actualiza su etiqueta al activar Tras', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TonicNotesMatrixWidget(accordionNumber: 2),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final element = tester.element(find.byType(TonicNotesMatrixWidget));
+    final container = ProviderScope.containerOf(element);
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+
+    notifier.setFreeChordRoot(0);
+    await tester.pumpAndSettle();
+
+    final bannerFinder = find.byKey(const ValueKey('tonic_chord_header_banner_2'));
+    expect(bannerFinder, findsOneWidget);
+    expect(tester.widget<Text>(bannerFinder).textSpan!.toPlainText(), contains('Do'));
+
+    notifier.toggleTransposeA2();
+    await tester.pumpAndSettle();
+
+    final updatedText = tester.widget<Text>(bannerFinder).textSpan!.toPlainText();
+    expect(updatedText, contains('La'));
+    expect(updatedText, contains('Do#'));
+    expect(updatedText, contains('Mi'));
   });
 }

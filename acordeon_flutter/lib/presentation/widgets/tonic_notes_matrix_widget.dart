@@ -20,8 +20,13 @@ import 'voicing_carousel_dialog.dart';
 ///   - Poscondición {Q}: `state.freeChordRoot == rootIndex`.
 class TonicNotesMatrixWidget extends ConsumerWidget {
   final Widget? trailing;
+  final int accordionNumber;
 
-  const TonicNotesMatrixWidget({super.key, this.trailing});
+  const TonicNotesMatrixWidget({
+    super.key,
+    this.trailing,
+    this.accordionNumber = 1,
+  });
 
   /// Distribución 2 filas x 6 columnas:
   /// Fila 1: Do, Do#, Re, Mi♭, Mi, Fa (índices 0 a 5)
@@ -53,13 +58,17 @@ class TonicNotesMatrixWidget extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Etiqueta del acorde y notas que lo conforman (reutilización de la etiqueta del diapasón, sin botones 3, 4 y 5)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 2.5),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2.5),
                   child: ActiveChordBannerWidget(
-                    accordionNumber: 1,
+                    accordionNumber: accordionNumber,
                     showStructureSelector: false,
                     height: 24.0,
-                    labelKey: ValueKey('tonic_chord_header_banner'),
+                    labelKey: ValueKey(
+                      accordionNumber == 1
+                          ? 'tonic_chord_header_banner'
+                          : 'tonic_chord_header_banner_$accordionNumber',
+                    ),
                   ),
                 ),
                 ...matrixRows.map((row) {

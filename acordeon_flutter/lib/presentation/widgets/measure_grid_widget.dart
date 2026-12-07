@@ -1185,7 +1185,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: TonicNotesMatrixWidget(),
+                        child: TonicNotesMatrixWidget(
+                          accordionNumber: widget.accordionNumber,
+                        ),
                       ),
                     ],
                   ),
@@ -1754,8 +1756,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     String targetChord = '';
     BellowsMode targetBellows = isPrimary ? state.bellows1 : state.bellows2;
     String contextLabel = '';
+    Set<int> chordPcs = const <int>{};
 
-    if (activeBeat != null && activeBeat.chord.trim().isNotEmpty) {
+    final transposed = (!isPrimary && state.isTransposeA2Active)
+        ? ref.watch(transposedA2ChordResultProvider)
+        : null;
+
+    if (transposed != null) {
+      targetChord = transposed.formattedSymbol(notation);
+      chordPcs = transposed.pitchClasses.isNotEmpty
+          ? transposed.pitchClasses
+          : ChordCatalog.pitchClassesForChordSymbol(targetChord);
+      contextLabel = 'Tras';
+    } else if (activeBeat != null && activeBeat.chord.trim().isNotEmpty) {
       targetChord = activeBeat.chord.trim();
       targetBellows = activeBeat.bellows != BellowsMode.both
           ? activeBeat.bellows
@@ -1779,7 +1792,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       contextLabel = 'Compás';
     }
 
-    final chordPcs = ChordCatalog.pitchClassesForChordSymbol(targetChord);
+    if (chordPcs.isEmpty && targetChord.isNotEmpty) {
+      chordPcs = ChordCatalog.pitchClassesForChordSymbol(targetChord);
+    }
     final hasTarget = targetChord.isNotEmpty && chordPcs.isNotEmpty;
 
     // Si ninguna parte ha definido una nota o acorde válido, no debe mostrar nada.

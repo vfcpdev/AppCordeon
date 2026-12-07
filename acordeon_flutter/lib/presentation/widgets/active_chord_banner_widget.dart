@@ -53,13 +53,13 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     final isLatin = notation != NotationMode.alemana;
 
     String chordLabel = customChord ?? '';
-    if (chordLabel.isEmpty &&
-        accordionNumber == 2 &&
-        state.isTransposeA2Active) {
-      final transposed = ref.watch(transposedA2ChordResultProvider);
-      if (transposed != null) {
-        chordLabel = transposed.formattedSymbol(notation);
-      }
+    final transposed = (chordLabel.isEmpty &&
+            accordionNumber == 2 &&
+            state.isTransposeA2Active)
+        ? ref.watch(transposedA2ChordResultProvider)
+        : null;
+    if (transposed != null) {
+      chordLabel = transposed.formattedSymbol(notation);
     }
     if (chordLabel.isEmpty) {
       // 1. Acorde activo en el Compás (seleccionado o reproduciéndose)
@@ -100,9 +100,11 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       }
     }
 
-    final chordNoteCount = chordLabel.isNotEmpty
-        ? ChordCatalog.pitchClassesForChordSymbol(chordLabel).length
-        : 0;
+    final chordNoteCount = transposed != null
+        ? transposed.pitchClasses.length
+        : (chordLabel.isNotEmpty
+              ? ChordCatalog.pitchClassesForChordSymbol(chordLabel).length
+              : 0);
     final displayedChordStructure = switch (chordNoteCount) {
       3 => 'triad',
       4 => 'seventh',
@@ -143,6 +145,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
                           chord: chordLabel,
                           notation: notation,
                           fontSize: 15.8,
+                          overridePitchClasses: transposed?.pitchClasses,
                           chordColor: context.palette.textPrimary,
                           notesColor: context.palette.tintGreenText,
                         ),

@@ -781,10 +781,13 @@ class ChordCatalog {
     double fontSize = 9.0,
     Color? chordColor,
     Color? notesColor,
+    Set<int>? overridePitchClasses,
   }) {
     final latin = notation != NotationMode.alemana;
     final formatted = formatChordForNotation(chord, notation);
-    final pcs = pitchClassesForChordSymbol(chord);
+    final pcs = (overridePitchClasses != null && overridePitchClasses.isNotEmpty)
+        ? overridePitchClasses
+        : pitchClassesForChordSymbol(chord);
     final rootNames = latin ? latinRootNames : germanRootNames;
 
     final notes = <String>[];
