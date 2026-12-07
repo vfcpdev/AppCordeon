@@ -289,9 +289,6 @@ class BassPanelWidget extends ConsumerWidget {
               ),
             ),
 
-            // Selector de Ritmo y Biblioteca en la parte inferior del contenedor de bajos
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
           ],
         ),
         ),
