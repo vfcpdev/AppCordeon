@@ -163,8 +163,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     tintRedText: Color(0xFFFCA5A5),
     tintPurpleText: Color(0xFFD8B4FE),
     onSolidAccent: Color(0xFFFFFFFF),
-    diapasonPullNoteText: Color(0xFF4ADE80),
-    diapasonPushNoteText: Color(0xFFF87171),
+    diapasonPullNoteText: Color(0xFF15803D),
+    diapasonPushNoteText: Color(0xFF991B1B),
     diapasonActivePullOnWhiteText: Color(0xFF15803D),
     diapasonActivePushOnWhiteText: Color(0xFF991B1B),
   );
