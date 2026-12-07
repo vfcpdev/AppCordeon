@@ -224,11 +224,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       }
     }
     final effectiveWidth = widget.width ?? CompasCardMetrics.gridWidth;
-    final isUndocked =
-        widget.isUndocked ||
-        (widget.accordionNumber == 1
-            ? state.isCompas1Undocked
-            : state.isCompas2Undocked);
 
     // Detectar si hay un acorde seleccionado en algún cuadro del compás o en el constructor
     final selectedBar = state.selectedBarIndex;
@@ -395,6 +390,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       onTap: notifier.toggleMetronome,
                                     ),
                                     const SizedBox(width: 4),
+                                    // Botón para abrir/cerrar la Banda Flotante de Compás (línea de tiempo)
+                                    _FloatingTimelineToggleBtn(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: _CompasBpmCompactWidget(),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
                                     _DeleteAllChordsButton(
                                       isEnabled: hasMarks || hasSelectedCell,
                                       tooltip: allMarked
@@ -458,60 +466,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         }
                                       },
                                     ),
-                                    const SizedBox(width: 4),
-                                    // Botón para abrir/cerrar la Banda Flotante de Compás (línea de tiempo)
-                                    _FloatingTimelineToggleBtn(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: _CompasBpmCompactWidget(),
-                                      ),
-                                    ),
                                   ],
-                                ),
-                                // Botón de acoplar / desacoplar y hacer movible el Compás
-                                Tooltip(
-                                  message: isUndocked
-                                      ? 'Acoplar ventana de Compás'
-                                      : 'Desacoplar ventana de Compás (mover libremente)',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'undock_compas_${widget.accordionNumber}',
-                                    ),
-                                    onTap: () => notifier.toggleUndockCompas(
-                                      widget.accordionNumber,
-                                    ),
-                                    borderRadius: BorderRadius.circular(4),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(3.0),
-                                      decoration: BoxDecoration(
-                                        color: isUndocked
-                                            ? context.palette.tintBlue
-                                            : context.palette.surface,
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(
-                                          color: isUndocked
-                                              ? const Color(0xFF3B82F6)
-                                              : context.palette.border,
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: FaIcon(
-                                        isUndocked
-                                            ? FontAwesomeIcons.compress
-                                            : FontAwesomeIcons
-                                                  .arrowUpRightFromSquare,
-                                        size: 8.5,
-                                        color: isUndocked
-                                            ? const Color(0xFF2563EB)
-                                            : context.palette.textMuted,
-                                      ),
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),
