@@ -1303,8 +1303,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       selectedBarIndex: null,
       selectedBeatIndex: null,
       freeChord: const FreeChordState(
-        root: 0, // Do
-        type: 'maj',
+        root: -1, // Diapasón limpio al iniciar (sin acorde seleccionado)
+        type: '',
         fourth: 'none',
         octave: 'all',
         mode: 'harmonic',
