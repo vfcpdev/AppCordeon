@@ -466,6 +466,16 @@ class DiapasonWidget extends ConsumerWidget {
         (s) => s.freeChordFor(accordionNumber).root,
       ),
     );
+    final freeChordFourth = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).fourth,
+      ),
+    );
+    final freeChordBass = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).bass,
+      ),
+    );
 
     // Modo Solo Nota: resalta únicamente la tónica en la octava más grave.
     // {P}: la fila no tiene acorde propio (extensión, detector, 2da voz, Tras
@@ -474,10 +484,10 @@ class DiapasonWidget extends ConsumerWidget {
     final noteOnlyPreview = isNoteOnly &&
         !detectorMode &&
         !isPlayingScale &&
-        !isFreeChordFixed &&
-        !isFreeChordBeingEdited &&
         freeChordRoot >= 0 &&
         freeChordType.isEmpty &&
+        freeChordFourth.isEmpty &&
+        freeChordBass.isEmpty &&
         compasChord.isEmpty &&
         secondVoiceResolutions.isEmpty &&
         detectorSelectedButtons.isEmpty;
@@ -487,6 +497,25 @@ class DiapasonWidget extends ConsumerWidget {
             noteOnlyPreview: true,
           )
         : null;
+    // `noteOnlyButton` incluye el MIDI como sufijo (`<id>_<midi>`); el id es
+    // único por botón, así se resalta exactamente una posición.
+    final noteOnlyButtonId = noteOnlyButton != null
+        ? noteOnlyButton.substring(0, noteOnlyButton.lastIndexOf('_'))
+        : null;
+    // La tónica grave se toca en el fuelle que la produce y la muestra en la
+    // octava correcta: se elige la dirección del botón cuyo MIDI es la tónica.
+    BellowsMode noteOnlyBellowsFor(List<TrebleButtonModel> rowButtons) {
+      if (noteOnlyButtonId == null || noteOnlyButton == null) {
+        return BellowsMode.both;
+      }
+      final midi = int.parse(noteOnlyButton.split('_').last);
+      for (final b in rowButtons) {
+        if (b.id != noteOnlyButtonId) continue;
+        if (b.pull == midi && b.push != midi) return BellowsMode.pull;
+        if (b.push == midi && b.pull != midi) return BellowsMode.push;
+      }
+      return BellowsMode.both;
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -520,7 +549,8 @@ class DiapasonWidget extends ConsumerWidget {
           final isChordPull = isPlayingScale
               ? false
               : (noteOnlyPreview
-                  ? (noteOnlyButton != null &&
+                  ? (noteOnlyButtonId == btn.id &&
+                      noteOnlyButton != null &&
                       noteOnlyButton.endsWith('_${btn.pull}'))
                   : (useSecondVoiceTarget
                       ? secondVoiceResolutions.any(
@@ -536,7 +566,8 @@ class DiapasonWidget extends ConsumerWidget {
           final isChordPush = isPlayingScale
               ? false
               : (noteOnlyPreview
-                  ? (noteOnlyButton != null &&
+                  ? (noteOnlyButtonId == btn.id &&
+                      noteOnlyButton != null &&
                       noteOnlyButton.endsWith('_${btn.push}'))
                   : (useSecondVoiceTarget
                       ? secondVoiceResolutions.any(

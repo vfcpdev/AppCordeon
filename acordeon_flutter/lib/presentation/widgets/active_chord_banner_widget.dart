@@ -16,6 +16,10 @@ class NoteOnlyModeNotifier extends Notifier<bool> {
   void setNoteOnly(bool value) => state = value;
 }
 
+final noteOnlyModeProvider = NotifierProvider<NoteOnlyModeNotifier, bool>(
+  NoteOnlyModeNotifier.new,
+);
+
 /// Widget unificado y reutilizable que muestra la etiqueta del acorde activo
 /// y las notas que lo conforman (SRP + OCP + DRY).
 ///
