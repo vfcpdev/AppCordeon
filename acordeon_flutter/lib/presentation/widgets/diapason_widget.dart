@@ -435,6 +435,7 @@ class DiapasonWidget extends ConsumerWidget {
         (s) => s.isFreeChordFixedFor(accordionNumber),
       ),
     );
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final isPlayingScale = ref.watch(
       accordionSimulatorProvider.select((s) => s.isPlayingScale),
     );
@@ -454,6 +455,38 @@ class DiapasonWidget extends ConsumerWidget {
         activeCompasVoicing != null;
 
     var chordArrowAssigned = false;
+
+    final freeChordType = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).type,
+      ),
+    );
+    final freeChordRoot = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).root,
+      ),
+    );
+
+    // Modo Solo Nota: resalta únicamente la tónica en la octava más grave.
+    // {P}: la fila no tiene acorde propio (extensión, detector, 2da voz, Tras
+    // ni acorde del Compás) y el modo Solo Nota está activo.
+    // {Q}: como máximo un botón (la tónica grave) queda teñido.
+    final noteOnlyPreview = isNoteOnly &&
+        !detectorMode &&
+        !isPlayingScale &&
+        !isFreeChordFixed &&
+        !isFreeChordBeingEdited &&
+        freeChordRoot >= 0 &&
+        freeChordType.isEmpty &&
+        compasChord.isEmpty &&
+        secondVoiceResolutions.isEmpty &&
+        detectorSelectedButtons.isEmpty;
+    final noteOnlyButton = noteOnlyPreview
+        ? notifier.noteOnlyPreviewButton(
+            accordionNumber: accordionNumber,
+            noteOnlyPreview: true,
+          )
+        : null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -486,30 +519,36 @@ class DiapasonWidget extends ConsumerWidget {
 
           final isChordPull = isPlayingScale
               ? false
-              : (useSecondVoiceTarget
-                  ? secondVoiceResolutions.any(
-                      (r) =>
-                          r.targetBellows == BellowsMode.pull &&
-                          r.targetButton.id == btn.id,
-                    )
-                  : (useCompasVoicing
-                      ? (activeCompasVoicing.bellows == BellowsMode.pull &&
-                          activeCompasVoicing.buttonIds.contains(btn.id))
-                      : (activeChordPitchClasses.contains(btn.pull % 12) &&
-                          matchesOctave(btn.pull))));
+              : (noteOnlyPreview
+                  ? (noteOnlyButton != null &&
+                      noteOnlyButton.endsWith('_${btn.pull}'))
+                  : (useSecondVoiceTarget
+                      ? secondVoiceResolutions.any(
+                          (r) =>
+                              r.targetBellows == BellowsMode.pull &&
+                              r.targetButton.id == btn.id,
+                        )
+                      : (useCompasVoicing
+                          ? (activeCompasVoicing.bellows == BellowsMode.pull &&
+                              activeCompasVoicing.buttonIds.contains(btn.id))
+                          : (activeChordPitchClasses.contains(btn.pull % 12) &&
+                              matchesOctave(btn.pull)))));
           final isChordPush = isPlayingScale
               ? false
-              : (useSecondVoiceTarget
-                  ? secondVoiceResolutions.any(
-                      (r) =>
-                          r.targetBellows == BellowsMode.push &&
-                          r.targetButton.id == btn.id,
-                    )
-                  : (useCompasVoicing
-                      ? (activeCompasVoicing.bellows == BellowsMode.push &&
-                          activeCompasVoicing.buttonIds.contains(btn.id))
-                      : (activeChordPitchClasses.contains(btn.push % 12) &&
-                          matchesOctave(btn.push))));
+              : (noteOnlyPreview
+                  ? (noteOnlyButton != null &&
+                      noteOnlyButton.endsWith('_${btn.push}'))
+                  : (useSecondVoiceTarget
+                      ? secondVoiceResolutions.any(
+                          (r) =>
+                              r.targetBellows == BellowsMode.push &&
+                              r.targetButton.id == btn.id,
+                        )
+                      : (useCompasVoicing
+                          ? (activeCompasVoicing.bellows == BellowsMode.push &&
+                              activeCompasVoicing.buttonIds.contains(btn.id))
+                          : (activeChordPitchClasses.contains(btn.push % 12) &&
+                              matchesOctave(btn.push)))));
 
           final isChordActiveInCurrentBellows =
               (currentBellows == BellowsMode.pull && isChordPull) ||

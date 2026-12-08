@@ -6942,43 +6942,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       'accordionNumber ∈ {1, 2}',
       accordionNumber == 1 || accordionNumber == 2,
     );
+
+    final freeChordBefore = state.freeChordFor(accordionNumber);
+    final trebleData = accordionNumber == 1
+        ? state.trebleData1
+        : state.trebleData2;
+
+    // {P}: en modo Solo Nota la tónica elegida debe existir en el diapasón
+    // (Nunca se selecciona un acorde inexistente).
+    require(
+      'syncNoteOnlyMode',
+      'la tónica elegida existe en el diapasón',
+      !noteOnly ||
+          freeChordBefore.root < 0 ||
+          lowestScaleRootMidi(rootPc: freeChordBefore.root, trebleData: trebleData) !=
+              null,
+    );
+
     _syncNoteOnlyForAccordion(noteOnly, accordionNumber);
 
     final fc = state.freeChordFor(accordionNumber);
     ensure(
       'syncNoteOnlyMode',
-      'cualidad de nota suelta solo en modo Solo Nota',
-      !noteOnly || fc.type.isEmpty,
+      'en modo Solo Nota no hay cualidad, extensión ni bajo derivados',
+      !noteOnly ||
+          (fc.type.isEmpty && fc.fourth.isEmpty && fc.bass.isEmpty),
+    );
+    ensure(
+      'syncNoteOnlyMode',
+      'la tónica se conserva intacta',
+      fc.root == freeChordBefore.root,
     );
     if (!noteOnly) return;
-    final lowestRootMidi = fc.root >= 0
-        ? lowestScaleRootMidi(
-            rootPc: fc.root,
-            trebleData: accordionNumber == 1 ? state.trebleData1 : state.trebleData2,
-          )
-        : null;
+
+    // {Q}: con tónica definida, existe botón único para la tónica en su octava
+    // más grave, y la nota resaltada coincide con esa tónica.
     if (fc.root >= 0) {
+      final lowest = lowestScaleRootMidi(rootPc: fc.root, trebleData: trebleData);
+      final buttonId = lowestRootButtonFor(
+        rootPc: fc.root,
+        trebleData: trebleData,
+      );
       ensure(
         'syncNoteOnlyMode',
-        'la tónica seleccionada está disponible en el diapasón',
-        lowestRootMidi != null,
+        'existe botón para la tónica en la octava más grave',
+        lowest != null && buttonId != null,
       );
-      // {Q}: la nota suelta es la tónica en su octava más grave, sin extensiones.
-      final preview = resolveNoteOnlyPreviewPitchClasses(
-        accentButtonId: _lowestRootButtonId(
-          rootPc: fc.root,
-          trebleData: accordionNumber == 1 ? state.trebleData1 : state.trebleData2,
-        ),
-        freeChord: fc,
+      ensure(
+        'syncNoteOnlyMode',
+        'el botón resaltado es la tónica en la octava más grave',
+        lowest != null && buttonId != null && buttonId.endsWith('_$lowest'),
       );
-      if (preview != null) {
-        ensure(
-          'syncNoteOnlyMode',
-          'el resaltado es la tónica en la octava más grave',
-          preview.length == 1 &&
-              preview.first == ((lowestRootMidi! % 12) + 12) % 12,
-        );
-      }
     }
   }
 
@@ -7217,7 +7231,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Id del botón que toca la tónica en su octava más grave (primero por hilera
   /// y luego por índice de botón), para que el resaltado sea determinista.
-  String? _lowestRootButtonId({
+  ///
+  /// {P}: `rootPc` ∈ [0, 11] y `trebleData` no vacío.
+  /// {Q}: devuelve el `id` del botón (con sufijo MIDI) cuya nota es la tónica
+  /// más grave, o `null` si la tónica no existe en el diapasón.
+  String? lowestRootButtonFor({
     required int rootPc,
     required Map<String, List<TrebleButtonModel>> trebleData,
   }) {
@@ -7227,10 +7245,35 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     for (final rowKey in rowKeys) {
       final buttons = trebleData[rowKey] ?? const <TrebleButtonModel>[];
       for (final btn in buttons) {
-        if (btn.pull == lowest || btn.push == lowest) return btn.id;
+        if (btn.pull == lowest || btn.push == lowest) {
+          return '${btn.id}_$lowest';
+        }
       }
     }
     return null;
+  }
+
+  /// Botón que debe teñirse en modo Solo Nota.
+  ///
+  /// Tripla de Hoare:
+  /// - {P}: `noteOnlyPreview == true` solo si esta fila no tiene acorde propio
+  ///   (extensión, detector, 2da voz, Tras, Compás) y hay tónica válida.
+  /// - {C}: si la tónica existe en esta fila, devuelve el botón determinista de
+  ///   `lowestRootButtonFor` (primer botón en hileras ordenadas), cuyo sufijo es
+  ///   el MIDI de la tónica.
+  /// - {Q}: el botón devuelto toca la tónica en la octava más grave de esta fila;
+  ///   `null` si no aplica o la tónica no está en el diapasón.
+  String? noteOnlyPreviewButton({
+    int accordionNumber = 1,
+    bool noteOnlyPreview = false,
+  }) {
+    if (!noteOnlyPreview) return null;
+    final fc = state.freeChordFor(accordionNumber);
+    if (fc.root < 0) return null;
+    final trebleData = accordionNumber == 1
+        ? state.trebleData1
+        : state.trebleData2;
+    return lowestRootButtonFor(rootPc: fc.root, trebleData: trebleData);
   }
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
@@ -8592,35 +8635,6 @@ final accordionSimulatorProvider =
       return AccordionSimulatorNotifier();
     });
 
-/// Clases de altura del resaltado en modo "Solo Nota" sobre el diapasón.
-///
-/// Prioriza el botón que suena en la octava más grave de la tónica (botón
-/// resaltado físicamente, ej. pulsado o el que marca el acorde del Compás); si
-/// no hay botón acentuado, usa el acorde libre reducido a su primera nota
-/// (índice 0 de la tripla), que siempre es la tónica. Aplica solo cuando la fila
-/// no tiene un acorde propio (extensión, detector, 2da voz o Tras), para no
-/// desmarcar acordes reales y evitar el resaltado incoherente entre repeticiones.
-///
-/// {P}: `accentButtonId` es un botón válido del diapasón o `null`.
-/// {Q}: el resultado tiene a lo sumo una clase de altura, siempre la tónica.
-Set<int>? resolveNoteOnlyPreviewPitchClasses({
-  required String? accentButtonId,
-  required FreeChordState freeChord,
-}) {
-  if (freeChord.root < 0) return null;
-  final rootPc = ((freeChord.root % 12) + 12) % 12;
-  if (accentButtonId != null) {
-    final match = RegExp(r'_(\\d+)$').firstMatch(accentButtonId);
-    if (match != null) return {int.parse(match.group(1)!) % 12};
-  }
-  final notes = ChordCatalog.notesFor(
-    root: freeChord.root,
-    type: freeChord.type,
-    extension: freeChord.fourth,
-  );
-  return {notes.isNotEmpty ? notes.first % 12 : rootPc};
-}
-
 /// Selector memoizado para las clases de altura activas de un diapasón (1 o 2).
 /// Evita recalculaciones en cada frame de reproducción.
 final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
@@ -8726,60 +8740,12 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
       ? playingChordNotes.map((n) => n % 12).toSet()
       : const <int>{};
 
-  // Modo Solo Nota: si esta fila no tiene un acorde propio (extensión,
-  // detector, 2da voz, Tras o acorde del Compás), resalta únicamente la
-  // tónica; el algoritmo toma primero el botón que está sonando/presionado
-  // (su octava más grave) y, si no, la primera nota de la tripla del acorde.
-  final noteOnlyPreview = (!detectorMode &&
-          !isIndA2 &&
-          !isFreeChordFixed &&
-          !isFreeChordBeingEdited &&
-          compasPcs.isEmpty &&
-          selectedChordNotes.isEmpty &&
-          detectedChord == null &&
-          baseChordPcs.isEmpty &&
-          playingPcs.isEmpty &&
-          freeChordRoot >= 0)
-      ? resolveNoteOnlyPreviewPitchClasses(
-          accentButtonId: ref.watch(noteOnlyAccentButtonProvider(accordionNumber)),
-          freeChord: freeChord,
-        )
-      : null;
-
-  if (noteOnlyPreview != null) {
-    return noteOnlyPreview;
-  }
-
   return <int>{
     ...baseChordPcs,
     ...playingPcs,
     ...selectedChordNotes.map((n) => n % 12),
     if (detectedChord != null) ...detectedChord.pitchClasses,
   };
-});
-
-/// Botón del diapasón que debe guiar el resaltado en modo Solo Nota.
-/// Devuelve el `id` del botón resaltado físicamente en la dirección activa
-/// (botón presionado, seleccionado en el detector o marcado por el acorde del
-/// Compás); `null` si no hay ninguno. El `id` incluye el MIDI como sufijo
-/// (`_60`) para que la clase de altura resaltada sea la de la octava grave.
-final noteOnlyAccentButtonProvider = Provider.family<String?, int>((
-  ref,
-  accordionNumber,
-) {
-  final activeButtons = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeButtons),
-  );
-  final voicing = ref.watch(activeCompasVoicingProvider(accordionNumber));
-  if (voicing == null) return null;
-  const prefix = '_midi_';
-  for (final id in activeButtons) {
-    if (id.endsWith(prefix) && id.contains('_')) {
-      final match = RegExp(r'_midi_(\\d+)$').firstMatch(id);
-      if (match != null) return '_${match.group(1)}';
-    }
-  }
-  return null;
 });
 
 /// Selector atómico memoizado que indica si el diapasón está en reposo limpio (sin notas activas).
