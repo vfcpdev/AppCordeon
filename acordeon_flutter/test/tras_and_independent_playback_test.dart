@@ -236,7 +236,8 @@ void main() {
     final notifier = container.read(accordionSimulatorProvider.notifier);
     // A1 construye Do Mayor (0)
     notifier.setFreeChordRoot(0);
-    // Activar Tras y luego Ind: Ind debe desactivar Tras y heredar Do si A2 estaba vacío
+    // Activar Tras y luego Ind: Ind debe desactivar Tras y **no heredar** nada
+    // del Acordeón 1 (ni Constructor ni Compás).
     notifier.toggleTransposeA2();
     expect(container.read(accordionSimulatorProvider).isTransposeA2Active, isTrue);
 
@@ -244,7 +245,10 @@ void main() {
     var state = container.read(accordionSimulatorProvider);
     expect(state.isIndependentA2Active, isTrue);
     expect(state.isTransposeA2Active, isFalse);
-    expect(state.freeChord2.root, 0);
+    expect(state.freeChord2.root, -1,
+        reason: 'La independencia no hereda el acorde de A1');
+    expect(state.compasChordFor(2), isEmpty,
+        reason: 'La independencia no hereda el Compás de A1');
 
     // En modo Ind, cambiar A2 a Sol menor (root 7, min) no altera A1 (Do Mayor)
     notifier.setFreeChordRoot(7, accordionNumber: 2);

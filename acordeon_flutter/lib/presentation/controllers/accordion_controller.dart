@@ -623,6 +623,19 @@ class AccordionSimulatorState {
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 
+  /// Acorde del Compás que corresponde a cada acordeón.
+  ///
+  /// Tripla de Hoare:
+  /// - {P}: `accordionNumber` ∈ {1, 2}.
+  /// - {Q}: en modo **Independencia**, el Acordeón 2 nunca hereda el Compás
+  ///   (ni la casilla seleccionada ni el acorde del audio) del Acordeón 1: se
+  ///   devuelve `''` y el diapasón 2 muestra solo su propio constructor. En los
+  ///   modos sincronizados, ambos comparten el Compás de la casilla activa.
+  String compasChordFor(int accordionNumber) {
+    if (accordionNumber == 2 && isIndependentA2Active) return '';
+    return activeCompasChord;
+  }
+
   /// Acorde de la casilla seleccionada, sin heredar acordes de otras casillas.
   String get activeCompasChord {
     final barIndex = selectedBarIndex;
@@ -1570,8 +1583,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleIndependentA2() {
     final next = !state.isIndependentA2Active;
-    final shouldSeedA2 =
-        next && state.freeChord2.root < 0 && state.freeChord.root >= 0;
+    // La independencia es total: al activarla, el Acordeón 2 NO hereda el
+    // Constructor ni el Compás del Acordeón 1. Si no tenía acorde propio, se
+    // reseteará para que nada de A1 se refleje en A2.
     // Salir de Traslación hacia Independencia debe apagar lo que la traslación
     // tenía sonando en el Diapasón 2.
     final nextButtons = next && state.isTransposeA2Active
@@ -1585,9 +1599,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
       activeButtons: nextButtons,
-      freeChord2: shouldSeedA2 ? state.freeChord : state.freeChord2,
-      compasVoicingIndex2:
-          shouldSeedA2 ? state.compasVoicingIndex : state.compasVoicingIndex2,
+      // Desvincula el Compás de A1 al independizar A2.
+      syncDiapason: next ? false : state.syncDiapason,
     );
   }
 
@@ -1595,6 +1608,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// traslación, réplica o independencia. Es idempotente: si el modo ya estaba
   /// activo no muta el estado ni duplica audio.
   void setAccordionSyncMode(AccordionSyncMode mode) {
+    // El Compás de A2 se comparte en los modos sincronizados y se desvincula en
+    // Independencia.
+    final shareCompas = mode != AccordionSyncMode.independencia;
+    if (shareCompas != state.syncDiapason) {
+      state = state.copyWith(syncDiapason: shareCompas);
+    }
     if (mode == AccordionSyncMode.independencia) {
       if (!state.isIndependentA2Active) toggleIndependentA2();
       return;
@@ -8913,6 +8932,8 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final detectedChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.detectedChord),
   );
+  // En Independencia el A2 no hereda el acorde detectado en el Diapasón 1.
+  final detectedForThisAccordion = isIndA2 ? null : detectedChord;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
@@ -8938,9 +8959,10 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
         )
       : const <int>[];
 
-  // Acorde activo en el Compás (seleccionado o reproduciéndose)
+  // Acorde activo en el Compás (seleccionado o reproduciéndose). En modo
+  // Independencia el A2 no hereda nada del Compás de A1.
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeCompasChord),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
   );
 
   // Clases de altura del acorde del Compás
@@ -8982,7 +9004,8 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
         : const <int>{};
   }
 
-  final playingPcs = (syncDiapason && isPlaying)
+  final playingPcs =
+      (accordionNumber == 1 && syncDiapason && isPlaying)
       ? playingChordNotes.map((n) => n % 12).toSet()
       : const <int>{};
 
@@ -8990,7 +9013,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
     ...baseChordPcs,
     ...playingPcs,
     ...selectedChordNotes.map((n) => n % 12),
-    if (detectedChord != null) ...detectedChord.pitchClasses,
+    if (detectedForThisAccordion != null) ...detectedForThisAccordion.pitchClasses,
   };
 });
 
@@ -9031,7 +9054,7 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   if (detectorMode || isPlayingScale) return const [];
 
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeCompasChord),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
   );
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
@@ -9110,7 +9133,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
   final isFreeChordBeingEdited = freeChord.isBeingEdited;
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeCompasChord),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
   );
   final freeChordRoot = freeChord.root;
   final freeChordType = freeChord.type;

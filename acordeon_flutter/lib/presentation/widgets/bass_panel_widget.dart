@@ -324,9 +324,11 @@ class BassPanelWidget extends ConsumerWidget {
       activeChordRoot = state.detectedChord!.rootPitchClass;
     } else if (!state.isFreeChordFixed &&
         !state.isFreeChordBeingEdited &&
-        state.activeCompasChord.isNotEmpty) {
+        state.compasChordFor(accordionNumber).isNotEmpty) {
       activeChordRoot =
-          ChordCatalog.rootPitchClassForChordSymbol(state.activeCompasChord) ??
+          ChordCatalog.rootPitchClassForChordSymbol(
+            state.compasChordFor(accordionNumber),
+          ) ??
           state.freeChordRoot;
     } else {
       activeChordRoot = state.freeChordRoot;

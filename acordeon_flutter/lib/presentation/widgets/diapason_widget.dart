@@ -58,6 +58,12 @@ class DiapasonWidget extends ConsumerWidget {
         (s) => s.isFreeChordFixedFor(accordionNumber),
       ),
     );
+    // El detector es un subsistema global del Diapasón 1: en Independencia el
+    // Acordeón 2 no se marca con sus botones seleccionados ni su acorde.
+    final isIndA2 = accordionNumber == 2 &&
+        ref.watch(
+          accordionSimulatorProvider.select((s) => s.isIndependentA2Active),
+        );
     void onToggleFixed() =>
         notifier.toggleFreeChordFixed(accordionNumber: accordionNumber);
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
@@ -75,9 +81,12 @@ class DiapasonWidget extends ConsumerWidget {
     final isClearSynced = ref.watch(
       accordionSimulatorProvider.select((s) => s.isClearSynced),
     );
-    // Acorde activo en el Compás (seleccionado o reproduciéndose)
+    // Acorde activo en el Compás (seleccionado o reproduciéndose). El A2 en
+    // modo Independencia no hereda nada del Compás de A1.
     final compasChord = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeCompasChord),
+      accordionSimulatorProvider.select(
+        (s) => s.compasChordFor(accordionNumber),
+      ),
     );
     final rowList = [
       _RowDef(
@@ -437,9 +446,19 @@ class DiapasonWidget extends ConsumerWidget {
     final activeButtons = ref.watch(
       accordionSimulatorProvider.select((s) => s.activeButtons),
     );
-    final detectorSelectedButtons = ref.watch(
-      accordionSimulatorProvider.select((s) => s.detectorSelectedButtons),
-    );
+    // El detector es global del Diapasón 1: en Independencia el A2 no se tiñe
+    // con los botones seleccionados en el detector.
+    final isIndA2 = accordionNumber == 2 &&
+        ref.watch(
+          accordionSimulatorProvider.select((s) => s.isIndependentA2Active),
+        );
+    final detectorSelectedButtons = isIndA2
+        ? const <String>[]
+        : ref.watch(
+            accordionSimulatorProvider.select(
+              (s) => s.detectorSelectedButtons,
+            ),
+          );
     final notation = ref.watch(
       accordionSimulatorProvider.select((s) => s.notation),
     );
