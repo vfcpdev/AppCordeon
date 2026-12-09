@@ -277,8 +277,12 @@ void main() {
       expect(tester.getSize(grids.at(0)).width, CompasCardMetrics.gridWidth);
       expect(tester.getSize(grids.at(1)).width, CompasCardMetrics.gridWidth);
 
-      // El título de Acordeón 2 dice 'Compás A2'
-      expect(find.text('Compás A2'), findsOneWidget);
+      // Comprobación estructural del Acordeón 2 (por su componente real):
+      final grids2 = tester
+          .widgetList<MeasureGridWidget>(grids)
+          .where((g) => g.accordionNumber == 2)
+          .toList();
+      expect(grids2, hasLength(1));
     },
   );
 
