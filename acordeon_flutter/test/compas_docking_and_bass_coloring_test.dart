@@ -273,7 +273,7 @@ void main() {
       final grids = find.byType(MeasureGridWidget);
       expect(grids, findsNWidgets(2));
 
-      // Ambos tienen el ancho ampliado un 5 %.
+      // Ambos tienen el ancho de la métrica única de Compás.
       expect(tester.getSize(grids.at(0)).width, CompasCardMetrics.gridWidth);
       expect(tester.getSize(grids.at(1)).width, CompasCardMetrics.gridWidth);
 
