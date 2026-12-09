@@ -41,7 +41,6 @@ void main() {
   Key playModeNKey(int n) => ValueKey('free_chord_mode_n_$n');
   Key playModeAKey(int n) => ValueKey('free_chord_mode_a_$n');
   Key scaleOctaveKey(int n) => ValueKey('scale_octave_dropdown_$n');
-  Key scalePlayKey(int n) => ValueKey('scale_octave_btn_$n');
   Key playKey(int n) => ValueKey('free_chord_play_btn_$n');
 
   Future<void> pumpDiapason(
@@ -311,7 +310,12 @@ void main() {
       addTearDown(container.dispose);
       await pumpGrid(tester, container);
 
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.setFreeChordRoot(0);
+      await tester.pumpAndSettle();
+
       expect(container.read(noteOnlyModeProvider), isFalse);
+      expect(container.read(accordionSimulatorProvider).freeChordType, 'maj');
 
       // Tocar N activa Solo Nota y limpia la cualidad del acorde.
       await tester.tap(find.byKey(playModeNKey(1)));
@@ -335,6 +339,44 @@ void main() {
       await tester.tap(find.byKey(playModeToggleKey(1)));
       await tester.pumpAndSettle();
       expect(container.read(noteOnlyModeProvider), isFalse);
+    });
+
+    testWidgets('Banner muestra solo la tónica entre paréntesis en modo Nota y la tríada en Acorde', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: ActiveChordBannerWidget(
+                accordionNumber: 1,
+                showStructureSelector: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.setFreeChordRoot(0);
+      await tester.pumpAndSettle();
+
+      // En Acorde (Do mayor), el banner incluye las notas de la tríada.
+      final bannerFinder = find.byKey(const ValueKey('diapason_chord_label_1'));
+      final acordeText = tester.widget<Text>(bannerFinder).textSpan!.toPlainText();
+      expect(acordeText, contains('Do'));
+      expect(acordeText, contains('Mi'));
+      expect(acordeText, contains('Sol'));
+
+      // Al pasar a Solo Nota, el banner muestra solo Do (Do) sin Mi ni Sol.
+      container.read(noteOnlyModeProvider.notifier).setNoteOnly(true);
+      notifier.syncNoteOnlyMode(true);
+      await tester.pumpAndSettle();
+
+      final notaText = tester.widget<Text>(bannerFinder).textSpan!.toPlainText();
+      expect(notaText, contains('(Do)'));
+      expect(notaText, isNot(contains('Mi')));
+      expect(notaText, isNot(contains('Sol')));
     });
 
     test('{P} tónica Sol {C} combo octavas {Q} valor acotado a [1, max]', () {
