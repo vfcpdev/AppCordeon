@@ -118,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
                                             const MeasureGridWithChordQualityWidget(
                                               accordionNumber: 1,
                                               width:
-                                                  CompasCardMetrics.gridWidth * 0.95,
+                                                  CompasCardMetrics.gridWidth,
                                             )
                                           else
                                             _buildDockPlaceholder(context, 1, notifier),
@@ -152,8 +152,7 @@ class HomeScreen extends ConsumerWidget {
                                                 const MeasureGridWithChordQualityWidget(
                                                   accordionNumber: 2,
                                                   width:
-                                                      CompasCardMetrics.gridWidth *
-                                                      0.95,
+                                                      CompasCardMetrics.gridWidth,
                                                 )
                                               else
                                                 _buildDockPlaceholder(

@@ -558,6 +558,9 @@ class DiapasonWidget extends ConsumerWidget {
               : btn.push;
 
           // `btn.pull`/`btn.push` ya incluyen la transposición de la afinación.
+          // Indica si esta instancia exacta (clase de altura + octava) pertenece
+          // al acorde. Si la octava elegida no existe en el diapasón, NO se debe
+          // resaltar nada de esa clase de altura (evita teñir todas las octavas).
           bool matchesOctave(int midi) {
             if (!isFreeChordFixed &&
                 !isFreeChordBeingEdited &&
@@ -600,7 +603,9 @@ class DiapasonWidget extends ConsumerWidget {
                         )
                       : (useCompasVoicing
                           ? (activeCompasVoicing.bellows == BellowsMode.pull &&
-                              activeCompasVoicing.buttonIds.contains(btn.id))
+                              activeCompasVoicing.buttonIds.contains(btn.id) &&
+                              matchesOctave(btn.pull) &&
+                              matchesOctave(btn.push))
                           : (activeChordPitchClasses.contains(btn.pull % 12) &&
                               matchesOctave(btn.pull)))));
           final isChordPush = isPlayingScale
@@ -615,7 +620,9 @@ class DiapasonWidget extends ConsumerWidget {
                         )
                       : (useCompasVoicing
                           ? (activeCompasVoicing.bellows == BellowsMode.push &&
-                              activeCompasVoicing.buttonIds.contains(btn.id))
+                              activeCompasVoicing.buttonIds.contains(btn.id) &&
+                              matchesOctave(btn.pull) &&
+                              matchesOctave(btn.push))
                           : (activeChordPitchClasses.contains(btn.push % 12) &&
                               matchesOctave(btn.push)))));
 
