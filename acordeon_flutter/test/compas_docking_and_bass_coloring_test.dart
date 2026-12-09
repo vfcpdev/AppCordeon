@@ -9,6 +9,7 @@ import 'package:acordeon_flutter/presentation/widgets/accordion_button_3d.dart';
 import 'package:acordeon_flutter/presentation/widgets/bass_panel_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/diapason_button_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/diapason_widget.dart';
+import 'package:acordeon_flutter/presentation/widgets/floating_timeline_compas_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/measure_grid_widget.dart';
 
 void main() {
@@ -328,6 +329,10 @@ void main() {
       // Cargar y analizar explícitamente la pista demo para activar la barra de la canción
       await notifier.loadDemoAudioTrack();
       await notifier.analyzeLoadedAudio();
+      // La banda flotante de Compás (transporte) se muestra por defecto oculta.
+      if (!container.read(floatingTimelineProvider).isVisible) {
+        container.read(floatingTimelineProvider.notifier).toggle();
+      }
       await tester.pumpAndSettle();
 
       // La barra de la canción debe estar visible
