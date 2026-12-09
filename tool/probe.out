@@ -1,0 +1,7 @@
+C4 E4 G4      -> {"name":"Do","root":"Do","bass":"Do","formula":"1 - 3 - 5","chord_type":"Tríada Mayor","inversion":"Estado Fundamental"}
+C4 E4 G4 B4   -> {"name":"DoMaj7","root":"Do","bass":"Do","formula":"1 - 3 - 5 - 7","chord_type":"Mayor Séptima","inversion":"Estado Fundamental"}
+A4 C5 E5      -> {"name":"LaMenor","root":"La","bass":"La","formula":"1 - b3 - 5","chord_type":"Tríada Menor","inversion":"Estado Fundamental"}
+D4 F4 A4      -> {"name":"ReMenor","root":"Re","bass":"Re","formula":"1 - b3 - 5","chord_type":"Tríada Menor","inversion":"Estado Fundamental"}
+C4 E4 G4 Bb4  -> {"name":"Do7","root":"Do","bass":"Do","formula":"1 - 3 - 5 - b7","chord_type":"Séptima Dominante","inversion":"Estado Fundamental"}
+C4 E4 G4 A4   -> {"name":"Doadd9","root":"Do","bass":"Do","formula":"1 - 2 - 3 - 5","chord_type":"Novena Agregada","inversion":"Estado Fundamental"}
+C4 F4 G4      -> {"name":"Dosus4","root":"Do","bass":"Do","formula":"1 - 4 - 5","chord_type":"Suspendido 4","inversion":"Estado Fundamental"}

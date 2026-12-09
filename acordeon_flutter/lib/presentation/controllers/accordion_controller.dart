@@ -8362,6 +8362,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       detectorSelectedButtons: const [],
       detectedChord: null,
+      clearDetectedChord: true,
       activeButtons: const {},
     );
   }
@@ -8611,7 +8612,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _recalculateDetectedChord() {
     if (state.detectorSelectedButtons.length < 2) {
-      state = state.copyWith(detectedChord: null);
+      state = state.copyWith(detectedChord: null, clearDetectedChord: true);
       return;
     }
 
@@ -8683,7 +8684,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     if (effectiveNotes.length < 2) {
-      state = state.copyWith(detectedChord: null);
+      state = state.copyWith(detectedChord: null, clearDetectedChord: true);
       return;
     }
 
