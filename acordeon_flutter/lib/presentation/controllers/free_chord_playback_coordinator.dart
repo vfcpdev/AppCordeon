@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../core/audio/audio_engine_bridge.dart';
-import '../../core/constants/enums.dart';
 import '../../domain/services/grid_metrics_service.dart' as grid_metrics;
 import '../../domain/services/hoare_contract.dart';
 import '../../domain/theory/chord_catalog.dart';
@@ -30,7 +29,6 @@ class FreeChordPlaybackCoordinator with HoareContract {
   );
 
   AccordionSimulatorState get _state => _readState();
-  set _state(AccordionSimulatorState s) => _writeState(s);
 
   AudioEngine get _audioBridge => _readAudio();
 
