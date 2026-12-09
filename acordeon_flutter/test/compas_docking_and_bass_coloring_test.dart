@@ -334,12 +334,17 @@ void main() {
       expect(find.text('La Gota Fría - Demo Vallenato.wav'), findsWidgets);
 
       // Botones de reproducción horizontales (Atrás, Play, Adelante, Detener) y Slider
-      expect(find.byTooltip('Compás Anterior'), findsOneWidget);
-      expect(find.byTooltip('Reproducir'), findsOneWidget);
-      expect(find.byTooltip('Siguiente Compás'), findsOneWidget);
-      expect(find.byTooltip('Detener'), findsOneWidget);
+      // viven ahora en la banda flotante de Compás.
       expect(
-        find.byKey(const ValueKey('track_playback_slider')),
+        find.byKey(const ValueKey('floating_timeline_play_pause_btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('floating_timeline_stop_btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('floating_timeline_slider')),
         findsOneWidget,
       );
 
