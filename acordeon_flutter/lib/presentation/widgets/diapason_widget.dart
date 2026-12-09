@@ -358,9 +358,11 @@ class DiapasonWidget extends ConsumerWidget {
           ),
         ),
 
-        // ── Botón de Tonalidad en el borde superior (50% sobre el borde, 50% dentro del diapasón) ──
+        // ── Botón de Tonalidad: ocupa el ancho del diapasón, fondo blanco y texto negro ──
         Positioned(
           top: 0,
+          left: 0,
+          right: 0,
           child: Material(
             color: Colors.transparent,
             child: Tooltip(
@@ -377,12 +379,9 @@ class DiapasonWidget extends ConsumerWidget {
                   height: 24,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0284C7),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: const Color(0xFF38BDF8),
-                      width: 1.2,
-                    ),
+                    border: Border.all(color: const Color(0xFF94A3B8), width: 1.2),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x55000000),
@@ -392,14 +391,18 @@ class DiapasonWidget extends ConsumerWidget {
                     ],
                   ),
                   child: Center(
-                    child: Text(
-                      currentTuning.name,
-                      key: ValueKey('diapason_tuning_pill_$accordionNumber'),
-                      style: const TextStyle(
-                        fontSize: 11.0,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: 0.4,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        currentTuning.name,
+                        key: ValueKey('diapason_tuning_pill_$accordionNumber'),
+                        style: const TextStyle(
+                          // +5% respecto de 11.0 (tamaño anterior)
+                          fontSize: 11.55,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.black,
+                          letterSpacing: 0.4,
+                        ),
                       ),
                     ),
                   ),

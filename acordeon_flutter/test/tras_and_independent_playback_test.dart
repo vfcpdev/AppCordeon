@@ -112,7 +112,7 @@ void main() {
     expect(detectedA2!.rootPitchClass, 9);
   });
 
-  test('Play, ARP y Fijo son independientes entre Diapasón 1 y Diapasón 2', () async {
+  test('Play, modo (N/A) y Fijo son independientes entre Diapasón 1 y Diapasón 2', () async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
     final container = ProviderContainer(
@@ -123,7 +123,8 @@ void main() {
     final notifier = container.read(accordionSimulatorProvider.notifier);
     notifier.setFreeChordRoot(0); // Do
 
-    // A2 cambia a ARP y Fijo sin afectar a A1
+    // A2 cambia a modo A (arpegio) y Fijo sin afectar a A1
+    notifier.setFreeChordModeFor(2, 'melodic');
     final arpA2 = notifier.arpeggioFreeChord(accordionNumber: 2);
     notifier.toggleFreeChordFixed(accordionNumber: 2);
 

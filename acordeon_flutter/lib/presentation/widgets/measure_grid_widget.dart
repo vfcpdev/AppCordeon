@@ -718,133 +718,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 4),
 
-                                // 0a. Play Acorde Libre (bloque; mutuamente excluyente con ARP, independiente por diapasón)
-                                Tooltip(
-                                  message: 'Reproducir Acorde (Bloque)',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'free_chord_play_btn_${widget.accordionNumber}',
-                                    ),
-                                    onTap: () => notifier.playFreeChord(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Container(
-                                      width: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      height: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      decoration: BoxDecoration(
-                                        color: state.freeChordModeFor(
-                                                  widget.accordionNumber,
-                                                ) !=
-                                                'melodic'
-                                            ? const Color(0xFF0284C7)
-                                            : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: state.freeChordModeFor(
-                                                    widget.accordionNumber,
-                                                  ) !=
-                                                  'melodic'
-                                              ? (state.isFreeChordFixedFor(
-                                                      widget.accordionNumber,
-                                                    )
-                                                  ? const Color(0xFF38BDF8)
-                                                  : const Color(0xFF0369A1))
-                                              : context.palette.border,
-                                          width: state.freeChordModeFor(
-                                                        widget.accordionNumber,
-                                                      ) !=
-                                                      'melodic' &&
-                                                  state.isFreeChordFixedFor(
-                                                    widget.accordionNumber,
-                                                  )
-                                              ? 2.0
-                                              : 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.play,
-                                          size: 20.0,
-                                          color: state.freeChordModeFor(
-                                                    widget.accordionNumber,
-                                                  ) !=
-                                                  'melodic'
-                                              ? Colors.white
-                                              : context.palette.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-
-                                // 0b. Arpegio Acorde Libre (mutuamente excluyente con Play, independiente por diapasón)
-                                Tooltip(
-                                  message: 'Reproducir Arpegio (Voicing activo)',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'free_chord_arpeggio_btn_${widget.accordionNumber}',
-                                    ),
-                                    onTap: () => notifier.arpeggioFreeChord(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Container(
-                                      width: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      height: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      decoration: BoxDecoration(
-                                        color: state.freeChordModeFor(
-                                                  widget.accordionNumber,
-                                                ) ==
-                                                'melodic'
-                                            ? const Color(0xFF059669)
-                                            : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: state.freeChordModeFor(
-                                                    widget.accordionNumber,
-                                                  ) ==
-                                                  'melodic'
-                                              ? (state.isFreeChordFixedFor(
-                                                      widget.accordionNumber,
-                                                    )
-                                                  ? const Color(0xFF34D399)
-                                                  : const Color(0xFF047857))
-                                              : context.palette.border,
-                                          width: state.freeChordModeFor(
-                                                        widget.accordionNumber,
-                                                      ) ==
-                                                      'melodic' &&
-                                                  state.isFreeChordFixedFor(
-                                                    widget.accordionNumber,
-                                                  )
-                                              ? 2.0
-                                              : 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          'ARP',
-                                          style: TextStyle(
-                                            fontSize: 15.0,
-                                            fontWeight: FontWeight.w900,
-                                            color: state.freeChordModeFor(
-                                                      widget.accordionNumber,
-                                                    ) ==
-                                                    'melodic'
-                                                ? Colors.white
-                                                : context.palette.textMuted,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                // 0. Play Acorde Libre con toggle interno N (Nota/Bloque)
+                                //    y A (Arpegio). El botón ARP separado ya no existe.
+                                _FreeChordPlayButton(
+                                  accordionNumber: widget.accordionNumber,
                                 ),
                                 const SizedBox(width: 3),
 
@@ -4315,6 +4192,175 @@ class _ScaleOctaveCombo extends ConsumerWidget {
                 if (val != null) notifier.setScaleOctaveCount(val);
               },
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón de Play del Acorde Libre con **toggle interno N / A**.
+///
+/// - **N (Nota)**: reproduce el acorde en bloque (`playFreeChord`).
+/// - **A (Arpegio)**: reproduce la secuencia nota por nota (`arpeggioFreeChord`),
+///   resaltando cada botón de la secuencia y mostrando el fuelle del acorde.
+///
+/// Tripla de Hoare:
+/// - {P}: `accordionNumber` ∈ {1, 2}.
+/// - {C}: tocar **N/A** cambia `freeChordMode` a `harmonic`/`melodic`; tocar
+///   **Play** ejecuta la reproducción correspondiente al modo elegido.
+/// - {Q}: `freeChordModeFor(n)` refleja el modo y Play siempre envía el modo
+///   elegido (N → bloque, A → arpegio).
+class _FreeChordPlayButton extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _FreeChordPlayButton({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final mode = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordModeFor(accordionNumber),
+      ),
+    );
+    final isMelodic = mode == 'melodic';
+    final isFixed = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.isFreeChordFixedFor(accordionNumber),
+      ),
+    );
+
+    final size = AudioTransportConstants.loadAudioButtonSize;
+    final accent = isMelodic ? const Color(0xFF059669) : const Color(0xFF0284C7);
+
+    return Tooltip(
+      message: isMelodic
+          ? 'Reproducir Arpegio (A) · el toggle N/A vuelve a Nota (bloque)'
+          : 'Reproducir Acorde en bloque (N) · el toggle N/A cambia a Arpegio',
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: accent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isFixed
+                ? (isMelodic ? const Color(0xFF34D399) : const Color(0xFF38BDF8))
+                : (isMelodic ? const Color(0xFF047857) : const Color(0xFF0369A1)),
+            width: isFixed ? 2.0 : 0.8,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Toggle N / A (dentro del botón).
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: InkWell(
+                key: ValueKey('free_chord_mode_toggle_$accordionNumber'),
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => notifier.setFreeChordModeFor(
+                  accordionNumber,
+                  isMelodic ? 'harmonic' : 'melodic',
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ModeLetter(
+                        letter: 'N',
+                        active: !isMelodic,
+                        onTap: () => notifier.setFreeChordModeFor(
+                          accordionNumber,
+                          'harmonic',
+                        ),
+                        key: ValueKey('free_chord_mode_n_$accordionNumber'),
+                      ),
+                      const SizedBox(width: 2),
+                      _ModeLetter(
+                        letter: 'A',
+                        active: isMelodic,
+                        onTap: () => notifier.setFreeChordModeFor(
+                          accordionNumber,
+                          'melodic',
+                        ),
+                        key: ValueKey('free_chord_mode_a_$accordionNumber'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Play (ejecuta el modo elegido).
+            Expanded(
+              child: InkWell(
+                key: ValueKey('free_chord_play_btn_$accordionNumber'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  if (isMelodic) {
+                    notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
+                  } else {
+                    notifier.playFreeChord(accordionNumber: accordionNumber);
+                  }
+                },
+                child: const Center(
+                  child: FaIcon(
+                    FontAwesomeIcons.play,
+                    size: 15.0,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeLetter extends StatelessWidget {
+  final String letter;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _ModeLetter({
+    super.key,
+    required this.letter,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(3),
+      child: Container(
+        width: 14,
+        height: 14,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(
+            color: active ? Colors.white : Colors.white54,
+            width: 0.7,
+          ),
+        ),
+        child: Text(
+          letter,
+          style: TextStyle(
+            fontSize: 8.5,
+            height: 1.0,
+            fontWeight: FontWeight.w900,
+            color: active ? Colors.black : Colors.white,
           ),
         ),
       ),

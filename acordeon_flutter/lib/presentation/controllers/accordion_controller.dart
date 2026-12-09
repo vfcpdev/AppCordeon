@@ -399,6 +399,10 @@ class AccordionSimulatorState {
   /// Índice de la nota actualmente activa en la secuencia de escala.
   final int? activeScaleStepIndex;
 
+  /// Botón físico que se está tocando en la secuencia del arpegio (modo A).
+  /// Clave `a<acordeón>_<id del botón>`; `null` cuando no hay secuencia activa.
+  final String? arpeggioActiveButtonId;
+
   /// Velocidad de reproducción de la secuencia de escala (`0.3x` a `2.5x`, default `1.0x`).
   final double scaleSpeed;
 
@@ -717,6 +721,7 @@ class AccordionSimulatorState {
     this.isScaleFullRange = false,
     this.isPlayingScale = false,
     this.activeScaleStepIndex,
+    this.arpeggioActiveButtonId,
     this.scaleSpeed = 1.0,
     this.scaleOctaveCount = 1,
     this.freeChord = const FreeChordState(),
@@ -842,6 +847,8 @@ class AccordionSimulatorState {
     bool? isPlayingScale,
     int? activeScaleStepIndex,
     bool clearActiveScaleStep = false,
+    String? arpeggioActiveButtonId,
+    bool clearArpeggioActiveButton = false,
     double? scaleSpeed,
     int? scaleOctaveCount,
     FreeChordState? freeChord,
@@ -1022,6 +1029,9 @@ class AccordionSimulatorState {
       activeScaleStepIndex: clearActiveScaleStep
           ? null
           : (activeScaleStepIndex ?? this.activeScaleStepIndex),
+      arpeggioActiveButtonId: clearArpeggioActiveButton
+          ? null
+          : (arpeggioActiveButtonId ?? this.arpeggioActiveButtonId),
       scaleSpeed: scaleSpeed ?? this.scaleSpeed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
       freeChord: mergedFreeChord,
@@ -7785,6 +7795,32 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
   void setFreeChordMode(String mode) =>
       state = state.copyWith(freeChordMode: mode);
+
+  /// Fija el modo de reproducción del Acorde Libre (`harmonic` = bloque / N,
+  /// `melodic` = arpegio / A) para el acordeón indicado.
+  ///
+  /// {P}: `accordionNumber` ∈ {1, 2}; `mode` ∈ {'harmonic', 'melodic'}.
+  /// {Q}: `freeChordModeFor(accordionNumber) == mode`.
+  void setFreeChordModeFor(int accordionNumber, String mode) {
+    require(
+      'setFreeChordModeFor',
+      'accordionNumber ∈ {1, 2}',
+      accordionNumber == 1 || accordionNumber == 2,
+    );
+    require(
+      'setFreeChordModeFor',
+      'mode ∈ {harmonic, melodic}',
+      mode == 'harmonic' || mode == 'melodic',
+    );
+    state = accordionNumber == 1
+        ? state.copyWith(freeChordMode: mode)
+        : state.copyWith(freeChordMode2: mode);
+    ensure(
+      'setFreeChordModeFor',
+      'el modo queda fijado',
+      state.freeChordModeFor(accordionNumber) == mode,
+    );
+  }
   Timer? _fixedChordTimer;
   Timer? _fixedChordTimer2;
   int _arpeggioPlaybackEpoch = 0;
@@ -8499,11 +8535,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _arpeggioPlaybackEpoch2++;
     }
     _silenceFreeChordMidis(accordionNumber: accordionNumber);
-    if (state.freeChordModeFor(accordionNumber) != 'harmonic') {
-      state = accordionNumber == 1
-          ? state.copyWith(freeChordMode: 'harmonic')
-          : state.copyWith(freeChordMode2: 'harmonic');
-    }
+    // NO se fuerza el modo: el usuario elige N (bloque) o A (arpegio) en el
+    // toggle interno del botón Play.
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
     playExactMidiNotes(midis, accordionNumber: accordionNumber);
@@ -8526,14 +8559,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? ++_arpeggioPlaybackEpoch
         : ++_arpeggioPlaybackEpoch2;
     _silenceFreeChordMidis(accordionNumber: accordionNumber);
-    if (state.freeChordModeFor(accordionNumber) != 'melodic') {
-      state = accordionNumber == 1
-          ? state.copyWith(freeChordMode: 'melodic')
-          : state.copyWith(freeChordMode2: 'melodic');
-    }
+    // NO se fuerza el modo: el usuario elige N (bloque) o A (arpegio).
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
-    // Resalta el acorde y los bajos al iniciar el arpegio.
+    // Resalta el acorde completo y los bajos al iniciar el arpegio.
     _freeChordCoordinator.highlightDiapasonButtons(
       midis,
       const Duration(milliseconds: 900),
@@ -8554,11 +8583,58 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           : _arpeggioPlaybackEpoch2;
       if (_disposed || currentEpoch != epoch) break;
       activeSet.add(midi);
+      // Resalta el botón de la secuencia con el fuelle que produce esa nota.
+      _highlightArpeggioStep(midi, accordionNumber);
       _audioBridge.noteOn(midi, velocity: 0.8);
       await Future<void>.delayed(const Duration(milliseconds: 220));
       if (_disposed) break;
       _audioBridge.noteOff(midi);
       activeSet.remove(midi);
+    }
+    // Al terminar la secuencia, deja el resaltado armónico del acorde.
+    if (!_disposed) {
+      state = state.copyWith(
+        arpeggioActiveButtonId: null,
+        clearArpeggioActiveButton: true,
+      );
+    }
+  }
+
+  /// Marca el botón físico que toca `midi` durante la secuencia de arpegio y
+  /// ajusta el fuelle mostrado para esa nota (`pull`/`push`).
+  ///
+  /// {P}: `midi` es una nota del acorde activo.
+  /// {Q}: `arpeggioActiveButtonId` identifica el botón y el fuelle del acordeón
+  ///      corresponde a la dirección que produce esa nota.
+  void _highlightArpeggioStep(int midi, int accordionNumber) {
+    final treble = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+    for (final row in treble.values) {
+      for (final btn in row) {
+        if (btn.pull == midi) {
+          state = accordionNumber == 1
+              ? state.copyWith(
+                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  bellows1: BellowsMode.pull,
+                )
+              : state.copyWith(
+                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  bellows2: BellowsMode.pull,
+                );
+          return;
+        }
+        if (btn.push == midi) {
+          state = accordionNumber == 1
+              ? state.copyWith(
+                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  bellows1: BellowsMode.push,
+                )
+              : state.copyWith(
+                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  bellows2: BellowsMode.push,
+                );
+          return;
+        }
+      }
     }
   }
 

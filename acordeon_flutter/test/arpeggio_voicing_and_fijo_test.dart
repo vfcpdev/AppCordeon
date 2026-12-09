@@ -61,7 +61,9 @@ void main() {
     expect(shiftedVoicingNotes, isNot(equals(firstVoicingNotes)));
   });
 
-  test('Play y ARP son mutuamente excluyentes y ambos obedecen a Fijo', () async {
+  // El toggle N/A ya no tiene botón ARP separado en la UI: en modo 'melodic'
+  // (arpegio) y 'harmonic' (acorde) ambos obedecen a Fijo.
+  test('Play y arpegio son mutuamente excluyentes y ambos obedecen a Fijo', () async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
     final container = ProviderContainer(
