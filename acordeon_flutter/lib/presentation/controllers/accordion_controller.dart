@@ -270,6 +270,15 @@ class AccordionSimulatorState {
       ? secondVoiceKeyRoot
       : HileraScaleQuantizer.rootModForHilera(tuning1, selectedHilera);
 
+  /// Modo de vínculo activo entre Diapasón 1 y Diapasón 2.
+  ///
+  /// La independencia tiene prioridad y la traslación es excluyente con ella.
+  AccordionSyncMode get accordionSyncMode {
+    if (isIndependentA2Active) return AccordionSyncMode.independencia;
+    if (isTransposeA2Active) return AccordionSyncMode.traslacion;
+    return AccordionSyncMode.replica;
+  }
+
   FreeChordState freeChordFor(int accordionNumber) =>
       (accordionNumber == 2 && isIndependentA2Active) ? freeChord2 : freeChord;
 
@@ -1500,17 +1509,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
+  /// Quita de [buttons] los botones `a2_` que agregó la traslación y apaga
+  /// las notas correspondientes, para no dejar teclas ni audio colgados en el
+  /// Diapasón 2 al salir de Traslación.
+  Set<String> _clearTransposedA2Buttons(Set<String> buttons) {
+    if (_transposedA2Keys.isEmpty && _transposedPressedMidis.isEmpty) {
+      return buttons;
+    }
+    final nextButtons = Set<String>.from(buttons)..removeAll(_transposedA2Keys);
+    _transposedA2Keys.clear();
+    for (final midi in _transposedPressedMidis.values) {
+      _audioBridge.noteOff(midi);
+    }
+    _transposedPressedMidis.clear();
+    return nextButtons;
+  }
+
   void toggleTransposeA2() {
     final next = !state.isTransposeA2Active;
-    final nextButtons = Set<String>.from(state.activeButtons);
+    var nextButtons = Set<String>.from(state.activeButtons);
     if (!next) {
-      for (final btnId in _transposedPressedMidis.keys) {
-        nextButtons.remove('a2_$btnId');
-      }
-      for (final midi in _transposedPressedMidis.values) {
-        _audioBridge.noteOff(midi);
-      }
-      _transposedPressedMidis.clear();
+      nextButtons = _clearTransposedA2Buttons(nextButtons);
     } else {
       for (final id in state.activeButtons) {
         if (id.startsWith('a1_')) {
@@ -1537,6 +1556,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final next = !state.isIndependentA2Active;
     final shouldSeedA2 =
         next && state.freeChord2.root < 0 && state.freeChord.root >= 0;
+    // Salir de Traslación hacia Independencia debe apagar lo que la traslación
+    // tenía sonando en el Diapasón 2.
+    final nextButtons = next && state.isTransposeA2Active
+        ? _clearTransposedA2Buttons(state.activeButtons)
+        : null;
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isIndependentA2Active: next,
@@ -1544,10 +1568,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
       audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
+      activeButtons: nextButtons,
       freeChord2: shouldSeedA2 ? state.freeChord : state.freeChord2,
       compasVoicingIndex2:
           shouldSeedA2 ? state.compasVoicingIndex : state.compasVoicingIndex2,
     );
+  }
+
+  /// Fija el vínculo entre Diapasón 1 y Diapasón 2 en uno de los tres modos:
+  /// traslación, réplica o independencia. Es idempotente: si el modo ya estaba
+  /// activo no muta el estado ni duplica audio.
+  void setAccordionSyncMode(AccordionSyncMode mode) {
+    if (mode == AccordionSyncMode.independencia) {
+      if (!state.isIndependentA2Active) toggleIndependentA2();
+      return;
+    }
+    if (state.isIndependentA2Active) toggleIndependentA2();
+    if (mode == AccordionSyncMode.traslacion) {
+      if (!state.isTransposeA2Active) toggleTransposeA2();
+      return;
+    }
+    if (state.isTransposeA2Active) toggleTransposeA2();
   }
 
   bool toggleSecondVoice() {
@@ -3046,6 +3087,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   final Map<String, int> _transposedPressedMidis = {};
 
+  /// Teclas `a2_` que agregó la traslación al presionar en el Diapasón 1.
+  /// Se registran aparte para poder retirarlas al salir de Traslación sin
+  /// tocar las teclas que el usuario presione directamente en el Diapasón 2.
+  final Set<String> _transposedA2Keys = {};
+
   TrebleButtonModel? _findTrebleButton(
     Map<String, List<TrebleButtonModel>> trebleData,
     String buttonId,
@@ -3084,6 +3130,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       syncedBellows2 = effectiveBellows;
       if (dstBtn2 != null) {
         next.add('a2_$buttonId');
+        _transposedA2Keys.add('a2_$buttonId');
         final candidateMidi2 = effectiveBellows == BellowsMode.pull
             ? dstBtn2.pull
             : dstBtn2.push;

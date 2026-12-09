@@ -2,6 +2,15 @@ import '../../core/constants/enums.dart';
 import '../../domain/models/accordion_data.dart';
 import '../../domain/models/tuning.dart';
 
+/// Vínculo entre el Diapasón 1 y el Diapasón 2.
+///
+/// - [traslacion]: replica los mismos botones y fuelle de D1 en D2, por lo que
+///   D2 suena con su propia afinación (el acorde puede quedar transpuesto).
+/// - [replica]: D2 reproduce el mismo acorde que D1 usando su propia digitación
+///   y afinación (mismo sonido, botones equivalentes).
+/// - [independencia]: cada diapasón construye y suena su propio acorde.
+enum AccordionSyncMode { traslacion, replica, independencia }
+
 /// Estado independiente de un diapasón de acordeón (Family: id 1 o 2).
 /// Elimina la duplicación de 10 métodos y 10 campos entre Accordion 1 y Accordion 2.
 class DiapasonState {
