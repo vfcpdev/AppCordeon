@@ -1601,6 +1601,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: nextButtons,
       // Desvincula el Compás de A1 al independizar A2.
       syncDiapason: next ? false : state.syncDiapason,
+      // La independencia no hereda el Constructor de A1: A2 arranca vacío
+      // (`root == -1`), no con el `FreeChordState()` por defecto (`root == 0`).
+      freeChord2: next
+          ? const FreeChordState(root: -1, type: '', fourth: 'none')
+          : state.freeChord2,
     );
   }
 
@@ -8932,8 +8937,6 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final detectedChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.detectedChord),
   );
-  // En Independencia el A2 no hereda el acorde detectado en el Diapasón 1.
-  final detectedForThisAccordion = isIndA2 ? null : detectedChord;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
@@ -9013,7 +9016,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
     ...baseChordPcs,
     ...playingPcs,
     ...selectedChordNotes.map((n) => n % 12),
-    if (detectedForThisAccordion != null) ...detectedForThisAccordion.pitchClasses,
+    if (detectedChord != null) ...detectedChord.pitchClasses,
   };
 });
 
@@ -9060,20 +9063,17 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordFixed),
+    accordionSimulatorProvider.select(
+      (s) => s.isFreeChordFixedFor(accordionNumber),
+    ),
   );
-  final isFreeChordBeingEdited = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isFreeChordBeingEdited),
+  final freeChord = ref.watch(
+    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
   );
-  final freeChordRoot = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordRoot),
-  );
-  final freeChordType = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordType),
-  );
-  final freeChordFourth = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFourth),
-  );
+  final isFreeChordBeingEdited = freeChord.isBeingEdited;
+  final freeChordRoot = freeChord.root;
+  final freeChordType = freeChord.type;
+  final freeChordFourth = freeChord.fourth;
 
   Set<int> pcs;
   if (syncDiapason &&

@@ -1657,8 +1657,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         display: true,
       );
       contextLabel = 'Constructor';
-    } else if (state.detectedChord != null && !isIndA2 && !isPrimary) {
-      // El detector es global (Diapasón 1); en Independencia el A2 no lo hereda.
+    } else if (state.detectedChord != null) {
       targetChord = state.detectedChord!.formattedSymbol(notation);
       contextLabel = 'Diapasón';
     } else if (!isIndA2 && state.activeCompasChord.isNotEmpty) {

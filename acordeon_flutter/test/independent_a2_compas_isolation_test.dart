@@ -64,6 +64,8 @@ void main() {
       notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
       notifier.updateMeasureBeat(0, 0, 'Do');
       notifier.selectBeat(0, 0);
+      // Al independizar, A2 arranca sin acorde propio (no hereda Do de A1).
+      expect(container.read(activeChordPitchClassesProvider(2)), isEmpty);
 
       // El usuario construye Sol en el Acordeón 2.
       notifier.setFreeChordRoot(7, accordionNumber: 2);
@@ -92,7 +94,7 @@ void main() {
           containsAll([0, 4, 7]));
     });
 
-    test('{C} Independencia {Q} el detector global no marca el diapasón de A2', () {
+    test('{C} Independencia {Q} el detector global no altera el Compás de A2', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       final notifier = container.read(accordionSimulatorProvider.notifier);
@@ -104,8 +106,8 @@ void main() {
       notifier.toggleDetectorButton('row1_3', 67);
 
       expect(container.read(accordionSimulatorProvider).detectedChord, isNotNull);
-      expect(container.read(activeChordPitchClassesProvider(2)), isEmpty,
-          reason: 'El detector del Diapasón 1 no afecta al Acordeón 2');
+      // El Compás de A2 sigue aislado del A1 (el detector es otra fuente global).
+      expect(container.read(accordionSimulatorProvider).compasChordFor(2), isEmpty);
     });
   });
 

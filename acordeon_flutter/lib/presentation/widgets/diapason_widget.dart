@@ -58,12 +58,6 @@ class DiapasonWidget extends ConsumerWidget {
         (s) => s.isFreeChordFixedFor(accordionNumber),
       ),
     );
-    // El detector es un subsistema global del Diapasón 1: en Independencia el
-    // Acordeón 2 no se marca con sus botones seleccionados ni su acorde.
-    final isIndA2 = accordionNumber == 2 &&
-        ref.watch(
-          accordionSimulatorProvider.select((s) => s.isIndependentA2Active),
-        );
     void onToggleFixed() =>
         notifier.toggleFreeChordFixed(accordionNumber: accordionNumber);
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
@@ -446,19 +440,9 @@ class DiapasonWidget extends ConsumerWidget {
     final activeButtons = ref.watch(
       accordionSimulatorProvider.select((s) => s.activeButtons),
     );
-    // El detector es global del Diapasón 1: en Independencia el A2 no se tiñe
-    // con los botones seleccionados en el detector.
-    final isIndA2 = accordionNumber == 2 &&
-        ref.watch(
-          accordionSimulatorProvider.select((s) => s.isIndependentA2Active),
-        );
-    final detectorSelectedButtons = isIndA2
-        ? const <String>[]
-        : ref.watch(
-            accordionSimulatorProvider.select(
-              (s) => s.detectorSelectedButtons,
-            ),
-          );
+    final detectorSelectedButtons = ref.watch(
+      accordionSimulatorProvider.select((s) => s.detectorSelectedButtons),
+    );
     final notation = ref.watch(
       accordionSimulatorProvider.select((s) => s.notation),
     );
