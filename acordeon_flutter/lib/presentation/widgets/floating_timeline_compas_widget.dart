@@ -678,6 +678,27 @@ class _FloatingTimelineCompasWidgetState
 
     final bool canOptimizeSegment =
         state.hasValidLoopAb || selectedChordCell != null || hasMultiSelection;
+    final bool hasAudio =
+        state.loadedAudioFileName != null || state.audioReport != null;
+
+    /// Escaneo **completo** de la pista: detecta todos los acordes y los
+    /// vuelca en la cuadrícula (una sola vez, sin esperar a la reproducción).
+    ///
+    /// {P}: hay pista cargada y no hay escaneo en curso.
+    /// {Q}: la cuadrícula refleja los acordes detectados y se informa al usuario.
+    Future<void> handleScanAllChords() async {
+      if (!hasAudio || state.isScanningChords) return;
+      final result = await notifier.scanAllChords();
+      if (!context.mounted) return;
+      final message = result is AudioAnalysisSuccess
+          ? 'Escaneo completo: ${result.report.chords.length} acordes detectados y cargados en la cuadrícula.'
+          : 'No se pudo escanear: ${(result as AudioLoadFailure).message}';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+        );
+    }
 
     Future<void> handleOptimizeSegment() async {
       if (_isOptimizingSegment || !canOptimizeSegment) return;
@@ -1203,13 +1224,35 @@ class _FloatingTimelineCompasWidgetState
                                   'floating_timeline_auto_chord_btn',
                                 ),
                                 tooltip: state.isPlaybackAutoChordDetectEnabled
-                                    ? 'Auto-acorde activo: aplica acordes automáticamente al reproducir'
-                                    : 'Activar aplicación automática de acordes al reproducir',
-                                icon: FontAwesomeIcons.bolt,
-                                label: '',
+                                    ? 'Escaneo activo: aplica acordes automáticamente al reproducir (clic para desactivar)'
+                                    : 'Escanear durante la reproducción: activa la aplicación automática de acordes (clic para activar)',
+                                icon: state.isPlaybackAutoChordDetectEnabled
+                                    ? FontAwesomeIcons.toggleOn
+                                    : FontAwesomeIcons.toggleOff,
+                                label: state.isPlaybackAutoChordDetectEnabled
+                                    ? 'Escaneo ON'
+                                    : 'Escaneo',
                                 active: state.isPlaybackAutoChordDetectEnabled,
                                 activeColor: const Color(0xFF0284C7),
                                 onTap: notifier.togglePlaybackAutoChordDetect,
+                              ),
+                              const SizedBox(width: 4),
+                              // Escaneo completo de la pista (todos los acordes de una vez).
+                              _TransportChipButton(
+                                key: const ValueKey(
+                                  'floating_timeline_scan_all_btn',
+                                ),
+                                tooltip: hasAudio
+                                    ? 'Escanear todos los acordes de la pista y cargarlos en la cuadrícula'
+                                    : 'Carga una pista de audio para escanear sus acordes',
+                                icon: state.isScanningChords
+                                    ? FontAwesomeIcons.spinner
+                                    : FontAwesomeIcons.magnifyingGlassChart,
+                                label: 'Escanear todo',
+                                active: true,
+                                enabled: hasAudio && !state.isScanningChords,
+                                activeColor: const Color(0xFF059669),
+                                onTap: handleScanAllChords,
                               ),
                               const SizedBox(width: 6),
                               // Nivel de confiabilidad (%) personalizable

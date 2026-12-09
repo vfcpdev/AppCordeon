@@ -7,12 +7,13 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/acordeon_engine_ffi.dart';
-import '../../core/audio/analysis/chord_segmenter.dart';
+import '../../core/audio/analysis/chord_segmenter.dart' show HarmonicChordSegmenter;
 import '../../core/audio/analysis/chroma_extractor.dart';
 import '../../core/audio/analysis/fft_processor.dart';
 import '../../core/audio/analysis/pcm_decoder.dart';
 import '../../core/audio/analysis/tuning_recommender.dart';
 import '../../core/audio/audio_analyzer.dart';
+import '../../core/audio/audio_analyzer_service.dart';
 import '../../core/audio/audio_engine_bridge.dart';
 import '../../core/audio/audio_file_loader_interface.dart';
 import '../../core/audio/audio_file_player.dart';
@@ -436,6 +437,8 @@ class AccordionSimulatorState {
   // Carga y Análisis de Audio con DSP Rust
   final AudioAnalysisReport? audioReport;
   final bool isAnalyzingAudio;
+  /// Escaneo completo de acordes de la pista en curso (banda de audio).
+  final bool isScanningChords;
   final String? loadedAudioFileName;
 
   // Asignación de acorde a múltiples compases (modal movible)
@@ -707,6 +710,7 @@ class AccordionSimulatorState {
     this.detectedChord,
     this.audioReport,
     this.isAnalyzingAudio = false,
+    this.isScanningChords = false,
     this.loadedAudioFileName,
     this.showMultiBeatModal = false,
     String? multiBeatPattern,
@@ -838,6 +842,7 @@ class AccordionSimulatorState {
     DetectedChordModel? detectedChord,
     AudioAnalysisReport? audioReport,
     bool? isAnalyzingAudio,
+    bool? isScanningChords,
     String? loadedAudioFileName,
     bool clearAudio = false,
     bool clearAudioReport = false,
@@ -1011,6 +1016,7 @@ class AccordionSimulatorState {
           ? null
           : (audioReport ?? this.audioReport),
       isAnalyzingAudio: isAnalyzingAudio ?? this.isAnalyzingAudio,
+      isScanningChords: isScanningChords ?? this.isScanningChords,
       loadedAudioFileName: clearAudio
           ? null
           : (loadedAudioFileName ?? this.loadedAudioFileName),
@@ -3946,6 +3952,117 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _persistMeasuresState();
     }
     return updatedCount;
+  }
+
+  // ─── Escaneo completo de acordes (banda del Centro de Audio) ────────────────
+
+  /// Escanea **toda** la pista cargada, detecta los acordes con el mismo
+  /// pipeline de análisis (Rust/Fallback Dart) y los vuelca en la cuadrícula de
+  /// compases, además de dejar el reporte disponible para el modo auto-acorde.
+  ///
+  /// Tripla de Hoare:
+  /// - {P}: hay una pista cargada (`_loadedAudioBytes != null`) y no hay un
+  ///   análisis en curso.
+  /// - {C}: se ejecuta `analyzeAudio` sobre todos los bytes y luego
+  ///   `applyChordsToMeasures` con los segmentos detectados.
+  /// - {Q}: `audioReport != null`, `isScanningChords == false` y la cuadrícula
+  ///   contiene los acordes detectados (marcados para resaltado).
+  Future<AudioLoadResult> scanAllChords() async {
+    final bytes = _loadedAudioBytes;
+    final fileName = state.loadedAudioFileName;
+    if (bytes == null || fileName == null) {
+      return const AudioLoadFailure('Primero carga un archivo de audio.');
+    }
+    if (state.isAnalyzingAudio || state.isScanningChords) {
+      return const AudioLoadFailure('Ya hay un análisis de audio en curso.');
+    }
+
+    final previousReport = state.audioReport;
+    state = state.copyWith(isScanningChords: true, isAnalyzingAudio: true);
+    try {
+      final report = await _analyzer.analyzeAudio(bytes, fileName);
+      final playerDuration = state.totalAudioDuration;
+      final effectiveDuration =
+          (playerDuration > report.duration && report.duration <= 15.0)
+              ? playerDuration
+              : report.duration;
+
+      final mergedReport = AudioAnalysisReport(
+        duration: effectiveDuration,
+        bpm: report.bpm,
+        bpmExact: report.bpmExact,
+        firstBeatOffset: report.firstBeatOffset,
+        mainKey: report.keyResult,
+        chords: report.chords,
+      );
+
+      state = state.copyWith(
+        isScanningChords: false,
+        isAnalyzingAudio: false,
+        audioReport: mergedReport,
+        totalAudioDuration: effectiveDuration,
+        audioStartOffset: report.firstBeatOffset,
+        beatNudgeOffset: 0.0,
+        currentAudioTime: 0.0,
+        currentCompasTime: 0.0,
+      );
+      applyDetectedTuning(mergedReport.keyResult);
+      generateMeasuresForAudio(
+        durationSeconds: effectiveDuration,
+        bpm: mergedReport.bpm,
+        startOffset: report.firstBeatOffset,
+      );
+
+      // Aplica todos los acordes detectados de una sola vez a la cuadrícula.
+      _lastPlaybackDetectedChord = null;
+      applyChordsToMeasures(mergedReport.chords);
+      _syncMainMetronome();
+
+      ensure(
+        'scanAllChords',
+        'el escaneo termina sin estados pendientes',
+        !state.isScanningChords && !state.isAnalyzingAudio,
+      );
+      return AudioAnalysisSuccess(mergedReport, fileName);
+    } catch (e) {
+      state = state.copyWith(
+        isScanningChords: false,
+        isAnalyzingAudio: false,
+        audioReport: previousReport,
+      );
+      return AudioLoadFailure('Error al escanear acordes: $e');
+    }
+  }
+
+  /// Aplica de golpe todos los acordes de un reporte ya calculado a la
+  /// cuadrícula, sin volver a analizar el audio (reutiliza los segmentos).
+  ///
+  /// {P}: `report.chords` no vacío.
+  /// {Q}: la cuadrícula refleja los acordes del reporte y quedan marcados.
+  int applyReportChordsToMeasures(AudioAnalysisReport report) {
+    require('applyReportChordsToMeasures', 'el reporte debe traer acordes',
+        report.chords.isNotEmpty);
+    _lastPlaybackDetectedChord = null;
+    applyChordsToMeasures(report.chords);
+    return report.chords.length;
+  }
+
+  /// Aplica los acordes de la pista cargada analizándola con el pipeline
+  /// puro de Dart (FFT + cromagrama + segmentador), independiente del motor
+  /// nativo, y los vuelca en la cuadrícula.
+  ///
+  /// {P}: hay bytes cargados.
+  /// {Q}: devuelve el número de segmentos detectados y la cuadrícula queda
+  ///      actualizada. Si no hay audio, devuelve 0 sin alterar el estado.
+  Future<int> scanChordsDartOnly() async {
+    final bytes = _loadedAudioBytes;
+    final fileName = state.loadedAudioFileName;
+    if (bytes == null || fileName == null) return 0;
+    final report = await AudioAnalyzerService().analyzeAudio(bytes, fileName);
+    if (report.chords.isEmpty) return 0;
+    state = state.copyWith(audioReport: report);
+    applyChordsToMeasures(report.chords);
+    return report.chords.length;
   }
 
 
