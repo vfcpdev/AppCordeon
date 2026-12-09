@@ -53,6 +53,13 @@ class DiapasonWidget extends ConsumerWidget {
     final onToggleMirror = isPrimary
         ? notifier.toggleMirror1
         : notifier.toggleMirror2;
+    final isFixed = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.isFreeChordFixedFor(accordionNumber),
+      ),
+    );
+    void onToggleFixed() =>
+        notifier.toggleFreeChordFixed(accordionNumber: accordionNumber);
 
     // Selector memoizado para no recalcular acordes en cada frame ni provocar rebuilds innecesarios
     final activeChordPitchClasses = ref.watch(
@@ -236,6 +243,17 @@ class DiapasonWidget extends ConsumerWidget {
                               activeColor: const Color(0xFF16A34A),
                               onTap: onToggleMirror,
                               tooltip: 'Intercambiar hileras',
+                            ),
+                            const SizedBox(width: 3),
+                            // Fijar acorde: pin pequeño, gris desactivado / rojo activado
+                            _FixedChordPinButton(
+                              key: ValueKey(
+                                accordionNumber == 1
+                                    ? 'free_chord_fixed_checkbox'
+                                    : 'free_chord_fixed_checkbox_2',
+                              ),
+                              isActive: isFixed,
+                              onTap: onToggleFixed,
                             ),
                             const SizedBox(width: 3),
                             // Limpiar diapasón
@@ -647,6 +665,64 @@ class DiapasonWidget extends ConsumerWidget {
 }
 
 // ─── Botones de la barra unificada de fuelle y control ──────────────────────
+
+/// Pin compacto del botón "Fijar" (movido del Compás al diapasón).
+///
+/// Tripla de Hoare:
+/// - {P}: `isActive` refleja `state.isFreeChordFixedFor(accordionNumber)`.
+/// - {C}: un toque llama a `toggleFreeChordFixed`.
+/// - {Q}: visualmente gris cuando está desactivado y rojo cuando está activo,
+///   sin texto (solo el pin) y con tamaño menor que los demás botones de la barra.
+class _FixedChordPinButton extends StatelessWidget {
+  static const Color activeRed = Color(0xFFDC2626);
+  static const double size = 20.0;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _FixedChordPinButton({
+    super.key,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  Color get foregroundColor =>
+      isActive ? activeRed : const Color(0xFF94A3B8); // gris
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: isActive
+          ? 'Fijo activo: el acorde se sigue reproduciendo'
+          : 'Activar Fijo: mantiene el acorde reproduciéndose',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isActive
+                ? activeRed.withValues(alpha: 0.16)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(
+              color: isActive ? activeRed : const Color(0xFF475569),
+              width: isActive ? 0.9 : 0.6,
+            ),
+          ),
+          child: FaIcon(
+            FontAwesomeIcons.thumbtack,
+            size: 10,
+            color: foregroundColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BellowsBtn extends StatelessWidget {
   final FaIconData icon;
   final BellowsMode mode;
