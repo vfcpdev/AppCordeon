@@ -681,18 +681,20 @@ class _FloatingTimelineCompasWidgetState
     final bool hasAudio =
         state.loadedAudioFileName != null || state.audioReport != null;
 
-    /// Escaneo **completo** de la pista: detecta todos los acordes y los
-    /// vuelca en la cuadrícula (una sola vez, sin esperar a la reproducción).
+    /// Toggle de escaneo completo: activa (escanea) o desactiva (borra resultados).
     ///
     /// {P}: hay pista cargada y no hay escaneo en curso.
-    /// {Q}: la cuadrícula refleja los acordes detectados y se informa al usuario.
-    Future<void> handleScanAllChords() async {
+    /// {Q}: `isScanAllActive` alternado; al reactivar, cuadrícula con acordes.
+    Future<void> handleToggleScanAll() async {
       if (!hasAudio || state.isScanningChords) return;
-      final result = await notifier.scanAllChords();
+      final wasActive = state.isScanAllActive;
+      final result = await notifier.toggleScanAll();
       if (!context.mounted) return;
-      final message = result is AudioAnalysisSuccess
-          ? 'Escaneo completo: ${result.report.chords.length} acordes detectados y cargados en la cuadrícula.'
-          : 'No se pudo escanear: ${(result as AudioLoadFailure).message}';
+      final message = wasActive
+          ? 'Escaneo desactivado: acordes escaneados borrados de la cuadrícula.'
+          : (result is AudioAnalysisSuccess
+              ? 'Escaneo completo: ${result.report.chords.length} acordes detectados y cargados en la cuadrícula.'
+              : 'No se pudo escanear: ${(result as AudioLoadFailure).message}');
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1237,23 +1239,57 @@ class _FloatingTimelineCompasWidgetState
                                 onTap: notifier.togglePlaybackAutoChordDetect,
                               ),
                               const SizedBox(width: 4),
-                              // Escaneo completo de la pista (todos los acordes de una vez).
+                              // Escaneo completo de la pista: un único botón que
+                              // alterna escanear/deshacer y, con resultados, borra.
                               _TransportChipButton(
                                 key: const ValueKey(
                                   'floating_timeline_scan_all_btn',
                                 ),
-                                tooltip: hasAudio
-                                    ? 'Escanear todos los acordes de la pista y cargarlos en la cuadrícula'
-                                    : 'Carga una pista de audio para escanear sus acordes',
+                                tooltip: !hasAudio
+                                    ? 'Carga una pista de audio para escanear sus acordes'
+                                    : (state.isScanAllActive
+                                        ? 'Escanear todo ACTIVO: clic para deshacer y borrar los acordes escaneados'
+                                        : 'Escanear todos los acordes de la pista y cargarlos en la cuadrícula'),
                                 icon: state.isScanningChords
                                     ? FontAwesomeIcons.spinner
-                                    : FontAwesomeIcons.magnifyingGlassChart,
-                                label: 'Escanear todo',
-                                active: true,
+                                    : (state.isScanAllActive
+                                        ? FontAwesomeIcons.circleCheck
+                                        : FontAwesomeIcons.magnifyingGlassChart),
+                                label: state.isScanAllActive
+                                    ? 'Escaneado'
+                                    : 'Escanear todo',
+                                active: state.isScanAllActive,
                                 enabled: hasAudio && !state.isScanningChords,
                                 activeColor: const Color(0xFF059669),
-                                onTap: handleScanAllChords,
+                                onTap: handleToggleScanAll,
                               ),
+                              if (state.scannedChordCount > 0) ...[
+                                const SizedBox(width: 4),
+                                _TransportChipButton(
+                                  key: const ValueKey(
+                                    'floating_timeline_clear_scan_btn',
+                                  ),
+                                  tooltip:
+                                      'Borrar los ${state.scannedChordCount} acordes escaneados de la cuadrícula',
+                                  icon: FontAwesomeIcons.broom,
+                                  label: 'Borrar',
+                                  active: false,
+                                  activeColor: const Color(0xFFDC2626),
+                                  onTap: () {
+                                    notifier.clearScannedChords();
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Acordes escaneados borrados de la cuadrícula.',
+                                          ),
+                                          duration: Duration(seconds: 2),
+                                        ),
+                                      );
+                                  },
+                                ),
+                              ],
                               const SizedBox(width: 6),
                               // Nivel de confiabilidad (%) personalizable
                               Tooltip(

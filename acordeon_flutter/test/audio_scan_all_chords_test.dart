@@ -131,6 +131,63 @@ void main() {
         isTrue,
       );
     });
+
+    test('{P} pista Do mayor {C} toggleScanAll dos veces {Q} escanea y luego borra',
+        () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+
+      final wav = wavForChord([261.63, 329.63, 392.00]);
+      notifier.loadAudioBytes(wav, 'do_mayor.wav');
+
+      // {C} activar: escanea la pista completa.
+      await notifier.toggleScanAll();
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.isScanAllActive, isTrue);
+      expect(state.scannedChordCount, greaterThan(0));
+      expect(
+        state.measures.expand((m) => m.beats).any((b) => b.chord.trim().isNotEmpty),
+        isTrue,
+      );
+
+      // {C} desactivar: borra lo escaneado sin descargar la pista.
+      await notifier.toggleScanAll();
+      state = container.read(accordionSimulatorProvider);
+      expect(state.isScanAllActive, isFalse);
+      expect(state.scannedChordCount, 0);
+      expect(state.audioReport, isNull);
+      expect(state.markedBeats, isEmpty);
+      expect(
+        state.measures.expand((m) => m.beats).any((b) => b.chord.trim().isNotEmpty),
+        isFalse,
+      );
+      expect(state.loadedAudioFileName, 'do_mayor.wav');
+    });
+
+    test('{P} escaneo activo {C} clearScannedChords {Q} estado limpio e idempotente',
+        () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+
+      notifier.loadAudioBytes(wavForChord([220.0, 261.63, 329.63]), 'la.wav');
+      await notifier.scanAllChords();
+      expect(container.read(accordionSimulatorProvider).scannedChordCount,
+          greaterThan(0));
+
+      notifier.clearScannedChords();
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.isScanAllActive, isFalse);
+      expect(state.isPlaybackAutoChordDetectEnabled, isFalse);
+      expect(state.scannedChordCount, 0);
+
+      // Segunda llamada sin efectos (idempotente).
+      notifier.clearScannedChords();
+      state = container.read(accordionSimulatorProvider);
+      expect(state.scannedChordCount, 0);
+      expect(state.isScanAllActive, isFalse);
+    });
   });
 
   group('Banda de Compás: toggle y botón de escaneo', () {
@@ -191,7 +248,8 @@ void main() {
       expect(find.text('Escanear todo'), findsOneWidget);
     });
 
-    testWidgets('{P} pista Do mayor {C} tocar Escanear todo {Q} cuadrícula con acordes',
+    testWidgets(
+        '{P} pista Do mayor {C} tocar Escanear todo {Q} cuadrícula con acordes y toggle activo',
         (tester) async {
       final container = await pumpTimeline(tester);
       final notifier = container.read(accordionSimulatorProvider.notifier);
@@ -204,12 +262,75 @@ void main() {
 
       final state = container.read(accordionSimulatorProvider);
       expect(state.isScanningChords, isFalse);
+      expect(state.isScanAllActive, isTrue);
+      expect(state.scannedChordCount, greaterThan(0));
       expect(state.audioReport, isNotNull);
       expect(
         state.measures
             .expand((m) => m.beats)
             .where((b) => b.chord.trim().isNotEmpty),
         isNotEmpty,
+      );
+      // El botón queda como toggle activo ("Escaneado") y aparece "Borrar".
+      expect(find.text('Escaneado'), findsOneWidget);
+      expect(find.byKey(const ValueKey('floating_timeline_clear_scan_btn')),
+          findsOneWidget);
+    });
+
+    testWidgets(
+        '{P} escaneo activo {C} tocar Escanear todo otra vez {Q} desactiva y borra',
+        (tester) async {
+      final container = await pumpTimeline(tester);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.loadAudioBytes(wavForChord([261.63, 329.63, 392.00]), 'do.wav');
+      await tester.pumpAndSettle();
+
+      final scanAll = find.byKey(const ValueKey('floating_timeline_scan_all_btn'));
+      await tester.tap(scanAll);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(container.read(accordionSimulatorProvider).isScanAllActive, isTrue);
+
+      // Segundo clic: desactiva el escaneo y borra lo escaneado.
+      await tester.tap(scanAll);
+      await tester.pumpAndSettle();
+
+      final state = container.read(accordionSimulatorProvider);
+      expect(state.isScanAllActive, isFalse);
+      expect(state.scannedChordCount, 0);
+      expect(
+        state.measures
+            .expand((m) => m.beats)
+            .where((b) => b.chord.trim().isNotEmpty),
+        isEmpty,
+        reason: 'Desactivar el escaneo debe borrar los acordes escaneados',
+      );
+      expect(find.text('Escanear todo'), findsOneWidget);
+    });
+
+    testWidgets('{P} resultados escaneados {C} botón Borrar {Q} cuadrícula limpia',
+        (tester) async {
+      final container = await pumpTimeline(tester);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.loadAudioBytes(wavForChord([220.0, 261.63, 329.63, 110.0]), 'la.wav');
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+          find.byKey(const ValueKey('floating_timeline_scan_all_btn')));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+
+      final clearBtn = find.byKey(const ValueKey('floating_timeline_clear_scan_btn'));
+      expect(clearBtn, findsOneWidget);
+      await tester.tap(clearBtn);
+      await tester.pumpAndSettle();
+
+      final state = container.read(accordionSimulatorProvider);
+      expect(state.scannedChordCount, 0);
+      expect(state.isScanAllActive, isFalse);
+      expect(
+        state.measures
+            .expand((m) => m.beats)
+            .where((b) => b.chord.trim().isNotEmpty),
+        isEmpty,
       );
     });
   });

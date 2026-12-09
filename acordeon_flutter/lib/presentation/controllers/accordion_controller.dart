@@ -439,6 +439,10 @@ class AccordionSimulatorState {
   final bool isAnalyzingAudio;
   /// Escaneo completo de acordes de la pista en curso (banda de audio).
   final bool isScanningChords;
+  /// Escaneo completo activado por el usuario (toggle "Escanear todo").
+  final bool isScanAllActive;
+  /// Número de acordes detectados por el último escaneo (0 = sin resultados).
+  final int scannedChordCount;
   final String? loadedAudioFileName;
 
   // Asignación de acorde a múltiples compases (modal movible)
@@ -711,6 +715,8 @@ class AccordionSimulatorState {
     this.audioReport,
     this.isAnalyzingAudio = false,
     this.isScanningChords = false,
+    this.isScanAllActive = false,
+    this.scannedChordCount = 0,
     this.loadedAudioFileName,
     this.showMultiBeatModal = false,
     String? multiBeatPattern,
@@ -843,6 +849,8 @@ class AccordionSimulatorState {
     AudioAnalysisReport? audioReport,
     bool? isAnalyzingAudio,
     bool? isScanningChords,
+    bool? isScanAllActive,
+    int? scannedChordCount,
     String? loadedAudioFileName,
     bool clearAudio = false,
     bool clearAudioReport = false,
@@ -1017,6 +1025,8 @@ class AccordionSimulatorState {
           : (audioReport ?? this.audioReport),
       isAnalyzingAudio: isAnalyzingAudio ?? this.isAnalyzingAudio,
       isScanningChords: isScanningChords ?? this.isScanningChords,
+      isScanAllActive: isScanAllActive ?? this.isScanAllActive,
+      scannedChordCount: scannedChordCount ?? this.scannedChordCount,
       loadedAudioFileName: clearAudio
           ? null
           : (loadedAudioFileName ?? this.loadedAudioFileName),
@@ -4016,6 +4026,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       // Aplica todos los acordes detectados de una sola vez a la cuadrícula.
       _lastPlaybackDetectedChord = null;
       applyChordsToMeasures(mergedReport.chords);
+      state = state.copyWith(
+        isScanAllActive: true,
+        scannedChordCount: mergedReport.chords.length,
+      );
       _syncMainMetronome();
 
       ensure(
@@ -4034,8 +4048,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  /// Aplica de golpe todos los acordes de un reporte ya calculado a la
-  /// cuadrícula, sin volver a analizar el audio (reutiliza los segmentos).
+  /// Toggle de "Escanear todo":
+  /// - {P}: `hasAudio` (pista cargada) y sin escaneo en curso.
+  /// - {C}: si estaba activo → borra los acordes escaneados y se desactiva;
+  ///   si estaba inactivo → escanea la pista completa y se activa.
+  /// - {Q}: `isScanAllActive` refleja la acción; al desactivar no quedan
+  ///   acordes escaneados en la cuadrícula (`scannedChordCount == 0`).
+  Future<AudioLoadResult> toggleScanAll() async {
+    if (state.isScanAllActive) {
+      clearScannedChords();
+      return const AudioLoadCancelled();
+    }
+    return scanAllChords();
+  }
+
+  /// Borra todo el resultado del escaneo: reporte de análisis, acordes
+  /// volcados en la cuadrícula y marcas, y desactiva el modo escaneo.
+  ///
+  /// {P}: True (idempotente; puede invocarse sin resultados).
+  /// {Q}: `measures[*].chord == ''`, `markedBeats == {}`, `audioReport == null`,
+  /// `isScanAllActive == false`, `isScanningChords == false`.
+  void clearScannedChords() {
+    _lastPlaybackDetectedChord = null;
+    if (state.measures.isNotEmpty) {
+      saveGridSnapshot();
+      final cleared = state.measures
+          .map((row) => MeasureRow(
+                barNumber: row.barNumber,
+                beats: row.beats
+                    .map((b) => b.chord.trim().isEmpty ? b : b.copyWith(chord: ''))
+                    .toList(growable: false),
+              ))
+          .toList(growable: false);
+      state = state.copyWith(
+        measures: cleared,
+        markedBeats: const {},
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+      );
+    } else {
+      state = state.copyWith(markedBeats: const {});
+    }
+    // Conserva la pista cargada y sus bytes: solo se borra el resultado del escaneo.
+    state = state.copyWith(
+      clearAudioReport: true,
+      isScanAllActive: false,
+      isScanningChords: false,
+      scannedChordCount: 0,
+      isPlaybackAutoChordDetectEnabled: false,
+    );
+    _persistMeasuresState();
+  }
   ///
   /// {P}: `report.chords` no vacío.
   /// {Q}: la cuadrícula refleja los acordes del reporte y quedan marcados.
