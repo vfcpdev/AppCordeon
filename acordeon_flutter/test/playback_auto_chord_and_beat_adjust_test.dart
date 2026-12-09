@@ -106,7 +106,8 @@ void main() {
     notifier.nextBar();
 
     var state = container.read(accordionSimulatorProvider);
-    expect(state.currentAudioTime, 2.0);
+    // nextBar aterriza 1 ms dentro del compás destino para evitar el borde.
+    expect(state.currentAudioTime, closeTo(2.0, 0.01));
     expect(state.activeCompasChord, 'C');
     expect(state.playingChordNotes, {60, 64, 67});
     expect(engine.noteOns, [60, 64, 67]);

@@ -3315,7 +3315,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         !state.markedBeats.contains(beatKey(barIndex, beatIndex));
 
     final explicitChord = beat.chord.trim();
-    final chord = explicitChord;
+    // Fallback armónico: si la casilla está vacía y el Compás va acoplado al
+    // audio, suena el acorde detectado por el analizador en este instante.
+    final coupledChord =
+        (explicitChord.isEmpty && state.isAudioCoupled && !isMarkedGate)
+        ? _findChordForTime(
+            state.audioReport?.chords ?? const [],
+            state.currentAudioTime,
+          )
+        : '';
+    final chord = explicitChord.isNotEmpty ? explicitChord : coupledChord;
 
     // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
     // y sonido sostenido sin volver a disparar audio hasta que aparezca un nuevo acorde.
