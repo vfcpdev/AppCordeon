@@ -245,17 +245,6 @@ class DiapasonWidget extends ConsumerWidget {
                               tooltip: 'Intercambiar hileras',
                             ),
                             const SizedBox(width: 3),
-                            // Fijar acorde: pin pequeño, gris desactivado / rojo activado
-                            _FixedChordPinButton(
-                              key: ValueKey(
-                                accordionNumber == 1
-                                    ? 'free_chord_fixed_checkbox'
-                                    : 'free_chord_fixed_checkbox_2',
-                              ),
-                              isActive: isFixed,
-                              onTap: onToggleFixed,
-                            ),
-                            const SizedBox(width: 3),
                             // Limpiar diapasón
                             _BarActionBtn(
                               icon: FontAwesomeIcons.broom,
@@ -298,6 +287,7 @@ class DiapasonWidget extends ConsumerWidget {
                                     activeChordPitchClasses,
                                 compasChord: compasChord,
                                 isFreeChordBeingEdited: isFreeChordBeingEdited,
+                                isNoteOnly: isNoteOnly,
                               ),
                             );
                           }).toList(),
@@ -327,6 +317,17 @@ class DiapasonWidget extends ConsumerWidget {
                             const SizedBox(height: 8),
                             _VerticalVoicingControl(
                               accordionNumber: accordionNumber,
+                            ),
+                            const SizedBox(height: 6),
+                            // Fijar: pin compacto debajo del indicador de voicings.
+                            _FixedChordPinButton(
+                              key: ValueKey(
+                                accordionNumber == 1
+                                    ? 'free_chord_fixed_checkbox'
+                                    : 'free_chord_fixed_checkbox_2',
+                              ),
+                              isActive: isFixed,
+                              onTap: onToggleFixed,
                             ),
                           ],
                         ),
@@ -415,6 +416,7 @@ class DiapasonWidget extends ConsumerWidget {
     required Set<int> activeChordPitchClasses,
     required String compasChord,
     required bool isFreeChordBeingEdited,
+    required bool isNoteOnly,
   }) {
     final isSecondVoiceActive = ref.watch(
       accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
@@ -542,9 +544,10 @@ class DiapasonWidget extends ConsumerWidget {
         if (topOffset > 0) SizedBox(height: topOffset),
         // Resalta todas las posiciones de cada nota del acorde en el fuelle activo.
         ...buttons.map((btn) {
-          final isPressed =
+          final isPressedRaw =
               activeButtons.contains('a${accordionNumber}_${btn.id}') ||
               activeButtons.contains(btn.id);
+          final isPressed = !isPlayingScale && isPressedRaw;
           final isDetector = detectorSelectedButtons.contains(btn.id);
           final midiToPlay = currentBellows == BellowsMode.pull
               ? btn.pull
@@ -577,8 +580,12 @@ class DiapasonWidget extends ConsumerWidget {
                   noteOnlyBellows == BellowsMode.both) &&
               noteOnlyButton!.endsWith('_${btn.push}');
 
+          // Durante la escala: el botón activo solo se resalta (cuerpo blanco +
+          // aro verde/rojo como un acorde), sin agrandarlo ni pintar el texto
+          // con glow. Ese efecto lo produce `isPressed`, que aquí queda en false.
+          final scaleActive = isPlayingScale && isPressedRaw;
           final isChordPull = isPlayingScale
-              ? false
+              ? scaleActive
               : (noteOnlyPreview
                   ? noteOnlyPull
                   : (useSecondVoiceTarget
@@ -593,7 +600,7 @@ class DiapasonWidget extends ConsumerWidget {
                           : (activeChordPitchClasses.contains(btn.pull % 12) &&
                               matchesOctave(btn.pull)))));
           final isChordPush = isPlayingScale
-              ? false
+              ? scaleActive
               : (noteOnlyPreview
                   ? noteOnlyPush
                   : (useSecondVoiceTarget
@@ -631,7 +638,7 @@ class DiapasonWidget extends ConsumerWidget {
               isChordPush: isChordPush,
               showGloss: false,
               hasActiveChord: activeChordPitchClasses.isNotEmpty,
-              showBellowsArrow: isPressed || isDetector || isChordArrow,
+              showBellowsArrow: !isPlayingScale && (isPressed || isDetector || isChordArrow),
               bellowsMode: currentBellows,
               notation: notation,
               tuningOffset: currentTuning.offset,

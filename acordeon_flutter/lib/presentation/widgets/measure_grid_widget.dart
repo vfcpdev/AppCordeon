@@ -1208,7 +1208,24 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // Toggle de la escala: activa/desactiva la nota (Nota) o
+                            // el acorde completo (Acorde) durante la escala.
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _ScaleModeToggle(
+                                  accordionNumber: widget.accordionNumber,
+                                ),
+                                const SizedBox(height: 4),
+                                _ScaleOctaveCombo(
+                                  accordionNumber: widget.accordionNumber,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: 6),
                             Tooltip(
                               message: state.isPlayingScale &&
                                       !state.isScaleFullRange
@@ -1278,68 +1295,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 5),
-                            Builder(
-                              builder: (_) {
-                                final maxOct = notifier.getMaxScaleOctaves();
-                                final currentOct =
-                                    state.scaleOctaveCount.clamp(1, maxOct);
-                                return Tooltip(
-                                  message:
-                                      'Límite de octavas según el tono (hasta $maxOct oct.)',
-                                  child: Container(
-                                    height: 24,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: context.palette.surface,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: context.palette.border,
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: DropdownButtonHideUnderline(
-                                      child: DropdownButton<int>(
-                                        key: ValueKey(
-                                          'scale_octave_dropdown_${widget.accordionNumber}',
-                                        ),
-                                        value: currentOct,
-                                        isDense: true,
-                                        dropdownColor: context.palette.surface,
-                                        iconSize: 14,
-                                        style: TextStyle(
-                                          fontSize: 9.0,
-                                          fontWeight: FontWeight.w800,
-                                          color: context.palette.textPrimary,
-                                        ),
-                                        items: List.generate(
-                                          maxOct,
-                                          (idx) => DropdownMenuItem<int>(
-                                            value: idx + 1,
-                                            child: Text(
-                                              '${idx + 1} Oct',
-                                              style: TextStyle(
-                                                fontSize: 9.0,
-                                                fontWeight: FontWeight.w800,
-                                                color:
-                                                    context.palette.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        onChanged: (val) {
-                                          if (val != null) {
-                                            notifier.setScaleOctaveCount(val);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
                             ),
                             const SizedBox(width: 8),
                             FaIcon(
@@ -4229,6 +4184,137 @@ class _CompasAudioTransportBar extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Toggle de la escala: alterna entre reproducir la escala nota por nota
+/// ("Nota") o por acordes ("Acorde").
+///
+/// Tripla de Hoare:
+/// - {P}: el estado global expone `noteOnlyModeProvider`.
+/// - {C}: un toque alterna el modo.
+/// - {Q}: el modo global queda invertido y la etiqueta/color lo refleja.
+class _ScaleModeToggle extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _ScaleModeToggle({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isNote = ref.watch(noteOnlyModeProvider);
+    final accent = isNote ? const Color(0xFF0284C7) : const Color(0xFF7C3AED);
+    return Tooltip(
+      message: isNote
+          ? 'Escala en Nota (toca la nota y desactiva el acorde)'
+          : 'Escala en Acorde (toca el acorde completo)',
+      child: GestureDetector(
+        key: ValueKey('scale_mode_toggle_$accordionNumber'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          final next = !isNote;
+          ref.read(noteOnlyModeProvider.notifier).setNoteOnly(next);
+          ref
+              .read(accordionSimulatorProvider.notifier)
+              .syncNoteOnlyMode(next, accordionNumber: accordionNumber);
+        },
+        child: Container(
+          height: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: accent, width: 0.8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FaIcon(
+                isNote ? FontAwesomeIcons.music : FontAwesomeIcons.layerGroup,
+                size: 8.5,
+                color: accent,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                isNote ? 'Nota' : 'Acorde',
+                style: TextStyle(
+                  fontSize: 9.0,
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Combo de octavas disponibles para la escala de la nota/acorde seleccionado.
+///
+/// {P}: `getMaxScaleOctaves()` >= 1 para la tónica actual.
+/// {C}: al elegir un valor se llama a `setScaleOctaveCount`.
+/// {Q}: el valor mostrado queda acotado a `[1, maxOct]`.
+class _ScaleOctaveCombo extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _ScaleOctaveCombo({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final scaleOctaveCount = ref.watch(
+      accordionSimulatorProvider.select((s) => s.scaleOctaveCount),
+    );
+    final maxOct = notifier.getMaxScaleOctaves();
+    final currentOct = scaleOctaveCount.clamp(1, maxOct);
+    return Tooltip(
+      message: 'Octavas de la escala según el tono (hasta $maxOct oct.)',
+      child: SizedBox(
+        width: 62,
+        height: 22,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: context.palette.surface,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: context.palette.border, width: 0.8),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<int>(
+              key: ValueKey('scale_octave_dropdown_$accordionNumber'),
+              value: currentOct,
+              isDense: true,
+              isExpanded: true,
+              dropdownColor: context.palette.surface,
+              iconSize: 12,
+              style: TextStyle(
+                fontSize: 9.0,
+                fontWeight: FontWeight.w800,
+                color: context.palette.textPrimary,
+              ),
+              items: List.generate(
+                maxOct,
+                (idx) => DropdownMenuItem<int>(
+                  value: idx + 1,
+                  child: Text(
+                    '${idx + 1} Oct',
+                    style: TextStyle(
+                      fontSize: 9.0,
+                      fontWeight: FontWeight.w800,
+                      color: context.palette.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              onChanged: (val) {
+                if (val != null) notifier.setScaleOctaveCount(val);
+              },
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -36,6 +36,11 @@ void main() {
     n == 1 ? 'free_chord_fixed_checkbox' : 'free_chord_fixed_checkbox_2',
   );
 
+  Key scaleToggleKey(int n) => ValueKey('scale_mode_toggle_$n');
+  Key scaleOctaveKey(int n) => ValueKey('scale_octave_dropdown_$n');
+  Key scalePlayKey(int n) => ValueKey('scale_octave_btn_$n');
+  Key playKey(int n) => ValueKey('free_chord_play_btn_$n');
+
   Future<void> pumpDiapason(
     WidgetTester tester, {
     int acc = 1,
@@ -224,9 +229,16 @@ void main() {
           2,
         );
 
-        // {Q}: solo la tónica grave.
+        // {Q}: solo la tónica grave. Con el fuelle en "Ambos", el MISMO botón
+        // toca la tónica en Abre y en Cierra (misma nota grave), así que se
+        // aceptan ambas direcciones del botón, pero ninguna otra nota.
         final tinted1 = tinted();
-        expect(tinted1.map(tintedMidi).toSet(), {expectedLowest});
+        expect(tinted1, isNotEmpty);
+        expect(
+          tinted1.map((b) => b.isChordPull ? b.pullMidi : b.pushMidi).toSet(),
+          {expectedLowest},
+          reason: 'Solo la tónica grave debe quedar teñida',
+        );
         expect(expectedLowest % 12, 2);
 
         // {Q}: repintar no cambia el resultado.
@@ -239,6 +251,133 @@ void main() {
         notifier.syncNoteOnlyMode(false);
         await tester.pumpAndSettle();
         expect(tinted().length, greaterThan(1));
+      },
+    );
+  });
+
+  group('Barra de escala en el diapasón (toggle, octavas y resaltado)', () {
+    Future<void> pumpGrid(WidgetTester tester, ProviderContainer container) async {
+      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: MeasureGridWidget()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('El toggle de escala está a la izquierda de Play y el combo debajo', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpGrid(tester, container);
+
+      final toggle = find.byKey(scaleToggleKey(1));
+      final octaves = find.byKey(scaleOctaveKey(1));
+      final play = find.byKey(playKey(1));
+      expect(toggle, findsOneWidget);
+      expect(octaves, findsOneWidget);
+      expect(play, findsOneWidget);
+
+      // {Q}: toggle a la izquierda de Play.
+      expect(
+        tester.getTopLeft(toggle).dx,
+        lessThan(tester.getTopLeft(play).dx),
+      );
+
+      // {Q}: combo de octavas justo debajo del toggle (misma columna).
+      expect(
+        tester.getTopLeft(octaves).dy,
+        greaterThan(tester.getBottomLeft(toggle).dy),
+      );
+      expect(
+        (tester.getTopLeft(octaves).dx - tester.getTopLeft(toggle).dx).abs(),
+        lessThan(10.0),
+      );
+    });
+
+    testWidgets('{P} Acorde C tocar toggle {Q} Nota y viceversa', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpGrid(tester, container);
+
+      expect(container.read(noteOnlyModeProvider), isFalse);
+      expect(find.text('Acorde'), findsWidgets);
+
+      await tester.tap(find.byKey(scaleToggleKey(1)));
+      await tester.pumpAndSettle();
+
+      expect(container.read(noteOnlyModeProvider), isTrue);
+      expect(
+        find.descendant(
+          of: find.byKey(scaleToggleKey(1)),
+          matching: find.text('Nota'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(scaleToggleKey(1)));
+      await tester.pumpAndSettle();
+      expect(container.read(noteOnlyModeProvider), isFalse);
+    });
+
+    test('{P} tónica Sol {C} combo octavas {Q} valor acotado a [1, max]', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+
+      notifier.setFreeChordRoot(7);
+      final maxOct = notifier.getMaxScaleOctaves();
+      expect(maxOct, greaterThanOrEqualTo(1));
+
+      notifier.setScaleOctaveCount(1);
+      expect(container.read(accordionSimulatorProvider).scaleOctaveCount, 1);
+
+      notifier.setScaleOctaveCount(maxOct);
+      expect(container.read(accordionSimulatorProvider).scaleOctaveCount, maxOct);
+
+      // Fuera de rango se acota.
+      notifier.setScaleOctaveCount(99);
+      expect(
+        container.read(accordionSimulatorProvider).scaleOctaveCount,
+        lessThanOrEqualTo(maxOct),
+      );
+    });
+
+    testWidgets(
+      '{P} escala en Nota {Q} el botón solo se resalta: sin agrandar ni flecha',
+      (tester) async {
+        await pumpDiapason(tester);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(DiapasonWidget)),
+        );
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+
+        notifier.setFreeChordRoot(0);
+        notifier.syncNoteOnlyMode(true); // escala por nota
+        await tester.pumpAndSettle();
+
+        notifier.previewScaleNote(60, 0);
+        await tester.pump();
+
+        final state = container.read(accordionSimulatorProvider);
+        expect(state.isPlayingScale, isTrue);
+
+        final buttons = tester
+            .widgetList<DiapasonButtonWidget>(find.byType(DiapasonButtonWidget))
+            .toList();
+        // {Q}: ningún botón queda en estado "presionado" (ese estado es el que
+        // agranda el botón y pinta el texto con glow).
+        expect(buttons.every((b) => !b.isPressed), isTrue);
+        // Aun así, el botón de la nota tocada queda teñido (solo resaltado).
+        expect(buttons.any((b) => b.isChordPull || b.isChordPush), isTrue);
+
+        notifier.stopScaleSequence();
+        await tester.pump();
       },
     );
   });
@@ -302,6 +441,29 @@ void main() {
       // Limpieza: apagar el fijo para no dejar timers activos.
       notifier.toggleFreeChordFixed(accordionNumber: 1);
       await tester.pump();
+    });
+
+    testWidgets('El pin está debajo del indicador de Voicings en cada diapasón', (tester) async {
+      // Acordeón 1
+      await pumpDiapason(tester);
+      expect(find.byKey(const ValueKey('voicing_counter_1')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(fixedKey(1))).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const ValueKey('voicing_counter_1'))).dy,
+        ),
+      );
+
+      // Acordeón 2 (mismo layout, clave propia)
+      await pumpDiapason(tester, acc: 2);
+      expect(find.byKey(fixedKey(2)), findsOneWidget);
+      expect(find.byKey(fixedKey(1)), findsNothing);
+      expect(
+        tester.getTopLeft(find.byKey(fixedKey(2))).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const ValueKey('voicing_counter_2'))).dy,
+        ),
+      );
     });
 
     testWidgets('El pin es compacto: solo el icono, sin el texto "Fijo"', (tester) async {
