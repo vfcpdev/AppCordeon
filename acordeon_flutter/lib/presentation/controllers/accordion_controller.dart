@@ -3207,6 +3207,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if ((accordionNumber == null || accordionNumber == 1) &&
         state.isTransposeA2Active) {
       next.remove('a2_$buttonId');
+      _transposedA2Keys.remove('a2_$buttonId');
       final transposedMidi2 = _transposedPressedMidis.remove(buttonId);
       if (transposedMidi2 != null) {
         _audioBridge.noteOff(transposedMidi2);
@@ -5552,13 +5553,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Activa o desactiva de una vez los 4 enlaces de sincronización unificados:
   /// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás/Canción, 4) Sincronizar Acordeones.
   void setAllSyncLinks(bool enabled) {
+    // Vínculo entre diapasones: al activar todo se usa Réplica (sincronización
+    // canónica) y al liberar todo se usa Independencia.
+    setAccordionSyncMode(
+      enabled ? AccordionSyncMode.replica : AccordionSyncMode.independencia,
+    );
     final syncedTime = enabled ? state.compasTime : state.currentAudioTime;
     state = state.copyWith(
       isAudioCoupled: enabled,
       isAudioMetronomeAutoSync: enabled,
       syncDiapason: enabled,
       transport: state.transport.copyWith(isBassBpmSyncedWithCompas: enabled),
-      isTransposeA2Active: enabled,
       isDualAudioSynced: enabled,
       bellows2: enabled ? state.bellows1 : state.bellows2,
       bassBpm: enabled

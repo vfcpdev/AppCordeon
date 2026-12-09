@@ -571,7 +571,7 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
     final activeCount = (state.isAudioCoupled ? 1 : 0) +
         (state.syncDiapason ? 1 : 0) +
         (state.isBassBpmSyncedWithCompas ? 1 : 0) +
-        (state.isTransposeA2Active ? 1 : 0) +
+        (state.accordionSyncMode != AccordionSyncMode.independencia ? 1 : 0) +
         (state.isDualAudioSynced ? 1 : 0);
 
     final Color bg;
