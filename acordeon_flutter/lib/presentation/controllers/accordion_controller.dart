@@ -8503,6 +8503,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
     playExactMidiNotes(midis, accordionNumber: accordionNumber);
+    // Resalta el acorde en el diapasón y los bajos acompañantes (fuelle activo).
+    _freeChordCoordinator.highlightDiapasonButtons(
+      midis,
+      const Duration(milliseconds: 900),
+    );
     if (state.isFreeChordFixedFor(accordionNumber)) {
       _restartFixedChordTimer(
         accordionNumber: accordionNumber,
@@ -8524,6 +8529,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
+    // Resalta el acorde y los bajos al iniciar el arpegio.
+    _freeChordCoordinator.highlightDiapasonButtons(
+      midis,
+      const Duration(milliseconds: 900),
+    );
     if (state.isFreeChordFixedFor(accordionNumber)) {
       _restartFixedChordTimer(
         accordionNumber: accordionNumber,
