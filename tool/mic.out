@@ -1,5 +1,0 @@
-mic_start -> True
-poll[0] -> {"active":true,"level":0.0,"midi":null,"noteName":null,"chordSymbol":null,"chordName":null}
-poll[1] -> {"active":true,"level":3.601079e-10,"midi":null,"noteName":null,"chordSymbol":null,"chordName":null}
-poll[2] -> {"active":true,"level":3.5833964e-10,"midi":null,"noteName":null,"chordSymbol":null,"chordName":null}
-mic_stop OK
