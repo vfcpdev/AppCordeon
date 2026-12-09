@@ -40,6 +40,7 @@ void main() {
   Key playModeToggleKey(int n) => ValueKey('free_chord_mode_toggle_$n');
   Key playModeNKey(int n) => ValueKey('free_chord_mode_n_$n');
   Key playModeAKey(int n) => ValueKey('free_chord_mode_a_$n');
+  Key playModeArKey(int n) => ValueKey('free_chord_mode_ar_$n');
   Key scaleOctaveKey(int n) => ValueKey('scale_octave_dropdown_$n');
   Key playKey(int n) => ValueKey('free_chord_play_btn_$n');
 
@@ -287,21 +288,22 @@ void main() {
       final modeToggle = find.byKey(playModeToggleKey(1));
       final modeN = find.byKey(playModeNKey(1));
       final modeA = find.byKey(playModeAKey(1));
+      final modeAr = find.byKey(playModeArKey(1));
       expect(octaves, findsOneWidget);
       expect(play, findsOneWidget);
       expect(modeToggle, findsOneWidget);
       expect(modeN, findsOneWidget);
       expect(modeA, findsOneWidget);
+      expect(modeAr, findsOneWidget);
 
-      // {Q}: combo de octavas a la izquierda de Play.
+      // {Q}: combo de octavas y selector N/A/Ar a la izquierda de Play.
       expect(
         tester.getTopLeft(octaves).dx,
-        lessThan(tester.getTopLeft(play).dx),
+        lessThan(tester.getTopLeft(modeToggle).dx),
       );
-      // {Q}: toggle N/A dentro de Play (arriba de Play).
       expect(
-        tester.getTopLeft(modeToggle).dy,
-        lessThan(tester.getTopLeft(play).dy),
+        tester.getTopLeft(modeToggle).dx,
+        lessThan(tester.getTopLeft(play).dx),
       );
     });
 
@@ -330,15 +332,18 @@ void main() {
 
       expect(container.read(noteOnlyModeProvider), isFalse);
       expect(container.read(accordionSimulatorProvider).freeChordType, 'maj');
+      expect(container.read(accordionSimulatorProvider).freeChordMode, 'harmonic');
 
-      // Tocar el toggle completo alterna entre Nota y Acorde.
-      await tester.tap(find.byKey(playModeToggleKey(1)));
-      await tester.pumpAndSettle();
-      expect(container.read(noteOnlyModeProvider), isTrue);
-
-      await tester.tap(find.byKey(playModeToggleKey(1)));
+      // Tocar Ar activa Arpegio ('melodic') manteniendo modo Acorde.
+      await tester.tap(find.byKey(playModeArKey(1)));
       await tester.pumpAndSettle();
       expect(container.read(noteOnlyModeProvider), isFalse);
+      expect(container.read(accordionSimulatorProvider).freeChordMode, 'melodic');
+
+      // Volver a N.
+      await tester.tap(find.byKey(playModeNKey(1)));
+      await tester.pumpAndSettle();
+      expect(container.read(noteOnlyModeProvider), isTrue);
     });
 
     testWidgets('Banner muestra solo la tónica entre paréntesis en modo Nota y la tríada en Acorde', (tester) async {
@@ -436,92 +441,68 @@ void main() {
     );
   });
 
-  group('Botón Fijar movido al diapasón (pin compacto)', () {
-    testWidgets('El pin existe en el diapasón y ya no está en el Compás', (tester) async {
-      // El Compás (MeasureGridWidget) no debe contener el botón Fijar.
+  group('Botón Fijar movido dentro de Play Free Chord (esquina superior derecha)', () {
+    Future<void> pumpGrid(WidgetTester tester, ProviderContainer container) async {
       tester.view.physicalSize = const Size(1600, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
-      final gridContainer = ProviderContainer();
-      addTearDown(gridContainer.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
-          container: gridContainer,
+          container: container,
           child: const MaterialApp(
             home: Scaffold(body: MeasureGridWidget()),
           ),
         ),
       );
       await tester.pumpAndSettle();
+    }
+
+    testWidgets('El pin vive dentro de Play en el Compás y ya no está en el Diapasón', (tester) async {
+      // El Diapasón no debe contener el botón Fijar.
+      await pumpDiapason(tester);
       expect(find.byKey(fixedKey(1)), findsNothing);
       expect(find.byKey(fixedKey(2)), findsNothing);
       expect(find.text('Fijo'), findsNothing);
 
-      // El diapasón sí tiene el pin.
-      await pumpDiapason(tester);
-      expect(find.byKey(fixedKey(1)), findsOneWidget);
+      // El botón Play del Compás sí contiene el pin en la esquina superior derecha.
+      final gridContainer = ProviderContainer();
+      addTearDown(gridContainer.dispose);
+      await pumpGrid(tester, gridContainer);
+      final pinFinder = find.byKey(fixedKey(1));
+      final playFinder = find.byKey(playKey(1));
+      expect(pinFinder, findsOneWidget);
+      expect(playFinder, findsOneWidget);
+      expect(
+        tester.getTopRight(pinFinder).dx,
+        lessThanOrEqualTo(tester.getTopRight(playFinder).dx),
+      );
+      expect(
+        tester.getTopLeft(pinFinder).dy,
+        greaterThanOrEqualTo(tester.getTopLeft(playFinder).dy),
+      );
     });
 
-    testWidgets('{P: desactivado} C tocar pin {Q: state fijo = true y pin gris→rojo}', (tester) async {
-      await pumpDiapason(tester);
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(DiapasonWidget)),
-      );
+    testWidgets('{P: desactivado} C tocar pin {Q: state fijo = true}', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpGrid(tester, container);
       final notifier = container.read(accordionSimulatorProvider.notifier);
 
       expect(container.read(accordionSimulatorProvider).isFreeChordFixedFor(1), isFalse);
-
-      final iconBefore = tester.widget<FaIcon>(
-        find.descendant(
-          of: find.byKey(fixedKey(1)),
-          matching: find.byType(FaIcon),
-        ),
-      );
-      expect(iconBefore.color, const Color(0xFF94A3B8)); // gris desactivado
 
       await tester.tap(find.byKey(fixedKey(1)));
       await tester.pump();
 
       expect(container.read(accordionSimulatorProvider).isFreeChordFixedFor(1), isTrue);
 
-      final iconAfter = tester.widget<FaIcon>(
-        find.descendant(
-          of: find.byKey(fixedKey(1)),
-          matching: find.byType(FaIcon),
-        ),
-      );
-      expect(iconAfter.color, const Color(0xFFDC2626)); // rojo activado
-
-      // Limpieza: apagar el fijo para no dejar timers activos.
       notifier.toggleFreeChordFixed(accordionNumber: 1);
       await tester.pump();
     });
 
-    testWidgets('El pin está debajo del indicador de Voicings en cada diapasón', (tester) async {
-      // Acordeón 1
-      await pumpDiapason(tester);
-      expect(find.byKey(const ValueKey('voicing_counter_1')), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byKey(fixedKey(1))).dy,
-        greaterThan(
-          tester.getBottomLeft(find.byKey(const ValueKey('voicing_counter_1'))).dy,
-        ),
-      );
-
-      // Acordeón 2 (mismo layout, clave propia)
-      await pumpDiapason(tester, acc: 2);
-      expect(find.byKey(fixedKey(2)), findsOneWidget);
-      expect(find.byKey(fixedKey(1)), findsNothing);
-      expect(
-        tester.getTopLeft(find.byKey(fixedKey(2))).dy,
-        greaterThan(
-          tester.getBottomLeft(find.byKey(const ValueKey('voicing_counter_2'))).dy,
-        ),
-      );
-    });
-
     testWidgets('El pin es compacto: solo el icono, sin el texto "Fijo"', (tester) async {
-      await pumpDiapason(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pumpGrid(tester, container);
       final pinFinder = find.byKey(fixedKey(1));
       expect(pinFinder, findsOneWidget);
 
@@ -534,7 +515,6 @@ void main() {
         findsNothing,
       );
 
-      // Tamaño menor que los botones de acción de la barra (padding + icono ≈ 30px).
       final size = tester.getSize(pinFinder);
       expect(size.width, lessThanOrEqualTo(24.0));
       expect(size.height, lessThanOrEqualTo(24.0));

@@ -8,6 +8,7 @@ import '../../core/constants/audio_transport_constants.dart';
 import '../../core/constants/enums.dart';
 import '../../core/constants/layout_constants.dart';
 import '../../core/text/chord_text_fitter.dart';
+import '../../domain/services/bass_rhythm_catalog.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/chord_detector_engine.dart';
 import '../../domain/theory/second_voice_engine.dart';
@@ -397,6 +398,42 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     _FloatingTimelineToggleBtn(
                                       accordionNumber: widget.accordionNumber,
                                     ),
+                                    const SizedBox(width: 4),
+                                    Tooltip(
+                                      message: 'Cambiar métrica del compás (4/4 ↔ 6/8)',
+                                      child: InkWell(
+                                        key: ValueKey('compas_time_signature_btn_'),
+                                        onTap: notifier.toggleCompasTimeSignature,
+                                        borderRadius: BorderRadius.circular(5),
+                                        child: Container(
+                                          height: 29,
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: state.compasTimeSignature == '6/8'
+                                                ? context.palette.tintBlue
+                                                : context.palette.surfaceSunken,
+                                            borderRadius: BorderRadius.circular(5),
+                                            border: Border.all(
+                                              color: state.compasTimeSignature == '6/8'
+                                                  ? const Color(0xFF0284C7)
+                                                  : context.palette.border,
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            state.compasTimeSignature,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w900,
+                                              color: state.compasTimeSignature == '6/8'
+                                                  ? context.palette.tintBlueText
+                                                  : context.palette.textPrimary,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                     const SizedBox(width: 6),
                                     const Flexible(
                                       child: FittedBox(
@@ -418,6 +455,62 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                   const SizedBox(height: 6),
                   _CompasAudioTransportBar(
                     accordionNumber: widget.accordionNumber,
+                    isDeleteEnabled: hasMarks || hasSelectedCell,
+                    deleteTooltip: allMarked
+                        ? 'Borrar todos los acordes de la cuadrícula'
+                        : (hasMarks
+                            ? 'Borrar acordes de los cuadros seleccionados'
+                            : (hasSelectedCell
+                                ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
+                                : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
+                    onDeleteTap: () {
+                      if (!hasMarks && !hasSelectedCell) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
+                              ),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        return;
+                      }
+                      if (hasMarks) {
+                        final deleted = allMarked
+                            ? notifier.deleteAllGridChords()
+                            : notifier.deleteMarkedGridChords();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              allMarked
+                                  ? (deleted > 0
+                                      ? 'Acordes borrados de la cuadrícula.'
+                                      : 'La cuadrícula ya está vacía.')
+                                  : (deleted > 0
+                                      ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
+                                      : 'No hay acordes en los cuadros seleccionados.'),
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      } else if (hasSelectedCell) {
+                        final hadChord =
+                            selectedChord != null && selectedChord.isNotEmpty;
+                        notifier.resetSelectedBeatChord();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              hadChord
+                                  ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
+                                  : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    },
                   ),
                   const SizedBox(height: 6),
                   Padding(
@@ -707,19 +800,15 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 4),
 
-                                // 0. Play Acorde Libre con toggle interno N (Nota)
-                                //    y A (Acorde).
-                                _FreeChordPlayButton(
+                                // Selector externo de modo: N (Solo Nota), A (Acorde), Ar (Arpegio).
+                                _FreeChordModeSelector(
                                   accordionNumber: widget.accordionNumber,
                                 ),
-                                const SizedBox(width: 3),
+                                const SizedBox(width: 4),
 
-                                // 1. Auto-acorde (cuadrado en la misma fila)
-                                _AutoChordDetectButton(
+                                // 0. Play Acorde Libre con pin Fijo en la esquina superior derecha.
+                                _FreeChordPlayButton(
                                   accordionNumber: widget.accordionNumber,
-                                  isActive:
-                                      state.isPlaybackAutoChordDetectEnabled,
-                                  onTap: notifier.togglePlaybackAutoChordDetect,
                                 ),
                                 const SizedBox(width: 3),
 
@@ -767,72 +856,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 3),
 
-                                // 8. Borrar / Resetear acordes de casillas o cuadrícula
-                                _DeleteAllChordsButton(
-                                  isEnabled: hasMarks || hasSelectedCell,
-                                  tooltip: allMarked
-                                      ? 'Borrar todos los acordes de la cuadrícula'
-                                      : (hasMarks
-                                          ? 'Borrar acordes de los cuadros seleccionados'
-                                          : (hasSelectedCell
-                                              ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
-                                              : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
-                                  onTap: () {
-                                    if (!hasMarks && !hasSelectedCell) {
-                                      ScaffoldMessenger.of(context)
-                                        ..hideCurrentSnackBar()
-                                        ..showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
-                                            ),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
-                                      return;
-                                    }
-                                    if (hasMarks) {
-                                      final deleted = allMarked
-                                          ? notifier.deleteAllGridChords()
-                                          : notifier.deleteMarkedGridChords();
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            allMarked
-                                                ? (deleted > 0
-                                                      ? 'Acordes borrados de la cuadrícula.'
-                                                      : 'La cuadrícula ya está vacía.')
-                                                : (deleted > 0
-                                                      ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
-                                                      : 'No hay acordes en los cuadros seleccionados.'),
-                                          ),
-                                          duration: const Duration(seconds: 2),
-                                        ),
-                                      );
-                                    } else if (hasSelectedCell) {
-                                      final hadChord =
-                                          selectedChord != null &&
-                                          selectedChord.isNotEmpty;
-                                      notifier.resetSelectedBeatChord();
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            hadChord
-                                                ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
-                                                : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
-                                          ),
-                                          duration: const Duration(seconds: 2),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                ),
                               ],
                             ),
 
@@ -3053,17 +3077,19 @@ class _BeatMarkCheckbox extends StatelessWidget {
   }
 }
 
-/// Botón cuadrado rojo con icono de basura de la minibarra: borra los acordes
-/// según el estado de selección de la cuadrícula (todos o casillas marcadas directamente).
+/// Botón cuadrado rojo con icono de basura: borra los acordes según el estado
+/// de selección de la cuadrícula (todos, casillas marcadas o casilla enfocada).
 class _DeleteAllChordsButton extends StatelessWidget {
   final VoidCallback onTap;
   final String tooltip;
   final bool isEnabled;
+  final double size;
 
   const _DeleteAllChordsButton({
     required this.onTap,
     this.tooltip = 'Borrar acordes',
     this.isEnabled = true,
+    this.size = AudioTransportConstants.matrixButtonSize,
   });
 
   @override
@@ -3075,8 +3101,8 @@ class _DeleteAllChordsButton extends StatelessWidget {
         onTapDown: (_) => onTap(),
         behavior: HitTestBehavior.opaque,
         child: Container(
-          width: 40.0,
-          height: 40.0,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: isEnabled ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
             borderRadius: BorderRadius.circular(6),
@@ -3085,8 +3111,12 @@ class _DeleteAllChordsButton extends StatelessWidget {
               width: 0.8,
             ),
           ),
-          child: const Center(
-            child: FaIcon(FontAwesomeIcons.trash, size: 14.0, color: Colors.white),
+          child: Center(
+            child: FaIcon(
+              FontAwesomeIcons.trash,
+              size: size <= 36 ? 13.0 : 14.0,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
@@ -3490,11 +3520,13 @@ class _AutoChordDetectButton extends StatelessWidget {
   final int accordionNumber;
   final bool isActive;
   final VoidCallback onTap;
+  final double size;
 
   const _AutoChordDetectButton({
     required this.accordionNumber,
     required this.isActive,
     required this.onTap,
+    this.size = AudioTransportConstants.matrixButtonSize,
   });
 
   @override
@@ -3511,11 +3543,11 @@ class _AutoChordDetectButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(6),
         child: Container(
-          width: AudioTransportConstants.loadAudioButtonSize,
-          height: AudioTransportConstants.loadAudioButtonSize,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: isActive ? activeBg : context.palette.surfaceSunken,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isActive ? activeBorder : context.palette.border,
               width: 0.8,
@@ -3524,7 +3556,7 @@ class _AutoChordDetectButton extends StatelessWidget {
           child: Center(
             child: FaIcon(
               FontAwesomeIcons.bolt,
-              size: 20.0,
+              size: size <= 36 ? 14.0 : 20.0,
               color: isActive ? Colors.white : context.palette.textMuted,
             ),
           ),
@@ -3711,8 +3743,16 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
 
 class _CompasAudioTransportBar extends ConsumerWidget {
   final int accordionNumber;
+  final bool isDeleteEnabled;
+  final String deleteTooltip;
+  final VoidCallback? onDeleteTap;
 
-  const _CompasAudioTransportBar({this.accordionNumber = 1});
+  const _CompasAudioTransportBar({
+    this.accordionNumber = 1,
+    this.isDeleteEnabled = false,
+    this.deleteTooltip = 'Borrar acordes',
+    this.onDeleteTap,
+  });
 
   String _fmt(double sec) {
     final s = sec.clamp(0.0, 36000.0);
@@ -3740,315 +3780,303 @@ class _CompasAudioTransportBar extends ConsumerWidget {
     final pitchSt =
         isAcc2 ? state.audioPitchSemitones2 : state.audioPitchSemitones;
 
+    const matrixGap = 4.0;
+    const btnSize = AudioTransportConstants.matrixButtonSize;
+
+    final hasCustomAudioAdjust =
+        pitchSt != 0 || (state.audioPlaybackRate - 1.0).abs() > 0.001;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      key: ValueKey('compas_transport_parent_container_$accordionNumber'),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: context.palette.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
+        color: context.palette.surfaceSunken,
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: context.palette.borderSubtle),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  fileName ?? 'Sin audio cargado',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.palette.textPrimary,
-                  ),
-                ),
+          // Contenedor izquierdo (~85% del ancho): barra de reproducción del compás.
+          Expanded(
+            child: Container(
+              key: ValueKey('compas_playback_bar_container_$accordionNumber'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: context.palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: context.palette.borderSubtle),
               ),
-              if (!isAcc2 && fileName != null) ...[
-                Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: state.audioReport != null
-                        ? context.palette.tintGreenText.withValues(alpha: 0.14)
-                        : context.palette.surfaceSunken,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: state.audioReport != null
-                          ? context.palette.tintGreenText
-                          : context.palette.border,
-                      width: 0.7,
-                    ),
-                  ),
-                  child: Text(
-                    state.audioReport != null ? 'Analizado' : 'Sin analizar',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: state.audioReport != null
-                          ? context.palette.tintGreenText
-                          : context.palette.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-              Text(
-                '${_fmt(pos)} / ${_fmt(duration)}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontFamily: 'monospace',
-                  fontWeight: FontWeight.w700,
-                  color: context.palette.tintBlueText,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 18,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
-              ),
-              child: Slider(
-                value: pos,
-                min: 0.0,
-                max: duration,
-                activeColor: const Color(0xFF0284C7),
-                inactiveColor: context.palette.border,
-                onChanged: (v) =>
-                    isAcc2 ? notifier.seekAudio2(v) : notifier.seekAudio(v),
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () {
-                    final target = (pos - 5).clamp(0.0, duration);
-                    isAcc2
-                        ? notifier.seekAudio2(target)
-                        : notifier.seekAudio(target);
-                  },
-                  icon: FaIcon(
-                    FontAwesomeIcons.backwardStep,
-                    size: 13,
-                    color: context.palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                InkWell(
-                  onTap: isAcc2
-                      ? notifier.toggleAudio2PlayPause
-                      : notifier.togglePlayAudio,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    width: 31,
-                    height: 31,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: FaIcon(
-                      isPlaying
-                          ? FontAwesomeIcons.pause
-                          : FontAwesomeIcons.play,
-                      size: 12,
-                      color: context.palette.onSolidAccent,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () {
-                    final target = (pos + 5).clamp(0.0, duration);
-                    isAcc2
-                        ? notifier.seekAudio2(target)
-                        : notifier.seekAudio(target);
-                  },
-                  icon: FaIcon(
-                    FontAwesomeIcons.forwardStep,
-                    size: 13,
-                    color: context.palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed:
-                      isAcc2 ? notifier.stopAudio2 : notifier.stopAudio,
-                  icon: FaIcon(
-                    FontAwesomeIcons.stop,
-                    size: 12,
-                    color: context.palette.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Tono del audio (- / st / +)
-                Tooltip(
-                  message: 'Tono del audio',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
                     children: [
-                      InkWell(
-                        borderRadius: BorderRadius.circular(4),
-                        onTap: (isAcc2 || state.audioReport == null)
-                            ? null
-                            : () => showDialog(
-                                  context: context,
-                                  builder: (_) => EditAudioKeyBpmDialog(
-                                    report: state.audioReport!,
-                                  ),
-                                ),
-                        child: Padding(
+                      Expanded(
+                        child: Text(
+                          fileName ?? 'Sin audio cargado',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: context.palette.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (!isAcc2 && fileName != null) ...[
+                        Container(
+                          margin: const EdgeInsets.only(right: 6),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: state.audioReport != null
+                                ? context.palette.tintGreenText.withValues(alpha: 0.14)
+                                : context.palette.surfaceSunken,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: state.audioReport != null
+                                  ? context.palette.tintGreenText
+                                  : context.palette.border,
+                              width: 0.7,
+                            ),
                           ),
                           child: Text(
-                            (!isAcc2 && state.audioReport != null)
-                                ? '${ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + pitchSt) % 12]} (${pitchSt >= 0 ? '+' : ''}${pitchSt}st)'
-                                : '-- (${pitchSt >= 0 ? '+' : ''}${pitchSt}st)',
+                            state.audioReport != null ? 'Analizado' : 'Sin analizar',
                             style: TextStyle(
-                              fontSize: 11.0,
-                              fontWeight: FontWeight.w900,
-                              color: context.palette.textPrimary,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: state.audioReport != null
+                                  ? context.palette.tintGreenText
+                                  : context.palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      
+                      if (state.audioReport != null)
+                        Container(
+                          key: ValueKey('compas_audio_air_badge_$accordionNumber'),
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.palette.tintBlue,
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(
+                              color: const Color(0xFF0284C7),
+                              width: 0.7,
+                            ),
+                          ),
+                          child: Text(
+                            BassRhythmCatalog.classifyAir(
+                              bpm: state.audioReport!.effectiveBpm,
+                              timeSignature: state.compasTimeSignature,
+                            ),
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              color: context.palette.tintBlueText,
+                            ),
+                          ),
+                        ),],
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '${_fmt(pos)} / ${_fmt(duration)}',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w700,
+                              color: context.palette.tintBlueText,
                             ),
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Bajar tono (-1 semitono)',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 31,
-                          minHeight: 31,
-                        ),
-                        onPressed: () => isAcc2
-                            ? notifier.setAudioPitchSemitones2(pitchSt - 1)
-                            : notifier.setAudioPitchSemitones(pitchSt - 1),
-                        icon: FaIcon(
-                          FontAwesomeIcons.minus,
-                          size: 11,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Subir tono (+1 semitono)',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 31,
-                          minHeight: 31,
-                        ),
-                        onPressed: () => isAcc2
-                            ? notifier.setAudioPitchSemitones2(pitchSt + 1)
-                            : notifier.setAudioPitchSemitones(pitchSt + 1),
-                        icon: FaIcon(
-                          FontAwesomeIcons.plus,
-                          size: 11,
-                          color: context.palette.textSecondary,
-                        ),
-                      ),
                     ],
                   ),
-                ),
-                Container(
-                  width: 1,
-                  height: 18,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: context.palette.border,
-                ),
-                // Velocidad (- / 1.00x / +)
-                IconButton(
-                  tooltip: 'Disminuir velocidad',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () => notifier.stepAudioPlaybackRate(-1),
-                  icon: FaIcon(
-                    FontAwesomeIcons.minus,
-                    size: 11,
-                    color: context.palette.textSecondary,
+                  SizedBox(
+                    height: 18,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
+                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
+                      ),
+                      child: Slider(
+                        key: ValueKey('compas_audio_progress_slider_$accordionNumber'),
+                        value: pos,
+                        min: 0.0,
+                        max: duration,
+                        activeColor: const Color(0xFF0284C7),
+                        inactiveColor: context.palette.border,
+                        onChanged: (v) =>
+                            isAcc2 ? notifier.seekAudio2(v) : notifier.seekAudio(v),
+                      ),
+                    ),
                   ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                            onPressed: () {
+                              final target = (pos - 5).clamp(0.0, duration);
+                              isAcc2
+                                  ? notifier.seekAudio2(target)
+                                  : notifier.seekAudio(target);
+                            },
+                            icon: FaIcon(
+                              FontAwesomeIcons.backwardStep,
+                              size: 13,
+                              color: context.palette.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            onTap: isAcc2
+                                ? notifier.toggleAudio2PlayPause
+                                : notifier.togglePlayAudio,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              width: 31,
+                              height: 31,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0284C7),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: FaIcon(
+                                isPlaying
+                                    ? FontAwesomeIcons.pause
+                                    : FontAwesomeIcons.play,
+                                size: 12,
+                                color: context.palette.onSolidAccent,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                            onPressed: () {
+                              final target = (pos + 5).clamp(0.0, duration);
+                              isAcc2
+                                  ? notifier.seekAudio2(target)
+                                  : notifier.seekAudio(target);
+                            },
+                            icon: FaIcon(
+                              FontAwesomeIcons.forwardStep,
+                              size: 13,
+                              color: context.palette.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                            onPressed:
+                                isAcc2 ? notifier.stopAudio2 : notifier.stopAudio,
+                            icon: FaIcon(
+                              FontAwesomeIcons.stop,
+                              size: 12,
+                              color: context.palette.textSecondary,
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 18,
+                            margin: const EdgeInsets.symmetric(horizontal: 6),
+                            color: context.palette.border,
+                          ),
+                          _CompasAudioSettingsButton(
+                            accordionNumber: accordionNumber,
+                            hasCustomAudioAdjust: hasCustomAudioAdjust,
+                            pitchSt: pitchSt,
+                            playbackRate: state.audioPlaybackRate,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          // Contenedor derecho (~15% del ancho): matriz 2x2 de botones cuadrados
+          // compartiendo el mismo padre que la barra de reproducción.
+          Container(
+            key: ValueKey('compas_action_matrix_container_$accordionNumber'),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: context.palette.surfaceMuted,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: context.palette.borderSubtle),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _MatrixSquareIconButton(
+                      buttonKey: const ValueKey('compas_save_bar_btn'),
+                      tooltip: 'Guardar compases',
+                      icon: FontAwesomeIcons.floppyDisk,
+                      iconColor: context.palette.tintGreenText,
+                      size: btnSize,
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (_) => const CompasLibraryDialog(),
+                      ),
+                    ),
+                    const SizedBox(width: matrixGap),
+                    _MatrixSquareIconButton(
+                      buttonKey: const ValueKey('compas_import_bar_btn'),
+                      tooltip: 'Importar archivo de compás (.xml / .json)',
+                      icon: FontAwesomeIcons.fileImport,
+                      iconColor: context.palette.tintBlueText,
+                      size: btnSize,
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (_) => const CompasLibraryDialog(),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  '${state.audioPlaybackRate.toStringAsFixed(2)}x',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: context.palette.textPrimary,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Aumentar velocidad',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () => notifier.stepAudioPlaybackRate(1),
-                  icon: FaIcon(
-                    FontAwesomeIcons.plus,
-                    size: 11,
-                    color: context.palette.textSecondary,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 18,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  color: context.palette.border,
-                ),
-                IconButton(
-                  key: const ValueKey('compas_save_bar_btn'),
-                  tooltip: 'Guardar compás modificado',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (_) => const CompasLibraryDialog(),
-                  ),
-                  icon: FaIcon(
-                    FontAwesomeIcons.floppyDisk,
-                    size: 13,
-                    color: context.palette.tintGreenText,
-                  ),
-                ),
-                IconButton(
-                  key: const ValueKey('compas_import_bar_btn'),
-                  tooltip: 'Importar archivo de compás (.xml / .json)',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                  onPressed: () => showDialog(
-                    context: context,
-                    builder: (_) => const CompasLibraryDialog(),
-                  ),
-                  icon: FaIcon(
-                    FontAwesomeIcons.fileImport,
-                    size: 13,
-                    color: context.palette.tintBlueText,
-                  ),
+                const SizedBox(height: matrixGap),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _AutoChordDetectButton(
+                      accordionNumber: accordionNumber,
+                      isActive: state.isPlaybackAutoChordDetectEnabled,
+                      onTap: notifier.togglePlaybackAutoChordDetect,
+                      size: btnSize,
+                    ),
+                    const SizedBox(width: matrixGap),
+                    _DeleteAllChordsButton(
+                      isEnabled: isDeleteEnabled,
+                      tooltip: deleteTooltip,
+                      size: btnSize,
+                      onTap: onDeleteTap ?? () {},
+                    ),
+                  ],
                 ),
               ],
-            ),
             ),
           ),
         ],
@@ -4057,6 +4085,495 @@ class _CompasAudioTransportBar extends ConsumerWidget {
   }
 }
 
+/// Botón de engranaje que abre/cierra la ventana flotante **no modal** de
+/// ajustes de tono (pitch) y velocidad de reproducción.
+class _CompasAudioSettingsButton extends StatefulWidget {
+  final int accordionNumber;
+  final bool hasCustomAudioAdjust;
+  final int pitchSt;
+  final double playbackRate;
+
+  const _CompasAudioSettingsButton({
+    required this.accordionNumber,
+    required this.hasCustomAudioAdjust,
+    required this.pitchSt,
+    required this.playbackRate,
+  });
+
+  @override
+  State<_CompasAudioSettingsButton> createState() =>
+      _CompasAudioSettingsButtonState();
+}
+
+class _CompasAudioSettingsButtonState
+    extends State<_CompasAudioSettingsButton> {
+  static OverlayEntry? _overlayEntry;
+
+  void _togglePanel() {
+    if (_overlayEntry != null) {
+      _overlayEntry?.remove();
+      _overlayEntry = null;
+      if (mounted) setState(() {});
+      return;
+    }
+
+    double panelLeft = _CompasAudioPitchSpeedPanel.savedLeft;
+    double panelTop = _CompasAudioPitchSpeedPanel.savedTop;
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setOverlayState) => Positioned(
+          top: panelTop,
+          left: panelLeft,
+          child: _CompasAudioPitchSpeedPanel(
+            accordionNumber: widget.accordionNumber,
+            onClose: () {
+              entry.remove();
+              if (_overlayEntry == entry) {
+                _overlayEntry = null;
+              }
+              if (mounted) setState(() {});
+            },
+            onDragDelta: (delta) {
+              setOverlayState(() {
+                panelTop = (panelTop + delta.dy).clamp(0.0, 900.0);
+                panelLeft = (panelLeft + delta.dx).clamp(0.0, 1400.0);
+                _CompasAudioPitchSpeedPanel.savedTop = panelTop;
+                _CompasAudioPitchSpeedPanel.savedLeft = panelLeft;
+              });
+            },
+          ),
+        ),
+      ),
+    );
+    _overlayEntry = entry;
+    Overlay.of(context).insert(entry);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOpen = _overlayEntry != null;
+    final active = widget.hasCustomAudioAdjust || isOpen;
+    return Tooltip(
+      message:
+          'Ajustes de tono (${widget.pitchSt >= 0 ? '+' : ''}${widget.pitchSt}st) y velocidad (${widget.playbackRate.toStringAsFixed(2)}x)',
+      child: InkWell(
+        key: ValueKey('compas_audio_settings_btn_${widget.accordionNumber}'),
+        borderRadius: BorderRadius.circular(6),
+        onTap: _togglePanel,
+        child: Container(
+          width: 31,
+          height: 31,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active
+                ? const Color(0xFF0284C7).withValues(alpha: 0.16)
+                : context.palette.surfaceSunken,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: active ? const Color(0xFF0284C7) : context.palette.border,
+              width: 0.8,
+            ),
+          ),
+          child: FaIcon(
+            FontAwesomeIcons.gear,
+            size: 13,
+            color: active
+                ? context.palette.tintBlueText
+                : context.palette.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ventana flotante **no modal** con controles amplios de tono (pitch en
+/// semitonos) y velocidad de reproducción para el audio del Compás.
+class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
+  static double savedLeft = 180.0;
+  static double savedTop = 120.0;
+
+  final int accordionNumber;
+  final VoidCallback onClose;
+  final ValueChanged<Offset> onDragDelta;
+
+  const _CompasAudioPitchSpeedPanel({
+    required this.accordionNumber,
+    required this.onClose,
+    required this.onDragDelta,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAcc2 = accordionNumber == 2;
+    final state = ref.watch(accordionSimulatorProvider);
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final pitchSt =
+        isAcc2 ? state.audioPitchSemitones2 : state.audioPitchSemitones;
+    final rate = state.audioPlaybackRate;
+    final hasKeyReport = !isAcc2 && state.audioReport != null;
+    final keyLabel = hasKeyReport
+        ? ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + pitchSt) % 12]
+        : null;
+
+    void setPitch(int next) {
+      if (isAcc2) {
+        notifier.setAudioPitchSemitones2(next);
+      } else {
+        notifier.setAudioPitchSemitones(next);
+      }
+    }
+
+    return Material(
+      elevation: 10,
+      borderRadius: BorderRadius.circular(12),
+      color: context.palette.surface,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 420),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.palette.border),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              onPanUpdate: (d) => onDragDelta(d.delta),
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                children: [
+                  FaIcon(
+                    FontAwesomeIcons.gear,
+                    size: 15,
+                    color: context.palette.tintBlueText,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Tono y velocidad del audio',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: context.palette.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Cerrar',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onClose,
+                    icon: FaIcon(
+                      FontAwesomeIcons.xmark,
+                      size: 14,
+                      color: context.palette.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Sección de Tono (Pitch)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: context.palette.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Tono (semitonos)',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (keyLabel != null) ...[
+                            InkWell(
+                              borderRadius: BorderRadius.circular(4),
+                              onTap: () {
+                                onClose();
+                                showDialog<void>(
+                                  context: context,
+                                  builder: (_) => EditAudioKeyBpmDialog(
+                                    report: state.audioReport!,
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  keyLabel,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: context.palette.tintBlueText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            '${pitchSt >= 0 ? '+' : ''}${pitchSt}st',
+                            key: ValueKey('compas_modal_pitch_label_$accordionNumber'),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w900,
+                              color: context.palette.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _ModalStepButton(
+                        buttonKey: ValueKey('compas_modal_pitch_dec_btn_$accordionNumber'),
+                        tooltip: 'Bajar tono (-1 semitono)',
+                        icon: FontAwesomeIcons.minus,
+                        onTap: () => setPitch(pitchSt - 1),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: pitchSt.toDouble(),
+                          min: AudioTransportConstants.minPitchSemitones.toDouble(),
+                          max: AudioTransportConstants.maxPitchSemitones.toDouble(),
+                          divisions: AudioTransportConstants.maxPitchSemitones -
+                              AudioTransportConstants.minPitchSemitones,
+                          activeColor: const Color(0xFF0284C7),
+                          onChanged: (v) => setPitch(v.round()),
+                        ),
+                      ),
+                      _ModalStepButton(
+                        buttonKey: ValueKey('compas_modal_pitch_inc_btn_$accordionNumber'),
+                        tooltip: 'Subir tono (+1 semitono)',
+                        icon: FontAwesomeIcons.plus,
+                        onTap: () => setPitch(pitchSt + 1),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        key: ValueKey('compas_modal_pitch_reset_btn_$accordionNumber'),
+                        onPressed: pitchSt == 0 ? null : () => setPitch(0),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text('0st'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            // Sección de Velocidad (Playback rate)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: context.palette.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Velocidad de reproducción',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${rate.toStringAsFixed(2)}x',
+                        key: ValueKey('compas_modal_speed_label_$accordionNumber'),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w900,
+                          color: context.palette.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _ModalStepButton(
+                        buttonKey: ValueKey('compas_modal_speed_dec_btn_$accordionNumber'),
+                        tooltip: 'Disminuir velocidad',
+                        icon: FontAwesomeIcons.minus,
+                        onTap: () => notifier.stepAudioPlaybackRate(-1),
+                      ),
+                      Expanded(
+                        child: Slider(
+                          value: rate,
+                          min: AudioTransportConstants.minPlaybackRate,
+                          max: AudioTransportConstants.maxPlaybackRate,
+                          activeColor: const Color(0xFF0284C7),
+                          onChanged: notifier.setAudioPlaybackRate,
+                        ),
+                      ),
+                      _ModalStepButton(
+                        buttonKey: ValueKey('compas_modal_speed_inc_btn_$accordionNumber'),
+                        tooltip: 'Aumentar velocidad',
+                        icon: FontAwesomeIcons.plus,
+                        onTap: () => notifier.stepAudioPlaybackRate(1),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        key: ValueKey('compas_modal_speed_reset_btn_$accordionNumber'),
+                        onPressed: (rate - 1.0).abs() < 0.001
+                            ? null
+                            : () => notifier.setAudioPlaybackRate(1.0),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(52, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text('1.00x'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final preset in const [0.5, 0.75, 1.0, 1.2, 1.5, 2.0])
+                        ChoiceChip(
+                          label: Text(
+                            '${preset.toStringAsFixed(2)}x',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          selected: (rate - preset).abs() < 0.01,
+                          onSelected: (_) => notifier.setAudioPlaybackRate(preset),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                onPressed: onClose,
+                child: const Text('Listo'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+class _ModalStepButton extends StatelessWidget {
+  final Key buttonKey;
+  final String tooltip;
+  final FaIconData icon;
+  final VoidCallback onTap;
+
+  const _ModalStepButton({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: buttonKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: context.palette.surfaceSunken,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: context.palette.border),
+          ),
+          child: FaIcon(icon, size: 14, color: context.palette.textPrimary),
+        ),
+      ),
+    );
+  }
+}
+class _MatrixSquareIconButton extends StatelessWidget {
+  final Key buttonKey;
+  final String tooltip;
+  final FaIconData icon;
+  final Color iconColor;
+  final double size;
+  final VoidCallback onTap;
+
+  const _MatrixSquareIconButton({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.iconColor,
+    required this.size,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: buttonKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: context.palette.surfaceSunken,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: context.palette.border, width: 0.8),
+          ),
+          child: Center(
+            child: FaIcon(icon, size: 14, color: iconColor),
+          ),
+        ),
+      ),
+    );
+  }
+}
 /// Combo de octavas disponibles para la escala de la nota/acorde seleccionado.
 ///
 /// {P}: `getMaxScaleOctaves()` >= 1 para la tónica actual.
@@ -4125,18 +4642,164 @@ class _ScaleOctaveCombo extends ConsumerWidget {
   }
 }
 
-/// Botón de Play del Acorde Libre con **toggle interno N / A**.
-///
-/// - **N (Nota)**: activa modo Solo Nota (`noteOnlyModeProvider = true`) y
-///   reproduce únicamente la tónica en su octava más grave.
-/// - **A (Acorde)**: activa modo Acorde (`noteOnlyModeProvider = false`) y
-///   reproduce el acorde completo (bloque o arpegio según `freeChordMode`).
-///
-/// Tripla de Hoare:
-/// - {P}: `accordionNumber` ∈ {1, 2}.
-/// - {C}: tocar **N/A** cambia `noteOnlyModeProvider` y sincroniza el constructor
-///   (`syncNoteOnlyMode`); tocar **Play** ejecuta la reproducción acorde al modo.
-/// - {Q}: `noteOnlyModeProvider` refleja el modo elegido (N → Solo Nota, A → Acorde).
+Color _arpeggioBellowsColor(BellowsMode bellows) => switch (bellows) {
+  BellowsMode.pull => const Color(0xFF16A34A), // Abre -> Verde
+  BellowsMode.push => const Color(0xFFDC2626), // Cierra -> Rojo
+  BellowsMode.both => const Color(0xFF0D9488), // Ambos -> Teal
+};
+
+Color _arpeggioBellowsBorderColor(BellowsMode bellows) => switch (bellows) {
+  BellowsMode.pull => const Color(0xFF15803D),
+  BellowsMode.push => const Color(0xFFB91C1C),
+  BellowsMode.both => const Color(0xFF0F766E),
+};
+
+/// Selector externo de 3 opciones para el Acorde Libre:
+/// - **N**: Solo Nota (`noteOnlyModeProvider = true`).
+/// - **A**: Acorde en bloque (`noteOnlyModeProvider = false`, `harmonic`).
+/// - **Ar**: Arpegio desde la tónica o nota más baja (`noteOnlyModeProvider = false`, `melodic`),
+///   coloreado según el estado del fuelle (Abre = verde, Cierra = rojo).
+class _FreeChordModeSelector extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _FreeChordModeSelector({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
+    final mode = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordModeFor(accordionNumber),
+      ),
+    );
+    final bellows = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).bellows,
+      ),
+    );
+    final isArpeggio = !isNoteOnly && mode == 'melodic';
+    final isChord = !isNoteOnly && !isArpeggio;
+
+    void selectNote() {
+      ref.read(noteOnlyModeProvider.notifier).setNoteOnly(true);
+      notifier.syncNoteOnlyMode(true, accordionNumber: accordionNumber);
+    }
+
+    void selectChord() {
+      ref.read(noteOnlyModeProvider.notifier).setNoteOnly(false);
+      notifier.syncNoteOnlyMode(false, accordionNumber: accordionNumber);
+      notifier.setFreeChordModeFor(accordionNumber, 'harmonic');
+    }
+
+    void selectArpeggio() {
+      ref.read(noteOnlyModeProvider.notifier).setNoteOnly(false);
+      notifier.syncNoteOnlyMode(false, accordionNumber: accordionNumber);
+      notifier.setFreeChordModeFor(accordionNumber, 'melodic');
+    }
+
+    final arColor = _arpeggioBellowsColor(bellows);
+    final arBorder = _arpeggioBellowsBorderColor(bellows);
+
+    return Container(
+      key: ValueKey('free_chord_mode_toggle_$accordionNumber'),
+      height: AudioTransportConstants.loadAudioButtonSize,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceSunken,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: context.palette.border, width: 0.8),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _ModeOptionChip(
+            key: ValueKey('free_chord_mode_n_$accordionNumber'),
+            label: 'N',
+            tooltip: 'Solo Nota',
+            active: isNoteOnly,
+            activeColor: const Color(0xFF0284C7),
+            activeBorderColor: const Color(0xFF0369A1),
+            onTap: selectNote,
+          ),
+          _ModeOptionChip(
+            key: ValueKey('free_chord_mode_a_$accordionNumber'),
+            label: 'A',
+            tooltip: 'Acorde en bloque',
+            active: isChord,
+            activeColor: const Color(0xFF059669),
+            activeBorderColor: const Color(0xFF047857),
+            onTap: selectChord,
+          ),
+          _ModeOptionChip(
+            key: ValueKey('free_chord_mode_ar_$accordionNumber'),
+            label: 'Ar',
+            tooltip: 'Arpegio desde la nota más baja (color según fuelle)',
+            active: isArpeggio,
+            activeColor: arColor,
+            activeBorderColor: arBorder,
+            onTap: selectArpeggio,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeOptionChip extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final bool active;
+  final Color activeColor;
+  final Color activeBorderColor;
+  final VoidCallback onTap;
+
+  const _ModeOptionChip({
+    super.key,
+    required this.label,
+    required this.tooltip,
+    required this.active,
+    required this.activeColor,
+    required this.activeBorderColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          width: 26,
+          height: 19,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: active ? activeBorderColor : context.palette.borderSubtle,
+              width: 0.7,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.0,
+              height: 1.0,
+              fontWeight: FontWeight.w900,
+              color: active ? Colors.white : context.palette.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón de Play del Acorde Libre con el pin **Fijo** en la esquina superior
+/// derecha. Ejecuta Solo Nota (`N`), Acorde (`A`) o Arpegio (`Ar`).
 class _FreeChordPlayButton extends ConsumerWidget {
   final int accordionNumber;
 
@@ -4151,25 +4814,41 @@ class _FreeChordPlayButton extends ConsumerWidget {
         (s) => s.freeChordModeFor(accordionNumber),
       ),
     );
+    final bellows = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => s.freeChordFor(accordionNumber).bellows,
+      ),
+    );
     final isMelodic = mode == 'melodic';
+    final isArpeggio = !isNoteOnly && isMelodic;
     final isFixed = ref.watch(
       accordionSimulatorProvider.select(
         (s) => s.isFreeChordFixedFor(accordionNumber),
       ),
     );
 
-    void setNoteOnlyMode(bool noteOnly) {
-      ref.read(noteOnlyModeProvider.notifier).setNoteOnly(noteOnly);
-      notifier.syncNoteOnlyMode(noteOnly, accordionNumber: accordionNumber);
-    }
-
     final size = AudioTransportConstants.loadAudioButtonSize;
-    final accent = isNoteOnly ? const Color(0xFF0284C7) : const Color(0xFF059669);
+    final Color accent;
+    final Color borderColor;
+    if (isNoteOnly) {
+      accent = const Color(0xFF0284C7);
+      borderColor = isFixed ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
+    } else if (isArpeggio) {
+      accent = _arpeggioBellowsColor(bellows);
+      borderColor = isFixed
+          ? Colors.white.withValues(alpha: 0.85)
+          : _arpeggioBellowsBorderColor(bellows);
+    } else {
+      accent = const Color(0xFF059669);
+      borderColor = isFixed ? const Color(0xFF34D399) : const Color(0xFF047857);
+    }
 
     return Tooltip(
       message: isNoteOnly
-          ? 'Modo Nota (N): reproducir nota · cambia a A para Acorde'
-          : 'Modo Acorde (A): reproducir acorde · cambia a N para Nota',
+          ? 'Reproducir Solo Nota (N)'
+          : (isArpeggio
+              ? 'Reproducir Arpegio (Ar)'
+              : 'Reproducir Acorde (A)'),
       child: Container(
         width: size,
         height: size,
@@ -4177,56 +4856,18 @@ class _FreeChordPlayButton extends ConsumerWidget {
           color: accent,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isFixed
-                ? (isNoteOnly ? const Color(0xFF38BDF8) : const Color(0xFF34D399))
-                : (isNoteOnly ? const Color(0xFF0369A1) : const Color(0xFF047857)),
+            color: borderColor,
             width: isFixed ? 2.0 : 0.8,
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Stack(
           children: [
-            // Toggle N / A (dentro del botón).
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: InkWell(
-                key: ValueKey('free_chord_mode_toggle_$accordionNumber'),
-                borderRadius: BorderRadius.circular(4),
-                onTap: () => setNoteOnlyMode(!isNoteOnly),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _ModeLetter(
-                        letter: 'N',
-                        active: isNoteOnly,
-                        onTap: () => setNoteOnlyMode(true),
-                        key: ValueKey('free_chord_mode_n_$accordionNumber'),
-                      ),
-                      const SizedBox(width: 2),
-                      _ModeLetter(
-                        letter: 'A',
-                        active: !isNoteOnly,
-                        onTap: () => setNoteOnlyMode(false),
-                        key: ValueKey('free_chord_mode_a_$accordionNumber'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            // Play (ejecuta el modo elegido).
-            Expanded(
+            Positioned.fill(
               child: InkWell(
                 key: ValueKey('free_chord_play_btn_$accordionNumber'),
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
-                  if (!isNoteOnly && isMelodic) {
+                  if (isArpeggio) {
                     notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
                   } else {
                     notifier.playFreeChord(accordionNumber: accordionNumber);
@@ -4235,10 +4876,24 @@ class _FreeChordPlayButton extends ConsumerWidget {
                 child: const Center(
                   child: FaIcon(
                     FontAwesomeIcons.play,
-                    size: 15.0,
+                    size: 18.0,
                     color: Colors.white,
                   ),
                 ),
+              ),
+            ),
+            Positioned(
+              top: 3,
+              right: 3,
+              child: _FixedPinInsidePlay(
+                key: ValueKey(
+                  accordionNumber == 1
+                      ? 'free_chord_fixed_checkbox'
+                      : 'free_chord_fixed_checkbox_2',
+                ),
+                isActive: isFixed,
+                onTap: () =>
+                    notifier.toggleFreeChordFixed(accordionNumber: accordionNumber),
               ),
             ),
           ],
@@ -4248,42 +4903,46 @@ class _FreeChordPlayButton extends ConsumerWidget {
   }
 }
 
-class _ModeLetter extends StatelessWidget {
-  final String letter;
-  final bool active;
+class _FixedPinInsidePlay extends StatelessWidget {
+  final bool isActive;
   final VoidCallback onTap;
 
-  const _ModeLetter({
+  const _FixedPinInsidePlay({
     super.key,
-    required this.letter,
-    required this.active,
+    required this.isActive,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(3),
-      child: Container(
-        width: 14,
-        height: 14,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(
-            color: active ? Colors.white : Colors.white54,
-            width: 0.7,
+    return Tooltip(
+      message: isActive
+          ? 'Fijo activo: el acorde se sigue reproduciendo'
+          : 'Activar Fijo: mantiene el acorde reproduciéndose',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: 20,
+          height: 20,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isActive
+                ? const Color(0xFFDC2626)
+                : Colors.black.withValues(alpha: 0.28),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(
+              color: isActive
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.45),
+              width: 0.8,
+            ),
           ),
-        ),
-        child: Text(
-          letter,
-          style: TextStyle(
-            fontSize: 8.5,
-            height: 1.0,
-            fontWeight: FontWeight.w900,
-            color: active ? Colors.black : Colors.white,
+          child: FaIcon(
+            FontAwesomeIcons.thumbtack,
+            size: 10.5,
+            color: isActive ? Colors.white : const Color(0xFFE2E8F0),
           ),
         ),
       ),

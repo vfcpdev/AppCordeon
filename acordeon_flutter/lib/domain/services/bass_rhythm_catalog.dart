@@ -133,4 +133,43 @@ class BassRhythmCatalog {
     final typeOffset = isChord ? 0 : 1;
     return columnOffset + pairRow * 2 + typeOffset;
   }
+
+  /// Rango metronómico pedagógico (BPM) por aire vallenato/colombiano.
+  static String bpmRangeLabelFor(BassRhythmPattern pattern) {
+    final id = pattern.id.toLowerCase();
+    final name = pattern.name.toLowerCase();
+    if (id.contains('paseo') || name.contains('paseo')) {
+      return '75–130 BPM · 4/4';
+    }
+    if (id.contains('merengue') || name.contains('merengue')) {
+      return '90–165 BPM · 6/8';
+    }
+    if (id.contains('son') || name.contains('son')) {
+      return '55–95 BPM · 2/4';
+    }
+    if (id.contains('puya') || name.contains('puya')) {
+      return '110–190 BPM · 6/8';
+    }
+    if (id.contains('chande') || name.contains('chand')) {
+      return '120–160 BPM · 4/4';
+    }
+    if (id.contains('cumbia') || name.contains('cumbia')) {
+      return '85–115 BPM · 4/4';
+    }
+    return '${(pattern.quarterNotesPerMinute ?? 120).round()} BPM · ${pattern.beatsPerMeasure}/${pattern.beatType}';
+  }
+
+  /// Clasifica la categoría (aire) de un audio según su BPM detectado y la métrica de compás.
+  static String classifyAir({
+    required double bpm,
+    required String timeSignature,
+  }) {
+    if (timeSignature == '6/8') {
+      return bpm >= 140 ? 'Puya' : 'Merengue';
+    }
+    if (timeSignature == '2/4' || bpm < 95) {
+      return 'Son';
+    }
+    return 'Paseo';
+  }
 }

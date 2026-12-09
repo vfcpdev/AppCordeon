@@ -6,6 +6,7 @@ import '../../core/constants/enums.dart';
 import '../../domain/models/accordion_data.dart';
 import '../../domain/models/bass_rhythm_pattern.dart';
 import '../../domain/services/bass_capture_matrix_mapper.dart';
+import '../../domain/services/bass_rhythm_catalog.dart';
 import '../../domain/theory/chord_catalog.dart';
 import '../../domain/theory/music_theory.dart';
 import '../controllers/accordion_controller.dart';
@@ -173,6 +174,10 @@ class BassPanelWidget extends ConsumerWidget {
             ),
 
 
+
+            // Selector compacto de patrones de bajos (combo + reproducción + rango BPM)
+            if (state.bassRhythmPatterns.isNotEmpty)
+              _BassPatternSelectorBar(accordionNumber: accordionNumber),
 
             // Panel inline de captura (no modal): permite tocar los bajos
             // mientras el reloj de captura corre.
@@ -809,6 +814,133 @@ class BassPanelWidget extends ConsumerWidget {
             ),
           );
         }).toList(),
+      ),
+    );
+  }
+}
+
+class _BassPatternSelectorBar extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _BassPatternSelectorBar({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final patterns = ref.watch(
+      accordionSimulatorProvider.select((s) => s.bassRhythmPatterns),
+    );
+    final selectedId = ref.watch(
+      accordionSimulatorProvider.select((s) => s.selectedBassRhythmPatternId),
+    );
+    final isPlaying = ref.watch(
+      accordionSimulatorProvider.select((s) => s.isBassMetronomeActive),
+    );
+    if (patterns.isEmpty) return const SizedBox.shrink();
+
+    final selectedPattern = patterns.firstWhere(
+      (p) => p.id == selectedId,
+      orElse: () => patterns.first,
+    );
+    final rangeLabel = BassRhythmCatalog.bpmRangeLabelFor(selectedPattern);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceSunken,
+        border: Border(
+          bottom: BorderSide(color: context.palette.borderSubtle),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 24,
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      key: ValueKey('bass_rhythm_combo_$accordionNumber'),
+                      value: selectedPattern.id,
+                      isDense: true,
+                      isExpanded: true,
+                      dropdownColor: context.palette.surface,
+                      iconSize: 13,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.palette.textPrimary,
+                      ),
+                      items: patterns
+                          .map(
+                            (p) => DropdownMenuItem<String>(
+                              value: p.id,
+                              child: Text(
+                                p.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.palette.textPrimary,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (id) {
+                        if (id != null) notifier.selectBassRhythmPattern(id);
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: isPlaying ? 'Detener patrón' : 'Reproducir patrón',
+                child: InkWell(
+                  key: ValueKey('bass_rhythm_play_btn_$accordionNumber'),
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () => notifier.toggleBassRhythmPatternPlayback(
+                    selectedPattern.id,
+                  ),
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isPlaying
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF0284C7),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: FaIcon(
+                      isPlaying
+                          ? FontAwesomeIcons.stop
+                          : FontAwesomeIcons.play,
+                      size: 10,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            rangeLabel,
+            key: ValueKey('bass_rhythm_bpm_range_$accordionNumber'),
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w700,
+              color: context.palette.tintBlueText,
+            ),
+          ),
+        ],
       ),
     );
   }

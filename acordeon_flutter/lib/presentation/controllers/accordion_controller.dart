@@ -402,12 +402,21 @@ class AccordionSimulatorState {
   /// Botón físico que se está tocando en la secuencia del arpegio (modo A).
   /// Clave `a<acordeón>_<id del botón>`; `null` cuando no hay secuencia activa.
   final String? arpeggioActiveButtonId;
+  final String? arpeggioActiveButtonId2;
+
+  String? arpeggioActiveButtonIdFor(int acc) =>
+      acc == 2 ? arpeggioActiveButtonId2 : arpeggioActiveButtonId;
 
   /// Velocidad de reproducción de la secuencia de escala (`0.3x` a `2.5x`, default `1.0x`).
   final double scaleSpeed;
 
   /// Cantidad máxima de octavas a recorrer en la escala (1..maxOctavas, incluso si la última es incompleta).
   final int scaleOctaveCount;
+  final int scaleOctaveCount2;
+  final String compasTimeSignature;
+
+  int scaleOctaveCountFor(int acc) =>
+      (acc == 2 && isIndependentA2Active) ? scaleOctaveCount2 : scaleOctaveCount;
 
   final bool canUndoGrid;
   final bool canRedoGrid;
@@ -722,8 +731,11 @@ class AccordionSimulatorState {
     this.isPlayingScale = false,
     this.activeScaleStepIndex,
     this.arpeggioActiveButtonId,
+    this.arpeggioActiveButtonId2,
     this.scaleSpeed = 1.0,
     this.scaleOctaveCount = 1,
+    this.scaleOctaveCount2 = 1,
+    this.compasTimeSignature = '4/4',
     this.freeChord = const FreeChordState(),
     this.freeChord2 = const FreeChordState(),
     required this.detectorMode,
@@ -849,6 +861,9 @@ class AccordionSimulatorState {
     bool clearActiveScaleStep = false,
     String? arpeggioActiveButtonId,
     bool clearArpeggioActiveButton = false,
+    String? arpeggioActiveButtonId2,
+    bool clearArpeggioActiveButton2 = false,
+    String? compasTimeSignature,
     double? scaleSpeed,
     int? scaleOctaveCount,
     FreeChordState? freeChord,
@@ -1032,6 +1047,10 @@ class AccordionSimulatorState {
       arpeggioActiveButtonId: clearArpeggioActiveButton
           ? null
           : (arpeggioActiveButtonId ?? this.arpeggioActiveButtonId),
+      arpeggioActiveButtonId2: clearArpeggioActiveButton2
+          ? null
+          : (arpeggioActiveButtonId2 ?? this.arpeggioActiveButtonId2),
+      compasTimeSignature: compasTimeSignature ?? this.compasTimeSignature,
       scaleSpeed: scaleSpeed ?? this.scaleSpeed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
       freeChord: mergedFreeChord,
@@ -7477,6 +7496,35 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return (span / 12.0).ceil().clamp(1, 5);
   }
 
+  void toggleCompasTimeSignature() {
+    setCompasTimeSignature(state.compasTimeSignature == '6/8' ? '4/4' : '6/8');
+  }
+
+  void setCompasTimeSignature(String sig) {
+    final targetBeats = sig == '6/8' ? 6 : 4;
+    final updated = state.measures.map((row) {
+      if (row.beats.length == targetBeats) return row;
+      if (row.beats.length < targetBeats) {
+        return MeasureRow(
+          barNumber: row.barNumber,
+          beats: [
+            ...row.beats,
+            for (int i = row.beats.length; i < targetBeats; i++)
+              MeasureBeat(barIndex: row.barNumber - 1, beatIndex: i),
+          ],
+        );
+      }
+      return MeasureRow(
+        barNumber: row.barNumber,
+        beats: row.beats.sublist(0, targetBeats),
+      );
+    }).toList();
+    state = state.copyWith(
+      compasTimeSignature: sig,
+      measures: updated,
+    );
+  }
+
   void setScaleOctaveCount(int count) {
     final maxOct = getMaxScaleOctaves();
     final clamped = count.clamp(1, maxOct);
@@ -8647,10 +8695,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     // Al terminar la secuencia, deja el resaltado armónico del acorde.
     if (!_disposed) {
-      state = state.copyWith(
-        arpeggioActiveButtonId: null,
-        clearArpeggioActiveButton: true,
-      );
+      state = accordionNumber == 1
+          ? state.copyWith(
+              arpeggioActiveButtonId: null,
+              clearArpeggioActiveButton: true,
+            )
+          : state.copyWith(
+              arpeggioActiveButtonId2: null,
+              clearArpeggioActiveButton2: true,
+            );
     }
   }
 
@@ -8671,7 +8724,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   bellows1: BellowsMode.pull,
                 )
               : state.copyWith(
-                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  arpeggioActiveButtonId2: 'a${accordionNumber}_${btn.id}',
                   bellows2: BellowsMode.pull,
                 );
           return;
@@ -8683,7 +8736,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   bellows1: BellowsMode.push,
                 )
               : state.copyWith(
-                  arpeggioActiveButtonId: 'a${accordionNumber}_${btn.id}',
+                  arpeggioActiveButtonId2: 'a${accordionNumber}_${btn.id}',
                   bellows2: BellowsMode.push,
                 );
           return;
