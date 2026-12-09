@@ -499,23 +499,26 @@ class DiapasonWidget extends ConsumerWidget {
         : null;
     // `noteOnlyButton` incluye el MIDI como sufijo (`<id>_<midi>`); el id es
     // único por botón, así se resalta exactamente una posición.
-    final noteOnlyButtonId = noteOnlyButton != null
-        ? noteOnlyButton.substring(0, noteOnlyButton.lastIndexOf('_'))
+    // `noteOnlyButton` incluye el MIDI como sufijo (`<id>_<midi>`); el id es
+    // único por botón, así se resalta exactamente una posición.
+    final noteOnlyButtonId = (noteOnlyButton?.lastIndexOf('_') ?? -1) > 0
+        ? noteOnlyButton!.substring(0, noteOnlyButton.lastIndexOf('_'))
         : null;
-    // La tónica grave se toca en el fuelle que la produce y la muestra en la
-    // octava correcta: se elige la dirección del botón cuyo MIDI es la tónica.
-    BellowsMode noteOnlyBellowsFor(List<TrebleButtonModel> rowButtons) {
-      if (noteOnlyButtonId == null || noteOnlyButton == null) {
-        return BellowsMode.both;
-      }
-      final midi = int.parse(noteOnlyButton.split('_').last);
-      for (final b in rowButtons) {
-        if (b.id != noteOnlyButtonId) continue;
-        if (b.pull == midi && b.push != midi) return BellowsMode.pull;
-        if (b.push == midi && b.pull != midi) return BellowsMode.push;
-      }
-      return BellowsMode.both;
-    }
+    // Fuelle que produce la tónica en el botón resaltado: cuando el botón
+    // contiene la tónica en una sola dirección, el cuerpo se enfrenta a esa
+    // dirección para que la nota teñida sea la de la octava grave elegida
+    // (evita que la tinta marque la otra nota del mismo botón).
+    final noteOnlyBellows = noteOnlyPreview && noteOnlyButton != null
+        ? () {
+            final midi = int.parse(noteOnlyButton.split('_').last);
+            for (final b in buttons) {
+              if (b.id != noteOnlyButtonId) continue;
+              if (b.pull == midi && b.push != midi) return BellowsMode.pull;
+              if (b.push == midi && b.pull != midi) return BellowsMode.push;
+            }
+            return BellowsMode.both;
+          }()
+        : BellowsMode.both;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -546,12 +549,22 @@ class DiapasonWidget extends ConsumerWidget {
             return '$oct' == freeChordOctave;
           }
 
+          // {Q} Solo Nota: solo se tiñe el botón de la tónica grave, y solo en
+          // la dirección del fuelle que produce esa nota.
+          final noteOnlyTint = noteOnlyPreview && noteOnlyButtonId == btn.id;
+          final noteOnlyPull = noteOnlyTint &&
+              (noteOnlyBellows == BellowsMode.pull ||
+                  noteOnlyBellows == BellowsMode.both) &&
+              noteOnlyButton!.endsWith('_${btn.pull}');
+          final noteOnlyPush = noteOnlyTint &&
+              (noteOnlyBellows == BellowsMode.push ||
+                  noteOnlyBellows == BellowsMode.both) &&
+              noteOnlyButton!.endsWith('_${btn.push}');
+
           final isChordPull = isPlayingScale
               ? false
               : (noteOnlyPreview
-                  ? (noteOnlyButtonId == btn.id &&
-                      noteOnlyButton != null &&
-                      noteOnlyButton.endsWith('_${btn.pull}'))
+                  ? noteOnlyPull
                   : (useSecondVoiceTarget
                       ? secondVoiceResolutions.any(
                           (r) =>
@@ -566,9 +579,7 @@ class DiapasonWidget extends ConsumerWidget {
           final isChordPush = isPlayingScale
               ? false
               : (noteOnlyPreview
-                  ? (noteOnlyButtonId == btn.id &&
-                      noteOnlyButton != null &&
-                      noteOnlyButton.endsWith('_${btn.push}'))
+                  ? noteOnlyPush
                   : (useSecondVoiceTarget
                       ? secondVoiceResolutions.any(
                           (r) =>

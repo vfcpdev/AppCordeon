@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:acordeon_flutter/domain/models/accordion_data.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/active_chord_banner_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/diapason_button_widget.dart';
@@ -16,8 +15,8 @@ import 'package:acordeon_flutter/presentation/widgets/diapason_widget.dart';
 ///   grave** disponible, y el resultado es determinista (se repite igual al
 ///   alternar Nota → Acorde → Nota y al repintar el widget).
 void main() {
-  int _lowestRootMidi(int rootPc) {
-    final treble = AccordionData.getTransposedTreble(0);
+  int lowestRootMidi(AccordionSimulatorState state, int rootPc, {int accordion = 1}) {
+    final treble = accordion == 1 ? state.trebleData1 : state.trebleData2;
     int? lowest;
     for (final buttons in treble.values) {
       for (final btn in buttons) {
@@ -30,6 +29,10 @@ void main() {
     return lowest!;
   }
 
+  /// MIDI que el botón teñido está tocando en la dirección resaltada.
+  int tintedMidi(DiapasonButtonWidget b) =>
+      b.isChordPull ? b.pullMidi : b.pushMidi;
+
   test('{P} C {Q} syncNoteOnlyMode(Do): la tónica queda en la octava más grave', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -39,8 +42,14 @@ void main() {
     notifier.setFreeChordType('maj');
 
     // {P}: la tónica existe en el diapasón.
-    final treble = AccordionData.getTransposedTreble(0);
-    expect(notifier.lowestScaleRootMidi(rootPc: 0, trebleData: treble), isNotNull);
+    final state0 = container.read(accordionSimulatorProvider);
+    expect(
+      notifier.lowestScaleRootMidi(
+        rootPc: 0,
+        trebleData: state0.trebleData1,
+      ),
+      isNotNull,
+    );
 
     // {C}: se selecciona la opción Nota.
     notifier.syncNoteOnlyMode(true);
@@ -53,7 +62,7 @@ void main() {
     expect(state.freeChordRoot, 0);
 
     // {Q2}: el botón resaltado es único y corresponde a la tónica más grave.
-    final expectedLowest = _lowestRootMidi(0);
+    final expectedLowest = lowestRootMidi(state, 0);
     final buttonId = notifier.noteOnlyPreviewButton(
       noteOnlyPreview: true,
       accordionNumber: 1,
@@ -118,7 +127,10 @@ void main() {
       notifier.setFreeChordType('maj');
       notifier.syncNoteOnlyMode(true);
 
-      final expected = _lowestRootMidi(rootPc);
+      final expected = lowestRootMidi(
+        container.read(accordionSimulatorProvider),
+        rootPc,
+      );
       final buttonId = notifier.noteOnlyPreviewButton(
         noteOnlyPreview: true,
         accordionNumber: 1,
@@ -191,7 +203,10 @@ void main() {
       notifier.syncNoteOnlyMode(true);
       await tester.pumpAndSettle();
 
-      final expectedLowest = _lowestRootMidi(2);
+      final expectedLowest = lowestRootMidi(
+        container.read(accordionSimulatorProvider),
+        2,
+      );
       List<DiapasonButtonWidget> tinted() => tester
           .widgetList<DiapasonButtonWidget>(find.byType(DiapasonButtonWidget))
           .where((b) => b.isChordPull || b.isChordPush)
@@ -201,7 +216,7 @@ void main() {
       // (Algunas posiciones comparten el mismo MIDI: el botón es el mismo.)
       final tinted1 = tinted();
       expect(
-        tinted1.map((b) => b.pullMidi).toSet(),
+        tinted1.map(tintedMidi).toSet(),
         {expectedLowest},
         reason: 'Solo debe resaltarse la primera nota de la escala, en su octava grave',
       );
@@ -211,7 +226,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
       final tinted2 = tinted();
-      expect(tinted2.map((b) => b.pullMidi).toSet(), tinted1.map((b) => b.pullMidi).toSet());
+      expect(tinted2.map(tintedMidi).toSet(), tinted1.map(tintedMidi).toSet());
 
       // Volver a Acorde restaura el resaltado armónico completo.
       container.read(noteOnlyModeProvider.notifier).setNoteOnly(false);

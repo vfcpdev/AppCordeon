@@ -6930,12 +6930,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Sincroniza el modo Solo Nota / Acorde limpiando o restaurando cualidades y extensiones.
   ///
   /// Tripla de Hoare:
-  /// - {P}: `accordionNumber` ∈ {1, 2}.
+  /// - {P}: `accordionNumber` ∈ {1, 2}; en Nota, la tónica elegida existe en el diapasón.
   /// - {C}: `noteOnly == true` limpia cualidad, extensión y bajo; `noteOnly == false`
   ///   restaura `'maj'` si hay tónica. Si ya estaba en el modo pedido, no muta el estado.
-  /// - {Q}: (1) la cualidad es '' solo en modo Solo Nota; (2) con tónica definida el
-  ///   diapasón muestra exactamente la nota de la tónica en su octava más grave; sin
-  ///   tónica, no hay acorde derivado inconsistente (`freeChordType` queda vacío).
+  /// - {Q}: (1) en Nota, cualidad/extensión/bajo quedan vacíos; (2) la tónica se
+  ///   conserva; (3) con tónica definida, el botón de resaltado es la tónica en su
+  ///   octava más grave. Sin tónica no hay resaltado (evita el resaltado incoherente).
   void syncNoteOnlyMode(bool noteOnly, {int accordionNumber = 1}) {
     require(
       'syncNoteOnlyMode',
@@ -6948,14 +6948,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? state.trebleData1
         : state.trebleData2;
 
-    // {P}: en modo Solo Nota la tónica elegida debe existir en el diapasón
-    // (Nunca se selecciona un acorde inexistente).
+    // {P}: en modo Solo Nota la tónica elegida debe existir en el diapasón.
     require(
       'syncNoteOnlyMode',
       'la tónica elegida existe en el diapasón',
       !noteOnly ||
           freeChordBefore.root < 0 ||
-          lowestScaleRootMidi(rootPc: freeChordBefore.root, trebleData: trebleData) !=
+          lowestScaleRootMidi(
+                rootPc: freeChordBefore.root,
+                trebleData: trebleData,
+              ) !=
               null,
     );
 
@@ -6975,10 +6977,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     if (!noteOnly) return;
 
-    // {Q}: con tónica definida, existe botón único para la tónica en su octava
-    // más grave, y la nota resaltada coincide con esa tónica.
+    // {Q}: con tónica definida, el botón resaltado es la tónica más grave.
     if (fc.root >= 0) {
-      final lowest = lowestScaleRootMidi(rootPc: fc.root, trebleData: trebleData);
+      final lowest = lowestScaleRootMidi(
+        rootPc: fc.root,
+        trebleData: trebleData,
+      );
       final buttonId = lowestRootButtonFor(
         rootPc: fc.root,
         trebleData: trebleData,
