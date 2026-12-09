@@ -37,6 +37,9 @@ void main() {
   );
 
   Key scaleToggleKey(int n) => ValueKey('scale_mode_toggle_$n');
+  Key playModeToggleKey(int n) => ValueKey('free_chord_mode_toggle_$n');
+  Key playModeNKey(int n) => ValueKey('free_chord_mode_n_$n');
+  Key playModeAKey(int n) => ValueKey('free_chord_mode_a_$n');
   Key scaleOctaveKey(int n) => ValueKey('scale_octave_dropdown_$n');
   Key scalePlayKey(int n) => ValueKey('scale_octave_btn_$n');
   Key playKey(int n) => ValueKey('free_chord_play_btn_$n');
@@ -271,61 +274,65 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('El toggle de escala está a la izquierda de Play y el combo debajo', (tester) async {
+    testWidgets('El toggle Nota/Acorde (N/A) está dentro de Play y el combo de octavas a su izquierda', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpGrid(tester, container);
 
-      final toggle = find.byKey(scaleToggleKey(1));
+      // Los controles duplicados de Nota/Acorde ya no existen.
+      expect(find.byKey(scaleToggleKey(1)), findsNothing);
+      expect(find.byType(SegmentedButton<bool>), findsNothing);
+
       final octaves = find.byKey(scaleOctaveKey(1));
       final play = find.byKey(playKey(1));
-      expect(toggle, findsOneWidget);
+      final modeToggle = find.byKey(playModeToggleKey(1));
+      final modeN = find.byKey(playModeNKey(1));
+      final modeA = find.byKey(playModeAKey(1));
       expect(octaves, findsOneWidget);
       expect(play, findsOneWidget);
+      expect(modeToggle, findsOneWidget);
+      expect(modeN, findsOneWidget);
+      expect(modeA, findsOneWidget);
 
-      // {Q}: toggle a la izquierda de Play.
+      // {Q}: combo de octavas a la izquierda de Play.
       expect(
-        tester.getTopLeft(toggle).dx,
+        tester.getTopLeft(octaves).dx,
         lessThan(tester.getTopLeft(play).dx),
       );
-      // {Q}: mismo alto que Play (misma fila) y combo debajo.
+      // {Q}: toggle N/A dentro de Play (arriba de Play).
       expect(
-        (tester.getTopLeft(toggle).dy - tester.getTopLeft(play).dy).abs(),
-        lessThan(16.0),
-      );
-
-      // {Q}: combo de octavas justo debajo del toggle.
-      expect(
-        tester.getTopLeft(octaves).dy,
-        greaterThan(tester.getBottomLeft(toggle).dy),
-      );
-      expect(
-        (tester.getTopLeft(octaves).dx - tester.getTopLeft(toggle).dx).abs(),
-        lessThan(10.0),
+        tester.getTopLeft(modeToggle).dy,
+        lessThan(tester.getTopLeft(play).dy),
       );
     });
 
-    testWidgets('{P} Acorde C tocar toggle {Q} Nota y viceversa', (tester) async {
+    testWidgets('{P} Acorde C tocar N/A en Play {Q} Nota y viceversa', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await pumpGrid(tester, container);
 
       expect(container.read(noteOnlyModeProvider), isFalse);
-      expect(find.text('Acorde'), findsWidgets);
 
-      await tester.tap(find.byKey(scaleToggleKey(1)));
+      // Tocar N activa Solo Nota y limpia la cualidad del acorde.
+      await tester.tap(find.byKey(playModeNKey(1)));
       await tester.pumpAndSettle();
 
       expect(container.read(noteOnlyModeProvider), isTrue);
-      expect(
-        find.descendant(
-          of: find.byKey(scaleToggleKey(1)),
-          matching: find.text('Nota'),
-        ),
-        findsOneWidget,
-      );
+      expect(container.read(accordionSimulatorProvider).freeChordType, isEmpty);
 
-      await tester.tap(find.byKey(scaleToggleKey(1)));
+      // Tocar A restaura modo Acorde ('maj').
+      await tester.tap(find.byKey(playModeAKey(1)));
+      await tester.pumpAndSettle();
+
+      expect(container.read(noteOnlyModeProvider), isFalse);
+      expect(container.read(accordionSimulatorProvider).freeChordType, 'maj');
+
+      // Tocar el toggle completo alterna entre Nota y Acorde.
+      await tester.tap(find.byKey(playModeToggleKey(1)));
+      await tester.pumpAndSettle();
+      expect(container.read(noteOnlyModeProvider), isTrue);
+
+      await tester.tap(find.byKey(playModeToggleKey(1)));
       await tester.pumpAndSettle();
       expect(container.read(noteOnlyModeProvider), isFalse);
     });

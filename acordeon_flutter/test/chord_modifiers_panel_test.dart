@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Extensión y Bajo (/) están en ventana no modal ligada al botón a la izquierda de Nota/Acorde', (tester) async {
+  testWidgets('Extensión y Bajo (/) están en ventana no modal ligada al botón en el banner y Nota/Acorde ya no está duplicado', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
@@ -31,15 +31,11 @@ void main() {
     expect(find.text('Extensión'), findsNothing);
     expect(find.text('Bajo (/)'), findsNothing);
 
-    // El botón toggle está a la izquierda de Nota / Acorde
+    // El botón toggle está presente y Nota / Acorde ya no aparece duplicado en el banner
     final toggleBtn = find.byKey(const ValueKey('chord_modifiers_toggle_btn_1'));
-    final notaText = find.text('Nota');
     expect(toggleBtn, findsOneWidget);
-    expect(notaText, findsOneWidget);
-    expect(
-      tester.getTopLeft(toggleBtn).dx < tester.getTopLeft(notaText).dx,
-      isTrue,
-    );
+    expect(find.text('Nota'), findsNothing);
+    expect(find.text('Acorde'), findsNothing);
 
     // Al pulsar el botón se abre la ventana no modal con todos los botones
     await tester.tap(toggleBtn);

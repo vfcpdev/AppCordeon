@@ -701,25 +701,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                // Toggle de escala (Nota / Acorde) a la izquierda de Play,
-                                // con el combo de octavas justo debajo.
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    _ScaleModeToggle(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    _ScaleOctaveCombo(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                  ],
+                                // Combo de octavas a la izquierda de Play.
+                                _ScaleOctaveCombo(
+                                  accordionNumber: widget.accordionNumber,
                                 ),
                                 const SizedBox(width: 4),
 
-                                // 0. Play Acorde Libre con toggle interno N (Nota/Bloque)
-                                //    y A (Arpegio). El botón ARP separado ya no existe.
+                                // 0. Play Acorde Libre con toggle interno N (Nota)
+                                //    y A (Acorde).
                                 _FreeChordPlayButton(
                                   accordionNumber: widget.accordionNumber,
                                 ),
@@ -4068,69 +4057,6 @@ class _CompasAudioTransportBar extends ConsumerWidget {
   }
 }
 
-/// Toggle de la escala: alterna entre reproducir la escala nota por nota
-/// ("Nota") o por acordes ("Acorde").
-///
-/// Tripla de Hoare:
-/// - {P}: el estado global expone `noteOnlyModeProvider`.
-/// - {C}: un toque alterna el modo.
-/// - {Q}: el modo global queda invertido y la etiqueta/color lo refleja.
-class _ScaleModeToggle extends ConsumerWidget {
-  final int accordionNumber;
-
-  const _ScaleModeToggle({required this.accordionNumber});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isNote = ref.watch(noteOnlyModeProvider);
-    final accent = isNote ? const Color(0xFF0284C7) : const Color(0xFF7C3AED);
-    return Tooltip(
-      message: isNote
-          ? 'Escala en Nota (toca la nota y desactiva el acorde)'
-          : 'Escala en Acorde (toca el acorde completo)',
-      child: GestureDetector(
-        key: ValueKey('scale_mode_toggle_$accordionNumber'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          final next = !isNote;
-          ref.read(noteOnlyModeProvider.notifier).setNoteOnly(next);
-          ref
-              .read(accordionSimulatorProvider.notifier)
-              .syncNoteOnlyMode(next, accordionNumber: accordionNumber);
-        },
-        child: Container(
-          height: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: accent, width: 0.8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FaIcon(
-                isNote ? FontAwesomeIcons.music : FontAwesomeIcons.layerGroup,
-                size: 8.5,
-                color: accent,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                isNote ? 'Nota' : 'Acorde',
-                style: TextStyle(
-                  fontSize: 9.0,
-                  fontWeight: FontWeight.w800,
-                  color: accent,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Combo de octavas disponibles para la escala de la nota/acorde seleccionado.
 ///
 /// {P}: `getMaxScaleOctaves()` >= 1 para la tónica actual.
@@ -4201,16 +4127,16 @@ class _ScaleOctaveCombo extends ConsumerWidget {
 
 /// Botón de Play del Acorde Libre con **toggle interno N / A**.
 ///
-/// - **N (Nota)**: reproduce el acorde en bloque (`playFreeChord`).
-/// - **A (Arpegio)**: reproduce la secuencia nota por nota (`arpeggioFreeChord`),
-///   resaltando cada botón de la secuencia y mostrando el fuelle del acorde.
+/// - **N (Nota)**: activa modo Solo Nota (`noteOnlyModeProvider = true`) y
+///   reproduce únicamente la tónica en su octava más grave.
+/// - **A (Acorde)**: activa modo Acorde (`noteOnlyModeProvider = false`) y
+///   reproduce el acorde completo (bloque o arpegio según `freeChordMode`).
 ///
 /// Tripla de Hoare:
 /// - {P}: `accordionNumber` ∈ {1, 2}.
-/// - {C}: tocar **N/A** cambia `freeChordMode` a `harmonic`/`melodic`; tocar
-///   **Play** ejecuta la reproducción correspondiente al modo elegido.
-/// - {Q}: `freeChordModeFor(n)` refleja el modo y Play siempre envía el modo
-///   elegido (N → bloque, A → arpegio).
+/// - {C}: tocar **N/A** cambia `noteOnlyModeProvider` y sincroniza el constructor
+///   (`syncNoteOnlyMode`); tocar **Play** ejecuta la reproducción acorde al modo.
+/// - {Q}: `noteOnlyModeProvider` refleja el modo elegido (N → Solo Nota, A → Acorde).
 class _FreeChordPlayButton extends ConsumerWidget {
   final int accordionNumber;
 
@@ -4219,6 +4145,7 @@ class _FreeChordPlayButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final mode = ref.watch(
       accordionSimulatorProvider.select(
         (s) => s.freeChordModeFor(accordionNumber),
@@ -4231,13 +4158,18 @@ class _FreeChordPlayButton extends ConsumerWidget {
       ),
     );
 
+    void setNoteOnlyMode(bool noteOnly) {
+      ref.read(noteOnlyModeProvider.notifier).setNoteOnly(noteOnly);
+      notifier.syncNoteOnlyMode(noteOnly, accordionNumber: accordionNumber);
+    }
+
     final size = AudioTransportConstants.loadAudioButtonSize;
-    final accent = isMelodic ? const Color(0xFF059669) : const Color(0xFF0284C7);
+    final accent = isNoteOnly ? const Color(0xFF0284C7) : const Color(0xFF059669);
 
     return Tooltip(
-      message: isMelodic
-          ? 'Reproducir Arpegio (A) · el toggle N/A vuelve a Nota (bloque)'
-          : 'Reproducir Acorde en bloque (N) · el toggle N/A cambia a Arpegio',
+      message: isNoteOnly
+          ? 'Modo Nota (N): reproducir nota · cambia a A para Acorde'
+          : 'Modo Acorde (A): reproducir acorde · cambia a N para Nota',
       child: Container(
         width: size,
         height: size,
@@ -4246,8 +4178,8 @@ class _FreeChordPlayButton extends ConsumerWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isFixed
-                ? (isMelodic ? const Color(0xFF34D399) : const Color(0xFF38BDF8))
-                : (isMelodic ? const Color(0xFF047857) : const Color(0xFF0369A1)),
+                ? (isNoteOnly ? const Color(0xFF38BDF8) : const Color(0xFF34D399))
+                : (isNoteOnly ? const Color(0xFF0369A1) : const Color(0xFF047857)),
             width: isFixed ? 2.0 : 0.8,
           ),
         ),
@@ -4260,10 +4192,7 @@ class _FreeChordPlayButton extends ConsumerWidget {
               child: InkWell(
                 key: ValueKey('free_chord_mode_toggle_$accordionNumber'),
                 borderRadius: BorderRadius.circular(4),
-                onTap: () => notifier.setFreeChordModeFor(
-                  accordionNumber,
-                  isMelodic ? 'harmonic' : 'melodic',
-                ),
+                onTap: () => setNoteOnlyMode(!isNoteOnly),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                   decoration: BoxDecoration(
@@ -4275,21 +4204,15 @@ class _FreeChordPlayButton extends ConsumerWidget {
                     children: [
                       _ModeLetter(
                         letter: 'N',
-                        active: !isMelodic,
-                        onTap: () => notifier.setFreeChordModeFor(
-                          accordionNumber,
-                          'harmonic',
-                        ),
+                        active: isNoteOnly,
+                        onTap: () => setNoteOnlyMode(true),
                         key: ValueKey('free_chord_mode_n_$accordionNumber'),
                       ),
                       const SizedBox(width: 2),
                       _ModeLetter(
                         letter: 'A',
-                        active: isMelodic,
-                        onTap: () => notifier.setFreeChordModeFor(
-                          accordionNumber,
-                          'melodic',
-                        ),
+                        active: !isNoteOnly,
+                        onTap: () => setNoteOnlyMode(false),
                         key: ValueKey('free_chord_mode_a_$accordionNumber'),
                       ),
                     ],
@@ -4303,7 +4226,7 @@ class _FreeChordPlayButton extends ConsumerWidget {
                 key: ValueKey('free_chord_play_btn_$accordionNumber'),
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
-                  if (isMelodic) {
+                  if (!isNoteOnly && isMelodic) {
                     notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
                   } else {
                     notifier.playFreeChord(accordionNumber: accordionNumber);

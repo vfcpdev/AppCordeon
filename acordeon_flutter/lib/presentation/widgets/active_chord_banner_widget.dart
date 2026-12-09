@@ -56,6 +56,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
     final fc = state.freeChordFor(accordionNumber);
     final isIndA2 = accordionNumber == 2 && state.isIndependentA2Active;
     final isFixed = state.isFreeChordFixedFor(accordionNumber);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
 
     String chordLabel = customChord ?? '';
     Set<int>? overridePcs;
@@ -124,6 +125,13 @@ class ActiveChordBannerWidget extends ConsumerWidget {
         chordLabel = formattedCompasChord;
       } else if (formattedFreeChord.isNotEmpty) {
         chordLabel = formattedFreeChord;
+        if (isNoteOnly &&
+            fc.root >= 0 &&
+            fc.type.isEmpty &&
+            fc.fourth.isEmpty &&
+            fc.bass.isEmpty) {
+          overridePcs ??= {fc.root % 12};
+        }
       } else if (formattedDetectedChord.isNotEmpty) {
         chordLabel = formattedDetectedChord;
       } else if (!isIndA2 &&
@@ -144,9 +152,6 @@ class ActiveChordBannerWidget extends ConsumerWidget {
       5 => 'five',
       _ => state.freeChordScaleHarmonicMode,
     };
-
-    final isNoteOnly = ref.watch(noteOnlyModeProvider);
-    final noteOnlyCtrl = ref.read(noteOnlyModeProvider.notifier);
 
     return Container(
       constraints: BoxConstraints(minHeight: height > 34.0 ? height : 34.0),
@@ -201,35 +206,6 @@ class ActiveChordBannerWidget extends ConsumerWidget {
               hasActiveModifiers:
                   (fc.fourth.isNotEmpty && fc.fourth != 'none') ||
                   (fc.bass.isNotEmpty && fc.bass != 'none'),
-            ),
-            const SizedBox(width: 4),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment<bool>(value: true, label: Text('Nota')),
-                ButtonSegment<bool>(value: false, label: Text('Acorde')),
-              ],
-              selected: {isNoteOnly},
-              onSelectionChanged: (selection) {
-                if (selection.isNotEmpty) {
-                  final nextNoteOnly = selection.first;
-                  noteOnlyCtrl.setNoteOnly(nextNoteOnly);
-                  ref
-                      .read(accordionSimulatorProvider.notifier)
-                      .syncNoteOnlyMode(
-                        nextNoteOnly,
-                        accordionNumber: accordionNumber,
-                      );
-                }
-              },
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
-                selectedBackgroundColor: context.palette.tintGreenText.withValues(alpha: 0.15),
-                selectedForegroundColor: context.palette.tintGreenText,
-              ),
             ),
           ],
         ],

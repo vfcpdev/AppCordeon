@@ -8496,6 +8496,60 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
     final bool useTransposeFromA1 =
         accordionNumber == 2 && state.isTransposeA2Active;
+    final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
+    final sourceFc = state.freeChordFor(sourceAcc);
+    final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
+    final isFixed = state.isFreeChordFixedFor(sourceAcc);
+    final compasOverrides = !isIndA2 &&
+        state.syncDiapason &&
+        !isFixed &&
+        !sourceFc.isBeingEdited &&
+        state.activeCompasChord.isNotEmpty;
+    if (!state.detectorMode &&
+        !state.isPlayingScale &&
+        !compasOverrides &&
+        sourceFc.root >= 0 &&
+        sourceFc.type.isEmpty &&
+        sourceFc.fourth.isEmpty &&
+        sourceFc.bass.isEmpty) {
+      if (useTransposeFromA1) {
+        final btnStr = lowestRootButtonFor(
+          rootPc: sourceFc.root,
+          trebleData: state.trebleData1,
+        );
+        if (btnStr != null) {
+          final parts = btnStr.split('_');
+          final baseId = parts.first;
+          final midiA1 = int.tryParse(parts.last);
+          BellowsMode? dir;
+          for (final row in state.trebleData1.values) {
+            for (final b in row) {
+              if (b.id == baseId && midiA1 != null) {
+                dir = b.pull == midiA1 ? BellowsMode.pull : BellowsMode.push;
+                break;
+              }
+            }
+          }
+          if (dir != null) {
+            for (final row in state.trebleData2.values) {
+              for (final b in row) {
+                if (b.id == baseId) {
+                  return [dir == BellowsMode.push ? b.push : b.pull];
+                }
+              }
+            }
+          }
+        }
+      } else {
+        final trebleData =
+            accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+        final lowest = lowestScaleRootMidi(
+          rootPc: sourceFc.root,
+          trebleData: trebleData,
+        );
+        if (lowest != null) return [lowest];
+      }
+    }
     final activeVoicing = _resolveActiveVoicingFromState(
       useTransposeFromA1 ? 1 : accordionNumber,
     );
