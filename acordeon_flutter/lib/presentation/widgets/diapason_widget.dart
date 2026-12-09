@@ -499,8 +499,6 @@ class DiapasonWidget extends ConsumerWidget {
         : null;
     // `noteOnlyButton` incluye el MIDI como sufijo (`<id>_<midi>`); el id es
     // único por botón, así se resalta exactamente una posición.
-    // `noteOnlyButton` incluye el MIDI como sufijo (`<id>_<midi>`); el id es
-    // único por botón, así se resalta exactamente una posición.
     final noteOnlyButtonId = (noteOnlyButton?.lastIndexOf('_') ?? -1) > 0
         ? noteOnlyButton!.substring(0, noteOnlyButton.lastIndexOf('_'))
         : null;
