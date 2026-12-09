@@ -884,6 +884,164 @@ class _SyncLinkTile extends StatelessWidget {
   }
 }
 
+/// Selector de los tres modos de vínculo entre Diapasón 1 y Diapasón 2.
+///
+/// El modo activo se muestra como una opción de radio; al elegir otro modo se
+/// aplica de inmediato en el controlador y se corta el audio sobrante del modo
+/// anterior cuando corresponde.
+class _AccordionSyncModeSelector extends StatelessWidget {
+  final AccordionSyncMode mode;
+  final ValueChanged<AccordionSyncMode> onChanged;
+
+  const _AccordionSyncModeSelector({
+    required this.mode,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = mode != AccordionSyncMode.independencia;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: linked ? const Color(0xFF7DD3FC) : context.palette.borderSubtle,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              FaIcon(
+                linked ? FontAwesomeIcons.link : FontAwesomeIcons.linkSlash,
+                size: 12,
+                color: linked
+                    ? const Color(0xFF0284C7)
+                    : context.palette.textFaint,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Sincronizar Acordeones',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: linked
+                        ? context.palette.textPrimary
+                        : context.palette.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _SyncModeOptionTile(
+            tileKey: const ValueKey('sync_accordions_mode_traslacion'),
+            title: 'Traslación',
+            subtitle: 'Mismos botones; D2 suena con su afinación',
+            selected: mode == AccordionSyncMode.traslacion,
+            onTap: () => onChanged(AccordionSyncMode.traslacion),
+          ),
+          const SizedBox(height: 4),
+          _SyncModeOptionTile(
+            tileKey: const ValueKey('sync_accordions_mode_replica'),
+            title: 'Réplica',
+            subtitle: 'D2 reproduce el mismo acorde de D1',
+            selected: mode == AccordionSyncMode.replica,
+            onTap: () => onChanged(AccordionSyncMode.replica),
+          ),
+          const SizedBox(height: 4),
+          _SyncModeOptionTile(
+            tileKey: const ValueKey('sync_accordions_mode_independencia'),
+            title: 'Independencia',
+            subtitle: 'Cada diapasón construye su propio acorde',
+            selected: mode == AccordionSyncMode.independencia,
+            onTap: () => onChanged(AccordionSyncMode.independencia),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opción de radio compacta para el selector de vínculo entre diapasones.
+class _SyncModeOptionTile extends StatelessWidget {
+  final Key tileKey;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SyncModeOptionTile({
+    required this.tileKey,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: tileKey,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? context.palette.tintBlue : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: selected ? const Color(0xFF7DD3FC) : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          children: [
+            FaIcon(
+              selected ? FontAwesomeIcons.circleDot : FontAwesomeIcons.circle,
+              size: 11,
+              color: selected
+                  ? const Color(0xFF0284C7)
+                  : context.palette.textFaint,
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: selected
+                          ? context.palette.textPrimary
+                          : context.palette.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 9,
+                      height: 1.1,
+                      color: context.palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Widget de Marquesina suave para texto en desplazamiento continuo o rebote.
 class _MarqueeText extends StatefulWidget {
   final String text;

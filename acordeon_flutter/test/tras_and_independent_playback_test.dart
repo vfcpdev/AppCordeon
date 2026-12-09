@@ -3,6 +3,7 @@ import 'package:acordeon_flutter/core/audio/audio_engine_bridge.dart';
 import 'package:acordeon_flutter/core/audio/audio_file_player.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
+import 'package:acordeon_flutter/domain/models/diapason_state.dart';
 import 'package:acordeon_flutter/domain/theory/hilera_scale_quantizer.dart';
 import 'package:acordeon_flutter/domain/theory/second_voice_engine.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
@@ -265,6 +266,82 @@ void main() {
     expect(spy.notesOn.map((m) => m % 12).toSet(), {7, 10, 2});
   });
 
+  test(
+    'setAccordionSyncMode alterna Traslación, Réplica e Independencia de forma idempotente',
+    () {
+      SharedPreferences.setMockInitialValues({});
+      final spy = _SpyAudioEngine();
+      final container = ProviderContainer(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.replica);
+
+      notifier.setAccordionSyncMode(AccordionSyncMode.traslacion);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.traslacion);
+      expect(state.isTransposeA2Active, isTrue);
+      expect(state.isIndependentA2Active, isFalse);
+
+      // Idempotente: repetir Traslación no alterna el estado.
+      notifier.setAccordionSyncMode(AccordionSyncMode.traslacion);
+      expect(
+        container.read(accordionSimulatorProvider).isTransposeA2Active,
+        isTrue,
+      );
+
+      // Con Traslación activa, presionar en D1 agrega la tecla en D2.
+      final btn = state.trebleData1.values.first.first;
+      notifier.pressButton(btn.id, btn.push);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.activeButtons.any((b) => b.startsWith('a2_')), isTrue);
+
+      notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.independencia);
+      expect(state.isIndependentA2Active, isTrue);
+      expect(state.isTransposeA2Active, isFalse);
+      // Salir de Traslación retira las teclas que había proyectado en D2.
+      expect(state.activeButtons.any((b) => b.startsWith('a2_')), isFalse);
+      expect(spy.notesOff, isNotEmpty);
+
+      notifier.setAccordionSyncMode(AccordionSyncMode.replica);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.replica);
+      expect(state.isIndependentA2Active, isFalse);
+      expect(state.isTransposeA2Active, isFalse);
+    },
+  );
+
+  test(
+    'setAllSyncLinks activa Réplica con Todo y libera a Independencia con Libre',
+    () {
+      SharedPreferences.setMockInitialValues({});
+      final spy = _SpyAudioEngine();
+      final container = ProviderContainer(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.setAllSyncLinks(false);
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.independencia);
+      expect(state.syncDiapason, isFalse);
+      expect(state.isTransposeA2Active, isFalse);
+
+      notifier.setAllSyncLinks(true);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.accordionSyncMode, AccordionSyncMode.replica);
+      expect(state.syncDiapason, isTrue);
+      expect(state.isTransposeA2Active, isFalse);
+      expect(state.isIndependentA2Active, isFalse);
+    },
+  );
+
   testWidgets('TonicNotesMatrixWidget del Acordeón 2 edita su propio acorde en modo Ind sin alterar A1', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
@@ -499,12 +576,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('sync_link_accordions')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('sync_accordions_mode_traslacion')),
+      findsOneWidget,
+    );
     expect(find.text('Sincronizar Acordeones'), findsOneWidget);
+    expect(find.text('Traslación'), findsOneWidget);
+    expect(find.text('Réplica'), findsOneWidget);
+    expect(find.text('Independencia'), findsOneWidget);
     expect(find.byKey(const ValueKey('sync_link_dual_audio')), findsOneWidget);
     expect(find.text('Sincronizar Audios'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('sync_link_accordions')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('sync_accordions_mode_traslacion')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('sync_accordions_mode_traslacion')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('sync_link_dual_audio')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sync_link_dual_audio')));
     await tester.pumpAndSettle();
