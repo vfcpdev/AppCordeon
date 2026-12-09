@@ -701,6 +701,23 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                // Toggle de escala (Nota / Acorde) a la izquierda de Play,
+                                // con el combo de octavas justo debajo.
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _ScaleModeToggle(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    _ScaleOctaveCombo(
+                                      accordionNumber: widget.accordionNumber,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(width: 4),
+
                                 // 0a. Play Acorde Libre (bloque; mutuamente excluyente con ARP, independiente por diapasón)
                                 Tooltip(
                                   message: 'Reproducir Acorde (Bloque)',
@@ -1210,22 +1227,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Toggle de la escala: activa/desactiva la nota (Nota) o
-                            // el acorde completo (Acorde) durante la escala.
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _ScaleModeToggle(
-                                  accordionNumber: widget.accordionNumber,
-                                ),
-                                const SizedBox(height: 4),
-                                _ScaleOctaveCombo(
-                                  accordionNumber: widget.accordionNumber,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(width: 6),
                             Tooltip(
                               message: state.isPlayingScale &&
                                       !state.isScaleFullRange

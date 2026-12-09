@@ -288,8 +288,13 @@ void main() {
         tester.getTopLeft(toggle).dx,
         lessThan(tester.getTopLeft(play).dx),
       );
+      // {Q}: mismo alto que Play (misma fila) y combo debajo.
+      expect(
+        (tester.getTopLeft(toggle).dy - tester.getTopLeft(play).dy).abs(),
+        lessThan(16.0),
+      );
 
-      // {Q}: combo de octavas justo debajo del toggle (misma columna).
+      // {Q}: combo de octavas justo debajo del toggle.
       expect(
         tester.getTopLeft(octaves).dy,
         greaterThan(tester.getBottomLeft(toggle).dy),
