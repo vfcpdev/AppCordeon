@@ -32,6 +32,8 @@ class FreeChordPlaybackCoordinator with HoareContract {
 
   AudioEngine get _audioBridge => _readAudio();
 
+  final List<Timer> _highlightTimers = [];
+
   /// Delegación: los setters de configuración siguen viviendo en el notifier
   /// principal (mutan estado), pero la reproducción y el resaltado se extraen.
   void playFreeChord({required bool arpeggio, Duration highlight = Duration.zero}) {
@@ -190,11 +192,24 @@ class FreeChordPlaybackCoordinator with HoareContract {
       ..addAll(matchingButtonIds);
     _state = _state.copyWith(activeButtons: next);
 
-    Future.delayed(duration, () {
-      final remaining = Set<String>.from(_state.activeButtons)
-        ..removeAll(matchingButtonIds);
-      _state = _state.copyWith(activeButtons: remaining);
-    });
+    // Timer cancelable: evita timers pendientes en tests y escrituras tras
+    // desecho del provider.
+    _highlightTimers.removeWhere((t) => !t.isActive);
+    _highlightTimers.add(
+      Timer(duration, () {
+        final remaining = Set<String>.from(_state.activeButtons)
+          ..removeAll(matchingButtonIds);
+        _state = _state.copyWith(activeButtons: remaining);
+      }),
+    );
+  }
+
+  /// Cancela todos los resaltados diferidos pendientes.
+  void dispose() {
+    for (final t in _highlightTimers) {
+      t.cancel();
+    }
+    _highlightTimers.clear();
   }
 
   /// Conversión pública reutilizable MIDI → frecuencia (delegación teórica).
