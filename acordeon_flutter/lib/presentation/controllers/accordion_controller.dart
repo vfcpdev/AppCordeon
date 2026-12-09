@@ -1386,6 +1386,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _audioAnalysisController = const AccordionAudioAnalysisController();
     ref.onDispose(() {
       _disposed = true;
+      _freeChordCoordinator.dispose();
       _transportController.dispose();
       _playbackTimer?.cancel();
       _audio2Timer?.cancel();
