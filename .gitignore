@@ -26,3 +26,6 @@ Cargo.lock
 # Temporales
 tmp/
 .cache/
+
+# CMake (build de IDE/CMake Tools en la raíz; Flutter usa acordeon_flutter/build)
+/build/
