@@ -1,7 +1,12 @@
 {
   "java.compile.nullAnalysis.mode": "automatic",
   "java.configuration.updateBuildConfiguration": "interactive",
-  "CodeGPT.apiKey": "CodeGPT Plus Beta",
+  "CodeGPT.apiKey": "CodeGPT Plus",
   "cmake.sourceDirectory": "${workspaceFolder}/acordeon_flutter/windows",
-  "cmake.platform": "x64"
+  "cmake.platform": "x64",
+  "cmake.toolset": "host=x64",
+  "cmake.configureOnOpen": false,
+  "cmake.configureSettings": {
+    "FLUTTER_TARGET_PLATFORM": "windows-x64"
+  }
 }
