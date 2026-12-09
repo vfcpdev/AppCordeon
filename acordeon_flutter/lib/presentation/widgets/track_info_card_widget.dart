@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../core/constants/audio_transport_constants.dart';
 import '../../domain/models/audio_analysis_models.dart';
+import '../../domain/models/diapason_state.dart';
 import '../../domain/theory/hilera_scale_quantizer.dart';
 import '../controllers/accordion_controller.dart';
 import 'second_voice_panel.dart';
@@ -610,116 +611,121 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
           builder: (context, ref, _) {
             final s = ref.watch(accordionSimulatorProvider);
             final n = ref.read(accordionSimulatorProvider.notifier);
-            return SizedBox(
-              width: 270,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (MediaQuery.sizeOf(context).height * 0.6)
+                    .clamp(240.0, 480.0),
+              ),
+              child: SingleChildScrollView(
+                primary: false,
+                child: SizedBox(
+                  width: 270,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      FaIcon(
-                        FontAwesomeIcons.link,
-                        size: 11,
-                        color: context.palette.tintBlueText,
+                      Row(
+                        children: [
+                          FaIcon(
+                            FontAwesomeIcons.link,
+                            size: 11,
+                            color: context.palette.tintBlueText,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Sincronización',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                color: context.palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            key: const ValueKey('sync_all_on_btn'),
+                            onPressed: () => n.setAllSyncLinks(true),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              'Todo',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.palette.tintGreenText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          TextButton(
+                            key: const ValueKey('sync_all_off_btn'),
+                            onPressed: () => n.setAllSyncLinks(false),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              'Libre',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.palette.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Sincronización',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: context.palette.textPrimary,
-                          ),
-                        ),
+                      Divider(height: 12, color: context.palette.borderSubtle),
+                      _SyncLinkTile(
+                        tileKey: const ValueKey('sync_link_song_compas'),
+                        title: 'Canción ↔ Compás',
+                        subtitle: 'El audio y el compás avanzan juntos',
+                        value: s.isAudioCoupled,
+                        onTap: n.toggleAudioCoupling,
                       ),
-                      TextButton(
-                        key: const ValueKey('sync_all_on_btn'),
-                        onPressed: () => n.setAllSyncLinks(true),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'Todo',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: context.palette.tintGreenText,
-                          ),
-                        ),
+                      const SizedBox(height: 6),
+                      _SyncLinkTile(
+                        tileKey: const ValueKey('sync_link_compas_diapason'),
+                        title: 'Compás ↔ Diapasón',
+                        subtitle: 'El diapasón muestra los acordes del compás',
+                        value: s.syncDiapason,
+                        onTap: n.toggleSyncDiapason,
                       ),
-                      const SizedBox(width: 2),
-                      TextButton(
-                        key: const ValueKey('sync_all_off_btn'),
-                        onPressed: () => n.setAllSyncLinks(false),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          'Libre',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            color: context.palette.textMuted,
-                          ),
-                        ),
+                      const SizedBox(height: 6),
+                      _SyncLinkTile(
+                        tileKey: const ValueKey('sync_link_bass_compas_song'),
+                        title: 'Bajos ↔ Compás / Canción',
+                        subtitle: 'Los bajos siguen el tempo del compás y audio',
+                        value: s.isBassBpmSyncedWithCompas,
+                        onTap: n.toggleBassBpmSyncWithCompas,
+                      ),
+                      const SizedBox(height: 6),
+                      _AccordionSyncModeSelector(
+                        mode: s.accordionSyncMode,
+                        onChanged: n.setAccordionSyncMode,
+                      ),
+                      const SizedBox(height: 6),
+                      _SyncLinkTile(
+                        tileKey: const ValueKey('sync_link_dual_audio'),
+                        title: 'Sincronizar Audios',
+                        subtitle:
+                            'Al reproducir en un acordeón, reproduce también el otro',
+                        value: s.isDualAudioSynced,
+                        onTap: n.toggleDualAudioSync,
                       ),
                     ],
                   ),
-                  Divider(height: 12, color: context.palette.borderSubtle),
-                  _SyncLinkTile(
-                    tileKey: const ValueKey('sync_link_song_compas'),
-                    title: 'Canción ↔ Compás',
-                    subtitle: 'El audio y el compás avanzan juntos',
-                    value: s.isAudioCoupled,
-                    onTap: n.toggleAudioCoupling,
-                  ),
-                  const SizedBox(height: 6),
-                  _SyncLinkTile(
-                    tileKey: const ValueKey('sync_link_compas_diapason'),
-                    title: 'Compás ↔ Diapasón',
-                    subtitle: 'El diapasón muestra los acordes del compás',
-                    value: s.syncDiapason,
-                    onTap: n.toggleSyncDiapason,
-                  ),
-                  const SizedBox(height: 6),
-                  _SyncLinkTile(
-                    tileKey: const ValueKey('sync_link_bass_compas_song'),
-                    title: 'Bajos ↔ Compás / Canción',
-                    subtitle: 'Los bajos siguen el tempo del compás y audio',
-                    value: s.isBassBpmSyncedWithCompas,
-                    onTap: n.toggleBassBpmSyncWithCompas,
-                  ),
-                  const SizedBox(height: 6),
-                  _SyncLinkTile(
-                    tileKey: const ValueKey('sync_link_accordions'),
-                    title: 'Sincronizar Acordeones',
-                    subtitle:
-                        'Proyecta los botones y fuelle del Diapasón 1 en el 2',
-                    value: s.isTransposeA2Active,
-                    onTap: n.toggleTransposeA2,
-                  ),
-                  const SizedBox(height: 6),
-                  _SyncLinkTile(
-                    tileKey: const ValueKey('sync_link_dual_audio'),
-                    title: 'Sincronizar Audios',
-                    subtitle:
-                        'Al reproducir en un acordeón, reproduce también el otro',
-                    value: s.isDualAudioSynced,
-                    onTap: n.toggleDualAudioSync,
-                  ),
-                ],
+                ),
               ),
             );
           },
