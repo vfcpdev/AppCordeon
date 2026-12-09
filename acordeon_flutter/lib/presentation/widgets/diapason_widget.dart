@@ -60,6 +60,7 @@ class DiapasonWidget extends ConsumerWidget {
     );
     void onToggleFixed() =>
         notifier.toggleFreeChordFixed(accordionNumber: accordionNumber);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
 
     // Selector memoizado para no recalcular acordes en cada frame ni provocar rebuilds innecesarios
     final activeChordPitchClasses = ref.watch(
