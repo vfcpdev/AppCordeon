@@ -573,19 +573,21 @@ void main() {
           )
           .toList();
 
+      // El resaltado de bajos es SOLO color (sin agrandar ni texto blanco):
+      // los bajos acompañantes se tiñen con `bassMatchPush`, no como presionados.
       final pressedBasses = buttons3D.where((b) => b.isPressed).toList();
       expect(
         pressedBasses,
-        isNotEmpty,
-        reason: 'Los bajos acompañantes deben presionarse al dar play',
+        isEmpty,
+        reason: 'El resaltado armónico no debe marcar los bajos como presionados',
       );
-      for (final btn in pressedBasses) {
-        expect(
-          btn.bassMatchPush.isMatch,
-          isTrue,
-          reason: 'Solo los bajos que acompañan en push deben presionarse',
-        );
-      }
+      final tintedBasses =
+          buttons3D.where((b) => b.bassMatchPush.isMatch).toList();
+      expect(
+        tintedBasses,
+        isNotEmpty,
+        reason: 'Los bajos acompañantes deben teñirse al dar play',
+      );
 
       await tester.pump(const Duration(milliseconds: 1000));
     },

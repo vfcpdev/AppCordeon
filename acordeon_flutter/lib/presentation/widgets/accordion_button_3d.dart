@@ -284,14 +284,15 @@ class _AccordionButton3DPainter extends CustomPainter {
         ((!isTreble && !chordTint && bellowsMode == BellowsMode.both && (isChordPull || isChordPush)) ||
             chordTintBoth);
 
-    if (isPressed || isDetectorSelected || chordTint || bothSplit) {
+    // El resaltado del acorde NO usa halo/glow: se muestra solo con color
+    // (cuerpo blanco + aro). El único brillo difuminado restante es el de un
+    // botón realmente presionado/teclado por el usuario o del detector.
+    if (isPressed || isDetectorSelected) {
       final Color glowColor;
-      if (bellowsMode == BellowsMode.pull || (bothSplit && isChordPull && !isChordPush)) {
-        glowColor = const Color(0xFF22C55E);
-      } else if (bellowsMode == BellowsMode.push || (bothSplit && isChordPush && !isChordPull)) {
+      if (bellowsMode == BellowsMode.push) {
         glowColor = const Color(0xFFEF4444);
-      } else if (bothSplit && isChordPull && isChordPush) {
-        glowColor = const Color(0xFF38BDF8);
+      } else if (bellowsMode == BellowsMode.pull) {
+        glowColor = const Color(0xFF22C55E);
       } else {
         glowColor = const Color(0xFF38BDF8);
       }

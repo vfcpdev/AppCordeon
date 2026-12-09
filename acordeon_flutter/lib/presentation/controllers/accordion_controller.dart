@@ -1603,8 +1603,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
       activeButtons: nextButtons,
-      // Desvincula el Compás de A1 al independizar A2.
-      syncDiapason: next ? false : state.syncDiapason,
+      // A1 conserva su propio Compás (solo se desvincula el de A2), por eso
+      // `syncDiapason` (que afecta a A1) NO se apaga aquí.
       // La independencia no hereda el Constructor de A1: A2 arranca vacío
       // (`root == -1`), no con el `FreeChordState()` por defecto (`root == 0`).
       freeChord2: next
@@ -9017,7 +9017,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   if (detectorMode) {
     baseChordPcs = const <int>{};
   } else if (!isIndA2 &&
-      syncDiapason &&
+      (!isPrimary || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasPcs.isNotEmpty) {
@@ -9099,7 +9099,8 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   final freeChordFourth = freeChord.fourth;
 
   Set<int> pcs;
-  if (syncDiapason &&
+  final hasOwnCompas = accordionNumber == 1;
+  if ((hasOwnCompas || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasChord.isNotEmpty) {

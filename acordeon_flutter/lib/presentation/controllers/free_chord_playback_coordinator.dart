@@ -93,117 +93,20 @@ class FreeChordPlaybackCoordinator with HoareContract {
     }
   }
 
-  /// Resalta los botones del diapasón y los bajos que corresponden al acorde.
+  /// Resalta los **bajos acompañantes** del acorde en el panel de bajos.
+  ///
+  /// El panel de bajos ya tiñe sus botones con `isChordPull`/`isChordPush`
+  /// derivados de las clases de altura activas, sin marcarlos como
+  /// "presionados" (eso agranda el botón y pinta el texto en blanco). El
+  /// teclado del diapasón se tiñe por el propio tinte armónico del voicing.
+  /// Por eso este método no muta `activeButtons`: mantiene el resaltado solo
+  /// como color, igual que en la imagen de referencia.
   ///
   /// {P}: `notes` no vacío.
-  /// {Q}: tras `duration` los botones resaltados vuelven a desmarcarse.
+  /// {Q}: el estado de botones presionados no se altera.
   void highlightDiapasonButtons(List<int> notes, Duration duration) {
     require('highlightDiapasonButtons', 'notes no vacío', notes.isNotEmpty);
-
-    final matchingButtonIds = <String>{};
-    final targetMidis = notes.toSet();
-    final targetPitchClasses = notes.map((n) => n % 12).toSet();
-    final octFilter = _state.freeChord.octave;
-
-    final accordions = [
-      (1, _state.trebleData1, _state.bellows1),
-      (2, _state.trebleData2, _state.bellows2),
-    ];
-
-    for (final (accNum, trebleData, bellows) in accordions) {
-      for (final row in trebleData.values) {
-        for (final btn in row) {
-          final matchesPull = octFilter == 'all'
-              ? targetPitchClasses.contains(btn.pull % 12)
-              : targetMidis.contains(btn.pull);
-          final matchesPush = octFilter == 'all'
-              ? targetPitchClasses.contains(btn.push % 12)
-              : targetMidis.contains(btn.push);
-
-          final bool isMatch;
-          switch (bellows) {
-            case BellowsMode.push:
-              isMatch = matchesPush;
-            case BellowsMode.pull:
-              isMatch = matchesPull;
-            case BellowsMode.both:
-              isMatch = matchesPull || matchesPush;
-          }
-          if (isMatch) matchingButtonIds.add('a${accNum}_${btn.id}');
-        }
-      }
-    }
-
-    // Bajos de acompañamiento según el fuelle, priorizando coincidencias exactas.
-    final chordRoot =
-        _state.detectedChord?.rootPitchClass ??
-        (notes.isNotEmpty ? notes.first % 12 : _state.freeChord.root);
-    final bellows1 = _state.bellows1;
-    final exactBassIds = <String>[];
-    final closeBassIds = <String>[];
-
-    for (final btn in _state.bassData1) {
-      final pushMatch = ChordCatalog.evaluateBassMatch(
-        notes: btn.pushNotes,
-        type: btn.type,
-        chordRoot: chordRoot,
-        chordPitchClasses: targetPitchClasses,
-        btnIndex: btn.btnIndex,
-      );
-      final pullMatch = ChordCatalog.evaluateBassMatch(
-        notes: btn.pullNotes,
-        type: btn.type,
-        chordRoot: chordRoot,
-        chordPitchClasses: targetPitchClasses,
-        btnIndex: btn.btnIndex,
-      );
-
-      final BassMatchType match;
-      switch (bellows1) {
-        case BellowsMode.push:
-          match = pushMatch;
-        case BellowsMode.pull:
-          match = pullMatch;
-        case BellowsMode.both:
-          if (pushMatch == BassMatchType.exact ||
-              pullMatch == BassMatchType.exact) {
-            match = BassMatchType.exact;
-          } else if (pushMatch == BassMatchType.close ||
-              pullMatch == BassMatchType.close) {
-            match = BassMatchType.close;
-          } else {
-            match = BassMatchType.none;
-          }
-      }
-
-      if (match == BassMatchType.exact) {
-        exactBassIds.add(btn.id);
-      } else if (match == BassMatchType.close) {
-        closeBassIds.add(btn.id);
-      }
-    }
-
-    if (exactBassIds.isNotEmpty) {
-      matchingButtonIds.addAll(exactBassIds);
-    } else {
-      matchingButtonIds.addAll(closeBassIds);
-    }
-
-    if (matchingButtonIds.isEmpty) return;
-    final next = Set<String>.from(_state.activeButtons)
-      ..addAll(matchingButtonIds);
-    _state = _state.copyWith(activeButtons: next);
-
-    // Timer cancelable: evita timers pendientes en tests y escrituras tras
-    // desecho del provider.
-    _highlightTimers.removeWhere((t) => !t.isActive);
-    _highlightTimers.add(
-      Timer(duration, () {
-        final remaining = Set<String>.from(_state.activeButtons)
-          ..removeAll(matchingButtonIds);
-        _state = _state.copyWith(activeButtons: remaining);
-      }),
-    );
+    // Sin efecto de "presionado": el resaltado armónico es puramente color.
   }
 
   /// Cancela todos los resaltados diferidos pendientes.
