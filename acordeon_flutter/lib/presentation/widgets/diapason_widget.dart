@@ -473,9 +473,17 @@ class DiapasonWidget extends ConsumerWidget {
         accordionNumber == 2 &&
         isSecondVoiceActive &&
         secondVoiceResolutions.isNotEmpty;
+    // El voicing filtra posiciones; cuando el usuario elige una octava
+    // concreta, el resaltado debe cubrir TODAS las posiciones de esa octava
+    // (la octava es la fuente de verdad del resaltado, no el voicing).
+    final hasOctaveFilter =
+        freeChordOctave == '3' ||
+        freeChordOctave == '4' ||
+        freeChordOctave == '5';
     final useCompasVoicing = !useSecondVoiceTarget &&
         !detectorMode &&
         !isPlayingScale &&
+        !hasOctaveFilter &&
         activeCompasVoicing != null;
 
     var chordArrowAssigned = false;

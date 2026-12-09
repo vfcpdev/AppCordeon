@@ -339,9 +339,11 @@ void main() {
         findsOneWidget,
       );
 
-      // Matriz 2x2 de botones cuadrados (solo íconos)
-      expect(find.byKey(const ValueKey('audio_key_bpm_options')), findsOneWidget);
-      expect(find.byKey(const ValueKey('audio_analyze_btn')), findsOneWidget);
+      // La tarjeta de pista unifica: Centro de Audio (Micrófono/Análisis) y
+      // el toggle 1/2 de diapasón.
+      expect(find.byKey(const ValueKey('track_audio_hub_btn')), findsOneWidget);
+      expect(find.byTooltip('Centro de Audio, Micrófono y Análisis'), findsOneWidget);
+      expect(find.byKey(const ValueKey('track_toggle_a1_a2_btn')), findsOneWidget);
 
       // Desacoplar la barra de la canción
       notifier.toggleUndockSongBar();
