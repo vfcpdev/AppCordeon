@@ -1373,7 +1373,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _freeChordCoordinator = FreeChordPlaybackCoordinator(
       () => state,
       (s) {
-        if (!_disposed) state = s;
+        // El coordinador programa resaltados diferidos (bajos/diapasón): si el
+        // provider ya se dispuso, escribir estado lanzaría en Riverpod.
+        if (_disposed || !ref.mounted) return;
+        state = s;
       },
       () => _audioBridge,
     );
