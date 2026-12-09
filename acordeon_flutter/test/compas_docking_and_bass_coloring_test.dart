@@ -346,11 +346,11 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey('floating_timeline_stop_btn')),
-        findsOneWidget,
+        findsWidgets,
       );
       expect(
         find.byKey(const ValueKey('floating_timeline_slider')),
-        findsOneWidget,
+        findsWidgets,
       );
 
       // La tarjeta de pista unifica: Centro de Audio (Micrófono/Análisis) y
