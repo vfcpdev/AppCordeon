@@ -74,6 +74,8 @@ MeasureRow buildMeasureRow({
         beatIndex: beatIdx,
         chord: ch,
         timeText: formatBeatTime(beatTime),
+        startTime: beatTime,
+        endTime: beatTime + secondsPerBeat,
         isContinue: isContinue,
       );
     }),

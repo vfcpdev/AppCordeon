@@ -5259,6 +5259,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       transport: state.transport.copyWith(playbackRate: clamped),
     );
+    // La métrica temporal del Compás depende de la velocidad efectiva del audio:
+    // al cambiar la velocidad, los tiempos por pulso deben recalcularse.
+    if (state.audioReport != null && state.measures.isNotEmpty) {
+      _updateMeasuresTimeCodes();
+    }
     if (state.isAudioMetronomeAutoSync && state.isMetronomeActive) {
       _syncMainMetronome();
     } else if (!state.isPlayingAudio &&
@@ -5712,20 +5717,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  /// Recalcula los textos de tiempo ($mins:$secs) de cada pulso según el offset acumulado.
+  /// Recalcula los textos de tiempo ($mins:$secs) de cada pulso según el offset acumulado
+  /// y la velocidad efectiva del audio (`audioPlaybackRate`).
+  ///
+  /// {P}: `state.measures` puede ser vacía (no-op).
+  /// {Q}: para cada pulso `startTime = offset + (bar*4 + beat) * (60/(bpm*rate))`
+  ///      y `endTime = startTime + (60/(bpm*rate))`, con `timeText` coherente.
   void _updateMeasuresTimeCodes() {
-    final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
-    final secondsPerBeat = 60.0 / bpm;
+    final baseBpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
+    final rate = state.audioPlaybackRate > 0 ? state.audioPlaybackRate : 1.0;
+    final secondsPerBeat = 60.0 / (baseBpm * rate);
     final totalOffset = state.effectiveAudioStartOffset;
 
     final updated = state.measures.map((row) {
       final updatedBeats = row.beats.map((b) {
         final timeSec =
             totalOffset + (b.barIndex * 4 + b.beatIndex) * secondsPerBeat;
-        final mins = (timeSec ~/ 60).toString().padLeft(2, '0');
-        final secs = ((timeSec % 60).toInt()).toString().padLeft(2, '0');
         return b.copyWith(
-          timeText: '$mins:$secs',
+          timeText: formatBeatTime(timeSec),
           startTime: timeSec,
           endTime: timeSec + secondsPerBeat,
         );
