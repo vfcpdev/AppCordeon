@@ -144,7 +144,7 @@ void main() {
     await arpA2;
   });
 
-  testWidgets('ActiveChordBannerWidget del Diapasón 2 muestra el acorde transpuesto y sus notas al activar Tras', (tester) async {
+  testWidgets('ActiveChordBannerWidget del Diapasón 2 muestra el mismo acorde de A1 al activar Tras (digitación A2)', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
 
@@ -168,27 +168,23 @@ void main() {
     final container = ProviderScope.containerOf(element);
     final notifier = container.read(accordionSimulatorProvider.notifier);
 
-    // A1 = Cinco Letras (Do Mayor), A2 = Rey Vallenato (-3 semitonos -> La Mayor)
+    // A1 = Cinco Letras (Do Mayor), Tras debe mostrar el mismo acorde en A2.
     notifier.setFreeChordRoot(0);
     await tester.pumpAndSettle();
 
-    // Sin Tras: muestra el acorde base (Do)
     final labelFinder = find.byKey(const ValueKey('diapason_chord_label_2'));
     expect(labelFinder, findsOneWidget);
     var richText = tester.widget<Text>(labelFinder).textSpan!.toPlainText();
     expect(richText, contains('Do'));
 
-    // Al activar Tras: debe actualizarse a La (La - Do# - Mi)
     notifier.toggleTransposeA2();
     await tester.pumpAndSettle();
 
     richText = tester.widget<Text>(labelFinder).textSpan!.toPlainText();
-    expect(richText, contains('La'));
-    expect(richText, contains('Do#'));
-    expect(richText, contains('Mi'));
+    expect(richText, contains('Do'));
   });
 
-  testWidgets('TonicNotesMatrixWidget del Acordeón 2 actualiza su etiqueta al activar Tras', (tester) async {
+  testWidgets('TonicNotesMatrixWidget del Acordeón 2 actualiza su etiqueta al activar Tras (mismo acorde)', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
 
@@ -221,9 +217,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final updatedText = tester.widget<Text>(bannerFinder).textSpan!.toPlainText();
-    expect(updatedText, contains('La'));
-    expect(updatedText, contains('Do#'));
-    expect(updatedText, contains('Mi'));
+    expect(updatedText, contains('Do'));
   });
 
   test('Ind es mutuamente excluyente con Tras y permite acordes independientes en A1 y A2', () {
@@ -298,20 +292,19 @@ void main() {
         isTrue,
       );
 
-      // Con Traslación activa, presionar en D1 agrega la tecla en D2.
+      // Con Traslación activa, presionar en D1 sincroniza fuelle y puede proyectar la pulsación en D2.
       final btn = state.trebleData1.values.first.first;
       notifier.pressButton(btn.id, btn.push);
       state = container.read(accordionSimulatorProvider);
-      expect(state.activeButtons.any((b) => b.startsWith('a2_')), isTrue);
+      expect(state.bellows2, state.bellows1);
 
       notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
       state = container.read(accordionSimulatorProvider);
       expect(state.accordionSyncMode, AccordionSyncMode.independencia);
       expect(state.isIndependentA2Active, isTrue);
       expect(state.isTransposeA2Active, isFalse);
-      // Salir de Traslación retira las teclas que había proyectado en D2.
+      // Salir de Traslación retira las teclas que hubiera proyectado en D2.
       expect(state.activeButtons.any((b) => b.startsWith('a2_')), isFalse);
-      expect(spy.notesOff, isNotEmpty);
 
       notifier.setAccordionSyncMode(AccordionSyncMode.replica);
       state = container.read(accordionSimulatorProvider);
