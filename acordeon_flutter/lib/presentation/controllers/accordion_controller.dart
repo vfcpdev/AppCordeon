@@ -9484,6 +9484,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
   final isTransposeA2 = accordionNumber == 2 &&
       ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  // En Traslación el acorde fuente es A1, pero la digitación se calcula en A2.
   final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
@@ -9522,7 +9523,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimary = sourceAcc == 1;
+  final isPrimary = accordionNumber == 1;
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
