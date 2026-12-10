@@ -1581,10 +1581,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// las notas correspondientes, para no dejar teclas ni audio colgados en el
   /// Diapasón 2 al salir de Traslación.
   Set<String> _clearTransposedA2Buttons(Set<String> buttons) {
-    if (_transposedA2Keys.isEmpty && _transposedPressedMidis.isEmpty) {
+    final mirroredFromA1 = <String>{
+      for (final id in buttons)
+        if (id.startsWith('a1_'))
+          'a2_${id.substring(3)}'
+        else if (!id.startsWith('a2_'))
+          'a2_$id',
+    };
+    final toRemove = <String>{..._transposedA2Keys, ...mirroredFromA1};
+    if (toRemove.isEmpty && _transposedPressedMidis.isEmpty) {
       return buttons;
     }
-    final nextButtons = Set<String>.from(buttons)..removeAll(_transposedA2Keys);
+    final nextButtons = Set<String>.from(buttons)..removeAll(toRemove);
     _transposedA2Keys.clear();
     for (final midi in _transposedPressedMidis.values) {
       _audioBridge.noteOff(midi);
@@ -1601,9 +1609,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     } else {
       for (final id in state.activeButtons) {
         if (id.startsWith('a1_')) {
-          nextButtons.add('a2_${id.substring(3)}');
+          final mirrored = 'a2_${id.substring(3)}';
+          nextButtons.add(mirrored);
+          _transposedA2Keys.add(mirrored);
         } else if (!id.startsWith('a2_')) {
-          nextButtons.add('a2_$id');
+          final mirrored = 'a2_$id';
+          nextButtons.add(mirrored);
+          _transposedA2Keys.add(mirrored);
         }
       }
     }
@@ -1613,7 +1625,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
-      freeChord2: const FreeChordState(),
+      // En Traslación, A2 no usa su constructor propio: se refleja desde A1.
+      freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
       bellows2: next ? state.bellows1 : state.bellows2,
       activeButtons: nextButtons,
       clearActiveSecondVoice: true,
@@ -9167,6 +9180,11 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
       (s) => accordionNumber == 2 && s.isIndependentA2Active,
     ),
   );
+  final isTransposeA2 = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => accordionNumber == 2 && s.isTransposeA2Active,
+    ),
+  );
   final freeChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
   );
@@ -9232,12 +9250,85 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
     }
   }
 
+  // Traslación (A2): mismas posiciones físicas que A1, pero sonido/afinación de A2.
+  // Se deriva de los botones del voicing activo de A1 proyectados en A2.
+  Set<int> transposedA2Pcs = const <int>{};
+  if (isTransposeA2 && !detectorMode) {
+    final voicing1 = ref.watch(activeCompasVoicingProvider(1));
+    final bellows2 = ref.watch(
+      accordionSimulatorProvider.select((s) => s.bellows2),
+    );
+    if (voicing1 != null && voicing1.buttonIds.isNotEmpty) {
+      final targetBellows = voicing1.bellows == BellowsMode.both
+          ? (bellows2 == BellowsMode.pull ? BellowsMode.pull : BellowsMode.push)
+          : voicing1.bellows;
+      final ids = voicing1.buttonIds.toSet();
+      final pcs = <int>{};
+      for (final row in trebleData.values) {
+        for (final btn in row) {
+          if (ids.contains(btn.id)) {
+            final midi = targetBellows == BellowsMode.push ? btn.push : btn.pull;
+            pcs.add(midi % 12);
+          }
+        }
+      }
+      transposedA2Pcs = pcs;
+    } else {
+      // Sin voicing: intenta desde la nota/acorde del constructor de A1 usando el mismo botón raíz.
+      final fc1 = ref.watch(accordionSimulatorProvider.select((s) => s.freeChord));
+      if (fc1.root >= 0 && fc1.type.isEmpty && fc1.fourth.isEmpty && fc1.bass.isEmpty) {
+        final treble1 = ref.watch(accordionSimulatorProvider.select((s) => s.trebleData1));
+        int? lowest;
+        for (final row in treble1.values) {
+          for (final btn in row) {
+            for (final midi in [btn.push, btn.pull]) {
+              if (midi % 12 == fc1.root && (lowest == null || midi < lowest)) {
+                lowest = midi;
+              }
+            }
+          }
+        }
+        if (lowest != null) {
+          String? baseId;
+          BellowsMode? dir;
+          for (final row in treble1.values) {
+            for (final b in row) {
+              if (b.pull == lowest) {
+                baseId = b.id;
+                dir = BellowsMode.pull;
+                break;
+              }
+              if (b.push == lowest) {
+                baseId = b.id;
+                dir = BellowsMode.push;
+                break;
+              }
+            }
+            if (baseId != null) break;
+          }
+          if (baseId != null && dir != null) {
+            for (final row in trebleData.values) {
+              for (final b in row) {
+                if (b.id == baseId) {
+                  transposedA2Pcs = {(dir == BellowsMode.push ? b.push : b.pull) % 12};
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   // Si estamos en modo detector, el diapasón no debe arrastrar el acorde
   // del constructor libre (ej. Do Mayor). Debe mantenerse limpio o mostrar
   // únicamente los botones del detector.
   final Set<int> baseChordPcs;
   if (detectorMode) {
     baseChordPcs = const <int>{};
+  } else if (isTransposeA2) {
+    // Traslación: refleja las notas reales (por afinación de A2) de los mismos botones de A1.
+    baseChordPcs = transposedA2Pcs;
   } else if (!isIndA2 &&
       (!isPrimary || syncDiapason) &&
       !isFreeChordFixed &&
@@ -9301,19 +9392,21 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   );
   if (detectorMode || isPlayingScale) return const [];
 
+  final isTransposeA2 = accordionNumber == 2 &&
+      ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
+
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(sourceAcc)),
   );
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select(
-      (s) => s.isFreeChordFixedFor(accordionNumber),
-    ),
+    accordionSimulatorProvider.select((s) => s.isFreeChordFixedFor(sourceAcc)),
   );
   final freeChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.freeChordFor(sourceAcc)),
   );
   final isFreeChordBeingEdited = freeChord.isBeingEdited;
   final freeChordRoot = freeChord.root;
@@ -9321,7 +9414,7 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   final freeChordFourth = freeChord.fourth;
 
   Set<int> pcs;
-  final hasOwnCompas = accordionNumber == 1;
+  final hasOwnCompas = sourceAcc == 1;
   if ((hasOwnCompas || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
@@ -9340,12 +9433,12 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimary = accordionNumber == 1;
+  final isPrimarySource = sourceAcc == 1;
   final trebleData = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
+    accordionSimulatorProvider.select((s) => isPrimarySource ? s.trebleData1 : s.trebleData2),
   );
   final bellows = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimary ? s.bellows1 : s.bellows2),
+    accordionSimulatorProvider.select((s) => isPrimarySource ? s.bellows1 : s.bellows2),
   );
 
   return ChordVoicingFinder.findVoicings(
@@ -9366,20 +9459,21 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       (s) => accordionNumber == 2 && s.isIndependentA2Active,
     ),
   );
+  final isTransposeA2 = accordionNumber == 2 &&
+      ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select(
-      (s) => s.isFreeChordFixedFor(accordionNumber),
-    ),
+    accordionSimulatorProvider.select((s) => s.isFreeChordFixedFor(sourceAcc)),
   );
   final freeChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.freeChordFor(sourceAcc)),
   );
   final isFreeChordBeingEdited = freeChord.isBeingEdited;
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(sourceAcc)),
   );
   final freeChordRoot = freeChord.root;
   final freeChordType = freeChord.type;
@@ -9387,7 +9481,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 
   Set<int> pcs;
   if (!isIndA2 &&
-      syncDiapason &&
+      (sourceAcc == 1 || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasChord.isNotEmpty) {
@@ -9405,7 +9499,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimary = accordionNumber == 1;
+  final isPrimary = sourceAcc == 1;
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
       (s) => isPrimary ? s.trebleData1 : s.trebleData2,
@@ -9427,7 +9521,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       : compasChord;
   final custom = ref
       .read(accordionSimulatorProvider.notifier)
-      .getCustomVoicings(chordSymbol, accordionNumber: accordionNumber)
+      .getCustomVoicings(chordSymbol, accordionNumber: sourceAcc)
       .map(
         (c) => ChordVoicing(
           bellows: c.bellows,
