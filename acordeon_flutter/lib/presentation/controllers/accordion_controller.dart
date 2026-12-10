@@ -3264,12 +3264,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final vol = accordionNumber == 2 ? state.volume2 : state.volume1;
       _audioBridge.noteOn(midiNote, velocity: vol.clamp(0.0, 1.0));
     }
-    if (transposedMidi2 != null) {
-      _audioBridge.noteOn(
-        transposedMidi2,
-        velocity: state.volume2.clamp(0.0, 1.0),
-      );
-    }
     if (resolvedSecondVoice != null && !state.isMuted2) {
       _audioBridge.noteOn(
         resolvedSecondVoice.targetMidi,

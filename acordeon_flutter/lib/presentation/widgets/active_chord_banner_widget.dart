@@ -60,15 +60,7 @@ class ActiveChordBannerWidget extends ConsumerWidget {
 
     String chordLabel = customChord ?? '';
     Set<int>? overridePcs;
-    final transposed = (chordLabel.isEmpty &&
-            accordionNumber == 2 &&
-            state.isTransposeA2Active)
-        ? ref.watch(transposedA2ChordResultProvider)
-        : null;
-    if (transposed != null) {
-      chordLabel = transposed.formattedSymbol(notation);
-      overridePcs = transposed.pitchClasses;
-    } else if (chordLabel.isEmpty &&
+    if (chordLabel.isEmpty &&
         accordionNumber == 2 &&
         state.isSecondVoiceActive) {
       final secondVoices = ref.watch(secondVoiceResolutionsProvider);
