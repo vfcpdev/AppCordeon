@@ -9558,18 +9558,12 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
 final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
-  final isTranspose = accordionNumber == 2 &&
-      ref.watch(
-        accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
-      );
-  final targetAccordion = isTranspose ? 1 : accordionNumber;
-
-  final voicings = ref.watch(allChordVoicingsProvider(targetAccordion));
+  final voicings = ref.watch(allChordVoicingsProvider(accordionNumber));
   if (voicings.isEmpty) return null;
 
   final idx = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => s.compasVoicingIndexFor(targetAccordion),
+      (s) => s.compasVoicingIndexFor(accordionNumber),
     ),
   );
   return voicings[idx % voicings.length];
