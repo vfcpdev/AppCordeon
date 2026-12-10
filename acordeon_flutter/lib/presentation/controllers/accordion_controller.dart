@@ -9251,111 +9251,18 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
     }
   }
 
-  // Traslación (A2): mismas posiciones físicas que A1, pero sonido/afinación de A2.
-  // Se deriva de los botones del voicing activo de A1 proyectados en A2.
-  Set<int> transposedA2Pcs = const <int>{};
-  if (isTransposeA2 && !detectorMode) {
-    final voicing1 = ref.watch(activeCompasVoicingProvider(1));
-    final bellows2 = ref.watch(
-      accordionSimulatorProvider.select((s) => s.bellows2),
-    );
-    // Si hay botones presionados espejo en A2, reflejar sus notas reales (A2).
-    final activeButtons = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeButtons),
-    );
-    final pressedA2Ids = <String>{
-      for (final id in activeButtons)
-        if (id.startsWith('a2_')) id.substring(3),
-    };
-    if (pressedA2Ids.isNotEmpty) {
-      final pcs = <int>{};
-      for (final row in trebleData.values) {
-        for (final btn in row) {
-          if (pressedA2Ids.contains(btn.id)) {
-            final midi = bellows2 == BellowsMode.pull ? btn.pull : btn.push;
-            pcs.add(midi % 12);
-          }
-        }
-      }
-      if (pcs.isNotEmpty) transposedA2Pcs = pcs;
-    }
-
-    if (transposedA2Pcs.isEmpty && voicing1 != null && voicing1.buttonIds.isNotEmpty) {
-      final targetBellows = voicing1.bellows == BellowsMode.both
-          ? (bellows2 == BellowsMode.pull ? BellowsMode.pull : BellowsMode.push)
-          : voicing1.bellows;
-      final ids = voicing1.buttonIds.toSet();
-      final pcs = <int>{};
-      for (final row in trebleData.values) {
-        for (final btn in row) {
-          if (ids.contains(btn.id)) {
-            final midi = targetBellows == BellowsMode.push ? btn.push : btn.pull;
-            pcs.add(midi % 12);
-          }
-        }
-      }
-      transposedA2Pcs = pcs;
-    } else if (transposedA2Pcs.isEmpty) {
-      // Sin voicing: intenta desde la nota/acorde del constructor de A1 usando el mismo botón raíz.
-      final fc1 = ref.watch(accordionSimulatorProvider.select((s) => s.freeChord));
-      if (fc1.root >= 0 && fc1.type.isEmpty && fc1.fourth.isEmpty && fc1.bass.isEmpty) {
-        final treble1 = ref.watch(accordionSimulatorProvider.select((s) => s.trebleData1));
-        int? lowest;
-        for (final row in treble1.values) {
-          for (final btn in row) {
-            for (final midi in [btn.push, btn.pull]) {
-              if (midi % 12 == fc1.root && (lowest == null || midi < lowest)) {
-                lowest = midi;
-              }
-            }
-          }
-        }
-        if (lowest != null) {
-          String? baseId;
-          BellowsMode? dir;
-          for (final row in treble1.values) {
-            for (final b in row) {
-              if (b.pull == lowest) {
-                baseId = b.id;
-                dir = BellowsMode.pull;
-                break;
-              }
-              if (b.push == lowest) {
-                baseId = b.id;
-                dir = BellowsMode.push;
-                break;
-              }
-            }
-            if (baseId != null) break;
-          }
-          if (baseId != null && dir != null) {
-            for (final row in trebleData.values) {
-              for (final b in row) {
-                if (b.id == baseId) {
-                  transposedA2Pcs = {(dir == BellowsMode.push ? b.push : b.pull) % 12};
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
   // Si estamos en modo detector, el diapasón no debe arrastrar el acorde
   // del constructor libre (ej. Do Mayor). Debe mantenerse limpio o mostrar
   // únicamente los botones del detector.
   final Set<int> baseChordPcs;
   if (detectorMode) {
     baseChordPcs = const <int>{};
-  } else if (isTransposeA2) {
-    // Traslación: refleja las notas reales (por afinación de A2) de los mismos botones de A1.
-    baseChordPcs = transposedA2Pcs;
   } else if (!isIndA2 &&
       (!isPrimary || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
       compasPcs.isNotEmpty) {
+    // Incluye Traslación: A2 muestra el mismo acorde que A1, pero con digitación propia de A2.
     baseChordPcs = compasPcs;
   } else {
     baseChordPcs =
