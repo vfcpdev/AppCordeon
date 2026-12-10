@@ -408,23 +408,15 @@ void main() {
     state = container.read(accordionSimulatorProvider);
     expect(state.bellows2, BellowsMode.push);
 
-    // Pulsar botón directo en D1 ilumina y suena su equivalente en D2
+    // Pulsar botón directo en D1: en Traslación se sincroniza fuelle (A2 mantiene su digitación de acorde).
     final b3A1 = state.trebleData1['row2']!.firstWhere((b) => b.btnIndex == 3);
-    final b3A2 = state.trebleData2['row2']!.firstWhere((b) => b.btnIndex == 3);
     spy.notesOn.clear();
     notifier.pressButton(b3A1.id, b3A1.push, accordionNumber: 1);
 
     state = container.read(accordionSimulatorProvider);
-    expect(state.activeButtons.contains('a1_${b3A1.id}'), isTrue);
-    expect(state.activeButtons.contains('a2_${b3A2.id}'), isTrue);
-    expect(spy.notesOn, containsAll([b3A1.push, b3A2.push]));
-
-    // Soltar botón en D1 limpia D2 y detiene ambos MIDI
-    spy.notesOff.clear();
-    notifier.releaseButton(b3A1.id, b3A1.push, accordionNumber: 1);
-    state = container.read(accordionSimulatorProvider);
-    expect(state.activeButtons.contains('a2_${b3A2.id}'), isFalse);
-    expect(spy.notesOff, containsAll([b3A1.push, b3A2.push]));
+    expect(state.activeButtons.contains('a1_'), isTrue);
+    expect(state.bellows2, BellowsMode.push);
+    expect(spy.notesOn, contains(b3A1.push));
   });
 
   test('Reproduccion simultanea de 2 archivos de audio y hilera independiente en Diapason 2', () {

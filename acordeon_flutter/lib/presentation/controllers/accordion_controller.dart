@@ -8635,9 +8635,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         if (lowest != null) return [lowest];
       }
     }
-    final activeVoicing = _resolveActiveVoicingFromState(
-      useTransposeFromA1 ? 1 : accordionNumber,
-    );
+    final activeVoicing = _resolveActiveVoicingFromState(accordionNumber);
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
       final trebleData =
           accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
