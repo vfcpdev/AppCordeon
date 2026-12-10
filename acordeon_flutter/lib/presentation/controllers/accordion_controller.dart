@@ -3216,13 +3216,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     if ((accordionNumber == null || accordionNumber == 1) &&
         state.isTransposeA2Active) {
-      // Traslación: A2 muestra el mismo acorde que A1 con digitación propia de A2.
-      // No se espejan botones físicos de A1; solo se sincroniza el fuelle.
+      // Traslación: misma posición física en A2 (sonido según afinación de A2)
+      // al presionar A1 manualmente; se sincroniza el fuelle.
       final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
+      final dstBtn2 = _findTrebleButton(state.trebleData2, buttonId);
       final effectiveBellows = state.bellows1 == BellowsMode.both
           ? (srcBtn1?.pull == midiNote ? BellowsMode.pull : BellowsMode.push)
           : state.bellows1;
       syncedBellows2 = effectiveBellows;
+      if (dstBtn2 != null) {
+        next.add('a2_$buttonId');
+        _transposedA2Keys.add('a2_$buttonId');
+        final candidateMidi2 = effectiveBellows == BellowsMode.pull
+            ? dstBtn2.pull
+            : dstBtn2.push;
+        if (!state.isMuted2 && (candidateMidi2 != midiNote || state.isMuted1)) {
+          transposedMidi2 = candidateMidi2;
+          _transposedPressedMidis[buttonId] = candidateMidi2;
+        }
+      }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
       final srcBtn = _findTrebleButton(state.trebleData1, buttonId);
