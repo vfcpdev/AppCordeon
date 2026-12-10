@@ -292,11 +292,12 @@ void main() {
         isTrue,
       );
 
-      // Con Traslación activa, presionar en D1 sincroniza fuelle y puede proyectar la pulsación en D2.
+      // Con Traslación activa, presionar en D1 sincroniza fuelle (A2 mantiene digitación de acorde).
       final btn = state.trebleData1.values.first.first;
+      notifier.setBellows(1, BellowsMode.push);
       notifier.pressButton(btn.id, btn.push);
       state = container.read(accordionSimulatorProvider);
-      expect(state.bellows2, state.bellows1);
+      expect(state.bellows2, BellowsMode.push);
 
       notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
       state = container.read(accordionSimulatorProvider);
@@ -414,7 +415,7 @@ void main() {
     notifier.pressButton(b3A1.id, b3A1.push, accordionNumber: 1);
 
     state = container.read(accordionSimulatorProvider);
-    expect(state.activeButtons.contains('a1_'), isTrue);
+    expect(state.activeButtons.contains('a1_' + b3A1.id), isTrue);
     expect(state.bellows2, BellowsMode.push);
     expect(spy.notesOn, contains(b3A1.push));
   });
