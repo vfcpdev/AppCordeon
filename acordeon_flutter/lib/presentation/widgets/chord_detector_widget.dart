@@ -78,7 +78,7 @@ class ChordDetectorWidget extends ConsumerWidget {
                 ),
                 const SizedBox(width: 4),
                 const Text(
-                  'Detector',
+                  'Identificador',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -90,8 +90,8 @@ class ChordDetectorWidget extends ConsumerWidget {
                 // 1. Push Button Activo / Inactivo (Sin texto, Verde = Activo, Rojo = Inactivo)
                 Tooltip(
                   message: state.detectorMode
-                      ? 'Detector Activo (clic para desactivar)'
-                      : 'Detector Inactivo (clic para activar)',
+                      ? 'Identificador activo (clic para desactivar)'
+                      : 'Identificador inactivo (clic para activar)',
                   child: InkWell(
                     key: const ValueKey('detector_toggle_active_btn'),
                     onTap: notifier.toggleDetectorMode,

@@ -1235,14 +1235,14 @@ class _FloatingTimelineCompasWidgetState
                                   'floating_timeline_auto_chord_btn',
                                 ),
                                 tooltip: state.isPlaybackAutoChordDetectEnabled
-                                    ? 'Escaneo activo: aplica acordes automáticamente al reproducir (clic para desactivar)'
-                                    : 'Escanear durante la reproducción: activa la aplicación automática de acordes (clic para activar)',
+                                    ? 'Detección de acordes en audio activa: aplica acordes al reproducir (clic para desactivar)'
+                                    : 'Activar detección de acordes en audio durante la reproducción',
                                 icon: state.isPlaybackAutoChordDetectEnabled
                                     ? FontAwesomeIcons.toggleOn
                                     : FontAwesomeIcons.toggleOff,
                                 label: state.isPlaybackAutoChordDetectEnabled
-                                    ? 'Escaneo ON'
-                                    : 'Escaneo',
+                                    ? 'Audio ON'
+                                    : 'Audio',
                                 active: state.isPlaybackAutoChordDetectEnabled,
                                 activeColor: const Color(0xFF0284C7),
                                 onTap: notifier.togglePlaybackAutoChordDetect,

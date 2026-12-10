@@ -812,6 +812,46 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 ),
                                 const SizedBox(width: 3),
 
+                                // Identificador de Acorde: detecta acorde según botones seleccionados en el diapasón.
+                                Tooltip(
+                                  message: state.detectorMode
+                                      ? 'Desactivar Identificador de Acorde (diapasón)'
+                                      : 'Activar Identificador de Acorde (selección en diapasón)',
+                                  child: InkWell(
+                                    key: const ValueKey('chord_identifier_btn'),
+                                    onTap: notifier.toggleDetectorMode,
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      width: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      height: AudioTransportConstants
+                                          .loadAudioButtonSize,
+                                      decoration: BoxDecoration(
+                                        color: state.detectorMode
+                                            ? const Color(0xFF0284C7)
+                                            : context.palette.surfaceSunken,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: state.detectorMode
+                                              ? const Color(0xFF0369A1)
+                                              : context.palette.border,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: FaIcon(
+                                          FontAwesomeIcons.earListen,
+                                          size: 18.0,
+                                          color: state.detectorMode
+                                              ? Colors.white
+                                              : context.palette.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+
                                 // 7. Selección múltiple de casillas de acorde
                                 Tooltip(
                                   message: state.isMultiBeatAssignmentMode
