@@ -9296,9 +9296,10 @@ final isDiapasonCleanProvider = Provider<bool>((ref) {
 /// Lista de digitaciones ergonómicas para el acorde o nota activa en el diapasón
 /// (tanto del Compás como del constructor de Acorde Libre).
 final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, accordionNumber) {
-  final detectorMode = ref.watch(
-    accordionSimulatorProvider.select((s) => s.detectorMode),
-  );
+  final detectorMode = accordionNumber == 1 &&
+      ref.watch(
+        accordionSimulatorProvider.select((s) => s.detectorMode),
+      );
   final isPlayingScale = ref.watch(
     accordionSimulatorProvider.select((s) => s.isPlayingScale),
   );

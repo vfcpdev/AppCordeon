@@ -436,9 +436,10 @@ class DiapasonWidget extends ConsumerWidget {
     final notation = ref.watch(
       accordionSimulatorProvider.select((s) => s.notation),
     );
-    final detectorMode = ref.watch(
-      accordionSimulatorProvider.select((s) => s.detectorMode),
-    );
+    final detectorMode = accordionNumber == 1 &&
+        ref.watch(
+          accordionSimulatorProvider.select((s) => s.detectorMode),
+        );
     final freeChordOctave = ref.watch(
       accordionSimulatorProvider.select(
         (s) => s.freeChordFor(accordionNumber).octave,
