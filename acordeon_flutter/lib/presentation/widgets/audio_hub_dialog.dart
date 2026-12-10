@@ -49,6 +49,7 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
   void initState() {
     super.initState();
     _appPlaylist = [];
+    _scanEnabled = ref.read(accordionSimulatorProvider).isAutoChordScanOnLoadEnabled;
     _loadPersistedBank();
   }
 
@@ -715,10 +716,14 @@ class _AudioHubDialogState extends ConsumerState<AudioHubDialog> {
                                               activeBorder:
                                                   const Color(0xFF0284C7),
                                               activeText: palette.onSolidAccent,
-                                              onTap: () => setState(
-                                                () => _scanEnabled =
-                                                    !_scanEnabled,
-                                              ),
+                                              onTap: () {
+                                                final next = !_scanEnabled;
+                                                setState(() => _scanEnabled = next);
+                                                // Sincroniza el estado global de auto-detección al cargar.
+                                                if (next != state.isAutoChordScanOnLoadEnabled) {
+                                                  notifier.toggleAutoChordScanOnLoad();
+                                                }
+                                              },
                                             ),
                                             const SizedBox(width: 6),
                                             _HubOptionSquareBtn(

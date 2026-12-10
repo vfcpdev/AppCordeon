@@ -681,20 +681,29 @@ class _FloatingTimelineCompasWidgetState
     final bool hasAudio =
         state.loadedAudioFileName != null || state.audioReport != null;
 
-    /// Toggle de escaneo completo: activa (escanea) o desactiva (borra resultados).
+    /// Toggle de detección automática de acordes al cargar/emitir audio.
     ///
-    /// {P}: hay pista cargada y no hay escaneo en curso.
-    /// {Q}: `isScanAllActive` alternado; al reactivar, cuadrícula con acordes.
-    Future<void> handleToggleScanAll() async {
-      if (!hasAudio || state.isScanningChords) return;
-      final wasActive = state.isScanAllActive;
-      final result = await notifier.toggleScanAll();
+    /// {P}: no hay escaneo en curso.
+    /// {Q}: alterna `isAutoChordScanOnLoadEnabled`; al activar con audio cargado
+    /// dispara escaneo en segundo plano; al desactivar borra resultados.
+    Future<void> handleToggleAutoChordScan() async {
+      if (state.isScanningChords) return;
+      final wasEnabled = state.isAutoChordScanOnLoadEnabled;
+      final result = await notifier.toggleAutoChordScanOnLoad();
       if (!context.mounted) return;
-      final message = wasActive
-          ? 'Escaneo desactivado: acordes escaneados borrados de la cuadrícula.'
-          : (result is AudioAnalysisSuccess
-              ? 'Escaneo completo: ${result.report.chords.length} acordes detectados y cargados en la cuadrícula.'
-              : 'No se pudo escanear: ${(result as AudioLoadFailure).message}');
+      final String message;
+      if (wasEnabled) {
+        message = 'Detección automática desactivada y acordes escaneados borrados.';
+      } else if (result is AudioAnalysisSuccess) {
+        message =
+            'Detección automática activada: ${result.report.chords.length} acordes detectados.';
+      } else if (result is AudioLoadFailure) {
+        message = 'Detección automática activada, pero no se pudo escanear: ${result.message}';
+      } else {
+        message = hasAudio
+            ? 'Detección automática activada.'
+            : 'Detección automática activada: se escaneará al cargar audio.';
+      }
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -1239,29 +1248,26 @@ class _FloatingTimelineCompasWidgetState
                                 onTap: notifier.togglePlaybackAutoChordDetect,
                               ),
                               const SizedBox(width: 4),
-                              // Escaneo completo de la pista: un único botón que
-                              // alterna escanear/deshacer y, con resultados, borra.
+                              // Detección automática al cargar/emitir audio (on/off).
                               _TransportChipButton(
                                 key: const ValueKey(
-                                  'floating_timeline_scan_all_btn',
+                                  'floating_timeline_auto_scan_load_btn',
                                 ),
-                                tooltip: !hasAudio
-                                    ? 'Carga una pista de audio para escanear sus acordes'
-                                    : (state.isScanAllActive
-                                        ? 'Escanear todo ACTIVO: clic para deshacer y borrar los acordes escaneados'
-                                        : 'Escanear todos los acordes de la pista y cargarlos en la cuadrícula'),
+                                tooltip: state.isAutoChordScanOnLoadEnabled
+                                    ? 'Detección automática al cargar audio ACTIVADA (clic para desactivar y borrar)'
+                                    : 'Detección automática al cargar audio DESACTIVADA (clic para activar)',
                                 icon: state.isScanningChords
                                     ? FontAwesomeIcons.spinner
-                                    : (state.isScanAllActive
-                                        ? FontAwesomeIcons.circleCheck
-                                        : FontAwesomeIcons.magnifyingGlassChart),
-                                label: state.isScanAllActive
-                                    ? 'Escaneado'
-                                    : 'Escanear todo',
-                                active: state.isScanAllActive,
-                                enabled: hasAudio && !state.isScanningChords,
+                                    : (state.isAutoChordScanOnLoadEnabled
+                                        ? FontAwesomeIcons.toggleOn
+                                        : FontAwesomeIcons.toggleOff),
+                                label: state.isAutoChordScanOnLoadEnabled
+                                    ? 'Auto acordes'
+                                    : 'Auto off',
+                                active: state.isAutoChordScanOnLoadEnabled,
+                                enabled: !state.isScanningChords,
                                 activeColor: const Color(0xFF059669),
-                                onTap: handleToggleScanAll,
+                                onTap: handleToggleAutoChordScan,
                               ),
                               if (state.scannedChordCount > 0) ...[
                                 const SizedBox(width: 4),

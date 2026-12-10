@@ -456,6 +456,8 @@ class AccordionSimulatorState {
   final bool isScanAllActive;
   /// Número de acordes detectados por el último escaneo (0 = sin resultados).
   final int scannedChordCount;
+  /// Detección automática de acordes al cargar/emitir audio (escaneo en segundo plano).
+  final bool isAutoChordScanOnLoadEnabled;
   final String? loadedAudioFileName;
 
   // Asignación de acorde a múltiples compases (modal movible)
@@ -747,6 +749,7 @@ class AccordionSimulatorState {
     this.isScanningChords = false,
     this.isScanAllActive = false,
     this.scannedChordCount = 0,
+    this.isAutoChordScanOnLoadEnabled = false,
     this.loadedAudioFileName,
     this.showMultiBeatModal = false,
     String? multiBeatPattern,
@@ -886,6 +889,7 @@ class AccordionSimulatorState {
     bool? isScanningChords,
     bool? isScanAllActive,
     int? scannedChordCount,
+    bool? isAutoChordScanOnLoadEnabled,
     String? loadedAudioFileName,
     bool clearAudio = false,
     bool clearAudioReport = false,
@@ -1069,6 +1073,8 @@ class AccordionSimulatorState {
       isScanningChords: isScanningChords ?? this.isScanningChords,
       isScanAllActive: isScanAllActive ?? this.isScanAllActive,
       scannedChordCount: scannedChordCount ?? this.scannedChordCount,
+      isAutoChordScanOnLoadEnabled:
+          isAutoChordScanOnLoadEnabled ?? this.isAutoChordScanOnLoadEnabled,
       loadedAudioFileName: clearAudio
           ? null
           : (loadedAudioFileName ?? this.loadedAudioFileName),
@@ -2035,7 +2041,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.isSecondVoiceActive && state.loadedAudioFileName2 == null) {
       loadAudioBytes2(bytes, fileName);
     }
+    _maybeAutoScanLoadedAudio(generation, fileName);
     return AudioLoadSuccess(fileName);
+  }
+
+  /// Lanza la detección automática de acordes en segundo plano tras cargar/emitir audio.
+  /// Solo actúa cuando el modo está activo y no hay otro escaneo en curso.
+  void _maybeAutoScanLoadedAudio(int generation, String fileName) {
+    if (!state.isAutoChordScanOnLoadEnabled) return;
+    unawaited(() async {
+      if (generation != _audioLoadGeneration) return;
+      if (_disposed) return;
+      if (_loadedAudioBytes == null) return;
+      if (state.loadedAudioFileName != fileName) return;
+      if (state.isScanningChords || state.isAnalyzingAudio) return;
+      await scanAllChords();
+    }());
   }
 
   /// Completa la duración real del audio cuando el reproductor la publica.
@@ -4103,6 +4124,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
       return AudioLoadFailure('Error al escanear acordes: $e');
     }
+  }
+
+  /// Activa/desactiva la detección automática de acordes al cargar/emitir audio.
+  /// Cuando se desactiva, borra los resultados del escaneo automático anterior.
+  Future<AudioLoadResult> toggleAutoChordScanOnLoad() async {
+    final next = !state.isAutoChordScanOnLoadEnabled;
+    if (!next) {
+      state = state.copyWith(isAutoChordScanOnLoadEnabled: false);
+      if (state.isScanAllActive || state.scannedChordCount > 0) {
+        clearScannedChords();
+      }
+      return const AudioLoadCancelled();
+    }
+    state = state.copyWith(isAutoChordScanOnLoadEnabled: true);
+    if (_loadedAudioBytes != null && !state.isScanAllActive && !state.isScanningChords) {
+      return scanAllChords();
+    }
+    return const AudioLoadCancelled();
   }
 
   /// Toggle de "Escanear todo":
