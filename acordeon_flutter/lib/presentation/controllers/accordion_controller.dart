@@ -9259,7 +9259,28 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
     final bellows2 = ref.watch(
       accordionSimulatorProvider.select((s) => s.bellows2),
     );
-    if (voicing1 != null && voicing1.buttonIds.isNotEmpty) {
+    // Si hay botones presionados espejo en A2, reflejar sus notas reales (A2).
+    final activeButtons = ref.watch(
+      accordionSimulatorProvider.select((s) => s.activeButtons),
+    );
+    final pressedA2Ids = <String>{
+      for (final id in activeButtons)
+        if (id.startsWith('a2_')) id.substring(3),
+    };
+    if (pressedA2Ids.isNotEmpty) {
+      final pcs = <int>{};
+      for (final row in trebleData.values) {
+        for (final btn in row) {
+          if (pressedA2Ids.contains(btn.id)) {
+            final midi = bellows2 == BellowsMode.pull ? btn.pull : btn.push;
+            pcs.add(midi % 12);
+          }
+        }
+      }
+      if (pcs.isNotEmpty) transposedA2Pcs = pcs;
+    }
+
+    if (transposedA2Pcs.isEmpty && voicing1 != null && voicing1.buttonIds.isNotEmpty) {
       final targetBellows = voicing1.bellows == BellowsMode.both
           ? (bellows2 == BellowsMode.pull ? BellowsMode.pull : BellowsMode.push)
           : voicing1.bellows;
@@ -9274,7 +9295,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
         }
       }
       transposedA2Pcs = pcs;
-    } else {
+    } else if (transposedA2Pcs.isEmpty) {
       // Sin voicing: intenta desde la nota/acorde del constructor de A1 usando el mismo botón raíz.
       final fc1 = ref.watch(accordionSimulatorProvider.select((s) => s.freeChord));
       if (fc1.root >= 0 && fc1.type.isEmpty && fc1.fourth.isEmpty && fc1.bass.isEmpty) {
