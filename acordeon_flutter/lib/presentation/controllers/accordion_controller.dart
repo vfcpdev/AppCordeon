@@ -9416,6 +9416,7 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
 
   final isTransposeA2 = accordionNumber == 2 &&
       ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  // En Traslación el acorde fuente es A1, pero la digitación se calcula en A2.
   final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
 
   final compasChord = ref.watch(
@@ -9455,12 +9456,12 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimarySource = sourceAcc == 1;
+  final isPrimary = accordionNumber == 1;
   final trebleData = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimarySource ? s.trebleData1 : s.trebleData2),
+    accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
   );
   final bellows = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimarySource ? s.bellows1 : s.bellows2),
+    accordionSimulatorProvider.select((s) => isPrimary ? s.bellows1 : s.bellows2),
   );
 
   return ChordVoicingFinder.findVoicings(
