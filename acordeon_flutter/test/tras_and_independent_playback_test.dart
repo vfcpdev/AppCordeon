@@ -83,7 +83,7 @@ class _SpyAudioFilePlayer implements AudioFilePlayer {
 }
 
 void main() {
-  test('Tras activo proyecta botones de A1 en A2 y detecta el acorde resultante (Do en 5L -> La en Rey Vallenato)', () {
+  test('Tras activo proyecta el mismo acorde de A1 en A2 con digitación propia de A2', () {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
     final container = ProviderContainer(
@@ -103,13 +103,13 @@ void main() {
     final v1 = container.read(activeCompasVoicingProvider(1));
     final v2 = container.read(activeCompasVoicingProvider(2));
     expect(v1, isNotNull);
-    expect(v2?.buttonIds, v1?.buttonIds);
-    expect(v2?.bellows, v1?.bellows);
+    expect(v2, isNotNull);
 
-    final detectedA2 = container.read(transposedA2ChordResultProvider);
-    expect(detectedA2, isNotNull);
-    // Do (0) transpuesto -3 semitonos en Rey Vallenato = La (9) Mayor
-    expect(detectedA2!.rootPitchClass, 9);
+    // Mismo acorde (mismas clases de altura) en A2, digitación propia de A2.
+    final pcs1 = container.read(activeChordPitchClassesProvider(1));
+    final pcs2 = container.read(activeChordPitchClassesProvider(2));
+    expect(pcs2, containsAll(pcs1));
+    expect(pcs2, containsAll(<int>{0, 4, 7})); // Do Mayor
   });
 
   test('Play, modo (N/A) y Fijo son independientes entre Diapasón 1 y Diapasón 2', () async {
