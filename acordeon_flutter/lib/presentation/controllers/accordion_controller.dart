@@ -9185,8 +9185,9 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
       (s) => accordionNumber == 2 && s.isTransposeA2Active,
     ),
   );
+  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
   final freeChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.freeChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.freeChordFor(sourceAcc)),
   );
   final freeChordRoot = freeChord.root;
   final freeChordType = freeChord.type;
@@ -9212,7 +9213,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
 
   final isFreeChordFixed = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => s.isFreeChordFixedFor(accordionNumber),
+      (s) => s.isFreeChordFixedFor(sourceAcc),
     ),
   );
   final isFreeChordBeingEdited = freeChord.isBeingEdited;
@@ -9228,7 +9229,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   // Acorde activo en el Compás (seleccionado o reproduciéndose). En modo
   // Independencia el A2 no hereda nada del Compás de A1.
   final compasChord = ref.watch(
-    accordionSimulatorProvider.select((s) => s.compasChordFor(accordionNumber)),
+    accordionSimulatorProvider.select((s) => s.compasChordFor(sourceAcc)),
   );
 
   // Clases de altura del acorde del Compás
