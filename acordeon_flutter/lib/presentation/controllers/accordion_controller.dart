@@ -8524,9 +8524,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
     if (state.detectorMode || state.isPlayingScale) return null;
-    final fc = state.freeChordFor(accordionNumber);
-    final isIndA2 = accordionNumber == 2 && state.isIndependentA2Active;
-    final isFixed = state.isFreeChordFixedFor(accordionNumber);
+    final bool useTransposeFromA1 =
+        accordionNumber == 2 && state.isTransposeA2Active;
+    final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
+    final fc = state.freeChordFor(sourceAcc);
+    final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
+    final isFixed = state.isFreeChordFixedFor(sourceAcc);
     final compasChord = state.activeCompasChord;
     final Set<int> pcs;
     if (!isIndA2 &&
