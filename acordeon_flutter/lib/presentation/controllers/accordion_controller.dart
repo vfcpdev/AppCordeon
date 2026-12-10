@@ -1604,28 +1604,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void toggleTransposeA2() {
     final next = !state.isTransposeA2Active;
     var nextButtons = Set<String>.from(state.activeButtons);
-    if (!next) {
-      nextButtons = _clearTransposedA2Buttons(nextButtons);
-    } else {
-      for (final id in state.activeButtons) {
-        if (id.startsWith('a1_')) {
-          final mirrored = 'a2_${id.substring(3)}';
-          nextButtons.add(mirrored);
-          _transposedA2Keys.add(mirrored);
-        } else if (!id.startsWith('a2_')) {
-          final mirrored = 'a2_$id';
-          nextButtons.add(mirrored);
-          _transposedA2Keys.add(mirrored);
-        }
-      }
-    }
+    // Limpiar cualquier espejo previo (modo antiguo o residuos).
+    nextButtons = _clearTransposedA2Buttons(nextButtons);
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isTransposeA2Active: next,
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
-      // En Traslación, A2 no usa su constructor propio: se refleja desde A1.
+      // En Traslación, A2 no usa su constructor propio: toma el acorde de A1.
       freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
       bellows2: next ? state.bellows1 : state.bellows2,
       activeButtons: nextButtons,
