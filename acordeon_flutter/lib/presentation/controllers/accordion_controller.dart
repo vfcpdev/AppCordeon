@@ -9448,16 +9448,34 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (accordionNumber == 2) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(
-          root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass, scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
+          root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass,
+          scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
         ),
         bellows2: BellowsMode.both,
         activeButtons: state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
         detectorMode2: false,
-        detectorSelectedButtons: const [],
+        detectorSelectedButtons2: const [],
+        detectedChord2: null,
+        clearDetectedChord2: true,
       );
+      _autoSelectVoicingForCurrentFreeChord();
       return;
     }
-    transferDetectedChordToConstructor();
+    state = state.copyWith(
+      freeChord: state.freeChord.copyWith(
+        root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass,
+        scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
+      ),
+      bellows1: BellowsMode.both,
+      activeButtons: state.isIndependentA2Active
+          ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+          : const <String>{},
+      detectorMode: false,
+      detectorSelectedButtons: const [],
+      detectedChord: null,
+      clearDetectedChord: true,
+    );
+    _autoSelectVoicingForCurrentFreeChord();
   }
 
   void _recalculateDetectedChord({int accordionNumber = 1}) {
