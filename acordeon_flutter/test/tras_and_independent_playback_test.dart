@@ -131,7 +131,7 @@ void main() {
 
   test(
     'Réplica conserva la figura física de A1 al mostrar y tocar el acorde en A2',
-    () {
+    () async {
       SharedPreferences.setMockInitialValues({});
       final spy = _SpyAudioEngine();
       final container = ProviderContainer(
@@ -172,6 +172,23 @@ void main() {
 
       notifier.playFreeChord(accordionNumber: 2);
       expect(spy.notesOn, expectedA2Notes);
+
+      final expectedClosingNotes = <int>[];
+      for (final row in state.trebleData2.values) {
+        for (final button in row) {
+          if (sourceVoicing.buttonIds.contains(button.id)) {
+            expectedClosingNotes.add(button.push);
+          }
+        }
+      }
+      expectedClosingNotes.sort();
+      spy.notesOn.clear();
+      notifier.setArpeggioBellowsMode(2, ArpeggioBellowsMode.closing);
+      expect(
+        await notifier.arpeggioFreeChord(accordionNumber: 2),
+        ArpeggioPlaybackResult.played,
+      );
+      expect(spy.notesOn, expectedClosingNotes);
     },
   );
 

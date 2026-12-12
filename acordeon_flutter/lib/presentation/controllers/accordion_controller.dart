@@ -9709,12 +9709,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.detectorModeFor(accordionNumber) || state.isPlayingScale) {
       return null;
     }
+    if (accordionNumber == 2 && state.isReplicaA2Active) {
+      final sourceVoicing = _resolveActiveVoicingFromState(
+        1,
+        bellows: BellowsMode.both,
+      );
+      if (sourceVoicing == null || bellows == BellowsMode.both) {
+        return sourceVoicing;
+      }
+      return ChordVoicing(
+        buttonIds: sourceVoicing.buttonIds,
+        bellows: bellows,
+        coveredPitchClasses: sourceVoicing.coveredPitchClasses,
+        averageButtonIndex: sourceVoicing.averageButtonIndex,
+      );
+    }
     final bool useTransposeFromA1 =
-        accordionNumber == 2 &&
-        (state.isTransposeA2Active || state.isReplicaA2Active);
-    final isReplicaA2 = accordionNumber == 2 && state.isReplicaA2Active;
+        accordionNumber == 2 && state.isTransposeA2Active;
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
-    final voicingAccordion = isReplicaA2 ? 1 : accordionNumber;
+    final voicingAccordion = accordionNumber;
     final fc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
     final isFixed = state.isFreeChordFixedFor(sourceAcc);
