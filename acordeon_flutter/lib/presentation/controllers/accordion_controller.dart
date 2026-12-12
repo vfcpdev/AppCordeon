@@ -9564,6 +9564,59 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
+/// Controlador por acordeón (A1/A2) que delega en [AccordionSimulatorNotifier]
+/// aplicando mutaciones por `accordionNumber`.
+///
+/// Permite independencia 100%: cada acordeón opera sobre su propio slice
+/// y solo comparte estado cuando el modo de sincronización lo indica.
+class AccordionPanelController {
+  final AccordionSimulatorNotifier _notifier;
+  final int accordionNumber;
+
+  const AccordionPanelController(this._notifier, this.accordionNumber);
+
+  void setBellows(BellowsMode m) => _notifier.setBellows(accordionNumber, m);
+  void setTuning(TuningDefinition t) => _notifier.setTuning(accordionNumber, t);
+  void toggleBass() => _notifier.toggleBass(accordionNumber);
+  void toggleMirror() => _notifier.toggleMirror(accordionNumber);
+  void setVolume(double v) => _notifier.setVolume(accordionNumber, v);
+  void toggleMute() => _notifier.toggleMute(accordionNumber);
+
+  void pressButton(String buttonId, int midiNote) =>
+      _notifier.pressButton(buttonId, midiNote, accordionNumber: accordionNumber);
+  void releaseButton(String buttonId, int midiNote) =>
+      _notifier.releaseButton(buttonId, midiNote, accordionNumber: accordionNumber);
+
+  void setFreeChordRoot(int root, {bool noteOnly = false}) =>
+      _notifier.setFreeChordRoot(root, noteOnly: noteOnly, accordionNumber: accordionNumber);
+  void setFreeChordType(String type) => _notifier.setFreeChordType(type, accordionNumber: accordionNumber);
+  void setFreeChordFourth(String fourth) => _notifier.setFreeChordFourth(fourth, accordionNumber: accordionNumber);
+  void setFreeChordBass(String bass) => _notifier.setFreeChordBass(bass, accordionNumber: accordionNumber);
+  void setFreeChordOctave(String oct) => _notifier.setFreeChordOctave(oct, accordionNumber: accordionNumber);
+  void setFreeChordMode(String mode) => _notifier.setFreeChordMode(mode, accordionNumber: accordionNumber);
+  void setFreeChordScaleHarmonicMode(String mode) =>
+      _notifier.setFreeChordScaleHarmonicMode(mode, accordionNumber: accordionNumber);
+  void selectFreeChordDegree(int semitones, String quality) =>
+      _notifier.selectFreeChordDegree(semitones, quality, accordionNumber: accordionNumber);
+  void clearHarmonicSelections() => _notifier.clearHarmonicSelections(accordionNumber: accordionNumber);
+  void clearDiapason() => _notifier.clearDiapason(accordionNumber: accordionNumber);
+  void editCurrentChord() => _notifier.editCurrentChord(accordionNumber: accordionNumber);
+  void playFreeChord() => _notifier.playFreeChord(accordionNumber: accordionNumber);
+  void arpeggioFreeChord() => _notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
+  void showDetectedChordOnDiapason() => _notifier.showDetectedChordOnDiapason(accordionNumber: accordionNumber);
+  void toggleDetectorMode() => _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
+  void clearDetector() => _notifier.clearDetector(accordionNumber: accordionNumber);
+  void selectBeat(int bar, int beat) => _notifier.selectBeat(bar, beat, accordionNumber: accordionNumber);
+
+  /// Vínculo/sincronización entre acordeones (delegado al coordinador global).
+  void setSyncMode(AccordionSyncMode mode) => _notifier.setAccordionSyncMode(mode);
+
+  AccordionPanelState panelOf(AccordionSimulatorState s) => s.panelFor(accordionNumber);
+  void updatePanel(AccordionPanelState Function(AccordionPanelState) update) =>
+      _notifier.updatePanel(accordionNumber, update);
+  void setPanel(AccordionPanelState panel) => _notifier.setPanel(panel);
+}
+
 final accordionSimulatorProvider =
     NotifierProvider<AccordionSimulatorNotifier, AccordionSimulatorState>(() {
       return AccordionSimulatorNotifier();
