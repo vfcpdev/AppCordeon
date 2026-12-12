@@ -6759,9 +6759,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Resetea el cuadro de texto actualmente seleccionado en el compás dejándolo en blanco (`''`)
   /// para asegurar que no se ejecute ningún acorde en ese tiempo musical.
   /// Retorna `true` si la posición era válida y fue reseteada con éxito.
-  bool resetSelectedBeatChord() {
-    final bar = state.selectedBarIndex;
-    final beat = state.selectedBeatIndex;
+  bool resetSelectedBeatChord({int accordionNumber = 1}) {
+    final bar = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
+    final beat = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
     if (bar == null || beat == null) return false;
     return resetMeasureBeatChord(bar, beat);
   }
@@ -6785,7 +6785,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           beat >= 0 &&
           beat < state.measures[bar].beats.length &&
           state.measures[bar].beats[beat].chord.isNotEmpty;
-      final ok = resetSelectedBeatChord();
+      final ok = resetSelectedBeatChord(accordionNumber: accordionNumber);
       return (ok && hadChord) ? 1 : 0;
     }
     return 0;
