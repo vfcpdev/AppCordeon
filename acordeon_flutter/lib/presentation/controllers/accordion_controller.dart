@@ -3979,7 +3979,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (currentBar != _lastPlayedBar || currentBeat != _lastPlayedBeat) {
         _lastPlayedBar = currentBar;
         _lastPlayedBeat = currentBeat;
-        _playBeatChord(currentBar, currentBeat);
+        // A1 usa selección global de compás.
+        if (!state.isMuted1) {
+          _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
+        }
+        // A2: en independencia usa su propia selección; en modos enlazados sigue al compás.
+        final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
+        final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
+        if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+          _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
+        }
         if (state.isMetronomeActive && !AcordeonEngineFFI.instance.isAvailable) {
           final beatsPerBar =
               state.measures.isNotEmpty ? state.measures.first.beats.length : 4;
@@ -6050,7 +6059,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isManualBeatSelection: false,
     );
     if (audition || state.isPlayingAudio) {
-      _playBeatChord(currentBar, currentBeat);
+      if (!state.isMuted1) _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
+      final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
+      final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
+      if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+        _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
+      }
     }
   }
 
@@ -6073,7 +6087,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isManualBeatSelection: false,
     );
     if (audition || state.isPlayingAudio) {
-      _playBeatChord(currentBar, currentBeat);
+      if (!state.isMuted1) _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
+      final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
+      final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
+      if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+        _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
+      }
     }
   }
 
