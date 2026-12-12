@@ -16,6 +16,26 @@ enum BellowsMode {
   }
 }
 
+enum ArpeggioBellowsMode {
+  anyDirection,
+  opening,
+  closing;
+
+  BellowsMode? get requiredBellows => switch (this) {
+    ArpeggioBellowsMode.anyDirection => null,
+    ArpeggioBellowsMode.opening => BellowsMode.pull,
+    ArpeggioBellowsMode.closing => BellowsMode.push,
+  };
+
+  String get label => switch (this) {
+    ArpeggioBellowsMode.anyDirection => 'Auto',
+    ArpeggioBellowsMode.opening => 'Abre',
+    ArpeggioBellowsMode.closing => 'Cierra',
+  };
+}
+
+enum ArpeggioPlaybackResult { played, noChord, directionUnavailable }
+
 enum NotationMode {
   latina,
   alemana;

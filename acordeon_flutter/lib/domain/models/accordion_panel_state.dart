@@ -19,6 +19,7 @@ class AccordionPanelState {
   final FreeChordState freeChord;
   final CompasGridState compasGrid;
   final String freeChordMode; // 'harmonic' | 'melodic'
+  final ArpeggioBellowsMode arpeggioBellowsMode;
   final bool isFreeChordFixed;
   final int scaleOctaveCount;
   final String? arpeggioActiveButtonId;
@@ -47,6 +48,7 @@ class AccordionPanelState {
     this.freeChord = const FreeChordState(),
     this.compasGrid = const CompasGridState(),
     this.freeChordMode = 'harmonic',
+    this.arpeggioBellowsMode = ArpeggioBellowsMode.anyDirection,
     this.isFreeChordFixed = false,
     this.scaleOctaveCount = 1,
     this.arpeggioActiveButtonId,
@@ -73,6 +75,7 @@ class AccordionPanelState {
     FreeChordState? freeChord,
     CompasGridState? compasGrid,
     String? freeChordMode,
+    ArpeggioBellowsMode? arpeggioBellowsMode,
     bool? isFreeChordFixed,
     int? scaleOctaveCount,
     String? arpeggioActiveButtonId,
@@ -102,6 +105,8 @@ class AccordionPanelState {
       freeChord: freeChord ?? this.freeChord,
       compasGrid: compasGrid ?? this.compasGrid,
       freeChordMode: freeChordMode ?? this.freeChordMode,
+      arpeggioBellowsMode:
+          arpeggioBellowsMode ?? this.arpeggioBellowsMode,
       isFreeChordFixed: isFreeChordFixed ?? this.isFreeChordFixed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
       arpeggioActiveButtonId: clearArpeggioActiveButtonId
