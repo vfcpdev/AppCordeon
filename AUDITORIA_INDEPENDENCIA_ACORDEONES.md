@@ -17,14 +17,14 @@ Se adoptó como contrato operativo que Independencia conserva estado y ejecució
 
 | Dominio | Estado tras los cambios | Pendiente |
 |---|---|---|
-| Compás A2 | Cuadrícula, selección, silencios, firma de tiempo y asignación masiva consultan el estado efectivo del panel; la reproducción usa esa cuadrícula. | La mezcla de audio sigue compartida. |
+| Compás A2 | Cuadrícula, selección, silencios, firma de tiempo y asignación masiva consultan el estado efectivo del panel; la reproducción usa esa cuadrícula. | El ritmo de bajos aún no tiene estado/ejecución propios. |
 | Detector | El provider de proyección recibe el panel objetivo y selecciona sus propios botones/modo/resultado. | Revisar por separado las interacciones con el modo N/A global. |
-| Escalas | Tonalidad, diapasón, octavas, rango, velocidad, paso activo, resaltado y temporizador de escala son por panel en Independencia. La UI de A2 ya no la deshabilita. | Integrar el volumen y la mezcla por panel en el motor. |
+| Escalas | Tonalidad, diapasón, octavas, rango, velocidad, paso activo, resaltado y temporizador de escala son por panel en Independencia. La UI de A2 ya no la deshabilita. | Validar interacción con patrones y análisis por pista cuando se implementen. |
 | Ritmo de bajos | Sin cambios de independencia en biblioteca, patrón seleccionado, BPM, captura ni reproducción. | Requiere estado y voz de audio propios por panel. |
-| Volumen sintetizado y audio/análisis | Sin cambios de mezcla por voz ni de estado de análisis/transporte por pista. | Requiere una política y soporte de mezcla en las rutas web y Rust/FFI. |
+| Volumen sintetizado y audio/análisis | Las notas, apagados y ganancia/mute del sintetizador se enrutan por panel en Web Audio y Rust/FFI; la DLL de Windows del proyecto ya exporta la API. | Análisis, acoplamiento y transporte por pista siguen compartidos o bajo vínculos explícitos separados. |
 | Modelo de vínculo | Se conserva el modelo actual de modos y banderas; no se migró la fuente de verdad legacy. | Consolidación gradual después de separar los dominios activos. |
 
-El trabajo actual resuelve los hallazgos H-01, H-03 y H-04, y una parte del H-05. No constituye todavía una garantía integral de independencia acústica: H-02, H-05, H-06 y H-07 permanecen abiertos.
+El trabajo actual resuelve H-01, H-02, H-03 y H-04, y una parte de H-05. No constituye todavía una garantía integral de independencia de audio: patrones de bajos, H-06 y H-07 permanecen abiertos.
 
 ## Modelo actual observado
 
@@ -62,13 +62,13 @@ El trabajo actual resuelve los hallazgos H-01, H-03 y H-04, y una parte del H-05
 
 ### H-02 — El volumen del sintetizador no es independiente por panel
 
-**Prioridad: Alta (P1) · Estado: confirmado por inspección estática**
+**Prioridad: Alta (P1) · Estado: resuelto para el sintetizador por panel**
 
-`setVolume(int accordionNumber, ...)` actualiza el volumen del panel solicitado, pero siempre llama a `_audioBridge.setVolume(clamped)`. Ese bridge mantiene un único volumen maestro. Por ello, mover el volumen de A2 puede afectar también sonidos sintetizados de A1 aunque `syncVolume` esté desactivado; la separación de `volume1`/`volume2` en el estado no garantiza separación acústica.
+La implementación anterior aplicaba un volumen maestro a ambos paneles. Ahora `PanelAudioEngine` enruta nota, apagado y volumen/mute por acordeón; Web Audio usa buses de ganancia y el sintetizador Rust reserva voces por panel. La DLL versionada de Windows se reconstruyó con los exports nuevos. El enlace `syncVolume` sigue siendo una opción explícita independiente del modo de acordeón; las pruebas de aislamiento lo desactivan antes de comprobar volúmenes separados.
 
 **Evidencia:** [accordion_controller.dart](acordeon_flutter/lib/presentation/controllers/accordion_controller.dart#L3609), [audio_engine_bridge.dart](acordeon_flutter/lib/core/audio/audio_engine_bridge.dart#L1).
 
-**Recomendación:** añadir mezcla/ganancia por instrumento o voz en el motor y aplicar el volumen/mute del panel a todas sus rutas de sonido. Mantener el enlace de volumen como una política opcional explícita, no como efecto colateral del volumen maestro.
+**Criterio pendiente:** confirmar en ejecución la mezcla de dos acordes simultáneos en Web Audio y Windows, y aplicar/validar el bus de panel en las futuras voces de ritmo de bajos. Mantener el enlace de volumen como política opcional explícita.
 
 ### H-03 — El selector de tonos del diapasón A2 consume el detector de A1
 
@@ -188,3 +188,6 @@ Los modos de instrumento conviven con banderas independientes para volumen, diap
 - Pruebas focalizadas de independencia, compás y proyección: **36 pasaron**.
 - Tras integrar los cambios, `flutter analyze lib test\accordion_independent_behavior_test.dart`: **correcto**, sin issues.
 - Tras integrar los cambios, `flutter test` completo: **389 pasaron, 42 fallaron**. Se mantiene el mismo número de fallos que en la línea base; los 4 tests nuevos pasan. La suite completa sigue sin estar verde y esos 42 fallos preexistentes requieren triage.
+- Fase de mezcla por panel: `cargo test` **32 pasaron**; `cargo build --release --lib` **correcto** y se verificaron los cuatro exports FFI de notas/apagados/volumen por panel.
+- DLL Windows versionada: reconstruida desde `target\release`; el camino de pruebas ya no debe depender de la DLL antigua sin exports.
+- Prueba `accordion_independent_behavior_test.dart`: **5 pasaron** tras hacer explícito que `syncVolume` esté desactivado en el caso de independencia.

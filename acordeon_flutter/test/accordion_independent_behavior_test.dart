@@ -171,9 +171,11 @@ void main() {
 
     final notifier = container.read(accordionSimulatorProvider.notifier);
     notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+    notifier.toggleSyncVolume();
     notifier.setVolume(2, 0.35);
 
     var state = container.read(accordionSimulatorProvider);
+    expect(state.syncVolume, isFalse);
     expect(state.volume1, 0.8);
     expect(state.volume2, 0.35);
     expect(engine.panelVolumes[1], 0.8);
