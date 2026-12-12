@@ -112,11 +112,14 @@ void main() {
         container.read(accordionSimulatorProvider).isTransposeA2Active,
         isTrue,
       );
+      notifier.setBellows(2, BellowsMode.pull);
 
       final v1 = container.read(activeCompasVoicingProvider(1));
       final v2 = container.read(activeCompasVoicingProvider(2));
       expect(v1, isNotNull);
       expect(v2, isNotNull);
+      final selectedVoicingA2 = v2!;
+      expect(selectedVoicingA2.coveredPitchClasses, 3);
 
       // Mismo acorde (mismas clases de altura) en A2, digitación propia de A2.
       final pcs1 = container.read(activeChordPitchClassesProvider(1));
@@ -124,10 +127,54 @@ void main() {
       expect(pcs2, containsAll(pcs1));
       expect(pcs2, containsAll(<int>{0, 4, 7})); // Do Mayor
 
+      final selectedA2Notes = <int>[];
+      final state = container.read(accordionSimulatorProvider);
+      for (final row in state.trebleData2.values) {
+        for (final button in row) {
+          if (selectedVoicingA2.buttonIds.contains(button.id)) {
+            selectedA2Notes.add(
+              selectedVoicingA2.bellows == BellowsMode.push
+                  ? button.push
+                  : button.pull,
+            );
+          }
+        }
+      }
+      expect(selectedA2Notes.map((midi) => midi % 12).toSet(), {0, 4, 7});
+
       notifier.playFreeChord(accordionNumber: 2);
-      expect(spy.notesOn.map((midi) => midi % 12).toSet(), {0, 4, 7});
+      expect(spy.notesOn, selectedA2Notes..sort());
     },
   );
+
+  test('La escala de A1 no vincula ni detiene el Acordeón 2 independiente', () {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0);
+    notifier.toggleIndependentA2();
+    notifier.setFreeChordRoot(7, accordionNumber: 2);
+    notifier.playScaleSequence(fullRange: false);
+
+    var state = container.read(accordionSimulatorProvider);
+    expect(state.isPlayingScaleFor(1), isTrue);
+    expect(state.isPlayingScaleFor(2), isFalse);
+    expect(state.freeChord.root, 0);
+    expect(state.freeChord2.root, 7);
+    expect(spy.notesOn, isNotEmpty);
+
+    notifier.setFreeChordType('min', accordionNumber: 2);
+    state = container.read(accordionSimulatorProvider);
+    expect(state.isPlayingScale, isTrue);
+    expect(state.freeChord2.type, 'min');
+
+    notifier.stopScaleSequence();
+  });
 
   test(
     'Réplica conserva la figura física de A1 al mostrar y tocar el acorde en A2',

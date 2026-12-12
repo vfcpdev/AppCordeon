@@ -2261,15 +2261,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.isPlayingScaleFor(accordionNumber)) stopScaleSequence();
   }
 
+  Set<String> _activeButtonsAfterIndependentA2Edit() =>
+      state.isPlayingScale
+      ? state.activeButtons
+      : state.activeButtons.where((key) => key.startsWith('a2_')).toSet();
+
   void setFreeChordBass(String bass, {int accordionNumber = 1}) {
     _stopScaleIfAffected(accordionNumber);
     if (_targetsIndependentA2(accordionNumber)) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(bass: bass, isBeingEdited: true),
         sustainedVisualChord: '',
-        activeButtons: state.isIndependentA2Active
-            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
-            : const {},
+        activeButtons: _activeButtonsAfterIndependentA2Edit(),
         playingChordNotes: const {},
         compasVoicingIndex2: 0,
         detectorMode: false,
@@ -8352,9 +8355,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           isBeingEdited: !isClearing,
         ),
         sustainedVisualChord: '',
-        activeButtons: state.isIndependentA2Active
-            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
-            : const {},
+        activeButtons: _activeButtonsAfterIndependentA2Edit(),
         playingChordNotes: const {},
         compasVoicingIndex2: defVoicing2?.index ?? 0,
         bellows2: defVoicing2?.bellows ?? BellowsMode.both,
@@ -8390,7 +8391,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       freeChordBass: (isClearing || noteOnly) ? '' : state.freeChordBass,
       isFreeChordBeingEdited: !isClearing,
       sustainedVisualChord: '',
-      activeButtons: const {},
+      activeButtons: _activeButtonsAfterIndependentA2Edit(),
       playingChordNotes: const {},
       compasVoicingIndex: defVoicing1?.index ?? 0,
       compasVoicingIndex2: state.isIndependentA2Active
@@ -8524,7 +8525,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       state = state.copyWith(
         freeChord2: fc2.copyWith(type: nextType, isBeingEdited: true),
         sustainedVisualChord: '',
-        activeButtons: const {},
+        activeButtons: _activeButtonsAfterIndependentA2Edit(),
         playingChordNotes: const {},
         compasVoicingIndex2: defVoicing2?.index ?? 0,
         bellows2: defVoicing2?.bellows ?? state.bellows2,
@@ -8611,18 +8612,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   state.freeChordRoot,
                   state.freeChordType,
                   extension: state.freeChordFourth == fourth ? '' : fourth,
-                )
-                ?.index ??
-              0)
+                )?.index ??
+                0)
           : 0,
       bellows2: state.isTransposeA2Active
           ? (_initialTranslationVoicingSelection(
                   state.freeChordRoot,
                   state.freeChordType,
                   extension: state.freeChordFourth == fourth ? '' : fourth,
-                )
-                ?.bellows ??
-              state.bellows2)
+                )?.bellows ??
+                state.bellows2)
           : state.bellows2,
       detectorMode: false,
       detectorSelectedButtons: const [],
@@ -9381,9 +9380,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ({int index, BellowsMode bellows})? _lookupDefaultFreeChordVoicing(
     int accordionNumber,
     int root,
-    String type,
-    {String? extension}
-  ) {
+    String type, {
+    String? extension,
+  }) {
     if (root < 0 || type.isEmpty) return null;
     _loadPersistedVoicings();
     final key = _freeChordVoicingKey(accordionNumber, root, type);
@@ -9446,10 +9445,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       (voicing) => voicing.coveredPitchClasses == pitchClasses.length,
     );
     if (firstComplete < 0) return null;
-    return (
-      index: firstComplete,
-      bellows: voicings[firstComplete].bellows,
-    );
+    return (index: firstComplete, bellows: voicings[firstComplete].bellows);
   }
 
   Future<void> _loadPersistedVoicings() async {
