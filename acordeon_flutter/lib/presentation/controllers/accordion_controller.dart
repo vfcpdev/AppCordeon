@@ -1556,8 +1556,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Ejecuta/audiciona inmediatamente el acorde de un cuadro específico.
-  void auditionBeatChord(int barIndex, int beatIndex) {
-    _playBeatChord(barIndex, beatIndex);
+  void auditionBeatChord(int barIndex, int beatIndex, {int accordionNumber = 1}) {
+    _playBeatChord(barIndex, beatIndex, accordionNumber: accordionNumber);
   }
 
   /// Identificador de la carga vigente. Sirve para descartar hidrataciones de
@@ -3623,6 +3623,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   List<int> _currentBeatNotes = [];
+  List<int> _currentBeatNotes2 = [];
   Timer? _beatChordReleaseTimer;
   double? _lastSyncedMetronomeBpm;
   double? _lastSyncedMetronomeOffset;
@@ -3645,37 +3646,43 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         : state.copyWith(compasVoicingIndex2: prevIdx);
   }
 
-  void _playBeatChord(int barIndex, int beatIndex) {
+  void _playBeatChord(int barIndex, int beatIndex, {int accordionNumber = 1}) {
+    final isA2 = accordionNumber == 2;
     _beatChordReleaseTimer?.cancel();
-    final previousNotes = List<int>.from(_currentBeatNotes);
+    final previousNotes = List<int>.from(isA2 ? _currentBeatNotes2 : _currentBeatNotes);
 
     void silencePrevious() {
       for (final n in previousNotes) {
         _audioBridge.noteOff(n);
       }
-      _currentBeatNotes = [];
+      if (isA2) {
+        _currentBeatNotes2 = [];
+      } else {
+        _currentBeatNotes = [];
+      }
     }
 
     if (barIndex < 0 || barIndex >= state.measures.length) {
       silencePrevious();
-      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+      state = isA2
+          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
+          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
     final row = state.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) {
       silencePrevious();
-      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+      state = isA2
+          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
+          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
 
     if (state.mutedMeasures.contains(barIndex)) {
       silencePrevious();
-      state = state.copyWith(
-        playingChordNotes: const {},
-        sustainedVisualChord: '',
-        compasVoicingIndex: 0,
-        compasVoicingIndex2: 0,
-      );
+      state = isA2
+          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '', compasVoicingIndex2: 0)
+          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '', compasVoicingIndex: 0);
       return;
     }
 
@@ -3698,22 +3705,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
     // y sonido sostenido sin volver a disparar audio hasta que aparezca un nuevo acorde.
     if (chord.isEmpty) {
-      if (state.sustainedVisualChord.isNotEmpty) {
+      final sustained = isA2 ? state.sustainedVisualChord2 : state.sustainedVisualChord;
+      if (sustained.isNotEmpty) {
         return;
       }
       silencePrevious();
-      state = state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+      state = isA2
+          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
+          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
       return;
     }
 
       if (chord == 'N.C.') {
         silencePrevious();
-        state = state.copyWith(
-          playingChordNotes: const {},
-          sustainedVisualChord: '',
-          compasVoicingIndex: 0,
-          compasVoicingIndex2: 0,
-        );
+        state = isA2
+            ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '', compasVoicingIndex2: 0)
+            : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '', compasVoicingIndex: 0);
         return;
       }
 
@@ -3722,23 +3729,33 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final notes = _chordSymbolToMidi(chord);
-    final velocity = (0.65 * state.compasVolume).clamp(0.0, 1.0);
-    final isNewChord = chord != state.sustainedVisualChord;
+    final vol = isA2 ? (state.isMuted2 ? 0.0 : state.volume2) : (state.isMuted1 ? 0.0 : state.volume1);
+    final velocity = (0.65 * state.compasVolume * (vol <= 0 ? 0.0 : vol)).clamp(0.0, 1.0);
+    final sustained = isA2 ? state.sustainedVisualChord2 : state.sustainedVisualChord;
+    final isNewChord = chord != sustained;
 
     // Cambio de acorde inmediato y preciso (0 ms de retardo)
     silencePrevious();
     for (final n in notes) {
       _audioBridge.noteOn(n, velocity: velocity);
     }
-    _currentBeatNotes = notes;
-
-    state = state.copyWith(
-      playingChordNotes: notes.toSet(),
-      sustainedVisualChord: chord,
-      compasVoicingIndex: isNewChord ? 0 : state.compasVoicingIndex,
-      compasVoicingIndex2: isNewChord ? 0 : state.compasVoicingIndex2,
-      bellows1: beat.bellows,
-    );
+    if (isA2) {
+      _currentBeatNotes2 = notes;
+      state = state.copyWith(
+        playingChordNotes2: notes.toSet(),
+        sustainedVisualChord2: chord,
+        compasVoicingIndex2: isNewChord ? 0 : state.compasVoicingIndex2,
+        bellows2: beat.bellows,
+      );
+    } else {
+      _currentBeatNotes = notes;
+      state = state.copyWith(
+        playingChordNotes: notes.toSet(),
+        sustainedVisualChord: chord,
+        compasVoicingIndex: isNewChord ? 0 : state.compasVoicingIndex,
+        bellows1: beat.bellows,
+      );
+    }
   }
 
   /// Inicia o pausa el archivo aunque no exista análisis armónico.
