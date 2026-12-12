@@ -350,7 +350,7 @@ class AccordionSimulatorState {
         isFreeChordFixed2: panel.isFreeChordFixed,
         scaleOctaveCount2: panel.scaleOctaveCount,
         arpeggioActiveButtonId2: panel.arpeggioActiveButtonId,
-        clearArpeggioActiveButtonId2: panel.arpeggioActiveButtonId == null,
+        clearArpeggioActiveButton2: panel.arpeggioActiveButtonId == null,
         selectedHilera2: panel.selectedHilera,
       );
     }
@@ -368,7 +368,7 @@ class AccordionSimulatorState {
       isFreeChordFixed: panel.isFreeChordFixed,
       scaleOctaveCount: panel.scaleOctaveCount,
       arpeggioActiveButtonId: panel.arpeggioActiveButtonId,
-      clearArpeggioActiveButtonId1: panel.arpeggioActiveButtonId == null,
+      clearArpeggioActiveButton: panel.arpeggioActiveButtonId == null,
       selectedHilera: panel.selectedHilera,
     );
   }

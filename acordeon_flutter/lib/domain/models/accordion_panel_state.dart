@@ -1,4 +1,5 @@
 import '../../core/constants/enums.dart';
+import '../../domain/theory/hilera_scale_quantizer.dart';
 import 'tuning.dart';
 import 'free_chord_state.dart';
 
