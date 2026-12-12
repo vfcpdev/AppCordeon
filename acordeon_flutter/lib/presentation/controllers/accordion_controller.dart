@@ -7349,12 +7349,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Inserta el acorde generado en el constructor en la casilla enfocada.
   /// Devuelve el símbolo insertado, o `null` si no hay acorde o destino válido.
-  String? insertFreeChordIntoSelectedCell() {
+  String? insertFreeChordIntoSelectedCell({int accordionNumber = 1}) {
     final symbol = _freeChordSymbol();
     if (symbol == null) return null;
 
-    final barIndex = state.selectedBarIndex;
-    final beatIndex = state.selectedBeatIndex;
+    final barIndex = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
+    final beatIndex = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
     if (barIndex == null || beatIndex == null) return null;
     if (barIndex < 0 || barIndex >= state.measures.length) return null;
     final row = state.measures[barIndex];
@@ -7371,11 +7371,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Inserta el acorde del constructor en los tiempos marcados o, si no hay
   /// marcas, en la casilla enfocada. Conserva el comportamiento anterior para
   /// consumidores existentes; la interfaz ofrece acciones separadas.
-  String? insertFreeChordIntoSelectedBeat() {
+  String? insertFreeChordIntoSelectedBeat({int accordionNumber = 1}) {
     if (state.markedBeats.isNotEmpty) {
       return assignFreeChordToMarkedBeats();
     }
-    return insertFreeChordIntoSelectedCell();
+    return insertFreeChordIntoSelectedCell(accordionNumber: accordionNumber);
   }
 
   String? _freeChordSymbol() {
@@ -9343,53 +9343,49 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  void playDetectorChord() {
-    if (state.detectorSelectedButtons.isEmpty && state.detectedChord == null) {
-      return;
-    }
+  void playDetectorChord({int accordionNumber = 1}) {
+    final isA2 = accordionNumber == 2;
+    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    final detected = isA2 ? state.detectedChord2 : state.detectedChord;
+    if (selected.isEmpty && detected == null) return;
     final notes = <int>[];
-    if (state.detectedChord != null && state.detectedChord!.notes.isNotEmpty) {
-      notes.addAll(state.detectedChord!.notes);
+    if (detected != null && detected.notes.isNotEmpty) {
+      notes.addAll(detected.notes);
     } else {
-      for (final btnId in state.detectorSelectedButtons) {
-        for (final row in state.trebleData1.values) {
+      final data = isA2 ? state.trebleData2 : state.trebleData1;
+      final bellows = isA2 ? state.bellows2 : state.bellows1;
+      for (final btnId in selected) {
+        for (final row in data.values) {
           for (final btn in row) {
             if (btn.id == btnId) {
-              final midi = state.bellows1 == BellowsMode.pull
-                  ? btn.pull
-                  : btn.push;
-              notes.add(midi);
+              notes.add(bellows == BellowsMode.pull ? btn.pull : btn.push);
             }
           }
         }
       }
     }
-    for (final note in notes) {
-      _audioBridge.noteOn(note);
-    }
+    for (final note in notes) { _audioBridge.noteOn(note); }
     Future.delayed(const Duration(milliseconds: 900), () {
-      for (final note in notes) {
-        _audioBridge.noteOff(note);
-      }
+      for (final note in notes) { _audioBridge.noteOff(note); }
     });
   }
 
-  void arpeggioDetectorChord() async {
-    if (state.detectorSelectedButtons.isEmpty && state.detectedChord == null) {
-      return;
-    }
+  void arpeggioDetectorChord({int accordionNumber = 1}) async {
+    final isA2 = accordionNumber == 2;
+    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    final detected = isA2 ? state.detectedChord2 : state.detectedChord;
+    if (selected.isEmpty && detected == null) return;
     final notes = <int>[];
-    if (state.detectedChord != null && state.detectedChord!.notes.isNotEmpty) {
-      notes.addAll(state.detectedChord!.notes);
+    if (detected != null && detected.notes.isNotEmpty) {
+      notes.addAll(detected.notes);
     } else {
-      for (final btnId in state.detectorSelectedButtons) {
-        for (final row in state.trebleData1.values) {
+      final data = isA2 ? state.trebleData2 : state.trebleData1;
+      final bellows = isA2 ? state.bellows2 : state.bellows1;
+      for (final btnId in selected) {
+        for (final row in data.values) {
           for (final btn in row) {
             if (btn.id == btnId) {
-              final midi = state.bellows1 == BellowsMode.pull
-                  ? btn.pull
-                  : btn.push;
-              notes.add(midi);
+              notes.add(bellows == BellowsMode.pull ? btn.pull : btn.push);
             }
           }
         }
@@ -9420,18 +9416,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Transfiere de forma persistente y armónicamente completa el acorde detectado al Constructor Libre.
-  void transferDetectedChordToConstructor() {
-    final params = TransferDetectedChordCommand(state.detectedChord).execute();
+  void transferDetectedChordToConstructor({int accordionNumber = 1}) {
+    final detected = accordionNumber == 2 ? state.detectedChord2 : state.detectedChord;
+    final params = TransferDetectedChordCommand(detected).execute();
     if (params == null) return;
-
-    state = state.copyWith(
-      freeChordRoot: params.root,
-      freeChordType: params.type,
-      freeChordFourth: params.fourth,
-      freeChordBass: params.bass,
-      isFreeChordFixed: params.isFixed,
-      isFreeChordBeingEdited: true,
-    );
+    if (accordionNumber == 2) {
+      state = state.copyWith(
+        freeChord2: state.freeChord2.copyWith(
+          root: params.root, type: params.type, fourth: params.fourth, bass: params.bass,
+          isFixed: params.isFixed, isBeingEdited: true,
+        ),
+      );
+    } else {
+      state = state.copyWith(
+        freeChordRoot: params.root,
+        freeChordType: params.type,
+        freeChordFourth: params.fourth,
+        freeChordBass: params.bass,
+        isFreeChordFixed: params.isFixed,
+        isFreeChordBeingEdited: true,
+      );
+    }
   }
 
   /// Muestra el acorde detectado en el diapasón principal fijando sus notas y sincronizando el constructor.
