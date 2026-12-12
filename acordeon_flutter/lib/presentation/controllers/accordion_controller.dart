@@ -4946,7 +4946,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           freeChordOctave: freeChordOctave,
           freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
           freeChordBass: freeChordBass,
-          isFreeChordFixed: isFreeChordFixed,
+          isFreeChordFixed: freeChord.isFixed,
           isFreeChordBeingEdited: isFreeChordBeingEdited,
         );
       },
