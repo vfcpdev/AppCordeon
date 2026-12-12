@@ -247,7 +247,7 @@ class DiapasonWidget extends ConsumerWidget {
                               icon: FontAwesomeIcons.broom,
                               isActive: false,
                               activeColor: const Color(0xFFDC2626),
-                              onTap: notifier.clearDiapason,
+                              onTap: () => notifier.clearDiapason(accordionNumber: accordionNumber),
                               tooltip: isClearSynced
                                   ? 'Limpiar diapasón y compás (sincronizado)'
                                   : 'Limpiar diapasón (independiente)',

@@ -1,0 +1,65 @@
+  void toggleSyncClear() {
+    state = state.copyWith(isClearSynced: !state.isClearSynced);
+  }
+
+  void _executeRawClearHarmonicSelections() {
+    ClearHarmonicSelectionsCommand(
+      ({
+        required freeChordRoot,
+        required freeChordType,
+        required freeChordFourth,
+        required freeChordOctave,
+        required freeChordScaleHarmonicMode,
+        required freeChordBass,
+        required isFreeChordFixed,
+        required isFreeChordBeingEdited,
+      }) {
+        state = state.copyWith(
+          freeChordRoot: freeChordRoot,
+          freeChordType: freeChordType,
+          freeChordFourth: freeChordFourth,
+          freeChordOctave: freeChordOctave,
+          freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
+          freeChordBass: freeChordBass,
+          isFreeChordFixed: isFreeChordFixed,
+          isFreeChordBeingEdited: isFreeChordBeingEdited,
+        );
+      },
+    ).execute();
+  }
+
+  void _executeRawClearDiapason() {
+    _currentBeatNotes = [];
+    _audioBridge.allNotesOff();
+    state = state.copyWith(
+      activeButtons: const {},
+      detectorSelectedButtons: const [],
+      detectedChord: null,
+      clearDetectedChord: true,
+      playingChordNotes: const {},
+    );
+  }
+
+  /// Limpia todas las selecciones armónicas del constructor libre
+  /// (Tónica, Cualidad, Estructura, Octava y Extensiones).
+  /// Si la sincronización está activa (isClearSynced == true), también limpia el diapasón físico (Command Pattern + Hoare Triples).
+  void clearHarmonicSelections() {
+    ExecuteContextualClearCommand(
+      origin: ClearActionOrigin.harmonic,
+      isClearSynced: state.isClearSynced,
+      onClearDiapason: _executeRawClearDiapason,
+      onClearHarmonic: _executeRawClearHarmonicSelections,
+    ).execute();
+  }
+
+  /// Limpia el diapasón físico dejando 0 botones presionados.
+  /// Si la sincronización está activa (isClearSynced == true), también limpia las selecciones armónicas (Command Pattern + Hoare Triples).
+  void clearDiapason() {
+    ExecuteContextualClearCommand(
+      origin: ClearActionOrigin.diapason,
+      isClearSynced: state.isClearSynced,
+      onClearDiapason: _executeRawClearDiapason,
+      onClearHarmonic: _executeRawClearHarmonicSelections,
+    ).execute();
+  }
+

@@ -740,7 +740,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                 );
                                               },
                                               onNavigate: (bar, beat) {
-                                                notifier.selectBeat(bar, beat);
+                                                notifier.selectBeat(bar, beat, accordionNumber: widget.accordionNumber);
                                                 _scrollToBar(bar);
                                               },
                                               onBellowsChanged: (bellows) {
@@ -1526,7 +1526,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     String contextLabel = '';
     Set<int> chordPcs = const <int>{};
 
-    final transposed = (!isPrimary && state.isTransposeA2Active)
+    final linkedA2 = (!isPrimary && (state.isTransposeA2Active || state.isReplicaA2Active))
         ? ref.watch(transposedA2ChordResultProvider)
         : null;
     final secondVoices = (!isPrimary && state.isSecondVoiceActive)
@@ -1535,12 +1535,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final fc = state.freeChordFor(widget.accordionNumber);
     final isIndA2 = !isPrimary && state.isIndependentA2Active;
 
-    if (transposed != null) {
-      targetChord = transposed.formattedSymbol(notation);
-      chordPcs = transposed.pitchClasses.isNotEmpty
-          ? transposed.pitchClasses
+    if (linkedA2 != null) {
+      targetChord = linkedA2.formattedSymbol(notation);
+      chordPcs = linkedA2.pitchClasses.isNotEmpty
+          ? linkedA2.pitchClasses
           : ChordCatalog.pitchClassesForChordSymbol(targetChord);
-      contextLabel = 'Tras';
+      contextLabel = state.isReplicaA2Active ? 'Réplica' : 'Traslación';
     } else if (secondVoices.isNotEmpty) {
       final midis = secondVoices.map((r) => r.targetMidi).toList();
       chordPcs = midis.map((m) => m % 12).toSet();

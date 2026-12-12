@@ -19,6 +19,7 @@ class FreeChordPlaybackCoordinator with HoareContract {
   /// evitar dependencia circular del provider (Riverpod no permite que un
   /// Ref lea su propio provider).
   final AccordionSimulatorState Function() _readState;
+  // ignore: unused_field
   final void Function(AccordionSimulatorState) _writeState;
   final AudioEngine Function() _readAudio;
 

@@ -35,6 +35,7 @@ import '../../domain/models/measure_json_serializer.dart';
 import '../../domain/models/measure_models.dart';
 import '../../domain/models/tuning.dart';
 import '../../domain/theory/second_voice_engine.dart';
+import '../../domain/services/accordion_note_mapper.dart';
 import '../../domain/services/bass_rhythm_catalog.dart';
 import '../../domain/services/bass_row_pair_resolver.dart';
 import '../../domain/services/compas_xml_serializer.dart';
@@ -252,6 +253,9 @@ class AccordionSimulatorState {
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
   final int customVoicingsRevision;
+  /// Réplica física: mismos botones/posiciones en A2 (mismo buttonId).
+  final bool isReplicaA2Active;
+  /// Traslación musical: mismo acorde/notas, digitación adaptada a la afinación de A2.
   final bool isTransposeA2Active;
   final bool isDualAudioSynced;
   final bool isIndependentA2Active;
@@ -277,8 +281,12 @@ class AccordionSimulatorState {
   AccordionSyncMode get accordionSyncMode {
     if (isIndependentA2Active) return AccordionSyncMode.independencia;
     if (isTransposeA2Active) return AccordionSyncMode.traslacion;
+    if (isReplicaA2Active) return AccordionSyncMode.replica;
     return AccordionSyncMode.replica;
   }
+
+  /// A2 recibe espejo de A1 (por botón físico en Réplica, por nota musical en Traslación).
+  bool get isA2LinkedToA1 => isReplicaA2Active || isTransposeA2Active;
 
   FreeChordState freeChordFor(int accordionNumber) =>
       (accordionNumber == 2 && isIndependentA2Active) ? freeChord2 : freeChord;
@@ -695,6 +703,7 @@ class AccordionSimulatorState {
     this.compasVoicingIndex = 0,
     this.compasVoicingIndex2 = 0,
     this.customVoicingsRevision = 0,
+    this.isReplicaA2Active = false,
     this.isTransposeA2Active = false,
     this.isDualAudioSynced = false,
     this.isIndependentA2Active = false,
@@ -823,6 +832,7 @@ class AccordionSimulatorState {
     int? compasVoicingIndex,
     int? compasVoicingIndex2,
     int? customVoicingsRevision,
+    bool? isReplicaA2Active,
     bool? isTransposeA2Active,
     bool? isDualAudioSynced,
     bool? isIndependentA2Active,
@@ -998,6 +1008,7 @@ class AccordionSimulatorState {
       compasVoicingIndex2: compasVoicingIndex2 ?? this.compasVoicingIndex2,
       customVoicingsRevision:
           customVoicingsRevision ?? this.customVoicingsRevision,
+      isReplicaA2Active: isReplicaA2Active ?? this.isReplicaA2Active,
       isTransposeA2Active: isTransposeA2Active ?? this.isTransposeA2Active,
       isDualAudioSynced: isDualAudioSynced ?? this.isDualAudioSynced,
       isIndependentA2Active:
@@ -1569,6 +1580,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isIndependentA2Active: false,
+      isReplicaA2Active: false,
+      isTransposeA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
       freeChord2: const FreeChordState(),
@@ -1583,36 +1596,31 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   Set<String> _clearTransposedA2Buttons(Set<String> buttons) {
     final mirroredFromA1 = <String>{
       for (final id in buttons)
-        if (id.startsWith('a1_'))
-          'a2_${id.substring(3)}'
-        else if (!id.startsWith('a2_'))
-          'a2_$id',
+        if (id.startsWith('a1_')) 'a2_${id.substring(3)}'
+        else if (!id.startsWith('a2_')) 'a2_$id',
     };
-    final toRemove = <String>{..._transposedA2Keys, ...mirroredFromA1};
-    if (toRemove.isEmpty && _transposedPressedMidis.isEmpty) {
-      return buttons;
-    }
+    final toRemove = <String>{..._transposedA2Keys, ..._transposedA2KeyBySource.values, ...mirroredFromA1};
+    if (toRemove.isEmpty && _transposedPressedMidis.isEmpty) return buttons;
     final nextButtons = Set<String>.from(buttons)..removeAll(toRemove);
     _transposedA2Keys.clear();
-    for (final midi in _transposedPressedMidis.values) {
-      _audioBridge.noteOff(midi);
-    }
+    _transposedA2KeyBySource.clear();
+    for (final midi in _transposedPressedMidis.values) { _audioBridge.noteOff(midi); }
     _transposedPressedMidis.clear();
     return nextButtons;
   }
 
-  void toggleTransposeA2() {
-    final next = !state.isTransposeA2Active;
+  void toggleReplicaA2() {
+    final next = !state.isReplicaA2Active;
     var nextButtons = Set<String>.from(state.activeButtons);
-    // Limpiar cualquier espejo previo (modo antiguo o residuos).
     nextButtons = _clearTransposedA2Buttons(nextButtons);
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
-      isTransposeA2Active: next,
+      isReplicaA2Active: next,
+      isTransposeA2Active: false,
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
-      // En Traslación, A2 no usa su constructor propio: toma el acorde de A1.
+      // En Réplica, A2 refleja los mismos botones físicos de A1.
       freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
       bellows2: next ? state.bellows1 : state.bellows2,
       activeButtons: nextButtons,
@@ -1620,28 +1628,40 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
+  /// Traslación musical: A2 reproduce el mismo acorde que A1, pero con digitación adaptada a su afinación.
+  void toggleTransposeA2() {
+    final next = !state.isTransposeA2Active;
+    var nextButtons = Set<String>.from(state.activeButtons);
+    nextButtons = _clearTransposedA2Buttons(nextButtons);
+    _audioPlayer2.setPitchSemitones(0);
+    state = state.copyWith(
+      isTransposeA2Active: next,
+      isReplicaA2Active: false,
+      isIndependentA2Active: false,
+      isSecondVoiceActive: false,
+      audioPitchSemitones2: 0,
+      // En Traslación, A2 no usa su constructor propio: toma el acorde de A1.
+      freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
+      activeButtons: nextButtons,
+      clearActiveSecondVoice: true,
+    );
+  }
+
   void toggleIndependentA2() {
     final next = !state.isIndependentA2Active;
-    // La independencia es total: al activarla, el Acordeón 2 NO hereda el
-    // Constructor ni el Compás del Acordeón 1. Si no tenía acorde propio, se
-    // reseteará para que nada de A1 se refleje en A2.
-    // Salir de Traslación hacia Independencia debe apagar lo que la traslación
-    // tenía sonando en el Diapasón 2.
-    final nextButtons = next && state.isTransposeA2Active
+    final nextButtons = next && (state.isTransposeA2Active || state.isReplicaA2Active)
         ? _clearTransposedA2Buttons(state.activeButtons)
         : null;
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
       isIndependentA2Active: next,
       isTransposeA2Active: next ? false : state.isTransposeA2Active,
+      isReplicaA2Active: next ? false : state.isReplicaA2Active,
       isSecondVoiceActive: next ? false : state.isSecondVoiceActive,
       audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
       activeButtons: nextButtons,
-      // A1 conserva su propio Compás (solo se desvincula el de A2), por eso
-      // `syncDiapason` (que afecta a A1) NO se apaga aquí.
-      // La independencia no hereda el Constructor de A1: A2 arranca vacío
-      // (`root == -1`), no con el `FreeChordState()` por defecto (`root == 0`).
+      // A1 conserva su propio Compás (solo se desvincula el de A2).
       freeChord2: next
           ? const FreeChordState(root: -1, type: '', fourth: 'none')
           : state.freeChord2,
@@ -1652,22 +1672,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// traslación, réplica o independencia. Es idempotente: si el modo ya estaba
   /// activo no muta el estado ni duplica audio.
   void setAccordionSyncMode(AccordionSyncMode mode) {
-    // El Compás de A2 se comparte en los modos sincronizados y se desvincula en
-    // Independencia.
-    final shareCompas = mode != AccordionSyncMode.independencia;
-    if (shareCompas != state.syncDiapason) {
-      state = state.copyWith(syncDiapason: shareCompas);
-    }
-    if (mode == AccordionSyncMode.independencia) {
-      if (!state.isIndependentA2Active) toggleIndependentA2();
-      return;
-    }
+    // NO tocar syncDiapason: A1 conserva su vínculo con el Compás.
+    if (state.accordionSyncMode == mode) return;
+    if (mode == AccordionSyncMode.independencia) { toggleIndependentA2(); return; }
     if (state.isIndependentA2Active) toggleIndependentA2();
     if (mode == AccordionSyncMode.traslacion) {
+      if (state.isReplicaA2Active) toggleReplicaA2();
       if (!state.isTransposeA2Active) toggleTransposeA2();
       return;
     }
     if (state.isTransposeA2Active) toggleTransposeA2();
+    if (!state.isReplicaA2Active) toggleReplicaA2();
   }
 
   bool toggleSecondVoice() {
@@ -1694,6 +1709,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       isSecondVoiceActive: next,
       isTransposeA2Active: next ? false : state.isTransposeA2Active,
+      isReplicaA2Active: next ? false : state.isReplicaA2Active,
       isIndependentA2Active: next ? false : state.isIndependentA2Active,
       showDiapason2: next ? true : state.showDiapason2,
       bellows2: (next &&
@@ -1829,7 +1845,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(bass: bass, isBeingEdited: true),
         sustainedVisualChord: '',
-        activeButtons: const {},
+        activeButtons: state.isIndependentA2Active
+            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+            : const {},
         playingChordNotes: const {},
         compasVoicingIndex2: 0,
         detectorMode: false,
@@ -3101,7 +3119,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.detectorSelectedButtons.isNotEmpty) {
       _recalculateDetectedChord();
     }
-    if (accordionNumber == 1 && state.isTransposeA2Active) {
+    if (accordionNumber == 1 && (state.isTransposeA2Active || state.isReplicaA2Active)) {
       state = state.copyWith(bellows2: m);
     }
     if (accordionNumber == 1 && state.isSecondVoiceActive) {
@@ -3181,10 +3199,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   final Map<String, int> _transposedPressedMidis = {};
 
-  /// Teclas `a2_` que agregó la traslación al presionar en el Diapasón 1.
-  /// Se registran aparte para poder retirarlas al salir de Traslación sin
-  /// tocar las teclas que el usuario presione directamente en el Diapasón 2.
+  /// Teclas `a2_` agregadas por réplica/traslación al presionar en A1.
   final Set<String> _transposedA2Keys = {};
+  /// Mapa fuente(A1 buttonId) -> tecla A2 resaltada (traslación puede cambiar id).
+  final Map<String, String> _transposedA2KeyBySource = {};
 
   TrebleButtonModel? _findTrebleButton(
     Map<String, List<TrebleButtonModel>> trebleData,
@@ -3211,12 +3229,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
     SecondVoiceResolution? resolvedSecondVoice;
     TrebleButtonModel? nextLastSecondVoiceBtn;
-    int? transposedMidi2;
     BellowsMode? syncedBellows2;
 
-    if ((accordionNumber == null || accordionNumber == 1) &&
-        state.isTransposeA2Active) {
-      // Traslación: mismos botones físicos en A2; el sonido depende de la afinación de A2.
+    if ((accordionNumber == null || accordionNumber == 1) && state.isReplicaA2Active) {
+      // Réplica: mismos botones físicos en A2; el sonido depende de la afinación de A2.
       final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
       final dstBtn2 = _findTrebleButton(state.trebleData2, buttonId);
       final effectiveBellows = state.bellows1 == BellowsMode.both
@@ -3224,15 +3240,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           : state.bellows1;
       syncedBellows2 = effectiveBellows;
       if (dstBtn2 != null) {
-        next.add('a2_$buttonId');
-        _transposedA2Keys.add('a2_$buttonId');
-        final candidateMidi2 = effectiveBellows == BellowsMode.pull
-            ? dstBtn2.pull
-            : dstBtn2.push;
-        if (!state.isMuted2) {
-          transposedMidi2 = candidateMidi2;
-          _transposedPressedMidis[buttonId] = candidateMidi2;
-        }
+        final a2Key = 'a2_$buttonId';
+        next.add(a2Key); _transposedA2Keys.add(a2Key); _transposedA2KeyBySource[buttonId] = a2Key;
+        final candidateMidi2 = effectiveBellows == BellowsMode.pull ? dstBtn2.pull : dstBtn2.push;
+        if (!state.isMuted2) { _transposedPressedMidis[buttonId] = candidateMidi2; _audioBridge.noteOn(candidateMidi2, velocity: 0.72); }
+      }
+    } else if ((accordionNumber == null || accordionNumber == 1) && state.isTransposeA2Active) {
+      // Traslación musical: misma nota (pitch class) adaptada a la afinación de A2.
+      final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
+      final effectiveBellows = state.bellows1 == BellowsMode.both
+          ? (srcBtn1?.pull == midiNote ? BellowsMode.pull : BellowsMode.push)
+          : state.bellows1;
+      syncedBellows2 = effectiveBellows;
+      final mapped = AccordionNoteMapper.translateNote(
+        sourceMidi: midiNote, sourceButtonId: buttonId,
+        sourceTreble: state.trebleData1, targetTreble: state.trebleData2,
+        preferredBellows: effectiveBellows,
+      );
+      if (mapped != null) {
+        final a2Key = 'a2_${mapped.buttonId}';
+        next.add(a2Key); _transposedA2Keys.add(a2Key); _transposedA2KeyBySource[buttonId] = a2Key;
+        if (!state.isMuted2) { final tm = mapped.midi; _transposedPressedMidis[buttonId] = tm; _audioBridge.noteOn(tm, velocity: 0.72); }
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
@@ -3293,13 +3321,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final nextSecondVoices =
         Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
-    if ((accordionNumber == null || accordionNumber == 1) &&
-        state.isTransposeA2Active) {
-      next.remove('a2_$buttonId');
-      _transposedA2Keys.remove('a2_$buttonId');
+    if ((accordionNumber == null || accordionNumber == 1) && (state.isReplicaA2Active || state.isTransposeA2Active)) {
+      final mappedKey = _transposedA2KeyBySource.remove(buttonId);
+      final keyToRemove = mappedKey ?? 'a2_$buttonId';
+      next.remove(keyToRemove); next.remove('a2_$buttonId');
+      _transposedA2Keys.remove(keyToRemove); _transposedA2Keys.remove('a2_$buttonId');
       final transposedMidi2 = _transposedPressedMidis.remove(buttonId);
-      if (transposedMidi2 != null) {
-        _audioBridge.noteOff(transposedMidi2);
+      if (transposedMidi2 != null) { _audioBridge.noteOff(transposedMidi2); }
+      if (_transposedPressedMidis.isEmpty) {
+        next.removeWhere((k) => _transposedA2Keys.contains(k));
+        _transposedA2Keys.clear(); _transposedA2KeyBySource.clear();
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
@@ -4633,6 +4664,89 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
+  /// Conmuta la sincronización entre el borrado del diapasón físico y el borrado armónico del compás.
+  void toggleSyncClear() {
+    state = state.copyWith(isClearSynced: !state.isClearSynced);
+  }
+
+  void _executeRawClearHarmonicSelections({int accordionNumber = 1}) {
+    if (accordionNumber == 2) {
+      state = state.copyWith(
+        freeChord2: const FreeChordState(
+          root: -1, type: '', fourth: '', octave: '', mode: 'harmonic', bass: '', scaleHarmonicMode: '', isFixed: false, isBeingEdited: false,
+        ),
+      );
+      return;
+    }
+    ClearHarmonicSelectionsCommand(
+      ({
+        required freeChordRoot,
+        required freeChordType,
+        required freeChordFourth,
+        required freeChordOctave,
+        required freeChordScaleHarmonicMode,
+        required freeChordBass,
+        required isFreeChordFixed,
+        required isFreeChordBeingEdited,
+      }) {
+        state = state.copyWith(
+          freeChordRoot: freeChordRoot,
+          freeChordType: freeChordType,
+          freeChordFourth: freeChordFourth,
+          freeChordOctave: freeChordOctave,
+          freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
+          freeChordBass: freeChordBass,
+          isFreeChordFixed: isFreeChordFixed,
+          isFreeChordBeingEdited: isFreeChordBeingEdited,
+        );
+      },
+    ).execute();
+  }
+
+  void _executeRawClearDiapason({int? accordionNumber}) {
+    _currentBeatNotes = [];
+    _audioBridge.allNotesOff();
+    Set<String> nextButtons;
+    if (accordionNumber == 1) {
+      nextButtons = state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
+    } else if (accordionNumber == 2) {
+      nextButtons = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
+    } else {
+      nextButtons = state.isIndependentA2Active
+          ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+          : const {};
+    }
+    state = state.copyWith(
+      activeButtons: nextButtons,
+      detectorSelectedButtons: const [],
+      detectedChord: null,
+      clearDetectedChord: true,
+      playingChordNotes: const {},
+    );
+  }
+
+  /// Limpia todas las selecciones armónicas del constructor libre.
+  /// En independencia, la sincronización de borrado no cruza acordeones.
+  void clearHarmonicSelections({int accordionNumber = 1}) {
+    ExecuteContextualClearCommand(
+      origin: ClearActionOrigin.harmonic,
+      isClearSynced: state.isClearSynced && !state.isIndependentA2Active,
+      onClearDiapason: () => _executeRawClearDiapason(accordionNumber: accordionNumber),
+      onClearHarmonic: () => _executeRawClearHarmonicSelections(accordionNumber: accordionNumber),
+    ).execute();
+  }
+
+  /// Limpia el diapasón físico dejando 0 botones presionados.
+  /// En independencia, la sincronización de borrado no cruza acordeones.
+  void clearDiapason({int? accordionNumber}) {
+    ExecuteContextualClearCommand(
+      origin: ClearActionOrigin.diapason,
+      isClearSynced: state.isClearSynced && !state.isIndependentA2Active,
+      onClearDiapason: () => _executeRawClearDiapason(accordionNumber: accordionNumber),
+      onClearHarmonic: () => _executeRawClearHarmonicSelections(accordionNumber: accordionNumber ?? 1),
+    ).execute();
+  }
+
   /// Conmuta la reproducción del metrónomo principal independiente.
   ///
   /// Funciona aún sin archivo de audio cargado.
@@ -5874,7 +5988,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(sequenceMode: !state.sequenceMode);
   }
 
-  void selectBeat(int barIdx, int beatIdx) {
+  void selectBeat(int barIdx, int beatIdx, {int accordionNumber = 1}) {
     if (barIdx < 0 || barIdx >= state.measures.length) {
       state = state.copyWith(
         selectedBarIndex: barIdx,
@@ -5904,17 +6018,47 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _currentBeatNotes = [];
     _audioBridge.allNotesOff();
 
-    // Si el usuario está preparando activamente un acorde en el constructor armónico libre,
-    // preserva su selección para poder asignarlo/agregarlo directamente a esta casilla.
     final isPreparingConstructorChord =
         state.isFreeChordBeingEdited && state.freeChordRoot >= 0;
+
+    // En independencia, no borrar los botones activos del otro acordeón.
+    final nextActiveButtons = state.isIndependentA2Active
+        ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+        : const <String>{};
+
+    if (accordionNumber == 2) {
+      final isPreparing2 = state.freeChord2.isBeingEdited && state.freeChord2.root >= 0;
+      state = state.copyWith(
+        selectedBarIndex: barIdx,
+        selectedBeatIndex: beatIdx,
+        isManualBeatSelection: true,
+        bellows2: nextBellows,
+        activeButtons: state.isIndependentA2Active
+            ? state.activeButtons.where((k) => k.startsWith('a1_')).toSet()
+            : nextActiveButtons,
+        playingChordNotes: const {},
+        freeChord2: isPreparing2 ? state.freeChord2 : state.freeChord2.copyWith(
+          root: chordSelection?.root ?? -1,
+          type: chordSelection?.type ?? '',
+          fourth: chordSelection?.extension ?? '',
+          octave: chordSelection == null ? '' : 'all',
+          mode: chordSelection == null ? 'harmonic' : 'harmonic',
+          bellows: BellowsMode.both,
+          bass: chordSelection?.bass ?? '',
+          scaleHarmonicMode: chordSelection?.structure ?? '',
+          isFixed: false,
+          isBeingEdited: false,
+        ),
+      );
+      return;
+    }
 
     state = state.copyWith(
       selectedBarIndex: barIdx,
       selectedBeatIndex: beatIdx,
       isManualBeatSelection: true,
       bellows1: nextBellows,
-      activeButtons: const {},
+      activeButtons: nextActiveButtons,
       playingChordNotes: const {},
       freeChordRoot: isPreparingConstructorChord
           ? state.freeChordRoot
@@ -6329,8 +6473,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       canRedoGrid: _gridHistory.canRedo,
     );
     if (deleteAll && state.isClearSynced) {
-      _executeRawClearDiapason();
-      _executeRawClearHarmonicSelections();
+      clearDiapason();
+      clearHarmonicSelections();
     }
     return deleted;
   }
@@ -7220,7 +7364,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           isBeingEdited: !isClearing,
         ),
         sustainedVisualChord: '',
-        activeButtons: const {},
+        activeButtons: state.isIndependentA2Active
+            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+            : const {},
         playingChordNotes: const {},
         compasVoicingIndex2: defVoicing2?.index ?? 0,
         bellows2: defVoicing2?.bellows ?? BellowsMode.both,
@@ -7257,11 +7403,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? state.compasVoicingIndex2
           : (defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? BellowsMode.both,
-      bellows2: state.isTransposeA2Active
+      bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? BellowsMode.both)
-          : (state.isIndependentA2Active
-                ? state.bellows2
-                : (defVoicing2?.bellows ?? BellowsMode.both)),
+          : (state.isIndependentA2Active ? state.bellows2 : (defVoicing2?.bellows ?? BellowsMode.both)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -7413,11 +7557,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? state.compasVoicingIndex2
           : (defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? state.bellows1,
-      bellows2: state.isTransposeA2Active
+      bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? state.bellows1)
-          : (state.isIndependentA2Active
-                ? state.bellows2
-                : (defVoicing2?.bellows ?? state.bellows2)),
+          : (state.isIndependentA2Active ? state.bellows2 : (defVoicing2?.bellows ?? state.bellows2)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -7860,7 +8002,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void setFreeChordOctave(String oct, {int accordionNumber = 1}) {
-    if (_targetsIndependentA2(accordionNumber)) {
+    if (accordionNumber == 2) {
       final fc2 = state.freeChord2;
       state = state.copyWith(
         freeChord2: fc2.copyWith(
@@ -7868,15 +8010,26 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           isBeingEdited: true,
         ),
       );
+      if (state.isFreeChordFixedFor(2) && state.freeChord2.root >= 0 && state.freeChord2.type.isNotEmpty) {
+        playFreeChord(accordionNumber: 2);
+      }
       return;
     }
     state = state.copyWith(
       freeChordOctave: state.freeChordOctave == oct ? '' : oct,
       isFreeChordBeingEdited: true,
     );
+    if (state.isFreeChordFixed && state.freeChordRoot >= 0 && state.freeChordType.isNotEmpty) {
+      playFreeChord(accordionNumber: 1);
+    }
   }
-  void setFreeChordMode(String mode) =>
+  void setFreeChordMode(String mode, {int accordionNumber = 1}) {
+    if (accordionNumber == 2) {
+      state = state.copyWith(freeChordMode2: mode);
+    } else {
       state = state.copyWith(freeChordMode: mode);
+    }
+  }
 
   /// Fija el modo de reproducción del Acorde Libre (`harmonic` = bloque / N,
   /// `melodic` = arpegio / A) para el acordeón indicado.
@@ -8003,12 +8156,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int accordionNumber = 1,
   }) {
     if (midis.isEmpty) return;
+    final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
+    if (isMuted) return;
+    final vol = ((accordionNumber == 2 ? state.volume2 : state.volume1) * 0.8)
+        .clamp(0.0, 1.0);
     final activeSet = accordionNumber == 1
         ? _activeFreeChordMidis
         : _activeFreeChordMidis2;
     activeSet.addAll(midis);
     for (final midi in midis) {
-      _audioBridge.noteOn(midi, velocity: 0.8);
+      _audioBridge.noteOn(midi, velocity: vol);
     }
     Future.delayed(const Duration(milliseconds: 650), () {
       if (_disposed) return;
@@ -8512,25 +8669,32 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  void selectFreeChordDegree(int semitones, String quality) {
-    final baseRoot = state.freeChordRoot < 0 ? 0 : state.freeChordRoot;
+  void selectFreeChordDegree(int semitones, String quality, {int accordionNumber = 1}) {
+    final fc = state.freeChordFor(accordionNumber);
+    final baseRoot = fc.root < 0 ? 0 : fc.root;
     final newRoot = (baseRoot + semitones) % 12;
     String newType = 'maj';
     if (quality.toLowerCase().contains('menor')) newType = 'min';
     if (quality.toLowerCase().contains('disminuido')) newType = 'dim';
-    state = state.copyWith(
-      freeChordRoot: newRoot,
-      freeChordType: newType,
-      freeChordBellows: BellowsMode.push,
-      isFreeChordBeingEdited: true,
-    );
-    playFreeChord();
+    if (accordionNumber == 2) {
+      state = state.copyWith(
+        freeChord2: state.freeChord2.copyWith(root: newRoot, type: newType, bellows: BellowsMode.push, isBeingEdited: true),
+      );
+    } else {
+      state = state.copyWith(
+        freeChordRoot: newRoot,
+        freeChordType: newType,
+        freeChordBellows: BellowsMode.push,
+        isFreeChordBeingEdited: true,
+      );
+    }
+    playFreeChord(accordionNumber: accordionNumber);
   }
 
   ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
     if (state.detectorMode || state.isPlayingScale) return null;
     final bool useTransposeFromA1 =
-        accordionNumber == 2 && state.isTransposeA2Active;
+        accordionNumber == 2 && (state.isTransposeA2Active || state.isReplicaA2Active);
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
     final fc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
@@ -8580,7 +8744,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
     final bool useTransposeFromA1 =
-        accordionNumber == 2 && state.isTransposeA2Active;
+        accordionNumber == 2 && (state.isTransposeA2Active || state.isReplicaA2Active);
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
     final sourceFc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
@@ -8781,10 +8945,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   // Sección 3: Detector de Acordes
-  void toggleDetectorMode() {
+  void toggleDetectorMode({int accordionNumber = 1}) {
+    final nextButtons = accordionNumber == 2
+        ? state.activeButtons.where((k) => !k.startsWith('a2_')).toSet()
+        : state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
     state = state.copyWith(
       detectorMode: !state.detectorMode,
-      activeButtons: const {},
+      activeButtons: (state.isIndependentA2Active ? nextButtons : const <String>{}),
     );
   }
 
@@ -8792,7 +8959,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(detectorDirection: dir);
   }
 
-  void toggleDetectorButton(String buttonId, int midiNote) {
+  void toggleDetectorButton(String buttonId, int midiNote, {int? accordionNumber}) {
     final list = List<String>.from(state.detectorSelectedButtons);
     if (list.contains(buttonId)) {
       list.remove(buttonId);
@@ -8803,12 +8970,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _recalculateDetectedChord();
   }
 
-  void clearDetector() {
+  void clearDetector({int? accordionNumber}) {
+    final nextButtons = (accordionNumber == 2)
+        ? state.activeButtons.where((k) => !k.startsWith('a2_')).toSet()
+        : (accordionNumber == 1)
+            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+            : (state.isIndependentA2Active
+                ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+                : const <String>{});
     state = state.copyWith(
       detectorSelectedButtons: const [],
       detectedChord: null,
       clearDetectedChord: true,
-      activeButtons: const {},
+      activeButtons: nextButtons,
     );
   }
 
@@ -8819,7 +8993,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - {P}: Existe un acorde objetivo o selección activa.
   /// - {C}: Carga componentes en el constructor y activa modo edición.
   /// - {Q}: state.isFreeChordBeingEdited == true && state.isFreeChordFixed == true.
-  void editCurrentChord() {
+  void editCurrentChord({int accordionNumber = 1}) {
     String chord = '';
     // 1. Prioridad: Acorde de la casilla actualmente seleccionada en el Compás
     if (state.selectedBarIndex != null && state.selectedBeatIndex != null) {
@@ -8840,123 +9014,38 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (chord.isNotEmpty) {
       final chordSelection = ChordCatalog.constructorSelectionForSymbol(chord);
       if (chordSelection != null) {
-        state = state.copyWith(
-          freeChordRoot: chordSelection.root,
-          freeChordType: chordSelection.type,
-          freeChordFourth: chordSelection.extension,
-          freeChordBass: chordSelection.bass,
-          freeChordScaleHarmonicMode: chordSelection.structure,
-          isFreeChordFixed: true,
-          isFreeChordBeingEdited: true,
-        );
+        if (accordionNumber == 2) {
+          state = state.copyWith(
+            freeChord2: state.freeChord2.copyWith(
+              root: chordSelection.root,
+              type: chordSelection.type,
+              fourth: chordSelection.extension,
+              bass: chordSelection.bass,
+              scaleHarmonicMode: chordSelection.structure,
+              isFixed: true,
+              isBeingEdited: true,
+            ),
+          );
+        } else {
+          state = state.copyWith(
+            freeChordRoot: chordSelection.root,
+            freeChordType: chordSelection.type,
+            freeChordFourth: chordSelection.extension,
+            freeChordBass: chordSelection.bass,
+            freeChordScaleHarmonicMode: chordSelection.structure,
+            isFreeChordFixed: true,
+            isFreeChordBeingEdited: true,
+          );
+        }
         return;
       }
     }
     // 3. Si ya existe un acorde en el constructor libre, lo activa en modo edición
-    state = state.copyWith(
-      isFreeChordBeingEdited: true,
-      isFreeChordFixed: true,
-    );
-  }
-
-  /// Conmuta la sincronización entre el borrado del diapasón físico y el borrado armónico del compás.
-  ///
-  /// {P}: True.
-  /// {Q}: state.isClearSynced == !oldSync.
-  void toggleSyncClear() {
-    state = state.copyWith(isClearSynced: !state.isClearSynced);
-  }
-
-  void _executeRawClearHarmonicSelections() {
-    ClearHarmonicSelectionsCommand(
-      ({
-        required freeChordRoot,
-        required freeChordType,
-        required freeChordFourth,
-        required freeChordOctave,
-        required freeChordScaleHarmonicMode,
-        required freeChordBass,
-        required isFreeChordFixed,
-        required isFreeChordBeingEdited,
-      }) {
-        state = state.copyWith(
-          freeChordRoot: freeChordRoot,
-          freeChordType: freeChordType,
-          freeChordFourth: freeChordFourth,
-          freeChordOctave: freeChordOctave,
-          freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
-          freeChordBass: freeChordBass,
-          isFreeChordFixed: isFreeChordFixed,
-          isFreeChordBeingEdited: isFreeChordBeingEdited,
-        );
-      },
-    ).execute();
-  }
-
-  void _executeRawClearDiapason() {
-    _currentBeatNotes = [];
-    _audioBridge.allNotesOff();
-    state = state.copyWith(
-      activeButtons: const {},
-      detectorSelectedButtons: const [],
-      detectedChord: null,
-      clearDetectedChord: true,
-      playingChordNotes: const {},
-    );
-  }
-
-  /// Limpia todas las selecciones armónicas del constructor libre
-  /// (Tónica, Cualidad, Estructura, Octava y Extensiones).
-  /// Si la sincronización está activa (isClearSynced == true), también limpia el diapasón físico (Command Pattern + Hoare Triples).
-  void clearHarmonicSelections() {
-    ExecuteContextualClearCommand(
-      origin: ClearActionOrigin.harmonic,
-      isClearSynced: state.isClearSynced,
-      onClearDiapason: _executeRawClearDiapason,
-      onClearHarmonic: _executeRawClearHarmonicSelections,
-    ).execute();
-  }
-
-  /// Limpia el diapasón físico dejando 0 botones presionados.
-  /// Si la sincronización está activa (isClearSynced == true), también limpia las selecciones armónicas (Command Pattern + Hoare Triples).
-  void clearDiapason() {
-    ExecuteContextualClearCommand(
-      origin: ClearActionOrigin.diapason,
-      isClearSynced: state.isClearSynced,
-      onClearDiapason: _executeRawClearDiapason,
-      onClearHarmonic: _executeRawClearHarmonicSelections,
-    ).execute();
-  }
-
-  /// Conmuta la reproducción continua de acordes a lo largo de los compases
-  /// según el BPM asignado, partiendo de la posición seleccionada (Command Pattern + Hoare Triples).
-  bool togglePlayChordSequence() {
-    final bpm = state.audioReport?.bpm.toDouble() ??
-        state.selectedBassRhythmPattern?.quarterNotesPerMinute ??
-        state.manualMetronomeBpm;
-
-    return TogglePlayChordSequenceCommand(
-      isCurrentlyPlaying: state.isPlayingAudio,
-      bpm: bpm,
-      audioOffset: state.effectiveAudioStartOffset,
-      selectedBar: state.selectedBarIndex,
-      selectedBeat: state.selectedBeatIndex,
-      onStop: () {
-        if (state.isPlayingAudio) {
-          togglePlayAudio();
-        }
-      },
-      onStart: (startTime) {
-        if (state.isAudioCoupled) {
-          seekAudio(startTime, audition: false);
-        } else {
-          _seekCompas(startTime, audition: false);
-        }
-        if (!state.isPlayingAudio) {
-          togglePlayAudio();
-        }
-      },
-    ).execute();
+    if (accordionNumber == 2) {
+      state = state.copyWith(freeChord2: state.freeChord2.copyWith(isFixed: true, isBeingEdited: true));
+    } else {
+      state = state.copyWith(isFreeChordFixed: true, isFreeChordBeingEdited: true);
+    }
   }
 
   void playDetectorChord() {
@@ -9051,7 +9140,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Muestra el acorde detectado en el diapasón principal fijando sus notas y sincronizando el constructor.
-  void showDetectedChordOnDiapason() {
+  void showDetectedChordOnDiapason({int accordionNumber = 1}) {
+    final detected = state.detectedChord;
+    if (detected == null) { transferDetectedChordToConstructor(); return; }
+    final parsed = ChordCatalog.constructorSelectionForSymbol(detected.name);
+    if (parsed == null) { transferDetectedChordToConstructor(); return; }
+    if (accordionNumber == 2) {
+      state = state.copyWith(
+        freeChord2: state.freeChord2.copyWith(
+          root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass, scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
+        ),
+        bellows2: BellowsMode.both,
+        activeButtons: state.isIndependentA2Active
+            ? state.activeButtons.where((k) => k.startsWith('a1_')).toSet()
+            : state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+        detectorMode: false,
+        detectorSelectedButtons: const [],
+      );
+      return;
+    }
     transferDetectedChordToConstructor();
   }
 
@@ -9141,11 +9248,68 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 }
 
+
+/// Controlador por acordeón (A1/A2) que delega en [AccordionSimulatorNotifier]
+/// aplicando mutaciones por `accordionNumber`.
+///
+/// Permite independencia 100%: cada acordeón opera sobre su propio slice
+/// (constructor, botones, voicing, bellows, mute/volumen) y solo comparte
+/// estado cuando el modo de sincronización lo indica.
+class AccordionPanelController {
+  final AccordionSimulatorNotifier _notifier;
+  final int accordionNumber;
+
+  const AccordionPanelController(this._notifier, this.accordionNumber);
+
+  void setBellows(BellowsMode m) => _notifier.setBellows(accordionNumber, m);
+  void setTuning(TuningDefinition t) => _notifier.setTuning(accordionNumber, t);
+  void toggleBass() => _notifier.toggleBass(accordionNumber);
+  void toggleMirror() => _notifier.toggleMirror(accordionNumber);
+  void setVolume(double v) => _notifier.setVolume(accordionNumber, v);
+  void toggleMute() => _notifier.toggleMute(accordionNumber);
+
+  void pressButton(String buttonId, int midiNote) =>
+      _notifier.pressButton(buttonId, midiNote, accordionNumber: accordionNumber);
+  void releaseButton(String buttonId, int midiNote) =>
+      _notifier.releaseButton(buttonId, midiNote, accordionNumber: accordionNumber);
+
+  void setFreeChordRoot(int root, {bool noteOnly = false}) =>
+      _notifier.setFreeChordRoot(root, noteOnly: noteOnly, accordionNumber: accordionNumber);
+  void setFreeChordType(String type) => _notifier.setFreeChordType(type, accordionNumber: accordionNumber);
+  void setFreeChordFourth(String fourth) => _notifier.setFreeChordFourth(fourth, accordionNumber: accordionNumber);
+  void setFreeChordBass(String bass) => _notifier.setFreeChordBass(bass, accordionNumber: accordionNumber);
+  void setFreeChordOctave(String oct) => _notifier.setFreeChordOctave(oct, accordionNumber: accordionNumber);
+  void setFreeChordMode(String mode) => _notifier.setFreeChordMode(mode, accordionNumber: accordionNumber);
+  void setFreeChordScaleHarmonicMode(String mode) =>
+      _notifier.setFreeChordScaleHarmonicMode(mode, accordionNumber: accordionNumber);
+  void selectFreeChordDegree(int semitones, String quality) =>
+      _notifier.selectFreeChordDegree(semitones, quality, accordionNumber: accordionNumber);
+  void clearHarmonicSelections() => _notifier.clearHarmonicSelections(accordionNumber: accordionNumber);
+  void clearDiapason() => _notifier.clearDiapason(accordionNumber: accordionNumber);
+  void editCurrentChord() => _notifier.editCurrentChord(accordionNumber: accordionNumber);
+  void playFreeChord() => _notifier.playFreeChord(accordionNumber: accordionNumber);
+  void arpeggioFreeChord() => _notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
+  void showDetectedChordOnDiapason() => _notifier.showDetectedChordOnDiapason(accordionNumber: accordionNumber);
+  void toggleDetectorMode() => _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
+  void clearDetector() => _notifier.clearDetector(accordionNumber: accordionNumber);
+
+  void selectBeat(int bar, int beat) => _notifier.selectBeat(bar, beat, accordionNumber: accordionNumber);
+
+  /// Vínculo/sincronización entre acordeones (delegado al coordinador global).
+  void setSyncMode(AccordionSyncMode mode) => _notifier.setAccordionSyncMode(mode);
+}
 final accordionSimulatorProvider =
     NotifierProvider<AccordionSimulatorNotifier, AccordionSimulatorState>(() {
       return AccordionSimulatorNotifier();
     });
 
+
+/// Controlador por acordeón (family): `accordionPanelControllerProvider(1|2)`.
+final accordionPanelControllerProvider =
+    Provider.family<AccordionPanelController, int>((ref, accordionNumber) {
+  final notifier = ref.watch(accordionSimulatorProvider.notifier);
+  return AccordionPanelController(notifier, accordionNumber);
+});
 /// Selector memoizado para las clases de altura activas de un diapasón (1 o 2).
 /// Evita recalculaciones en cada frame de reproducción.
 final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
@@ -9305,10 +9469,9 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
   );
   if (detectorMode || isPlayingScale) return const [];
 
-  final isTransposeA2 = accordionNumber == 2 &&
-      ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
-  // En Traslación el acorde fuente es A1, pero la digitación se calcula en A2.
-  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
+  final isTransposeA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  final isReplicaA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
+  final sourceAcc = (isTransposeA2 || isReplicaA2) ? 1 : accordionNumber;
 
   final compasChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.compasChordFor(sourceAcc)),
@@ -9373,10 +9536,9 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       (s) => accordionNumber == 2 && s.isIndependentA2Active,
     ),
   );
-  final isTransposeA2 = accordionNumber == 2 &&
-      ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
-  // En Traslación el acorde fuente es A1, pero la digitación se calcula en A2.
-  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
+  final isTransposeA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
+  final isReplicaA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
+  final sourceAcc = (isTransposeA2 || isReplicaA2) ? 1 : accordionNumber;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
@@ -9466,10 +9628,10 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, ac
 /// los mismos botones físicos activos del Diapasón 1 sobre la afinación 2.
 final Provider<DetectedChordModel?> transposedA2ChordResultProvider =
     Provider<DetectedChordModel?>((ref) {
-  final isTranspose = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+  final isLinked = ref.watch(
+    accordionSimulatorProvider.select((s) => s.isTransposeA2Active || s.isReplicaA2Active),
   );
-  if (!isTranspose) return null;
+  if (!isLinked) return null;
 
   final detectorMode = ref.watch(
     accordionSimulatorProvider.select((s) => s.detectorMode),
