@@ -117,5 +117,37 @@ void main() {
       expect(s.isMuted2, true);
       expect(s.isMuted1, false);
     });
+
+    test('selección de compás y detector son independientes por acordeón en modo independiente', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.setAccordionSyncMode(AccordionSyncMode.independent);
+
+      notifier.selectBeat(0, 1, accordionNumber: 1);
+      notifier.selectBeat(0, 2, accordionNumber: 2);
+
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.selectedBarIndex, 0);
+      expect(state.selectedBeatIndex, 1);
+      expect(state.selectedBarIndex2, 0);
+      expect(state.selectedBeatIndex2, 2);
+
+      notifier.toggleDetectorMode(accordionNumber: 2);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.detectorMode2, isTrue);
+      expect(state.detectorMode, isFalse);
+
+      notifier.toggleDetectorMode(accordionNumber: 1);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.detectorMode, isTrue);
+      expect(state.detectorMode2, isTrue);
+
+      notifier.clearDetector(accordionNumber: 2);
+      state = container.read(accordionSimulatorProvider);
+      expect(state.detectorMode, isTrue);
+      expect(state.detectorSelectedButtons2, isEmpty);
+    });
   });
 }
