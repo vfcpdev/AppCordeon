@@ -306,65 +306,9 @@ class AccordionSimulatorState {
       accordionNumber == 2 ? detectedChord2 : detectedChord;
 
 
-  /// Slice de estado por acordeón (split de estado). Fuente derivada de los
-  /// campos existentes para mantener compatibilidad con tests/constructores.
-  /// NOTA: selección/detector/botones activos siguen globales por ahora;
-  /// se exponen en el slice para migración progresiva.
-  AccordionPanelState panelFor(int accordionNumber) {
-    if (accordionNumber == 2) {
-      return AccordionPanelState(
-        accordionNumber: 2,
-        isVisible: showDiapason2,
-        tuning: tuning2,
-        bellows: bellows2,
-        isBassCollapsed: isBass2Collapsed,
-        mirror: mirror2,
-        volume: volume2,
-        isMuted: isMuted2,
-        compasVoicingIndex: compasVoicingIndex2,
-        freeChord: freeChord2,
-        freeChordMode: freeChordMode2,
-        isFreeChordFixed: isFreeChordFixed2,
-        scaleOctaveCount: scaleOctaveCount2,
-        arpeggioActiveButtonId: arpeggioActiveButtonId2,
-        selectedHilera: selectedHilera2,
-        selectedBarIndex: selectedBarIndex2,
-        selectedBeatIndex: selectedBeatIndex2,
-        isManualBeatSelection: isManualBeatSelection2,
-        activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
-        playingChordNotes: playingChordNotes,
-        sustainedVisualChord: sustainedVisualChord,
-        detectorMode: detectorMode2,
-        detectorSelectedButtons: detectorSelectedButtons2,
-      );
-    }
-    return AccordionPanelState(
-      accordionNumber: 1,
-      isVisible: showDiapason1,
-      tuning: tuning1,
-      bellows: bellows1,
-      isBassCollapsed: isBass1Collapsed,
-      mirror: mirror1,
-      volume: volume1,
-      isMuted: isMuted1,
-      compasVoicingIndex: compasVoicingIndex,
-      freeChord: freeChord,
-      freeChordMode: freeChordMode,
-      isFreeChordFixed: freeChord.isFixed,
-      scaleOctaveCount: scaleOctaveCount,
-      arpeggioActiveButtonId: arpeggioActiveButtonId,
-      selectedHilera: selectedHilera,
-      selectedBarIndex: selectedBarIndex,
-      selectedBeatIndex: selectedBeatIndex,
-      isManualBeatSelection: isManualBeatSelection,
-      activeButtons: activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
-      playingChordNotes: playingChordNotes,
-      sustainedVisualChord: sustainedVisualChord,
-      detectorMode: detectorMode,
-      detectorSelectedButtons: detectorSelectedButtons,
-    );
-  }
-
+  /// Slice de estado por acordeón (split real). Fuente: panel1/panel2.
+  AccordionPanelState panelFor(int accordionNumber) =>
+      accordionNumber == 2 ? panel2 : panel1;
 
   /// Aplica un slice por acordeón sobre los campos legacy (compatibilidad).
   AccordionSimulatorState copyWithPanel(AccordionPanelState panel) {
@@ -4946,7 +4890,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           freeChordOctave: freeChordOctave,
           freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
           freeChordBass: freeChordBass,
-          isFreeChordFixed: freeChord.isFixed,
+          isFreeChordFixed: isFreeChordFixed,
           isFreeChordBeingEdited: isFreeChordBeingEdited,
         );
       },
