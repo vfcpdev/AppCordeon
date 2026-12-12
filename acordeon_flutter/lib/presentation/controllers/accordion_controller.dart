@@ -9575,6 +9575,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       state = state.copyWith(detectedChord: detected, clearDetectedChord: detected == null);
     }
   }
+}
 
 /// Controlador por acordeón (A1/A2) que delega en [AccordionSimulatorNotifier]
 /// aplicando mutaciones por `accordionNumber`.
