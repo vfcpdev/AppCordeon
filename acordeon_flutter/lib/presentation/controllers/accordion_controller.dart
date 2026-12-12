@@ -336,7 +336,7 @@ class AccordionSimulatorState {
       compasVoicingIndex: compasVoicingIndex,
       freeChord: freeChord,
       freeChordMode: freeChordMode,
-      isFreeChordFixed: isFreeChordFixed,
+      isFreeChordFixed: freeChord.isFixed,
       scaleOctaveCount: scaleOctaveCount,
       arpeggioActiveButtonId: arpeggioActiveButtonId,
       selectedHilera: selectedHilera,
@@ -351,8 +351,6 @@ class AccordionSimulatorState {
     );
   }
 
-  AccordionPanelState get panel1 => panelFor(1);
-  AccordionPanelState get panel2 => panelFor(2);
 
   /// Aplica un slice por acordeón sobre los campos legacy (compatibilidad).
   AccordionSimulatorState copyWithPanel(AccordionPanelState panel) {
