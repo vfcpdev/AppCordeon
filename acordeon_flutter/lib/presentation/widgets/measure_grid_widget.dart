@@ -1329,73 +1329,66 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Tooltip(
-                                  message: isScalePanelDisabled
-                                      ? 'Escala desactivada para A2 independiente'
-                                      : isPlayingScale &&
-                                            !state.isScaleFullRange
-                                      ? 'Detener escala en el diapasón'
-                                      : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
-                                  child: GestureDetector(
-                                    key: ValueKey(
-                                      'scale_octave_btn_${widget.accordionNumber}',
-                                    ),
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () {
-                                      if (isPlayingScale &&
-                                          !state.isScaleFullRange) {
-                                        notifier.stopScaleSequence();
-                                      } else {
-                                        final isNoteOnly = ref.read(
-                                          noteOnlyModeProvider,
-                                        );
-                                        notifier.playScaleSequence(
-                                          fullRange: false,
-                                          asChords: !isNoteOnly,
-                                        );
-                                      }
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 4,
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Tooltip(
+                                    message: isScalePanelDisabled
+                                        ? 'Escala desactivada para A2 independiente'
+                                        : isPlayingScale &&
+                                              !state.isScaleFullRange
+                                        ? 'Detener escala en el diapasón'
+                                        : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
+                                    child: GestureDetector(
+                                      key: ValueKey(
+                                        'scale_octave_btn_${widget.accordionNumber}',
                                       ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            isPlayingScale &&
-                                                !state.isScaleFullRange
-                                            ? const Color(0xFF0284C7)
-                                            : context.palette.tintBlue,
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color: const Color(0xFF0284C7),
-                                          width: 0.8,
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () {
+                                        if (isPlayingScale &&
+                                            !state.isScaleFullRange) {
+                                          notifier.stopScaleSequence();
+                                        } else {
+                                          final isNoteOnly = ref.read(
+                                            noteOnlyModeProvider,
+                                          );
+                                          notifier.playScaleSequence(
+                                            fullRange: false,
+                                            asChords: !isNoteOnly,
+                                          );
+                                        }
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 4,
                                         ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          FaIcon(
-                                            isPlayingScale &&
-                                                    !state.isScaleFullRange
-                                                ? FontAwesomeIcons.stop
-                                                : FontAwesomeIcons.play,
-                                            size: 8.5,
-                                            color:
-                                                isPlayingScale &&
-                                                    !state.isScaleFullRange
-                                                ? context.palette.onSolidAccent
-                                                : context.palette.tintBlueText,
+                                        decoration: BoxDecoration(
+                                          color:
+                                              isPlayingScale &&
+                                                  !state.isScaleFullRange
+                                              ? const Color(0xFF0284C7)
+                                              : context.palette.tintBlue,
+                                          borderRadius: BorderRadius.circular(
+                                            5,
                                           ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Escala',
-                                            style: TextStyle(
-                                              fontSize: 9.0,
-                                              fontWeight: FontWeight.w800,
+                                          border: Border.all(
+                                            color: const Color(0xFF0284C7),
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            FaIcon(
+                                              isPlayingScale &&
+                                                      !state.isScaleFullRange
+                                                  ? FontAwesomeIcons.stop
+                                                  : FontAwesomeIcons.play,
+                                              size: 8.5,
                                               color:
                                                   isPlayingScale &&
                                                       !state.isScaleFullRange
@@ -1406,111 +1399,134 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                         .palette
                                                         .tintBlueText,
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                FaIcon(
-                                  FontAwesomeIcons.gaugeHigh,
-                                  size: 9.5,
-                                  color: context.palette.textMuted,
-                                ),
-                                SizedBox(
-                                  width: 82,
-                                  height: 18,
-                                  child: SliderTheme(
-                                    data: SliderThemeData(
-                                      trackHeight: 2.8,
-                                      thumbShape: const RoundSliderThumbShape(
-                                        enabledThumbRadius: 5,
-                                      ),
-                                      overlayShape:
-                                          const RoundSliderOverlayShape(
-                                            overlayRadius: 8,
-                                          ),
-                                      activeTrackColor: const Color(0xFF0284C7),
-                                      inactiveTrackColor:
-                                          context.palette.border,
-                                      thumbColor: const Color(0xFF0284C7),
-                                    ),
-                                    child: Slider(
-                                      key: ValueKey(
-                                        'scale_speed_slider_${widget.accordionNumber}',
-                                      ),
-                                      value: state.scaleSpeed.clamp(0.3, 2.5),
-                                      min: 0.3,
-                                      max: 2.5,
-                                      onChanged: notifier.setScaleSpeed,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 28,
-                                  child: Text(
-                                    '${state.scaleSpeed.toStringAsFixed(1)}x',
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w800,
-                                      fontFamily: 'monospace',
-                                      color: context.palette.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                                const Spacer(),
-                                Tooltip(
-                                  message:
-                                      'Escalas, Círculo de Tríadas y Teoría del Acordeón',
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'open_scales_theory_modal_btn_${widget.accordionNumber}',
-                                    ),
-                                    onTap: () =>
-                                        ScaleTheoryModalDialog.show(context),
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 3.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: context.palette.tintPurple,
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(
-                                          color:
-                                              context.palette.tintPurpleBorder,
-                                          width: 0.8,
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Escala',
+                                              style: TextStyle(
+                                                fontSize: 9.0,
+                                                fontWeight: FontWeight.w800,
+                                                color:
+                                                    isPlayingScale &&
+                                                        !state.isScaleFullRange
+                                                    ? context
+                                                          .palette
+                                                          .onSolidAccent
+                                                    : context
+                                                          .palette
+                                                          .tintBlueText,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          FaIcon(
-                                            FontAwesomeIcons.sliders,
-                                            size: 8.5,
-                                            color:
-                                                context.palette.tintPurpleText,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FaIcon(
+                                    FontAwesomeIcons.gaugeHigh,
+                                    size: 9.5,
+                                    color: context.palette.textMuted,
+                                  ),
+                                  SizedBox(
+                                    width: 82,
+                                    height: 18,
+                                    child: SliderTheme(
+                                      data: SliderThemeData(
+                                        trackHeight: 2.8,
+                                        thumbShape: const RoundSliderThumbShape(
+                                          enabledThumbRadius: 5,
+                                        ),
+                                        overlayShape:
+                                            const RoundSliderOverlayShape(
+                                              overlayRadius: 8,
+                                            ),
+                                        activeTrackColor: const Color(
+                                          0xFF0284C7,
+                                        ),
+                                        inactiveTrackColor:
+                                            context.palette.border,
+                                        thumbColor: const Color(0xFF0284C7),
+                                      ),
+                                      child: Slider(
+                                        key: ValueKey(
+                                          'scale_speed_slider_${widget.accordionNumber}',
+                                        ),
+                                        value: state.scaleSpeed.clamp(0.3, 2.5),
+                                        min: 0.3,
+                                        max: 2.5,
+                                        onChanged: notifier.setScaleSpeed,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 28,
+                                    child: Text(
+                                      '${state.scaleSpeed.toStringAsFixed(1)}x',
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 8.5,
+                                        fontWeight: FontWeight.w800,
+                                        fontFamily: 'monospace',
+                                        color: context.palette.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Tooltip(
+                                    message:
+                                        'Escalas, Círculo de Tríadas y Teoría del Acordeón',
+                                    child: InkWell(
+                                      key: ValueKey(
+                                        'open_scales_theory_modal_btn_${widget.accordionNumber}',
+                                      ),
+                                      onTap: () =>
+                                          ScaleTheoryModalDialog.show(context),
+                                      borderRadius: BorderRadius.circular(5),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 3.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.palette.tintPurple,
+                                          borderRadius: BorderRadius.circular(
+                                            5,
                                           ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Escalas',
-                                            style: TextStyle(
-                                              fontSize: 8.5,
-                                              fontWeight: FontWeight.w800,
+                                          border: Border.all(
+                                            color: context
+                                                .palette
+                                                .tintPurpleBorder,
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            FaIcon(
+                                              FontAwesomeIcons.sliders,
+                                              size: 8.5,
                                               color: context
                                                   .palette
                                                   .tintPurpleText,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Escalas',
+                                              style: TextStyle(
+                                                fontSize: 8.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: context
+                                                    .palette
+                                                    .tintPurpleText,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             Builder(
                               builder: (_) {
@@ -2914,8 +2930,8 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               // El ancho disponible determina el modo de la celda del cuadro:
-              // - >= 65px: fila horizontal clásica (acorde a la izquierda + fuelle).
-              // - < 65px (los 4 cuadros en fila uno al lado del otro): celda
+              // - >= 72px: fila horizontal clásica (acorde a la izquierda + fuelle).
+              // - < 72px (los 4 cuadros en fila uno al lado del otro): celda
               //   compacta vertical con el acorde centrado; el tiempo y el
               //   fuelle se ocultan si no caben. La marcación por checkbox vive
               //   a la izquierda del número del compás, no en la celda.
@@ -3015,111 +3031,116 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
               final canUndoAnnul =
                   _lastAnnulledChord != null && _lastAnnulledChord!.isNotEmpty;
 
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Tooltip(
-                    message: hasChord
-                        ? 'Anular acorde de esta casilla'
-                        : 'Sin acorde para anular',
-                    child: GestureDetector(
-                      key: ValueKey(
-                        'annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
-                      ),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: hasChord ? _annulChord : null,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 4,
+              if (constraints.maxWidth >= 72) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Tooltip(
+                      message: hasChord
+                          ? 'Anular acorde de esta casilla'
+                          : 'Sin acorde para anular',
+                      child: GestureDetector(
+                        key: ValueKey(
+                          'annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
                         ),
-                        child: FaIcon(
-                          FontAwesomeIcons.ban,
-                          size: 9.0,
-                          color: hasChord
-                              ? (isDarkCell
-                                    ? Colors.white70
-                                    : const Color(0xFFDC2626))
-                              : (isDarkCell
-                                    ? Colors.white30
-                                    : context.palette.border),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: hasChord ? _annulChord : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 4,
+                          ),
+                          child: FaIcon(
+                            FontAwesomeIcons.ban,
+                            size: 9.0,
+                            color: hasChord
+                                ? (isDarkCell
+                                      ? Colors.white70
+                                      : const Color(0xFFDC2626))
+                                : (isDarkCell
+                                      ? Colors.white30
+                                      : context.palette.border),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        IgnorePointer(
-                          ignoring: widget.isMultiBeatAssignmentMode,
-                          child: chordField,
-                        ),
-                        if (showTime)
-                          InkWell(
-                            onTap: () => _showBeatTimingDialog(context),
-                            child: Tooltip(
-                              message: 'Editar tiempo del compás: ',
-                              child: Text(
-                                widget.timeText,
-                                style: TextStyle(
-                                  fontSize: 7.7,
-                                  fontWeight: (isCellSelected || isPlaying)
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
-                                  color: isDarkCell
-                                      ? Colors.white70
-                                      : (hasChord &&
-                                                (widget.isYellowDecision ||
-                                                    widget.bellows ==
-                                                        BellowsMode.both)
-                                            ? context.palette.tintAmberText
-                                            : (isCellSelected
-                                                  ? context.palette.tintBlueText
-                                                  : context.palette.textMuted)),
-                                  fontFamily: 'monospace',
-                                  decoration: TextDecoration.underline,
-                                  decorationStyle: TextDecorationStyle.dotted,
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          IgnorePointer(
+                            ignoring: widget.isMultiBeatAssignmentMode,
+                            child: chordField,
+                          ),
+                          if (showTime)
+                            InkWell(
+                              onTap: () => _showBeatTimingDialog(context),
+                              child: Tooltip(
+                                message: 'Editar tiempo del compás: ',
+                                child: Text(
+                                  widget.timeText,
+                                  style: TextStyle(
+                                    fontSize: 7.7,
+                                    fontWeight: (isCellSelected || isPlaying)
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isDarkCell
+                                        ? Colors.white70
+                                        : (hasChord &&
+                                                  (widget.isYellowDecision ||
+                                                      widget.bellows ==
+                                                          BellowsMode.both)
+                                              ? context.palette.tintAmberText
+                                              : (isCellSelected
+                                                    ? context
+                                                          .palette
+                                                          .tintBlueText
+                                                    : context
+                                                          .palette
+                                                          .textMuted)),
+                                    fontFamily: 'monospace',
+                                    decoration: TextDecoration.underline,
+                                    decorationStyle: TextDecorationStyle.dotted,
+                                  ),
                                 ),
                               ),
                             ),
+                        ],
+                      ),
+                    ),
+                    Tooltip(
+                      message: canUndoAnnul
+                          ? 'Deshacer anulación (restaurar $_lastAnnulledChord)'
+                          : 'Nada para deshacer',
+                      child: GestureDetector(
+                        key: ValueKey(
+                          'undo_annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
+                        ),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: canUndoAnnul ? _undoAnnulChord : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3,
+                            vertical: 4,
                           ),
-                      ],
-                    ),
-                  ),
-                  Tooltip(
-                    message: canUndoAnnul
-                        ? 'Deshacer anulación (restaurar $_lastAnnulledChord)'
-                        : 'Nada para deshacer',
-                    child: GestureDetector(
-                      key: ValueKey(
-                        'undo_annul_beat_btn_${widget.measureIndex}_${widget.beatIndex}',
-                      ),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: canUndoAnnul ? _undoAnnulChord : null,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 4,
-                        ),
-                        child: FaIcon(
-                          FontAwesomeIcons.rotateLeft,
-                          size: 9.0,
-                          color: canUndoAnnul
-                              ? (isDarkCell
-                                    ? Colors.white
-                                    : const Color(0xFF0284C7))
-                              : (isDarkCell
-                                    ? Colors.white30
-                                    : context.palette.border),
+                          child: FaIcon(
+                            FontAwesomeIcons.rotateLeft,
+                            size: 9.0,
+                            color: canUndoAnnul
+                                ? (isDarkCell
+                                      ? Colors.white
+                                      : const Color(0xFF0284C7))
+                                : (isDarkCell
+                                      ? Colors.white30
+                                      : context.palette.border),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              );
-              // ignore: dead_code
+                  ],
+                );
+              }
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

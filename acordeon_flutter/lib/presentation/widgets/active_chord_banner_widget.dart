@@ -153,54 +153,60 @@ class ActiveChordBannerWidget extends ConsumerWidget {
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: context.palette.border, width: 0.8),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  chordLabel.isEmpty
-                      ? TextSpan(
-                          text: '—',
-                          style: TextStyle(
-                            fontSize: 15.8,
-                            fontWeight: FontWeight.w600,
-                            color: context.palette.textFaint,
-                          ),
-                        )
-                      : ChordCatalog.buildChordLabelSpans(
-                          chord: chordLabel,
-                          notation: notation,
-                          fontSize: 15.8,
-                          overridePitchClasses: overridePcs,
-                          chordColor: context.palette.textPrimary,
-                          notesColor: context.palette.tintGreenText,
-                        ),
-                  style: TextStyle(color: context.palette.textPrimary),
-                  key: labelKey ?? ValueKey('diapason_chord_label_$accordionNumber'),
-                  maxLines: 1,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showTrailingControl = constraints.maxWidth >= 190;
+          return Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      chordLabel.isEmpty
+                          ? TextSpan(
+                              text: '—',
+                              style: TextStyle(
+                                fontSize: 15.8,
+                                fontWeight: FontWeight.w600,
+                                color: context.palette.textFaint,
+                              ),
+                            )
+                          : ChordCatalog.buildChordLabelSpans(
+                              chord: chordLabel,
+                              notation: notation,
+                              fontSize: 15.8,
+                              overridePitchClasses: overridePcs,
+                              chordColor: context.palette.textPrimary,
+                              notesColor: context.palette.tintGreenText,
+                            ),
+                      style: TextStyle(color: context.palette.textPrimary),
+                      key:
+                          labelKey ??
+                          ValueKey('diapason_chord_label_$accordionNumber'),
+                      maxLines: 1,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          if (showStructureSelector) ...[
-            const SizedBox(width: 6),
-            ChordStructureSelectorWidget(
-              selectedStructure: displayedChordStructure,
-            ),
-          ] else ...[
-            const SizedBox(width: 6),
-            _ChordModifiersToggleButton(
-              accordionNumber: accordionNumber,
-              hasActiveModifiers:
-                  (fc.fourth.isNotEmpty && fc.fourth != 'none') ||
-                  (fc.bass.isNotEmpty && fc.bass != 'none'),
-            ),
-          ],
-        ],
+              if (showTrailingControl) ...[
+                const SizedBox(width: 6),
+                showStructureSelector
+                    ? ChordStructureSelectorWidget(
+                        selectedStructure: displayedChordStructure,
+                      )
+                    : _ChordModifiersToggleButton(
+                        accordionNumber: accordionNumber,
+                        hasActiveModifiers:
+                            (fc.fourth.isNotEmpty && fc.fourth != 'none') ||
+                            (fc.bass.isNotEmpty && fc.bass != 'none'),
+                      ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -287,9 +293,7 @@ class _ChordModifiersToggleButtonState
                 : palette.surfaceMuted,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: isHighlighted
-                  ? const Color(0xFF7C3AED)
-                  : palette.border,
+              color: isHighlighted ? const Color(0xFF7C3AED) : palette.border,
               width: isHighlighted ? 1.1 : 0.8,
             ),
           ),
@@ -389,7 +393,9 @@ class ChordStructureSelectorWidget extends ConsumerWidget {
           height: 20,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFEA580C) : context.palette.surface,
+            color: isSelected
+                ? const Color(0xFFEA580C)
+                : context.palette.surface,
             borderRadius: BorderRadius.circular(3),
             border: Border.all(
               color: isSelected

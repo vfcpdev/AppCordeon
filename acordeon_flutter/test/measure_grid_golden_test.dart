@@ -13,6 +13,7 @@ void main() {
   Future<ProviderContainer> pumpGrid(
     WidgetTester tester, {
     required List<MeasureRow> measures,
+    double width = 800,
   }) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -23,9 +24,13 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
           home: Scaffold(
-            body: SizedBox(width: 800, height: 600, child: MeasureGridWidget()),
+            body: SizedBox(
+              width: width,
+              height: 600,
+              child: MeasureGridWidget(),
+            ),
           ),
         ),
       ),
@@ -56,8 +61,21 @@ void main() {
     tester,
   ) async {
     await pumpGrid(tester, measures: makeGrid(4));
-    // 4 compases × 4 beats = 16 TextFields de acordes + 1 del BPM del encabezado.
-    expect(find.byType(TextField), findsNWidgets(17));
+    // 4 compases × 4 beats = 16 campos; BPM se configura fuera de la cuadrícula.
+    expect(find.byType(TextField), findsNWidgets(16));
+  });
+
+  testWidgets('las celdas compactas conservan Anular y Deshacer sin overflow', (
+    tester,
+  ) async {
+    await pumpGrid(tester, measures: makeGrid(4), width: 320);
+
+    expect(find.byKey(const ValueKey('annul_beat_btn_0_0')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('undo_annul_beat_btn_0_0')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('grid con acordes muestra los símbolos correctos', (
@@ -77,9 +95,7 @@ void main() {
     await pumpGrid(tester, measures: makeGrid(8));
     final visible = tester.widgetList<TextField>(find.byType(TextField)).length;
     expect(visible, greaterThanOrEqualTo(9)); // BPM + al menos 1 fila visible.
-    // El RenderFlex overflow del header bajo viewport 800×600 es un defecto
-    // conocido del widget, no del contenido; se documenta y descarta aquí.
-    tester.takeException();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
