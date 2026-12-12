@@ -5,6 +5,7 @@ import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/domain/models/free_chord_state.dart';
 import 'package:acordeon_flutter/domain/models/tuning.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
+import 'package:acordeon_flutter/domain/models/diapason_state.dart';
 
 void main() {
   group('Independencia A1/A2 (split por acordeón)', () {
