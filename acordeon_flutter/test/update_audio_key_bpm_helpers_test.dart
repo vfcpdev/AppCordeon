@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:acordeon_flutter/domain/models/audio_analysis_models.dart';
-import 'package:acordeon_flutter/domain/models/measure_models.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 
 void main() {
@@ -30,7 +29,7 @@ void main() {
         mode: 'dorian',
       );
       expect(names.$1, 'Sol♯ Menor');
- expect(names.$2, 'G# Minor');
+      expect(names.$2, 'G# Minor');
     });
   });
 
@@ -78,57 +77,63 @@ void main() {
 
   group('_rebuildMeasuresForKeyChange', () {
     MeasureRow rowWithChords(int barNumber) => MeasureRow(
-          barNumber: barNumber,
-          beats: List.generate(
-            4,
-            (b) => MeasureBeat(
-              barIndex: barNumber - 1,
-              beatIndex: b,
-              chord: 'C',
-              timeText: '00:00',
-            ),
-          ),
-        );
+      barNumber: barNumber,
+      beats: List.generate(
+        4,
+        (b) => MeasureBeat(
+          barIndex: barNumber - 1,
+          beatIndex: b,
+          chord: 'C',
+          timeText: '00:00',
+        ),
+      ),
+    );
 
-    test('rellena acordes desde el timeline únicamente en el beat de cambio', () {
-      final result =
-          AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
-        currentMeasures: [rowWithChords(1)],
-        chords: [
-          DetectedChordSegment(
-            startTime: 0,
-            endTime: 100,
-            chordSymbol: 'G7',
-            chordName: 'Sol7',
-            rootMod: 7,
-            quality: '',
-            noteMods: const [],
-            playbackMidis: const [],
-            confidence: 1.0,
-          ),
-        ],
-        totalBars: 1,
-        secondsPerBeat: 0.5,
-        bpmChanged: false,
-        semitoneOffset: 0,
-        preferFlats: false,
-      );
-      expect(result, hasLength(1));
-      expect(result.first.beats.first.chord, 'G7');
-      expect(result.first.beats.skip(1).every((b) => b.chord.isEmpty), isTrue);
-    });
+    test(
+      'rellena acordes desde el timeline únicamente en el beat de cambio',
+      () {
+        final result =
+            AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
+              currentMeasures: [rowWithChords(1)],
+              chords: [
+                DetectedChordSegment(
+                  startTime: 0,
+                  endTime: 100,
+                  chordSymbol: 'G7',
+                  chordName: 'Sol7',
+                  rootMod: 7,
+                  quality: '',
+                  noteMods: const [],
+                  playbackMidis: const [],
+                  confidence: 1.0,
+                ),
+              ],
+              totalBars: 1,
+              secondsPerBeat: 0.5,
+              bpmChanged: false,
+              semitoneOffset: 0,
+              preferFlats: false,
+            );
+        expect(result, hasLength(1));
+        expect(result.first.beats.first.chord, 'G7');
+        expect(
+          result.first.beats.skip(1).every((b) => b.chord.isEmpty),
+          isTrue,
+        );
+      },
+    );
 
     test('regenera compases vacíos cuando cambió el BPM', () {
       final result =
           AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
-        currentMeasures: const [],
-        chords: const [],
-        totalBars: 2,
-        secondsPerBeat: 0.5,
-        bpmChanged: true,
-        semitoneOffset: 0,
-        preferFlats: false,
-      );
+            currentMeasures: const [],
+            chords: const [],
+            totalBars: 2,
+            secondsPerBeat: 0.5,
+            bpmChanged: true,
+            semitoneOffset: 0,
+            preferFlats: false,
+          );
       expect(result, hasLength(2));
       expect(result.first.beats.every((b) => b.chord.isEmpty), isTrue);
       expect(result.first.beats.first.timeText, '00:00');
@@ -138,14 +143,14 @@ void main() {
     test('transpone acordes ya cargados sin reconstruir la cuadrícula', () {
       final result =
           AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
-        currentMeasures: [rowWithChords(1)],
-        chords: const [],
-        totalBars: 1,
-        secondsPerBeat: 0.5,
-        bpmChanged: false,
-        semitoneOffset: 2,
-        preferFlats: false,
-      );
+            currentMeasures: [rowWithChords(1)],
+            chords: const [],
+            totalBars: 1,
+            secondsPerBeat: 0.5,
+            bpmChanged: false,
+            semitoneOffset: 2,
+            preferFlats: false,
+          );
       expect(result.first.barNumber, 1);
       expect(result.first.beats.every((b) => b.chord == 'D'), isTrue);
     });
@@ -154,14 +159,14 @@ void main() {
       final measures = [rowWithChords(1)];
       final result =
           AccordionSimulatorNotifier.rebuildMeasuresForKeyChangeForTest(
-        currentMeasures: measures,
-        chords: const [],
-        totalBars: 1,
-        secondsPerBeat: 0.5,
-        bpmChanged: false,
-        semitoneOffset: 0,
-        preferFlats: false,
-      );
+            currentMeasures: measures,
+            chords: const [],
+            totalBars: 1,
+            secondsPerBeat: 0.5,
+            bpmChanged: false,
+            semitoneOffset: 0,
+            preferFlats: false,
+          );
       expect(identical(result, measures), isTrue);
     });
   });

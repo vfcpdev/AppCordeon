@@ -425,13 +425,25 @@ class DiapasonWidget extends ConsumerWidget {
     final detectorMode = ref.watch(
       accordionPanelStateProvider(accordionNumber).select((s) => s.detectorMode),
     );
-    final freeChordOctave = panel.freeChord.octave;
-    final isFreeChordFixed = panel.isFreeChordFixed;
+    final freeChordOctave = ref.watch(
+      accordionPanelStateProvider(
+        accordionNumber,
+      ).select((s) => s.freeChord.octave),
+    );
+    final isFreeChordFixed = ref.watch(
+      accordionPanelStateProvider(
+        accordionNumber,
+      ).select((s) => s.isFreeChordFixed),
+    );
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final isPlayingScale = ref.watch(
       accordionSimulatorProvider.select((s) => s.isPlayingScale),
     );
-    final arpeggioActiveButtonId = panel.arpeggioActiveButtonId;
+    final arpeggioActiveButtonId = ref.watch(
+      accordionPanelStateProvider(
+        accordionNumber,
+      ).select((s) => s.arpeggioActiveButtonId),
+    );
     final activeCompasVoicing = ref.watch(
       activeCompasVoicingProvider(accordionNumber),
     );

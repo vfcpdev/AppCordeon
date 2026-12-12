@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
-import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/measure_grid_widget.dart';
 
@@ -23,9 +21,7 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: const MaterialApp(
-              home: Scaffold(
-                body: MeasureGridWidget(accordionNumber: 1),
-              ),
+              home: Scaffold(body: MeasureGridWidget(accordionNumber: 1)),
             ),
           ),
         );
@@ -57,7 +53,9 @@ void main() {
         expect(state.isCascadeBellowsActive, isFalse);
 
         // 2. Buscamos y pulsamos el botón de Cascada por su tooltip único
-        final cascadeBtnFinder = find.byTooltip('Fuelle en Cascada INACTIVO: Pulsa para activar asignación en cascada (o usa Ctrl+Clic)');
+        final cascadeBtnFinder = find.byTooltip(
+          'Fuelle en Cascada INACTIVO: Pulsa para activar asignación en cascada (o usa Ctrl+Clic)',
+        );
         expect(cascadeBtnFinder, findsOneWidget);
 
         await tester.tap(cascadeBtnFinder);
@@ -77,16 +75,48 @@ void main() {
         // 4. VERIFICACIÓN CRÍTICA:
         // Todos los cuadros que tienen el acorde 'Do' deben haber cambiado a BellowsMode.pull
         state = container.read(accordionSimulatorProvider);
-        expect(state.measures[0].beats[0].bellows, equals(BellowsMode.pull), reason: 'C1.1 (Do) debe abrir');
-        expect(state.measures[0].beats[2].bellows, equals(BellowsMode.pull), reason: 'C1.3 (Do) debe abrir');
-        expect(state.measures[1].beats[0].bellows, equals(BellowsMode.pull), reason: 'C2.1 (Do) debe abrir');
-        expect(state.measures[1].beats[3].bellows, equals(BellowsMode.pull), reason: 'C2.4 (Do) debe abrir');
+        expect(
+          state.measures[0].beats[0].bellows,
+          equals(BellowsMode.pull),
+          reason: 'C1.1 (Do) debe abrir',
+        );
+        expect(
+          state.measures[0].beats[2].bellows,
+          equals(BellowsMode.pull),
+          reason: 'C1.3 (Do) debe abrir',
+        );
+        expect(
+          state.measures[1].beats[0].bellows,
+          equals(BellowsMode.pull),
+          reason: 'C2.1 (Do) debe abrir',
+        );
+        expect(
+          state.measures[1].beats[3].bellows,
+          equals(BellowsMode.pull),
+          reason: 'C2.4 (Do) debe abrir',
+        );
 
         // Los otros acordes ('Sol7', 'Fa', y vacíos) DEBEN PERMANECER INVARIANTES en BellowsMode.both
-        expect(state.measures[0].beats[1].bellows, equals(BellowsMode.both), reason: 'C1.2 (Sol7) debe ser intacto');
-        expect(state.measures[1].beats[1].bellows, equals(BellowsMode.both), reason: 'C2.2 (Fa) debe ser intacto');
-        expect(state.measures[1].beats[2].bellows, equals(BellowsMode.both), reason: 'C2.3 (Sol7) debe ser intacto');
-        expect(state.measures[0].beats[3].bellows, equals(BellowsMode.both), reason: 'C1.4 (vacío) debe ser intacto');
+        expect(
+          state.measures[0].beats[1].bellows,
+          equals(BellowsMode.both),
+          reason: 'C1.2 (Sol7) debe ser intacto',
+        );
+        expect(
+          state.measures[1].beats[1].bellows,
+          equals(BellowsMode.both),
+          reason: 'C2.2 (Fa) debe ser intacto',
+        );
+        expect(
+          state.measures[1].beats[2].bellows,
+          equals(BellowsMode.both),
+          reason: 'C2.3 (Sol7) debe ser intacto',
+        );
+        expect(
+          state.measures[0].beats[3].bellows,
+          equals(BellowsMode.both),
+          reason: 'C1.4 (vacío) debe ser intacto',
+        );
 
         // 5. Verificamos Deshacer Atómico (Memento Pattern):
         // Un solo Undo debe revertir TODAS las celdas afectadas por la cascada
@@ -94,10 +124,26 @@ void main() {
         expect(undoSuccess, isTrue);
 
         state = container.read(accordionSimulatorProvider);
-        expect(state.measures[0].beats[0].bellows, equals(BellowsMode.both), reason: 'Undo revierte C1.1');
-        expect(state.measures[0].beats[2].bellows, equals(BellowsMode.both), reason: 'Undo revierte C1.3');
-        expect(state.measures[1].beats[0].bellows, equals(BellowsMode.both), reason: 'Undo revierte C2.1');
-        expect(state.measures[1].beats[3].bellows, equals(BellowsMode.both), reason: 'Undo revierte C2.4');
+        expect(
+          state.measures[0].beats[0].bellows,
+          equals(BellowsMode.both),
+          reason: 'Undo revierte C1.1',
+        );
+        expect(
+          state.measures[0].beats[2].bellows,
+          equals(BellowsMode.both),
+          reason: 'Undo revierte C1.3',
+        );
+        expect(
+          state.measures[1].beats[0].bellows,
+          equals(BellowsMode.both),
+          reason: 'Undo revierte C2.1',
+        );
+        expect(
+          state.measures[1].beats[3].bellows,
+          equals(BellowsMode.both),
+          reason: 'Undo revierte C2.4',
+        );
       },
     );
 
@@ -113,7 +159,12 @@ void main() {
         notifier.updateMeasureBeat(3, 0, 'Sol Mayor');
 
         // Ejecutar en cascada hacia 'Cierra' (Push)
-        notifier.setBeatBellows(0, 0, BellowsMode.push, cascadeToSameChord: true);
+        notifier.setBeatBellows(
+          0,
+          0,
+          BellowsMode.push,
+          cascadeToSameChord: true,
+        );
 
         final state = container.read(accordionSimulatorProvider);
         expect(state.measures[0].beats[0].bellows, equals(BellowsMode.push));

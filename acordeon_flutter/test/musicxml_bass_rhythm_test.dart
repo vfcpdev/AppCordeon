@@ -9,7 +9,6 @@ import 'package:acordeon_flutter/core/storage/file_storage_interface.dart';
 import 'package:acordeon_flutter/domain/models/bass_rhythm_pattern.dart';
 import 'package:acordeon_flutter/domain/services/musicxml_rhythm_importer.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
-import 'package:acordeon_flutter/presentation/widgets/accordion_button_3d.dart';
 import 'package:acordeon_flutter/presentation/widgets/bass_panel_widget.dart';
 
 const _musicXml = '''
@@ -300,98 +299,83 @@ void main() {
       );
     });
 
-    testWidgets(
-      'captura un patrón desde la matriz 2×2 de bajos (7, 8, 4, 5)',
-      (tester) async {
-        tester.view.physicalSize = const Size(900, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets('captura un patrón desde la matriz 2×2 de bajos (7, 8, 4, 5)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() => tester.view.resetPhysicalSize());
 
-        final audioEngine = _RecordingAudioEngine();
-        final container = ProviderContainer(
-          overrides: [
-            audioEngineProvider.overrideWithValue(audioEngine),
-          ],
-        );
-        addTearDown(container.dispose);
+      final audioEngine = _RecordingAudioEngine();
+      final container = ProviderContainer(
+        overrides: [audioEngineProvider.overrideWithValue(audioEngine)],
+      );
+      addTearDown(container.dispose);
 
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const MaterialApp(home: Scaffold(body: BassPanelWidget())),
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: Scaffold(body: BassPanelWidget())),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        // El panel ya no expone combobox ni modal de listado de ritmos.
-        expect(
-          find.byKey(const ValueKey('bass_rhythm_pattern_picker_1')),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey('bass_rhythm_import_btn_1')),
-          findsNothing,
-        );
+      // El panel ya no expone combobox ni modal de listado de ritmos.
+      expect(
+        find.byKey(const ValueKey('bass_rhythm_pattern_picker_1')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('bass_rhythm_import_btn_1')),
+        findsNothing,
+      );
 
-        final patternCountBefore = container
-            .read(accordionSimulatorProvider)
-            .bassRhythmPatterns
-            .length;
+      final patternCountBefore = container
+          .read(accordionSimulatorProvider)
+          .bassRhythmPatterns
+          .length;
 
-        await tester.tap(
-          find.byKey(const ValueKey('bass_rhythm_capture_btn_1')),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Capturar patrón rítmico'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bass_rhythm_capture_btn_1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Capturar patrón rítmico'), findsOneWidget);
 
-        // La matriz relaciona las cuatro cajas con los botones 7, 8, 4, 5.
-        for (final n in const [7, 8, 4, 5]) {
-          expect(
-            find.byKey(ValueKey('bass_matrix_cell_$n')),
-            findsOneWidget,
-          );
-        }
-        expect(find.text('Bajos externos'), findsOneWidget);
-        expect(find.text('Bajos internos'), findsOneWidget);
+      // La matriz relaciona las cuatro cajas con los botones 7, 8, 4, 5.
+      for (final n in const [7, 8, 4, 5]) {
+        expect(find.byKey(ValueKey('bass_matrix_cell_$n')), findsOneWidget);
+      }
+      expect(find.text('Bajos externos'), findsOneWidget);
+      expect(find.text('Bajos internos'), findsOneWidget);
 
-        // Nombre del patrón y arranque de la captura.
-        await tester.enterText(
-          find.byKey(const ValueKey('bass_capture_name_field')),
-          'Mi Paseo',
-        );
-        await tester.tap(
-          find.byKey(const ValueKey('bass_capture_start_btn')),
-        );
-        await tester.pumpAndSettle();
+      // Nombre del patrón y arranque de la captura.
+      await tester.enterText(
+        find.byKey(const ValueKey('bass_capture_name_field')),
+        'Mi Paseo',
+      );
+      await tester.tap(find.byKey(const ValueKey('bass_capture_start_btn')));
+      await tester.pumpAndSettle();
 
-        var state = container.read(accordionSimulatorProvider);
-        expect(state.isBassCaptureActive, isTrue);
+      var state = container.read(accordionSimulatorProvider);
+      expect(state.isBassCaptureActive, isTrue);
 
-        // Tocar el bajo 7 registra un golpe.
-        container
-            .read(accordionSimulatorProvider.notifier)
-            .captureBassMatrixHit(7);
-        await tester.pump();
-        state = container.read(accordionSimulatorProvider);
-        expect(state.bassRhythmRecorder?.hits, hasLength(1));
-        expect(state.bassRhythmRecorder!.hits.first.buttonIndex, 7);
+      // Tocar el bajo 7 registra un golpe.
+      container
+          .read(accordionSimulatorProvider.notifier)
+          .captureBassMatrixHit(7);
+      await tester.pump();
+      state = container.read(accordionSimulatorProvider);
+      expect(state.bassRhythmRecorder?.hits, hasLength(1));
+      expect(state.bassRhythmRecorder!.hits.first.buttonIndex, 7);
 
-        // Detener la captura registra el patrón con el nombre indicado.
-        await tester.tap(
-          find.byKey(const ValueKey('bass_capture_stop_btn')),
-        );
-        await tester.pumpAndSettle();
+      // Detener la captura registra el patrón con el nombre indicado.
+      await tester.tap(find.byKey(const ValueKey('bass_capture_stop_btn')));
+      await tester.pumpAndSettle();
 
-        state = container.read(accordionSimulatorProvider);
-        expect(state.isBassCaptureActive, isFalse);
-        expect(
-          state.bassRhythmPatterns.length,
-          patternCountBefore + 1,
-        );
-        expect(state.bassRhythmPatterns.first.name, 'Mi Paseo');
-        expect(state.bassRhythmPatterns.first.hits, hasLength(1));
-      },
-    );
+      state = container.read(accordionSimulatorProvider);
+      expect(state.isBassCaptureActive, isFalse);
+      expect(state.bassRhythmPatterns.length, patternCountBefore + 1);
+      expect(state.bassRhythmPatterns.first.name, 'Mi Paseo');
+      expect(state.bassRhythmPatterns.first.hits, hasLength(1));
+    });
   });
 }
 

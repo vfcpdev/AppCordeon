@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:acordeon_flutter/domain/models/measure_models.dart';
 import 'package:acordeon_flutter/domain/services/grid_metrics_service.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/measure_grid_widget.dart';
@@ -26,11 +25,7 @@ void main() {
         container: container,
         child: const MaterialApp(
           home: Scaffold(
-            body: SizedBox(
-              width: 800,
-              height: 600,
-              child: MeasureGridWidget(),
-            ),
+            body: SizedBox(width: 800, height: 600, child: MeasureGridWidget()),
           ),
         ),
       ),
@@ -57,26 +52,26 @@ void main() {
     });
   }
 
-  testWidgets('grid vacía por defecto renderiza encabezado sin crash',
-      (tester) async {
+  testWidgets('grid vacía por defecto renderiza encabezado sin crash', (
+    tester,
+  ) async {
     await pumpGrid(tester, measures: makeGrid(4));
     // 4 compases × 4 beats = 16 TextFields de acordes + 1 del BPM del encabezado.
     expect(find.byType(TextField), findsNWidgets(17));
   });
 
-  testWidgets('grid con acordes muestra los símbolos correctos',
-      (tester) async {
-    await pumpGrid(
-      tester,
-      measures: makeGrid(2, chords: ['Do', 'Sol7']),
-    );
+  testWidgets('grid con acordes muestra los símbolos correctos', (
+    tester,
+  ) async {
+    await pumpGrid(tester, measures: makeGrid(2, chords: ['Do', 'Sol7']));
     // Los acordes escritos aparecen como texto en los campos correspondientes.
     expect(find.text('Do'), findsWidgets);
     expect(find.text('Sol7'), findsWidgets);
   });
 
-  testWidgets('grid de 8 compases renderiza más casillas que la de 2',
-      (tester) async {
+  testWidgets('grid de 8 compases renderiza más casillas que la de 2', (
+    tester,
+  ) async {
     // El widget usa lazy rendering con scroll: en vez de contar campos exactos
     // (dependiente del viewport), verificamos crecimiento relativo sin overflow.
     await pumpGrid(tester, measures: makeGrid(8));
@@ -87,21 +82,23 @@ void main() {
     tester.takeException();
   });
 
-  testWidgets('los textos de tiempo son monótonos y consistentes con el formato',
-      (tester) async {
-    await pumpGrid(tester, measures: makeGrid(2));
-    final gridState = tester
-        .state<ConsumerState>(find.byType(MeasureGridWidget))
-        .ref
-        .read(accordionSimulatorProvider);
+  testWidgets(
+    'los textos de tiempo son monótonos y consistentes con el formato',
+    (tester) async {
+      await pumpGrid(tester, measures: makeGrid(2));
+      final gridState = tester
+          .state<ConsumerState>(find.byType(MeasureGridWidget))
+          .ref
+          .read(accordionSimulatorProvider);
 
-    expect(gridState.measures, hasLength(2));
-    final allTexts = gridState.measures
-        .expand((m) => m.beats.map((b) => b.timeText))
-        .toList();
-    for (final t in allTexts) {
-      // Formato mm:ss con dos dígitos por parte.
-      expect(t, matches(RegExp(r'^\d{2}:\d{2}$')));
-    }
-  });
+      expect(gridState.measures, hasLength(2));
+      final allTexts = gridState.measures
+          .expand((m) => m.beats.map((b) => b.timeText))
+          .toList();
+      for (final t in allTexts) {
+        // Formato mm:ss con dos dígitos por parte.
+        expect(t, matches(RegExp(r'^\d{2}:\d{2}$')));
+      }
+    },
+  );
 }

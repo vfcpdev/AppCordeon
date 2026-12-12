@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:acordeon_flutter/core/constants/enums.dart';
-import 'package:acordeon_flutter/domain/models/free_chord_state.dart';
 import 'package:acordeon_flutter/domain/models/tuning.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/domain/models/diapason_state.dart';
@@ -14,13 +13,25 @@ void main() {
         notation: NotationMode.latina,
         showDiapason1: true,
         showDiapason2: true,
-        tuning1: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
+        tuning1: const TuningDefinition(
+          id: 'test',
+          name: 'Test',
+          rowsDescription: '',
+          offset: 0,
+          preferFlats: false,
+        ),
         bellows1: BellowsMode.push,
         isBass1Collapsed: false,
         mirror1: false,
         volume1: 0.8,
         isMuted1: false,
-        tuning2: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
+        tuning2: const TuningDefinition(
+          id: 'test',
+          name: 'Test',
+          rowsDescription: '',
+          offset: 0,
+          preferFlats: false,
+        ),
         bellows2: BellowsMode.pull,
         isBass2Collapsed: true,
         mirror2: true,
@@ -56,13 +67,25 @@ void main() {
         notation: NotationMode.latina,
         showDiapason1: true,
         showDiapason2: true,
-        tuning1: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
+        tuning1: const TuningDefinition(
+          id: 'test',
+          name: 'Test',
+          rowsDescription: '',
+          offset: 0,
+          preferFlats: false,
+        ),
         bellows1: BellowsMode.push,
         isBass1Collapsed: false,
         mirror1: false,
         volume1: 0.8,
         isMuted1: false,
-        tuning2: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
+        tuning2: const TuningDefinition(
+          id: 'test',
+          name: 'Test',
+          rowsDescription: '',
+          offset: 0,
+          preferFlats: false,
+        ),
         bellows2: BellowsMode.pull,
         isBass2Collapsed: false,
         mirror2: false,
@@ -82,7 +105,11 @@ void main() {
       );
 
       final updated = state.copyWithPanel(
-        state.panel2.copyWith(bellows: BellowsMode.push, isMuted: true, volume: 0.2),
+        state.panel2.copyWith(
+          bellows: BellowsMode.push,
+          isMuted: true,
+          volume: 0.2,
+        ),
       );
 
       expect(updated.bellows2, BellowsMode.push);
@@ -119,36 +146,39 @@ void main() {
       expect(s.isMuted1, false);
     });
 
-    test('selección de compás y detector son independientes por acordeón en modo independiente', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
+    test(
+      'selección de compás y detector son independientes por acordeón en modo independiente',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
 
-      final notifier = container.read(accordionSimulatorProvider.notifier);
-      notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+        notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
 
-      notifier.selectBeat(0, 1, accordionNumber: 1);
-      notifier.selectBeat(0, 2, accordionNumber: 2);
+        notifier.selectBeat(0, 1, accordionNumber: 1);
+        notifier.selectBeat(0, 2, accordionNumber: 2);
 
-      var state = container.read(accordionSimulatorProvider);
-      expect(state.selectedBarIndex, 0);
-      expect(state.selectedBeatIndex, 1);
-      expect(state.selectedBarIndex2, 0);
-      expect(state.selectedBeatIndex2, 2);
+        var state = container.read(accordionSimulatorProvider);
+        expect(state.selectedBarIndex, 0);
+        expect(state.selectedBeatIndex, 1);
+        expect(state.selectedBarIndex2, 0);
+        expect(state.selectedBeatIndex2, 2);
 
-      notifier.toggleDetectorMode(accordionNumber: 2);
-      state = container.read(accordionSimulatorProvider);
-      expect(state.detectorMode2, isTrue);
-      expect(state.detectorMode, isFalse);
+        notifier.toggleDetectorMode(accordionNumber: 2);
+        state = container.read(accordionSimulatorProvider);
+        expect(state.detectorMode2, isTrue);
+        expect(state.detectorMode, isFalse);
 
-      notifier.toggleDetectorMode(accordionNumber: 1);
-      state = container.read(accordionSimulatorProvider);
-      expect(state.detectorMode, isTrue);
-      expect(state.detectorMode2, isTrue);
+        notifier.toggleDetectorMode(accordionNumber: 1);
+        state = container.read(accordionSimulatorProvider);
+        expect(state.detectorMode, isTrue);
+        expect(state.detectorMode2, isTrue);
 
-      notifier.clearDetector(accordionNumber: 2);
-      state = container.read(accordionSimulatorProvider);
-      expect(state.detectorMode, isTrue);
-      expect(state.detectorSelectedButtons2, isEmpty);
-    });
+        notifier.clearDetector(accordionNumber: 2);
+        state = container.read(accordionSimulatorProvider);
+        expect(state.detectorMode, isTrue);
+        expect(state.detectorSelectedButtons2, isEmpty);
+      },
+    );
   });
 }

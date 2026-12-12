@@ -102,7 +102,9 @@ class _HydratingAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+  @override
   void setPlaybackRate(double rate) {}
+  @override
   void setPitchSemitones(int semitones) {}
 }
 
@@ -141,7 +143,9 @@ class _UndecodableAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) {}
+  @override
   void setPlaybackRate(double rate) {}
+  @override
   void setPitchSemitones(int semitones) {}
 }
 
@@ -149,14 +153,15 @@ class _UndecodableAudioFilePlayer implements AudioFilePlayer {
 class _StaticAudioFileLoader implements AudioFileLoader {
   final String fileName;
 
-  _StaticAudioFileLoader({this.fileName = 'rota.mp3'});
+  _StaticAudioFileLoader() : fileName = 'rota.mp3';
 
   @override
   Future<PickedAudioData?> pickAudioFile() async =>
       PickedAudioData(name: fileName, bytes: Uint8List.fromList([9, 9, 9]));
 }
 
-void main() {  late ProviderContainer container;
+void main() {
+  late ProviderContainer container;
   late _HydratingAudioFilePlayer player;
 
   setUp(() {
@@ -171,9 +176,7 @@ void main() {  late ProviderContainer container;
 
   tearDown(() => container.dispose());
 
-  AudioLoadResult loadTrack({
-    String fileName = 'pista_larga.mp3',
-  }) {
+  AudioLoadResult loadTrack({String fileName = 'pista_larga.mp3'}) {
     return container
         .read(accordionSimulatorProvider.notifier)
         .loadAudioBytes(Uint8List.fromList([1, 2, 3, 4]), fileName);
@@ -200,10 +203,10 @@ void main() {  late ProviderContainer container;
       expect(state.totalAudioDuration, closeTo(95.4, 0.001));
     });
 
-    testWidgets('el slider y el contador muestran la duración completa',
-        (tester) async {
-      final notifier =
-          container.read(accordionSimulatorProvider.notifier);
+    testWidgets('el slider y el contador muestran la duración completa', (
+      tester,
+    ) async {
+      final notifier = container.read(accordionSimulatorProvider.notifier);
       loadTrack();
       notifier.state = notifier.state.copyWith(currentAudioTime: 12.0);
       player.publishDuration(95.4);
@@ -211,9 +214,7 @@ void main() {  late ProviderContainer container;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: TrackInfoCardWidget()),
-          ),
+          child: const MaterialApp(home: Scaffold(body: TrackInfoCardWidget())),
         ),
       );
       await tester.pump();
@@ -229,8 +230,7 @@ void main() {  late ProviderContainer container;
 
     test('cerrar la pista invalida la hidratación pendiente', () async {
       loadTrack(fileName: 'pista.mp3');
-      final notifier =
-          container.read(accordionSimulatorProvider.notifier);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
 
       notifier.clearAudioReport();
       player.publishDuration(40.0);
@@ -241,34 +241,37 @@ void main() {  late ProviderContainer container;
       expect(state.totalAudioDuration, 0.0);
     });
 
-    test('una pista no decodificable se rechaza sin dejar pista fantasma',
-        () async {
-      final badContainer = ProviderContainer(
-        overrides: [
-          audioEngineProvider.overrideWithValue(_SilentAudioEngine()),
-          audioFilePlayerProvider
-              .overrideWithValue(_UndecodableAudioFilePlayer()),
-          audioFileLoaderProvider
-              .overrideWithValue(_StaticAudioFileLoader()),
-        ],
-      );
-      addTearDown(badContainer.dispose);
+    test(
+      'una pista no decodificable se rechaza sin dejar pista fantasma',
+      () async {
+        final badContainer = ProviderContainer(
+          overrides: [
+            audioEngineProvider.overrideWithValue(_SilentAudioEngine()),
+            audioFilePlayerProvider.overrideWithValue(
+              _UndecodableAudioFilePlayer(),
+            ),
+            audioFileLoaderProvider.overrideWithValue(_StaticAudioFileLoader()),
+          ],
+        );
+        addTearDown(badContainer.dispose);
 
-      final result = await badContainer
-          .read(accordionSimulatorProvider.notifier)
-          .pickAndLoadAudio();
+        final result = await badContainer
+            .read(accordionSimulatorProvider.notifier)
+            .pickAndLoadAudio();
 
-      expect(result, isA<AudioLoadFailure>());
-      expect(
-        badContainer.read(accordionSimulatorProvider).loadedAudioFileName,
-        isNull,
-      );
-    });
+        expect(result, isA<AudioLoadFailure>());
+        expect(
+          badContainer.read(accordionSimulatorProvider).loadedAudioFileName,
+          isNull,
+        );
+      },
+    );
   });
 
   group('Opciones de tono y BPM siempre disponibles', () {
-    testWidgets('se muestran antes del análisis y el BPM se puede cambiar',
-        (tester) async {
+    testWidgets('se muestran antes del análisis y el BPM se puede cambiar', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1500, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -278,17 +281,12 @@ void main() {  late ProviderContainer container;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: TrackInfoCardWidget()),
-          ),
+          child: const MaterialApp(home: Scaffold(body: TrackInfoCardWidget())),
         ),
       );
       await tester.pump();
 
-      expect(
-        find.byKey(const ValueKey('audio_analyze_btn')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('audio_analyze_btn')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('audio_key_bpm_options')),
         findsOneWidget,
@@ -319,14 +317,14 @@ void main() {  late ProviderContainer container;
       expect(state.audioReport!.bpm, 140);
     });
 
-    testWidgets('el tono se puede cambiar y los acordes se transponen',
-        (tester) async {
+    testWidgets('el tono se puede cambiar y los acordes se transponen', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1500, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      final notifier =
-          container.read(accordionSimulatorProvider.notifier);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
       loadTrack();
       notifier.setAudioReport(
         AudioAnalysisReport.placeholder(120).copyWith(
@@ -350,9 +348,7 @@ void main() {  late ProviderContainer container;
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const MaterialApp(
-            home: Scaffold(body: TrackInfoCardWidget()),
-          ),
+          child: const MaterialApp(home: Scaffold(body: TrackInfoCardWidget())),
         ),
       );
       await tester.pump();
@@ -375,8 +371,7 @@ void main() {  late ProviderContainer container;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      final report =
-          container.read(accordionSimulatorProvider).audioReport!;
+      final report = container.read(accordionSimulatorProvider).audioReport!;
       expect(report.mainKey.rootMod, 7);
       expect(report.mainKey.keyNameLat, 'Sol Mayor');
       expect(report.chords.single.rootMod, 7);

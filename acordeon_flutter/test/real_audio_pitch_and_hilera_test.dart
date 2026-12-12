@@ -15,7 +15,11 @@ void main() {
       final mp3File = File(
         'assets/Cumbia Celestial_35fb9092-9562-44ec-92fe-bb9a0ed5d17e_mixed.mp3',
       );
-      expect(mp3File.existsSync(), isTrue, reason: 'Debe existir el MP3 de prueba');
+      expect(
+        mp3File.existsSync(),
+        isTrue,
+        reason: 'Debe existir el MP3 de prueba',
+      );
       final bytes = mp3File.readAsBytesSync();
       expect(bytes.length, greaterThan(10000));
 
@@ -35,9 +39,7 @@ void main() {
 
       // 3. Usar ProviderContainer con el player real de Rust
       final container = ProviderContainer(
-        overrides: [
-          audioFilePlayerProvider.overrideWithValue(player),
-        ],
+        overrides: [audioFilePlayerProvider.overrideWithValue(player)],
       );
       addTearDown(() {
         player.stop();
@@ -45,7 +47,7 @@ void main() {
       });
 
       final notifier = container.read(accordionSimulatorProvider.notifier);
-      final loadRes = await notifier.loadAudioBytes(
+      final loadRes = notifier.loadAudioBytes(
         bytes,
         mp3File.uri.pathSegments.last,
       );
@@ -105,7 +107,8 @@ void main() {
         expect(
           ch,
           quantized,
-          reason: 'El acorde "$ch" debe pertenecer a la escala de la hilera seleccionada',
+          reason:
+              'El acorde "$ch" debe pertenecer a la escala de la hilera seleccionada',
         );
       }
     },

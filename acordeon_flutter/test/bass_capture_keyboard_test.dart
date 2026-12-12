@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:acordeon_flutter/domain/models/accordion_data.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/domain/services/bass_capture_key_mapper.dart';
 import 'package:acordeon_flutter/domain/services/bass_capture_matrix_mapper.dart';
@@ -116,13 +115,13 @@ void main() {
   });
 
   group('Captura por teclado end-to-end', () {
-    testWidgets('las teclas 4/5/7/8 registran golpes durante la captura',
-        (tester) async {
+    testWidgets('las teclas 4/5/7/8 registran golpes durante la captura', (
+      tester,
+    ) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      final notifier =
-          container.read(accordionSimulatorProvider.notifier);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
       notifier.startBassRhythmCapture(
         name: 'Prueba teclado',
         selectedButtons: const {4, 5, 7, 8},
@@ -152,8 +151,9 @@ void main() {
       await press(LogicalKeyboardKey.digit4);
       await press(LogicalKeyboardKey.numpad5);
 
-      final recorder =
-          container.read(accordionSimulatorProvider).bassRhythmRecorder;
+      final recorder = container
+          .read(accordionSimulatorProvider)
+          .bassRhythmRecorder;
       expect(recorder, isNotNull);
       expect(recorder!.hits.map((hit) => hit.buttonIndex), [7, 8, 4, 5]);
 
@@ -164,8 +164,7 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      final notifier =
-          container.read(accordionSimulatorProvider.notifier);
+      final notifier = container.read(accordionSimulatorProvider.notifier);
       notifier.startBassRhythmCapture(
         name: 'Prueba sin teclas',
         selectedButtons: const {7},
@@ -188,15 +187,17 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
       await tester.pump(const Duration(milliseconds: 200));
 
-      final recorder =
-          container.read(accordionSimulatorProvider).bassRhythmRecorder;
+      final recorder = container
+          .read(accordionSimulatorProvider)
+          .bassRhythmRecorder;
       expect(recorder!.hits, isEmpty);
 
       notifier.cancelBassRhythmCapture();
     });
 
-    testWidgets('sin captura activa las teclas no registran golpes',
-        (tester) async {
+    testWidgets('sin captura activa las teclas no registran golpes', (
+      tester,
+    ) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 

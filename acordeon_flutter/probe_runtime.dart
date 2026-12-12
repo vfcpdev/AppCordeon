@@ -1,13 +1,11 @@
 import 'dart:ffi';
-import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 typedef AllocBufferNative = Pointer<Float> Function(UintPtr);
 typedef AllocBufferDart = Pointer<Float> Function(int);
 typedef FreeBufferNative = Void Function(Pointer<Float>, UintPtr);
 typedef FreeBufferDart = void Function(Pointer<Float>, int);
-typedef AnalyzeNative = Pointer<Utf8> Function(
-    Pointer<Float>, UintPtr, Float);
+typedef AnalyzeNative = Pointer<Utf8> Function(Pointer<Float>, UintPtr, Float);
 typedef AnalyzeDart = Pointer<Utf8> Function(Pointer<Float>, int, double);
 typedef FreeStrNative = Void Function(Pointer<Utf8>);
 typedef FreeStrDart = void Function(Pointer<Utf8>);
@@ -21,12 +19,15 @@ void main() {
     r'..\acordeon_engine\target\release\acordeon_engine.dll',
   );
   final init = lib.lookupFunction<InitNative, InitDart>('acordeon_engine_init');
-  final alloc =
-      lib.lookupFunction<AllocBufferNative, AllocBufferDart>('acordeon_alloc_buffer');
-  final analyze =
-      lib.lookupFunction<AnalyzeNative, AnalyzeDart>('acordeon_analyze_audio_ffi');
-  final freeStr =
-      lib.lookupFunction<FreeStrNative, FreeStrDart>('acordeon_free_string');
+  final alloc = lib.lookupFunction<AllocBufferNative, AllocBufferDart>(
+    'acordeon_alloc_buffer',
+  );
+  final analyze = lib.lookupFunction<AnalyzeNative, AnalyzeDart>(
+    'acordeon_analyze_audio_ffi',
+  );
+  final freeStr = lib.lookupFunction<FreeStrNative, FreeStrDart>(
+    'acordeon_free_string',
+  );
 
   init(44100.0);
   print('[init OK]');
@@ -39,7 +40,9 @@ void main() {
   for (var i = 0; i < n; i++) {
     // Mezcla de tonos que cambia cada 3 s (simula progresión de acordes).
     final tone = 220.0 * (1 + ((i ~/ (44100 * 3)) % 4));
-    view[i] = 0.4 * ((2 * 3.14159265 * tone * i) / 44100 % (2 * 3.14159265)).abs() - 0.2;
+    view[i] =
+        0.4 * ((2 * 3.14159265 * tone * i) / 44100 % (2 * 3.14159265)).abs() -
+        0.2;
   }
   print('[escrito con setAll nativo]');
 

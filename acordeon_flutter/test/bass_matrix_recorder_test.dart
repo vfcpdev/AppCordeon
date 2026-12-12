@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:acordeon_flutter/domain/models/bass_matrix_layout.dart';
-import 'package:acordeon_flutter/domain/models/bass_rhythm_pattern.dart';
 
 void main() {
   group('BassMatrixLayout', () {
@@ -96,10 +95,7 @@ void main() {
       expect(pattern.hits, hasLength(1));
       expect(pattern.durationQuarterBeats, greaterThan(0));
       // Sin captura posterior el golpe no dura más que el resto del patrón.
-      expect(
-        pattern.hits.first.durationQuarterBeats,
-        lessThanOrEqualTo(4.0),
-      );
+      expect(pattern.hits.first.durationQuarterBeats, lessThanOrEqualTo(4.0));
     });
 
     test('buildPattern respeta un nombre explícito', () {

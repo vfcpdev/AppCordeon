@@ -20,7 +20,8 @@ class FakeAudioEngine implements AudioEngine {
   @override
   Future<void> init({double sampleRate = 44100.0}) async => calls.add('init');
   @override
-  void noteOn(int midiNote, {double velocity = 0.8}) => calls.add('on:$midiNote');
+  void noteOn(int midiNote, {double velocity = 0.8}) =>
+      calls.add('on:$midiNote');
   @override
   void noteOff(int midiNote) => calls.add('off:$midiNote');
   @override
@@ -94,7 +95,9 @@ class FakeAudioFilePlayer implements AudioFilePlayer {
 
   @override
   void setVolume(double volume) => calls.add('vol:$volume');
+  @override
   void setPlaybackRate(double rate) => calls.add('rate:$rate');
+  @override
   void setPitchSemitones(int semitones) => calls.add('pitch:$semitones');
 }
 
@@ -107,73 +110,124 @@ void main() {
     AudioFilePlayer? player,
   }) {
     engine = FakeAudioEngine();
-    return ProviderContainer(overrides: [
-      audioEngineProvider.overrideWithValue(engine),
-      if (loader != null) audioFileLoaderProvider.overrideWithValue(loader),
-      if (analyzer != null) audioAnalyzerProvider.overrideWithValue(analyzer),
-      if (player != null) audioFilePlayerProvider.overrideWithValue(player),
-    ]);
+    return ProviderContainer(
+      overrides: [
+        audioEngineProvider.overrideWithValue(engine),
+        if (loader != null) audioFileLoaderProvider.overrideWithValue(loader),
+        if (analyzer != null) audioAnalyzerProvider.overrideWithValue(analyzer),
+        if (player != null) audioFilePlayerProvider.overrideWithValue(player),
+      ],
+    );
   }
 
   group('ChordCatalog (O/C: tabla de intervalos)', () {
-    test('tríadas y extensiones producen las mismas notas que el switch original', () {
-      expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'none'), [60, 64, 67]);
-      expect(ChordCatalog.notesFor(root: 0, type: 'min', extension: 'none'), [60, 63, 67]);
-      expect(ChordCatalog.notesFor(root: 0, type: 'dim', extension: 'none'), [60, 63, 66]);
-      expect(ChordCatalog.notesFor(root: 0, type: 'aug', extension: 'none'), [60, 64, 68]);
-      expect(ChordCatalog.notesFor(root: 0, type: 'sus4', extension: 'none'), [60, 65, 67]);
-      expect(ChordCatalog.notesFor(root: 2, type: 'maj', extension: 'dom7'), [62, 66, 69, 72]);
-      expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'octave').last, 72);
-      expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'maj7').last, 71);
-      expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'maj6').last, 69);
-      expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'add9').last, 74);
-      expect(ChordCatalog.notesFor(root: 0, type: '???', extension: 'none'), [60, 64, 67]);
-    });
+    test(
+      'tríadas y extensiones producen las mismas notas que el switch original',
+      () {
+        expect(ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'none'), [
+          60,
+          64,
+          67,
+        ]);
+        expect(ChordCatalog.notesFor(root: 0, type: 'min', extension: 'none'), [
+          60,
+          63,
+          67,
+        ]);
+        expect(ChordCatalog.notesFor(root: 0, type: 'dim', extension: 'none'), [
+          60,
+          63,
+          66,
+        ]);
+        expect(ChordCatalog.notesFor(root: 0, type: 'aug', extension: 'none'), [
+          60,
+          64,
+          68,
+        ]);
+        expect(
+          ChordCatalog.notesFor(root: 0, type: 'sus4', extension: 'none'),
+          [60, 65, 67],
+        );
+        expect(ChordCatalog.notesFor(root: 2, type: 'maj', extension: 'dom7'), [
+          62,
+          66,
+          69,
+          72,
+        ]);
+        expect(
+          ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'octave').last,
+          72,
+        );
+        expect(
+          ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'maj7').last,
+          71,
+        );
+        expect(
+          ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'maj6').last,
+          69,
+        );
+        expect(
+          ChordCatalog.notesFor(root: 0, type: 'maj', extension: 'add9').last,
+          74,
+        );
+        expect(ChordCatalog.notesFor(root: 0, type: '???', extension: 'none'), [
+          60,
+          64,
+          67,
+        ]);
+      },
+    );
 
-    test('activePitchClasses une generado, activo y seleccionado por clase de altura', () {
-      final classes = ChordCatalog.activePitchClasses(
-        generated: [60, 64, 67], // Do mayor
-        playing: [62, 66, 69], // Re mayor
-        selected: [70], // Si♭
-      );
-      expect(classes, {0, 4, 7, 2, 6, 9, 10});
-    });
+    test(
+      'activePitchClasses une generado, activo y seleccionado por clase de altura',
+      () {
+        final classes = ChordCatalog.activePitchClasses(
+          generated: [60, 64, 67], // Do mayor
+          playing: [62, 66, 69], // Re mayor
+          selected: [70], // Si♭
+        );
+        expect(classes, {0, 4, 7, 2, 6, 9, 10});
+      },
+    );
 
     test('activePitchClasses devuelve vacío sin ningún acorde', () {
       expect(ChordCatalog.activePitchClasses(), isEmpty);
     });
 
-    test('symbolFor genera símbolos compatibles con la cuadrícula del Compás', () {
-      expect(
-        ChordCatalog.symbolFor(root: 0, type: 'maj', extension: 'none'),
-        'Do',
-      );
-      expect(
-        ChordCatalog.symbolFor(root: 1, type: 'min', extension: 'dom7'),
-        'Do#m7',
-      );
-      expect(
-        ChordCatalog.symbolFor(root: 6, type: 'dim', extension: 'dim7'),
-        'Fa#dim7',
-      );
-      expect(
-        ChordCatalog.symbolFor(root: 7, type: 'sus4', extension: 'none'),
-        'Solsus4',
-      );
-      expect(
-        ChordCatalog.symbolFor(
-          root: 10,
-          type: 'maj',
-          extension: 'maj7',
-          latin: false,
-        ),
-        'Bbmaj7',
-      );
-      expect(
-        ChordCatalog.symbolFor(root: -1, type: 'maj', extension: 'none'),
-        '',
-      );
-    });
+    test(
+      'symbolFor genera símbolos compatibles con la cuadrícula del Compás',
+      () {
+        expect(
+          ChordCatalog.symbolFor(root: 0, type: 'maj', extension: 'none'),
+          'Do',
+        );
+        expect(
+          ChordCatalog.symbolFor(root: 1, type: 'min', extension: 'dom7'),
+          'Do#m7',
+        );
+        expect(
+          ChordCatalog.symbolFor(root: 6, type: 'dim', extension: 'dim7'),
+          'Fa#dim7',
+        );
+        expect(
+          ChordCatalog.symbolFor(root: 7, type: 'sus4', extension: 'none'),
+          'Solsus4',
+        );
+        expect(
+          ChordCatalog.symbolFor(
+            root: 10,
+            type: 'maj',
+            extension: 'maj7',
+            latin: false,
+          ),
+          'Bbmaj7',
+        );
+        expect(
+          ChordCatalog.symbolFor(root: -1, type: 'maj', extension: 'none'),
+          '',
+        );
+      },
+    );
   });
 
   group('Inyección de dependencias (DIP)', () {
@@ -196,39 +250,53 @@ void main() {
       expect(engine.calls, containsAll(['on:60', 'on:63', 'on:67']));
     });
 
-    test('pickAndLoadAudio devuelve Cancelled si el loader no devuelve archivo', () async {
-      final loader = FakeLoader(null);
-      final c = makeContainer(loader: loader);
-      addTearDown(c.dispose);
-      final r = await c.read(accordionSimulatorProvider.notifier).pickAndLoadAudio();
-      expect(r, isA<AudioLoadCancelled>());
-      expect(loader.calls, 1);
-      expect(c.read(accordionSimulatorProvider).audioReport, isNull);
-    });
+    test(
+      'pickAndLoadAudio devuelve Cancelled si el loader no devuelve archivo',
+      () async {
+        final loader = FakeLoader(null);
+        final c = makeContainer(loader: loader);
+        addTearDown(c.dispose);
+        final r = await c
+            .read(accordionSimulatorProvider.notifier)
+            .pickAndLoadAudio();
+        expect(r, isA<AudioLoadCancelled>());
+        expect(loader.calls, 1);
+        expect(c.read(accordionSimulatorProvider).audioReport, isNull);
+      },
+    );
 
     test('pickAndLoadAudio carga el archivo sin iniciar el análisis', () async {
       final bytes = const DemoTrackGenerator().generate();
-      final c = makeContainer(loader: FakeLoader(PickedAudioData(name: 'x.wav', bytes: bytes)));
+      final c = makeContainer(
+        loader: FakeLoader(PickedAudioData(name: 'x.wav', bytes: bytes)),
+      );
       addTearDown(c.dispose);
-      final r = await c.read(accordionSimulatorProvider.notifier).pickAndLoadAudio();
+      final r = await c
+          .read(accordionSimulatorProvider.notifier)
+          .pickAndLoadAudio();
       expect(r, isA<AudioLoadSuccess>());
       expect(c.read(accordionSimulatorProvider).loadedAudioFileName, 'x.wav');
       expect(c.read(accordionSimulatorProvider).audioReport, isNull);
     });
 
-    test('un fallo del análisis solicitado se traduce en Failure sin dejar isAnalyzing colgado', () async {
-      final c = makeContainer(
-        loader: FakeLoader(PickedAudioData(name: 'x.mp3', bytes: Uint8List(10))),
-        analyzer: ThrowingAnalyzer(),
-      );
-      addTearDown(c.dispose);
-      final notifier = c.read(accordionSimulatorProvider.notifier);
-      final loadResult = await notifier.pickAndLoadAudio();
-      expect(loadResult, isA<AudioLoadSuccess>());
-      final r = await notifier.analyzeLoadedAudio();
-      expect(r, isA<AudioLoadFailure>());
-      expect(c.read(accordionSimulatorProvider).isAnalyzingAudio, isFalse);
-    });
+    test(
+      'un fallo del análisis solicitado se traduce en Failure sin dejar isAnalyzing colgado',
+      () async {
+        final c = makeContainer(
+          loader: FakeLoader(
+            PickedAudioData(name: 'x.mp3', bytes: Uint8List(10)),
+          ),
+          analyzer: ThrowingAnalyzer(),
+        );
+        addTearDown(c.dispose);
+        final notifier = c.read(accordionSimulatorProvider.notifier);
+        final loadResult = await notifier.pickAndLoadAudio();
+        expect(loadResult, isA<AudioLoadSuccess>());
+        final r = await notifier.analyzeLoadedAudio();
+        expect(r, isA<AudioLoadFailure>());
+        expect(c.read(accordionSimulatorProvider).isAnalyzingAudio, isFalse);
+      },
+    );
 
     test('el archivo queda listo para reproducir antes del análisis', () async {
       final player = FakeAudioFilePlayer();
@@ -250,10 +318,12 @@ void main() {
     test('play, pausa y stop delegan en el reproductor del archivo', () async {
       final player = FakeAudioFilePlayer();
       final c = makeContainer(
-        loader: FakeLoader(PickedAudioData(
-          name: 'demo.wav',
-          bytes: const DemoTrackGenerator().generate(),
-        )),
+        loader: FakeLoader(
+          PickedAudioData(
+            name: 'demo.wav',
+            bytes: const DemoTrackGenerator().generate(),
+          ),
+        ),
         player: player,
       );
       addTearDown(c.dispose);
@@ -286,8 +356,10 @@ void main() {
 
   group('Golden: pista demo', () {
     test('el informe de la demo es estable tras el refactor', () async {
-      final report = await AudioAnalyzerService()
-          .analyzeAudio(const DemoTrackGenerator().generate(), DemoTrackGenerator.demoFileName);
+      final report = await AudioAnalyzerService().analyzeAudio(
+        const DemoTrackGenerator().generate(),
+        DemoTrackGenerator.demoFileName,
+      );
       expect(report.duration, closeTo(4.0, 0.1));
       expect(report.chords, isNotEmpty);
       expect(report.mainKey.keyNameLat, isNotEmpty);
@@ -317,70 +389,80 @@ void main() {
       expect(s.tuning2, TuningRegistry.defaultTunings[0]);
     });
 
-    test('el volumen del Compás es independiente del volumen del diapasón', () async {
-      final player = FakeAudioFilePlayer();
-      final c = makeContainer(
-        loader: FakeLoader(PickedAudioData(
-          name: 'demo.wav',
-          bytes: const DemoTrackGenerator().generate(),
-        )),
-        player: player,
-      );
-      addTearDown(c.dispose);
-      final n = c.read(accordionSimulatorProvider.notifier);
+    test(
+      'el volumen del Compás es independiente del volumen del diapasón',
+      () async {
+        final player = FakeAudioFilePlayer();
+        final c = makeContainer(
+          loader: FakeLoader(
+            PickedAudioData(
+              name: 'demo.wav',
+              bytes: const DemoTrackGenerator().generate(),
+            ),
+          ),
+          player: player,
+        );
+        addTearDown(c.dispose);
+        final n = c.read(accordionSimulatorProvider.notifier);
 
-      await n.pickAndLoadAudio();
-      expect(player.calls, contains('vol:0.8'));
+        await n.pickAndLoadAudio();
+        expect(player.calls, contains('vol:0.8'));
 
-      n.setCompasVolume(0.35);
-      expect(c.read(accordionSimulatorProvider).compasVolume, 0.35);
-      expect(player.calls, contains('vol:0.35'));
+        n.setCompasVolume(0.35);
+        expect(c.read(accordionSimulatorProvider).compasVolume, 0.35);
+        expect(player.calls, contains('vol:0.35'));
 
-      player.calls.clear();
-      n.setVolume1(0.5);
-      expect(player.calls, isNot(contains('vol:0.5')));
-    });
+        player.calls.clear();
+        n.setVolume1(0.5);
+        expect(player.calls, isNot(contains('vol:0.5')));
+      },
+    );
 
-    test('acoplar/desacoplar decide si la pista manda en el transporte', () async {
-      final player = FakeAudioFilePlayer();
-      final c = makeContainer(
-        loader: FakeLoader(PickedAudioData(
-          name: 'demo.wav',
-          bytes: const DemoTrackGenerator().generate(),
-        )),
-        player: player,
-      );
-      addTearDown(c.dispose);
-      final n = c.read(accordionSimulatorProvider.notifier);
+    test(
+      'acoplar/desacoplar decide si la pista manda en el transporte',
+      () async {
+        final player = FakeAudioFilePlayer();
+        final c = makeContainer(
+          loader: FakeLoader(
+            PickedAudioData(
+              name: 'demo.wav',
+              bytes: const DemoTrackGenerator().generate(),
+            ),
+          ),
+          player: player,
+        );
+        addTearDown(c.dispose);
+        final n = c.read(accordionSimulatorProvider.notifier);
 
-      await n.pickAndLoadAudio();
-      expect(c.read(accordionSimulatorProvider).isAudioCoupled, isTrue);
+        await n.pickAndLoadAudio();
+        expect(c.read(accordionSimulatorProvider).isAudioCoupled, isTrue);
 
-      // Desacoplado: la pista sigue reproduciéndose independientemente del Compás.
-      n.toggleAudioCoupling();
-      expect(c.read(accordionSimulatorProvider).isAudioCoupled, isFalse);
-      expect(player.calls, isNot(contains('pause')));
+        // Desacoplado: la pista sigue reproduciéndose independientemente del Compás.
+        n.toggleAudioCoupling();
+        expect(c.read(accordionSimulatorProvider).isAudioCoupled, isFalse);
+        expect(player.calls, isNot(contains('pause')));
 
-      // Reacoplado: la pista salta a la posición actual del Compás.
-      n.seekAudio(3.0);
-      player.calls.clear();
-      n.toggleAudioCoupling();
-      expect(c.read(accordionSimulatorProvider).isAudioCoupled, isTrue);
-      expect(player.calls, contains('seek:0.0'));
+        // Reacoplado: la pista salta a la posición actual del Compás.
+        n.seekAudio(3.0);
+        player.calls.clear();
+        n.toggleAudioCoupling();
+        expect(c.read(accordionSimulatorProvider).isAudioCoupled, isTrue);
+        expect(player.calls, contains('seek:0.0'));
 
-      // Desacoplar durante la reproducción no pausa el archivo.
-      n.togglePlayAudio();
-      expect(player.calls, contains('play'));
-      player.calls.clear();
-      n.toggleAudioCoupling();
-      expect(player.calls, isNot(contains('pause')));
-      player.calls.clear();
-      n.toggleAudioCoupling();
-      expect(player.calls.any((call) => call.startsWith('seek:')), isTrue);
-      expect(player.calls, contains('play'));
+        // Desacoplar durante la reproducción no pausa el archivo.
+        n.togglePlayAudio();
+        expect(player.calls, contains('play'));
+        player.calls.clear();
+        n.toggleAudioCoupling();
+        expect(player.calls, isNot(contains('pause')));
+        player.calls.clear();
+        n.toggleAudioCoupling();
+        expect(player.calls.any((call) => call.startsWith('seek:')), isTrue);
+        expect(player.calls, contains('play'));
 
-      n.stopAudio();
-    });
+        n.stopAudio();
+      },
+    );
 
     test('edición de cuadrícula', () {
       final c = makeContainer();
@@ -390,11 +472,20 @@ void main() {
       n.addMeasure();
       expect(c.read(accordionSimulatorProvider).measures.length, 9);
       n.updateMeasureBeat(1, 2, 'G7');
-      expect(c.read(accordionSimulatorProvider).measures[1].beats[2].chord, 'G7');
+      expect(
+        c.read(accordionSimulatorProvider).measures[1].beats[2].chord,
+        'G7',
+      );
       n.setBeatChord(2, 0, 'F');
-      expect(c.read(accordionSimulatorProvider).measures[2].beats[0].chord, 'F');
+      expect(
+        c.read(accordionSimulatorProvider).measures[2].beats[0].chord,
+        'F',
+      );
       n.clearAllGridChords();
-      final all = c.read(accordionSimulatorProvider).measures.expand((m) => m.beats);
+      final all = c
+          .read(accordionSimulatorProvider)
+          .measures
+          .expand((m) => m.beats);
       expect(all.every((b) => b.chord.isEmpty), isTrue);
     });
 

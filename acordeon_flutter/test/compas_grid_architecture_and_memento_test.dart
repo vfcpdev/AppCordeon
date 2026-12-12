@@ -1,9 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
-import 'package:acordeon_flutter/domain/models/compas_grid_state.dart';
-import 'package:acordeon_flutter/domain/models/grid_selection_model.dart';
-import 'package:acordeon_flutter/domain/models/measure_models.dart';
 import 'package:acordeon_flutter/domain/memento/grid_memento.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 
@@ -48,19 +45,59 @@ void main() {
         const MeasureRow(
           barNumber: 1,
           beats: [
-            MeasureBeat(barIndex: 0, beatIndex: 0, chord: 'C', bellows: BellowsMode.push),
-            MeasureBeat(barIndex: 0, beatIndex: 1, chord: '', bellows: BellowsMode.push),
-            MeasureBeat(barIndex: 0, beatIndex: 2, chord: 'G', bellows: BellowsMode.pull),
-            MeasureBeat(barIndex: 0, beatIndex: 3, chord: '', bellows: BellowsMode.both),
+            MeasureBeat(
+              barIndex: 0,
+              beatIndex: 0,
+              chord: 'C',
+              bellows: BellowsMode.push,
+            ),
+            MeasureBeat(
+              barIndex: 0,
+              beatIndex: 1,
+              chord: '',
+              bellows: BellowsMode.push,
+            ),
+            MeasureBeat(
+              barIndex: 0,
+              beatIndex: 2,
+              chord: 'G',
+              bellows: BellowsMode.pull,
+            ),
+            MeasureBeat(
+              barIndex: 0,
+              beatIndex: 3,
+              chord: '',
+              bellows: BellowsMode.both,
+            ),
           ],
         ),
         const MeasureRow(
           barNumber: 2,
           beats: [
-            MeasureBeat(barIndex: 1, beatIndex: 0, chord: '', bellows: BellowsMode.push),
-            MeasureBeat(barIndex: 1, beatIndex: 1, chord: '', bellows: BellowsMode.push),
-            MeasureBeat(barIndex: 1, beatIndex: 2, chord: '', bellows: BellowsMode.pull),
-            MeasureBeat(barIndex: 1, beatIndex: 3, chord: '', bellows: BellowsMode.both),
+            MeasureBeat(
+              barIndex: 1,
+              beatIndex: 0,
+              chord: '',
+              bellows: BellowsMode.push,
+            ),
+            MeasureBeat(
+              barIndex: 1,
+              beatIndex: 1,
+              chord: '',
+              bellows: BellowsMode.push,
+            ),
+            MeasureBeat(
+              barIndex: 1,
+              beatIndex: 2,
+              chord: '',
+              bellows: BellowsMode.pull,
+            ),
+            MeasureBeat(
+              barIndex: 1,
+              beatIndex: 3,
+              chord: '',
+              bellows: BellowsMode.both,
+            ),
           ],
         ),
       ];
