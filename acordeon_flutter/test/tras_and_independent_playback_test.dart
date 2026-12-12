@@ -167,11 +167,14 @@ void main() {
     expect(state.freeChord.root, 0);
     expect(state.freeChord2.root, 7);
     expect(spy.notesOn, isNotEmpty);
+    final scaleActiveButtons = state.activeButtons;
+    expect(scaleActiveButtons, isNotEmpty);
 
     notifier.setFreeChordType('min', accordionNumber: 2);
     state = container.read(accordionSimulatorProvider);
     expect(state.isPlayingScale, isTrue);
     expect(state.freeChord2.type, 'min');
+    expect(state.activeButtons, scaleActiveButtons);
 
     notifier.stopScaleSequence();
   });

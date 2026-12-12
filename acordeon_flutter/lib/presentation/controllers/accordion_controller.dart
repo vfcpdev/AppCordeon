@@ -2261,8 +2261,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.isPlayingScaleFor(accordionNumber)) stopScaleSequence();
   }
 
-  Set<String> _activeButtonsAfterIndependentA2Edit() =>
-      state.isPlayingScale
+  Set<String> _activeButtonsAfterIndependentA2Edit() => state.isPlayingScale
       ? state.activeButtons
       : state.activeButtons.where((key) => key.startsWith('a2_')).toSet();
 
@@ -8391,7 +8390,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       freeChordBass: (isClearing || noteOnly) ? '' : state.freeChordBass,
       isFreeChordBeingEdited: !isClearing,
       sustainedVisualChord: '',
-      activeButtons: _activeButtonsAfterIndependentA2Edit(),
+      activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: defVoicing1?.index ?? 0,
       compasVoicingIndex2: state.isIndependentA2Active
@@ -8589,7 +8588,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           isBeingEdited: true,
         ),
         sustainedVisualChord: '',
-        activeButtons: const {},
+        activeButtons: _activeButtonsAfterIndependentA2Edit(),
         playingChordNotes: const {},
         compasVoicingIndex2: 0,
         detectorMode: false,
@@ -8598,8 +8597,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
       return;
     }
+    final nextFourth = state.freeChordFourth == fourth ? '' : fourth;
+    final translationVoicing2 = state.isTransposeA2Active
+        ? _initialTranslationVoicingSelection(
+            state.freeChordRoot,
+            state.freeChordType,
+            extension: nextFourth,
+          )
+        : null;
     state = state.copyWith(
-      freeChordFourth: state.freeChordFourth == fourth ? '' : fourth,
+      freeChordFourth: nextFourth,
       isFreeChordBeingEdited: true,
       sustainedVisualChord: '',
       activeButtons: const {},
@@ -8608,20 +8615,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex2: state.isIndependentA2Active
           ? state.compasVoicingIndex2
           : state.isTransposeA2Active
-          ? (_initialTranslationVoicingSelection(
-                  state.freeChordRoot,
-                  state.freeChordType,
-                  extension: state.freeChordFourth == fourth ? '' : fourth,
-                )?.index ??
-                0)
+          ? (translationVoicing2?.index ?? 0)
           : 0,
       bellows2: state.isTransposeA2Active
-          ? (_initialTranslationVoicingSelection(
-                  state.freeChordRoot,
-                  state.freeChordType,
-                  extension: state.freeChordFourth == fourth ? '' : fourth,
-                )?.bellows ??
-                state.bellows2)
+          ? (translationVoicing2?.bellows ?? state.bellows2)
           : state.bellows2,
       detectorMode: false,
       detectorSelectedButtons: const [],
