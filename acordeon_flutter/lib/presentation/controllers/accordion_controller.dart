@@ -902,7 +902,7 @@ class AccordionSimulatorState {
          compasVoicingIndex: compasVoicingIndex,
          freeChord: freeChord,
          freeChordMode: freeChord.mode,
-         isFreeChordFixed: isFreeChordFixed,
+         isFreeChordFixed: freeChord.isFixed,
          scaleOctaveCount: scaleOctaveCount,
          arpeggioActiveButtonId: arpeggioActiveButtonId,
          selectedHilera: selectedHilera,
