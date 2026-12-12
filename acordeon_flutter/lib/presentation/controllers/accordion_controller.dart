@@ -31,6 +31,7 @@ import '../../domain/models/bass_matrix_layout.dart';
 import '../../domain/models/bass_rhythm_pattern.dart';
 import '../../domain/models/diapason_state.dart';
 import '../../domain/models/free_chord_state.dart';
+import '../../domain/models/accordion_panel_state.dart';
 import '../../domain/models/measure_json_serializer.dart';
 import '../../domain/models/measure_models.dart';
 import '../../domain/models/tuning.dart';
@@ -287,6 +288,90 @@ class AccordionSimulatorState {
 
   /// A2 recibe espejo de A1 (por botón físico en Réplica, por nota musical en Traslación).
   bool get isA2LinkedToA1 => isReplicaA2Active || isTransposeA2Active;
+
+  /// Slice de estado por acordeón (split de estado). Fuente derivada de los
+  /// campos existentes para mantener compatibilidad con tests/constructores.
+  AccordionPanelState panelFor(int accordionNumber) {
+    if (accordionNumber == 2) {
+      return AccordionPanelState(
+        accordionNumber: 2,
+        isVisible: showDiapason2,
+        tuning: tuning2,
+        bellows: bellows2,
+        isBassCollapsed: isBass2Collapsed,
+        mirror: mirror2,
+        volume: volume2,
+        isMuted: isMuted2,
+        compasVoicingIndex: compasVoicingIndex2,
+        freeChord: freeChord2,
+        freeChordMode: freeChordMode2,
+        isFreeChordFixed: isFreeChordFixed2,
+        scaleOctaveCount: scaleOctaveCount2,
+        arpeggioActiveButtonId: arpeggioActiveButtonId2,
+        selectedHilera: selectedHilera2,
+      );
+    }
+    return AccordionPanelState(
+      accordionNumber: 1,
+      isVisible: showDiapason1,
+      tuning: tuning1,
+      bellows: bellows1,
+      isBassCollapsed: isBass1Collapsed,
+      mirror: mirror1,
+      volume: volume1,
+      isMuted: isMuted1,
+      compasVoicingIndex: compasVoicingIndex,
+      freeChord: freeChord,
+      freeChordMode: freeChordMode,
+      isFreeChordFixed: isFreeChordFixed,
+      scaleOctaveCount: scaleOctaveCount,
+      arpeggioActiveButtonId: arpeggioActiveButtonId,
+      selectedHilera: selectedHilera,
+    );
+  }
+
+  AccordionPanelState get panel1 => panelFor(1);
+  AccordionPanelState get panel2 => panelFor(2);
+
+  /// Aplica un slice por acordeón sobre los campos legacy (compatibilidad).
+  AccordionSimulatorState copyWithPanel(AccordionPanelState panel) {
+    if (panel.accordionNumber == 2) {
+      return copyWith(
+        showDiapason2: panel.isVisible,
+        tuning2: panel.tuning,
+        bellows2: panel.bellows,
+        isBass2Collapsed: panel.isBassCollapsed,
+        mirror2: panel.mirror,
+        volume2: panel.volume,
+        isMuted2: panel.isMuted,
+        compasVoicingIndex2: panel.compasVoicingIndex,
+        freeChord2: panel.freeChord,
+        freeChordMode2: panel.freeChordMode,
+        isFreeChordFixed2: panel.isFreeChordFixed,
+        scaleOctaveCount2: panel.scaleOctaveCount,
+        arpeggioActiveButtonId2: panel.arpeggioActiveButtonId,
+        clearArpeggioActiveButtonId2: panel.arpeggioActiveButtonId == null,
+        selectedHilera2: panel.selectedHilera,
+      );
+    }
+    return copyWith(
+      showDiapason1: panel.isVisible,
+      tuning1: panel.tuning,
+      bellows1: panel.bellows,
+      isBass1Collapsed: panel.isBassCollapsed,
+      mirror1: panel.mirror,
+      volume1: panel.volume,
+      isMuted1: panel.isMuted,
+      compasVoicingIndex: panel.compasVoicingIndex,
+      freeChord: panel.freeChord,
+      freeChordMode: panel.freeChordMode,
+      isFreeChordFixed: panel.isFreeChordFixed,
+      scaleOctaveCount: panel.scaleOctaveCount,
+      arpeggioActiveButtonId: panel.arpeggioActiveButtonId,
+      clearArpeggioActiveButtonId1: panel.arpeggioActiveButtonId == null,
+      selectedHilera: panel.selectedHilera,
+    );
+  }
 
   FreeChordState freeChordFor(int accordionNumber) =>
       (accordionNumber == 2 && isIndependentA2Active) ? freeChord2 : freeChord;
@@ -9309,6 +9394,13 @@ final accordionPanelControllerProvider =
     Provider.family<AccordionPanelController, int>((ref, accordionNumber) {
   final notifier = ref.watch(accordionSimulatorProvider.notifier);
   return AccordionPanelController(notifier, accordionNumber);
+});
+
+/// Estado (slice) por acordeón (family): `accordionPanelStateProvider(1|2)`.
+/// Derivado del estado global para permitir observación independiente por panel.
+final accordionPanelStateProvider =
+    Provider.family<AccordionPanelState, int>((ref, accordionNumber) {
+  return ref.watch(accordionSimulatorProvider.select((s) => s.panelFor(accordionNumber)));
 });
 /// Selector memoizado para las clases de altura activas de un diapasón (1 o 2).
 /// Evita recalculaciones en cada frame de reproducción.
