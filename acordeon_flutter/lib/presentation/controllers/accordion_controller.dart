@@ -454,7 +454,9 @@ class AccordionSimulatorState {
   bool isFreeChordFixedFor(int accordionNumber) =>
       accordionNumber == 1 ? isFreeChordFixed : isFreeChordFixed2;
   int compasVoicingIndexFor(int accordionNumber) =>
-      accordionNumber == 1 ? compasVoicingIndex : compasVoicingIndex2;
+      accordionNumber == 1 || isReplicaA2Active
+      ? compasVoicingIndex
+      : compasVoicingIndex2;
 
   DiapasonState get diapason1 => DiapasonState(
     id: 1,
@@ -3700,6 +3702,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         preferredBellows: effectiveBellows,
       );
       if (mapped != null) {
+        syncedBellows2 = mapped.bellows;
         final a2Key = 'a2_${mapped.buttonId}';
         next.add(a2Key);
         _transposedA2Keys.add(a2Key);
@@ -3842,7 +3845,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (totalVoicings <= 1) return;
     final curr = state.compasVoicingIndexFor(accordionNumber);
     final nextIdx = (curr + 1) % totalVoicings;
-    state = accordionNumber == 1
+    state = accordionNumber == 1 || state.isReplicaA2Active
         ? state.copyWith(compasVoicingIndex: nextIdx)
         : state.copyWith(compasVoicingIndex2: nextIdx);
   }
@@ -3851,7 +3854,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (totalVoicings <= 1) return;
     final curr = state.compasVoicingIndexFor(accordionNumber);
     final prevIdx = (curr - 1 + totalVoicings) % totalVoicings;
-    state = accordionNumber == 1
+    state = accordionNumber == 1 || state.isReplicaA2Active
         ? state.copyWith(compasVoicingIndex: prevIdx)
         : state.copyWith(compasVoicingIndex2: prevIdx);
   }
@@ -9704,7 +9707,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final bool useTransposeFromA1 =
         accordionNumber == 2 &&
         (state.isTransposeA2Active || state.isReplicaA2Active);
+    final isReplicaA2 = accordionNumber == 2 && state.isReplicaA2Active;
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
+    final voicingAccordion = isReplicaA2 ? 1 : accordionNumber;
     final fc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
     final isFixed = state.isFreeChordFixedFor(sourceAcc);
@@ -9730,7 +9735,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     if (pcs.isEmpty) return null;
 
-    final trebleData = accordionNumber == 1
+    final trebleData = voicingAccordion == 1
         ? state.trebleData1
         : state.trebleData2;
     final calculated = ChordVoicingFinder.findVoicings(
@@ -9745,17 +9750,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final custom = customKey.isNotEmpty
         ? getCustomVoicings(
             customKey,
-            accordionNumber: accordionNumber,
+            accordionNumber: voicingAccordion,
           ).whereType<ChordVoicing>()
         : const <ChordVoicing>[];
     final voicings = <ChordVoicing>[
+      ...calculated,
       ...custom.where(
         (voicing) => bellows == BellowsMode.both || voicing.bellows == bellows,
       ),
-      ...calculated,
     ];
     if (voicings.isEmpty) return null;
-    final idx = state.compasVoicingIndexFor(accordionNumber);
+    final idx = state.compasVoicingIndexFor(voicingAccordion);
     return voicings[idx % voicings.length];
   }
 
@@ -9838,12 +9843,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
               activeVoicing.bellows == BellowsMode.push ? btn.push : btn.pull,
             );
           }
+          if (accordionNumber == 2 &&
+              state.isReplicaA2Active &&
+              midis.length != activeVoicing.buttonIds.toSet().length) {
+            return const [];
+          }
         }
       }
       if (midis.isNotEmpty) {
         midis.sort();
         return midis;
       }
+    }
+    if (accordionNumber == 2 && state.isReplicaA2Active) {
+      return const [];
     }
     if (requiredBellows != null) return const [];
     final fc = state.freeChordFor(accordionNumber);
@@ -10595,7 +10608,12 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
       (s) => accordionNumber == 2 && s.isTransposeA2Active,
     ),
   );
-  final sourceAcc = isTransposeA2 ? 1 : accordionNumber;
+  final isReplicaA2 = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => accordionNumber == 2 && s.isReplicaA2Active,
+    ),
+  );
+  final sourceAcc = isTransposeA2 || isReplicaA2 ? 1 : accordionNumber;
   final freeChord = ref.watch(
     accordionSimulatorProvider.select((s) => s.freeChordFor(sourceAcc)),
   );
@@ -10644,6 +10662,24 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final compasPcs = compasChord.isNotEmpty
       ? ChordCatalog.pitchClassesForChordSymbol(compasChord)
       : const <int>{};
+  final replicaVoicing = isReplicaA2
+      ? ref.watch(activeCompasVoicingProvider(1))
+      : null;
+  final replicaPitchClasses = <int>{};
+  if (replicaVoicing != null) {
+    final replicaBellows = replicaVoicing.bellows == BellowsMode.both
+        ? ref.watch(accordionSimulatorProvider.select((s) => s.bellows1))
+        : replicaVoicing.bellows;
+    for (final row in trebleData.values) {
+      for (final button in row) {
+        if (!replicaVoicing.buttonIds.contains(button.id)) continue;
+        final midi = replicaBellows == BellowsMode.push
+            ? button.push
+            : button.pull;
+        replicaPitchClasses.add(midi % 12);
+      }
+    }
+  }
 
   final selectedChordNotes = <int>[];
   if (detectorSelected.isNotEmpty) {
@@ -10665,6 +10701,8 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final Set<int> baseChordPcs;
   if (detectorMode) {
     baseChordPcs = const <int>{};
+  } else if (isReplicaA2) {
+    baseChordPcs = replicaPitchClasses;
   } else if ((!isPrimary || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
@@ -10781,15 +10819,16 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimary = accordionNumber == 1;
+  final useSourceFingering = isReplicaA2;
+  final fingeringAccordion = useSourceFingering ? 1 : accordionNumber;
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => isPrimary ? s.trebleData1 : s.trebleData2,
+      (s) => fingeringAccordion == 1 ? s.trebleData1 : s.trebleData2,
     ),
   );
   final bellows = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => isPrimary ? s.bellows1 : s.bellows2,
+      (s) => fingeringAccordion == 1 ? s.bellows1 : s.bellows2,
     ),
   );
 
@@ -10859,10 +10898,10 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   }
   if (pcs.isEmpty) return const [];
 
-  final isPrimary = accordionNumber == 1;
+  final fingeringAccordion = isReplicaA2 ? 1 : accordionNumber;
   final trebleData = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => isPrimary ? s.trebleData1 : s.trebleData2,
+      (s) => fingeringAccordion == 1 ? s.trebleData1 : s.trebleData2,
     ),
   );
 
@@ -10879,7 +10918,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       : '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}';
   final custom = ref
       .read(accordionSimulatorProvider.notifier)
-      .getCustomVoicings(chordSymbol, accordionNumber: sourceAcc)
+      .getCustomVoicings(chordSymbol, accordionNumber: fingeringAccordion)
       .map(
         (c) => ChordVoicing(
           bellows: c.bellows,
@@ -10908,8 +10947,8 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((
   return voicings[idx % voicings.length];
 });
 
-/// Acorde resultante en el Diapasón 2 cuando `Tras` está activo y se replican
-/// los mismos botones físicos activos del Diapasón 1 sobre la afinación 2.
+/// Acorde que resulta de las posiciones activas en el Diapasón 2 en modos
+/// vinculados, usando la afinación propia de A2.
 final Provider<DetectedChordModel?> transposedA2ChordResultProvider =
     Provider<DetectedChordModel?>((ref) {
       final isLinked = ref.watch(
@@ -10928,32 +10967,30 @@ final Provider<DetectedChordModel?> transposedA2ChordResultProvider =
       final activeButtons = ref.watch(
         accordionSimulatorProvider.select((s) => s.activeButtons),
       );
-      final bellows1 = ref.watch(
-        accordionSimulatorProvider.select((s) => s.bellows1),
+      final bellows2 = ref.watch(
+        accordionSimulatorProvider.select((s) => s.bellows2),
       );
-      final voicing1 = ref.watch(activeCompasVoicingProvider(1));
+      final voicing2 = ref.watch(activeCompasVoicingProvider(2));
 
       final Set<String> targetButtonIds;
       final BellowsMode targetBellows;
 
       if (detectorMode && detectorSelected.isNotEmpty) {
         targetButtonIds = detectorSelected.toSet();
-        targetBellows = bellows1;
+        targetBellows = bellows2;
       } else {
-        final pressedA1 = <String>{};
+        final pressedA2 = <String>{};
         for (final id in activeButtons) {
-          if (id.startsWith('a1_')) {
-            pressedA1.add(id.substring(3));
-          } else if (!id.startsWith('a2_')) {
-            pressedA1.add(id);
-          }
+          if (id.startsWith('a2_')) pressedA2.add(id.substring(3));
         }
-        if (pressedA1.isNotEmpty) {
-          targetButtonIds = pressedA1;
-          targetBellows = bellows1;
-        } else if (voicing1 != null && voicing1.buttonIds.isNotEmpty) {
-          targetButtonIds = voicing1.buttonIds;
-          targetBellows = voicing1.bellows;
+        if (pressedA2.isNotEmpty) {
+          targetButtonIds = pressedA2;
+          targetBellows = bellows2;
+        } else if (voicing2 != null && voicing2.buttonIds.isNotEmpty) {
+          targetButtonIds = voicing2.buttonIds;
+          targetBellows = voicing2.bellows == BellowsMode.both
+              ? bellows2
+              : voicing2.bellows;
         } else {
           return null;
         }

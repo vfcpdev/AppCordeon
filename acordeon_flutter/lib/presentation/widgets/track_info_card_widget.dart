@@ -51,7 +51,9 @@ class TrackInfoCardWidget extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: context.palette.shadow.withValues(alpha: isFloating ? 0.16 : 0.05),
+            color: context.palette.shadow.withValues(
+              alpha: isFloating ? 0.16 : 0.05,
+            ),
             blurRadius: isFloating ? 14 : 6,
             offset: Offset(0, isFloating ? 6 : 2),
           ),
@@ -64,355 +66,376 @@ class TrackInfoCardWidget extends ConsumerWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-          // ─── Botón cuadrado de Micrófono (Windows) a la izquierda de A1 y A2 ─
-          // ─── Botón unificado de Audio y Micrófono (Nota musical) ────
-          Tooltip(
-            message: 'Centro de Audio, Micrófono y Análisis',
-            child: InkWell(
-              key: const ValueKey('track_audio_hub_btn'),
-              onTap: () => AudioHubDialog.show(context, initialAccordion: 1),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                width: AudioTransportConstants.loadAudioButtonSize,
-                height: AudioTransportConstants.loadAudioButtonSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.palette.tintBlue,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFF0284C7),
-                    width: 1.2,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FaIcon(
-                      FontAwesomeIcons.music,
-                      size: 20,
-                      color: context.palette.tintBlueText,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Audio',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: context.palette.tintBlueText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          // ─── Botón Toggle único 1 / 2 para mostrar u ocultar Diapasón 2 ─
-          _AccordionToggleSquareBtn(
-            key: const ValueKey('track_toggle_a1_a2_btn'),
-            label: state.showDiapason2 ? '2' : '1',
-            isActive: state.showDiapason2,
-            activeBg: context.palette.tintBlue,
-            activeBorder: const Color(0xFF0284C7),
-            activeText: context.palette.tintBlueText,
-            onTap: notifier.toggleDiapason2,
-          ),
-          if (_showIndAndSecondVoiceButtons) ...[
-            const SizedBox(width: 6),
-
-            // ─── Botón Ind: acordes independientes entre Diapasón 1 y 2 ─────
-            Tooltip(
-              message: state.isIndependentA2Active
-                  ? 'Ind activo: cada diapasón construye su acorde de forma independiente'
-                  : 'Activar Ind: construir acordes independientes en cada diapasón',
-              child: InkWell(
-                key: const ValueKey('track_independent_a2_btn'),
-                onTap: notifier.toggleIndependentA2,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  width: AudioTransportConstants.loadAudioButtonSize,
-                  height: AudioTransportConstants.loadAudioButtonSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: state.isIndependentA2Active
-                        ? const Color(0xFF0D9488)
-                        : context.palette.surfaceMuted,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: state.isIndependentA2Active
-                          ? const Color(0xFF0F766E)
-                          : context.palette.border,
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FaIcon(
-                        FontAwesomeIcons.sliders,
-                        size: 18,
-                        color: state.isIndependentA2Active
-                            ? Colors.white
-                            : context.palette.textMuted,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Ind',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          color: state.isIndependentA2Active
-                              ? Colors.white
-                              : context.palette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-
-            // ─── Botón 2da: Segunda Voz automática + ventana no modal + info (i) ──
-            _SecondVoiceButtonGroup(
-              isActive: state.isSecondVoiceActive,
-              onToggle: notifier.toggleSecondVoice,
-            ),
-          ],
-          const SizedBox(width: 8),
-
-          // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────
-          SizedBox(
-            height: AudioTransportConstants.loadAudioButtonSize,
-            width: 38,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final h in AccordionHilera.values) ...[
-                  if (h != AccordionHilera.afuera) const SizedBox(height: 2),
-                  Expanded(
-                    child: Tooltip(
-                      message:
-                          'Hilera ${h.label} · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning1, h)}',
-                      child: InkWell(
-                        key: ValueKey('hilera_btn_${h.name}'),
-                        borderRadius: BorderRadius.circular(5),
-                        onTap: () => notifier.setTargetHilera(h),
-                        child: Container(
-                          width: double.infinity,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: state.selectedHilera == h
-                                ? const Color(0xFF0284C7)
-                                : context.palette.surface,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                              color: state.selectedHilera == h
-                                  ? const Color(0xFF0369A1)
-                                  : context.palette.border,
-                              width: 0.9,
-                            ),
-                          ),
-                          child: Text(
-                            switch (h) {
-                              AccordionHilera.afuera => 'Af',
-                              AccordionHilera.medio => 'Med',
-                              AccordionHilera.adentro => 'Ad',
-                            },
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w800,
-                              color: state.selectedHilera == h
-                                  ? Colors.white
-                                  : context.palette.textSecondary,
-                            ),
+                  // ─── Botón cuadrado de Micrófono (Windows) a la izquierda de A1 y A2 ─
+                  // ─── Botón unificado de Audio y Micrófono (Nota musical) ────
+                  Tooltip(
+                    message: 'Centro de Audio, Micrófono y Análisis',
+                    child: InkWell(
+                      key: const ValueKey('track_audio_hub_btn'),
+                      onTap: () =>
+                          AudioHubDialog.show(context, initialAccordion: 1),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: AudioTransportConstants.loadAudioButtonSize,
+                        height: AudioTransportConstants.loadAudioButtonSize,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: context.palette.tintBlue,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFF0284C7),
+                            width: 1.2,
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          // ─── Control de BPM del Compás (Slider con -/+ y valor grande) ───
-          Builder(
-            builder: (context) {
-              final currentBpm =
-                  (report?.bpm ?? state.manualMetronomeBpm.round())
-                      .clamp(40, 240);
-              return const SizedBox.shrink();
-              // Movido al área de Compás (a la derecha del botón Activa/Banda)
-              // ignore: dead_code
-              return Container(
-                height: AudioTransportConstants.loadAudioButtonSize,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: context.palette.surfaceMuted,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: context.palette.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'BPM COMPÁS',
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w800,
-                            color: context.palette.textMuted,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SizedBox(
-                          width: 104,
-                          height: 20,
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              trackHeight: 3.5,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 6,
-                              ),
-                              overlayShape: const RoundSliderOverlayShape(
-                                overlayRadius: 10,
-                              ),
-                            ),
-                            child: Slider(
-                              key: const ValueKey('compas_bpm_slider'),
-                              value: currentBpm.toDouble(),
-                              min: 40.0,
-                              max: 240.0,
-                              activeColor: const Color(0xFF0284C7),
-                              inactiveColor: context.palette.borderSubtle,
-                              onChanged: (v) =>
-                                  notifier.updateAudioBpm(v.round()),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 6),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 68,
-                          child: TextFormField(
-                            key: ValueKey('compas_bpm_large_value_$currentBpm'),
-                            initialValue: '$currentBpm',
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              height: 1.0,
-                              color: context.palette.textPrimary,
-                              fontFamily: 'monospace',
-                            ),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 3,
-                              ),
-                              border: OutlineInputBorder(
-                                borderSide: BorderSide(
-                                  color: context.palette.border,
-                                ),
-                              ),
-                            ),
-                            onFieldSubmitted: (value) {
-                              final parsed = int.tryParse(value.trim());
-                              if (parsed != null) {
-                                notifier.updateAudioBpm(parsed.clamp(40, 240));
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Tooltip(
-                              message: 'Disminuir BPM (-1)',
-                              child: InkWell(
-                                key: const ValueKey('compas_bpm_dec_btn'),
-                                borderRadius: BorderRadius.circular(4),
-                                onTap: () => notifier.updateAudioBpm(
-                                  (currentBpm - 1).clamp(40, 240),
-                                ),
-                                child: Container(
-                                  width: 32,
-                                  height: 19,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: context.palette.surface,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(
-                                      color: context.palette.border,
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: FaIcon(
-                                    FontAwesomeIcons.minus,
-                                    size: 9.5,
-                                    color: context.palette.textSecondary,
-                                  ),
-                                ),
-                              ),
+                            FaIcon(
+                              FontAwesomeIcons.music,
+                              size: 20,
+                              color: context.palette.tintBlueText,
                             ),
-                            const SizedBox(width: 4),
-                            Tooltip(
-                              message: 'Aumentar BPM (+1)',
-                              child: InkWell(
-                                key: const ValueKey('compas_bpm_inc_btn'),
-                                borderRadius: BorderRadius.circular(4),
-                                onTap: () => notifier.updateAudioBpm(
-                                  (currentBpm + 1).clamp(40, 240),
-                                ),
-                                child: Container(
-                                  width: 32,
-                                  height: 19,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: context.palette.surface,
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(
-                                      color: context.palette.border,
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: FaIcon(
-                                    FontAwesomeIcons.plus,
-                                    size: 9.5,
-                                    color: context.palette.textSecondary,
-                                  ),
-                                ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Audio',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.palette.tintBlueText,
                               ),
                             ),
                           ],
                         ),
-                      ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  // ─── Botón Toggle único 1 / 2 para mostrar u ocultar Diapasón 2 ─
+                  _AccordionToggleSquareBtn(
+                    key: const ValueKey('track_toggle_a1_a2_btn'),
+                    label: state.showDiapason2 ? '2' : '1',
+                    isActive: state.showDiapason2,
+                    activeBg: context.palette.tintBlue,
+                    activeBorder: const Color(0xFF0284C7),
+                    activeText: context.palette.tintBlueText,
+                    onTap: notifier.toggleDiapason2,
+                  ),
+                  if (_showIndAndSecondVoiceButtons) ...[
+                    const SizedBox(width: 6),
+
+                    // ─── Botón Ind: acordes independientes entre Diapasón 1 y 2 ─────
+                    Tooltip(
+                      message: state.isIndependentA2Active
+                          ? 'Ind activo: cada diapasón construye su acorde de forma independiente'
+                          : 'Activar Ind: construir acordes independientes en cada diapasón',
+                      child: InkWell(
+                        key: const ValueKey('track_independent_a2_btn'),
+                        onTap: notifier.toggleIndependentA2,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          width: AudioTransportConstants.loadAudioButtonSize,
+                          height: AudioTransportConstants.loadAudioButtonSize,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: state.isIndependentA2Active
+                                ? const Color(0xFF0D9488)
+                                : context.palette.surfaceMuted,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: state.isIndependentA2Active
+                                  ? const Color(0xFF0F766E)
+                                  : context.palette.border,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              FaIcon(
+                                FontAwesomeIcons.sliders,
+                                size: 18,
+                                color: state.isIndependentA2Active
+                                    ? Colors.white
+                                    : context.palette.textMuted,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Ind',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: state.isIndependentA2Active
+                                      ? Colors.white
+                                      : context.palette.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+
+                    // ─── Botón 2da: Segunda Voz automática + ventana no modal + info (i) ──
+                    _SecondVoiceButtonGroup(
+                      isActive: state.isSecondVoiceActive,
+                      onToggle: notifier.toggleSecondVoice,
                     ),
                   ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 8),
+                  const SizedBox(width: 8),
 
-          // ─── Control unificado de Sincronización (4 enlaces) ─────────────
-          const _UnifiedSyncMenuButton(),
-        ],
-        ),
+                  // ─── Selector vertical de Hilera (Af / Med / Ad) ─────────────────
+                  SizedBox(
+                    height: AudioTransportConstants.loadAudioButtonSize,
+                    width: 38,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final h in AccordionHilera.values) ...[
+                          if (h != AccordionHilera.afuera)
+                            const SizedBox(height: 2),
+                          Expanded(
+                            child: Tooltip(
+                              message:
+                                  'Hilera ${h.label} · ${HileraScaleQuantizer.hileraScaleLabel(state.tuning1, h)}',
+                              child: InkWell(
+                                key: ValueKey('hilera_btn_${h.name}'),
+                                borderRadius: BorderRadius.circular(5),
+                                onTap: () => notifier.setTargetHilera(h),
+                                child: Container(
+                                  width: double.infinity,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: state.selectedHilera == h
+                                        ? const Color(0xFF0284C7)
+                                        : context.palette.surface,
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(
+                                      color: state.selectedHilera == h
+                                          ? const Color(0xFF0369A1)
+                                          : context.palette.border,
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    switch (h) {
+                                      AccordionHilera.afuera => 'Af',
+                                      AccordionHilera.medio => 'Med',
+                                      AccordionHilera.adentro => 'Ad',
+                                    },
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: state.selectedHilera == h
+                                          ? Colors.white
+                                          : context.palette.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // ─── Control de BPM del Compás (Slider con -/+ y valor grande) ───
+                  Builder(
+                    builder: (context) {
+                      final currentBpm =
+                          (report?.bpm ?? state.manualMetronomeBpm.round())
+                              .clamp(40, 240);
+                      return const SizedBox.shrink();
+                      // Movido al área de Compás (a la derecha del botón Activa/Banda)
+                      // ignore: dead_code
+                      return Container(
+                        height: AudioTransportConstants.loadAudioButtonSize,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.palette.surfaceMuted,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: context.palette.border),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'BPM COMPÁS',
+                                  style: TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: context.palette.textMuted,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                SizedBox(
+                                  width: 104,
+                                  height: 20,
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      trackHeight: 3.5,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 6,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 10,
+                                          ),
+                                    ),
+                                    child: Slider(
+                                      key: const ValueKey('compas_bpm_slider'),
+                                      value: currentBpm.toDouble(),
+                                      min: 40.0,
+                                      max: 240.0,
+                                      activeColor: const Color(0xFF0284C7),
+                                      inactiveColor:
+                                          context.palette.borderSubtle,
+                                      onChanged: (v) =>
+                                          notifier.updateAudioBpm(v.round()),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: 6),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  width: 68,
+                                  child: TextFormField(
+                                    key: ValueKey(
+                                      'compas_bpm_large_value_$currentBpm',
+                                    ),
+                                    initialValue: '$currentBpm',
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.0,
+                                      color: context.palette.textPrimary,
+                                      fontFamily: 'monospace',
+                                    ),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 3,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderSide: BorderSide(
+                                          color: context.palette.border,
+                                        ),
+                                      ),
+                                    ),
+                                    onFieldSubmitted: (value) {
+                                      final parsed = int.tryParse(value.trim());
+                                      if (parsed != null) {
+                                        notifier.updateAudioBpm(
+                                          parsed.clamp(40, 240),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Tooltip(
+                                      message: 'Disminuir BPM (-1)',
+                                      child: InkWell(
+                                        key: const ValueKey(
+                                          'compas_bpm_dec_btn',
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                        onTap: () => notifier.updateAudioBpm(
+                                          (currentBpm - 1).clamp(40, 240),
+                                        ),
+                                        child: Container(
+                                          width: 32,
+                                          height: 19,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: context.palette.surface,
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                            border: Border.all(
+                                              color: context.palette.border,
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: FaIcon(
+                                            FontAwesomeIcons.minus,
+                                            size: 9.5,
+                                            color:
+                                                context.palette.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Tooltip(
+                                      message: 'Aumentar BPM (+1)',
+                                      child: InkWell(
+                                        key: const ValueKey(
+                                          'compas_bpm_inc_btn',
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                        onTap: () => notifier.updateAudioBpm(
+                                          (currentBpm + 1).clamp(40, 240),
+                                        ),
+                                        child: Container(
+                                          width: 32,
+                                          height: 19,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: context.palette.surface,
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                            border: Border.all(
+                                              color: context.palette.border,
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: FaIcon(
+                                            FontAwesomeIcons.plus,
+                                            size: 9.5,
+                                            color:
+                                                context.palette.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
+
+                  // ─── Control unificado de Sincronización (4 enlaces) ─────────────
+                  const _UnifiedSyncMenuButton(),
+                ],
+              ),
       ),
     );
   }
@@ -569,7 +592,8 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
-    final activeCount = (state.isAudioCoupled ? 1 : 0) +
+    final activeCount =
+        (state.isAudioCoupled ? 1 : 0) +
         (state.syncDiapason ? 1 : 0) +
         (state.isBassBpmSyncedWithCompas ? 1 : 0) +
         (state.accordionSyncMode != AccordionSyncMode.independencia ? 1 : 0) +
@@ -613,8 +637,10 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
             final n = ref.read(accordionSimulatorProvider.notifier);
             return ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: (MediaQuery.sizeOf(context).height * 0.6)
-                    .clamp(240.0, 480.0),
+                maxHeight: (MediaQuery.sizeOf(context).height * 0.6).clamp(
+                  240.0,
+                  480.0,
+                ),
               ),
               child: SingleChildScrollView(
                 primary: false,
@@ -705,7 +731,8 @@ class _UnifiedSyncMenuButton extends ConsumerWidget {
                       _SyncLinkTile(
                         tileKey: const ValueKey('sync_link_bass_compas_song'),
                         title: 'Bajos ↔ Compás / Canción',
-                        subtitle: 'Los bajos siguen el tempo del compás y audio',
+                        subtitle:
+                            'Los bajos siguen el tempo del compás y audio',
                         value: s.isBassBpmSyncedWithCompas,
                         onTap: n.toggleBassBpmSyncWithCompas,
                       ),
@@ -827,10 +854,14 @@ class _SyncLinkTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: value ? context.palette.tintBlue : context.palette.surfaceMuted,
+          color: value
+              ? context.palette.tintBlue
+              : context.palette.surfaceMuted,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: value ? const Color(0xFF7DD3FC) : context.palette.borderSubtle,
+            color: value
+                ? const Color(0xFF7DD3FC)
+                : context.palette.borderSubtle,
           ),
         ),
         child: Row(
@@ -838,7 +869,9 @@ class _SyncLinkTile extends StatelessWidget {
             FaIcon(
               value ? FontAwesomeIcons.link : FontAwesomeIcons.linkSlash,
               size: 12,
-              color: value ? const Color(0xFF0284C7) : context.palette.textFaint,
+              color: value
+                  ? const Color(0xFF0284C7)
+                  : context.palette.textFaint,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -907,7 +940,9 @@ class _AccordionSyncModeSelector extends StatelessWidget {
         color: context.palette.surfaceMuted,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: linked ? const Color(0xFF7DD3FC) : context.palette.borderSubtle,
+          color: linked
+              ? const Color(0xFF7DD3FC)
+              : context.palette.borderSubtle,
         ),
       ),
       child: Column(
@@ -942,7 +977,7 @@ class _AccordionSyncModeSelector extends StatelessWidget {
           _SyncModeOptionTile(
             tileKey: const ValueKey('sync_accordions_mode_traslacion'),
             title: 'Traslación',
-            subtitle: 'Mismos botones; D2 suena con su afinación',
+            subtitle: 'Mismo acorde y tonalidad; D2 usa su propia digitación',
             selected: mode == AccordionSyncMode.traslacion,
             onTap: () => onChanged(AccordionSyncMode.traslacion),
           ),
@@ -950,7 +985,7 @@ class _AccordionSyncModeSelector extends StatelessWidget {
           _SyncModeOptionTile(
             tileKey: const ValueKey('sync_accordions_mode_replica'),
             title: 'Réplica',
-            subtitle: 'D2 reproduce el mismo acorde de D1',
+            subtitle: 'D2 repite la misma figura física de botones que D1',
             selected: mode == AccordionSyncMode.replica,
             onTap: () => onChanged(AccordionSyncMode.replica),
           ),
@@ -1047,10 +1082,7 @@ class _MarqueeText extends StatefulWidget {
   final String text;
   final TextStyle style;
 
-  const _MarqueeText({
-    required this.text,
-    required this.style,
-  });
+  const _MarqueeText({required this.text, required this.style});
 
   @override
   State<_MarqueeText> createState() => _MarqueeTextState();
@@ -1127,11 +1159,7 @@ class _MarqueeTextState extends State<_MarqueeText> {
       controller: _scrollController,
       scrollDirection: Axis.horizontal,
       physics: const NeverScrollableScrollPhysics(),
-      child: Text(
-        widget.text,
-        style: widget.style,
-        maxLines: 1,
-      ),
+      child: Text(widget.text, style: widget.style, maxLines: 1),
     );
   }
 }
@@ -1295,7 +1323,9 @@ class _SecondVoiceButtonGroupState extends State<_SecondVoiceButtonGroup> {
                   if (mounted) {
                     // Solo abre la ventana no modal si efectivamente se activó 2da Voz.
                     final container = ProviderScope.containerOf(context);
-                    if (container.read(accordionSimulatorProvider).isSecondVoiceActive) {
+                    if (container
+                        .read(accordionSimulatorProvider)
+                        .isSecondVoiceActive) {
                       _openOverlay();
                       setState(() {});
                     }

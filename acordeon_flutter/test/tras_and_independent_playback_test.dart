@@ -126,6 +126,49 @@ void main() {
   );
 
   test(
+    'Réplica conserva la figura física de A1 al mostrar y tocar el acorde en A2',
+    () {
+      SharedPreferences.setMockInitialValues({});
+      final spy = _SpyAudioEngine();
+      final container = ProviderContainer(
+        overrides: [audioEngineProvider.overrideWithValue(spy)],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(accordionSimulatorProvider.notifier);
+      notifier.setFreeChordRoot(0);
+      notifier.setAccordionSyncMode(AccordionSyncMode.replica);
+
+      final state = container.read(accordionSimulatorProvider);
+      final voicingA1 = container.read(activeCompasVoicingProvider(1));
+      final voicingA2 = container.read(activeCompasVoicingProvider(2));
+      expect(voicingA1, isNotNull);
+      expect(voicingA2, isNotNull);
+      final sourceVoicing = voicingA1!;
+      final targetVoicing = voicingA2!;
+      expect(targetVoicing.buttonIds, sourceVoicing.buttonIds);
+      expect(targetVoicing.bellows, sourceVoicing.bellows);
+      expect(state.compasVoicingIndexFor(2), state.compasVoicingIndexFor(1));
+
+      final expectedA2Notes = <int>[];
+      for (final row in state.trebleData2.values) {
+        for (final button in row) {
+          if (!sourceVoicing.buttonIds.contains(button.id)) continue;
+          expectedA2Notes.add(
+            sourceVoicing.bellows == BellowsMode.push
+                ? button.push
+                : button.pull,
+          );
+        }
+      }
+      expectedA2Notes.sort();
+
+      notifier.playFreeChord(accordionNumber: 2);
+      expect(spy.notesOn, expectedA2Notes);
+    },
+  );
+
+  test(
     'Play, modo (N/A) y Fijo son independientes entre Diapasón 1 y Diapasón 2',
     () async {
       SharedPreferences.setMockInitialValues({});
