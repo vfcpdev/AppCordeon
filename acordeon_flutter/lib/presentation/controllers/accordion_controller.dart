@@ -8939,8 +8939,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _arpeggioPlaybackEpoch2++;
     }
     _silenceFreeChordMidis(accordionNumber: accordionNumber);
-    // NO se fuerza el modo: el usuario elige N (bloque) o A (arpegio) en el
-    // toggle interno del botón Play.
+    // Play fuerza modo bloque (armónico) — mutuamente excluyente con arpegio.
+    if (accordionNumber == 2) {
+      state = state.copyWith(freeChordMode2: 'harmonic');
+    } else {
+      state = state.copyWith(freeChordMode: 'harmonic');
+    }
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
     playExactMidiNotes(midis, accordionNumber: accordionNumber);
@@ -8963,7 +8967,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? ++_arpeggioPlaybackEpoch
         : ++_arpeggioPlaybackEpoch2;
     _silenceFreeChordMidis(accordionNumber: accordionNumber);
-    // NO se fuerza el modo: el usuario elige N (bloque) o A (arpegio).
+    // Arpegio fuerza modo melódico — mutuamente excluyente con Play/bloque.
+    if (accordionNumber == 2) {
+      state = state.copyWith(freeChordMode2: 'melodic');
+    } else {
+      state = state.copyWith(freeChordMode: 'melodic');
+    }
     final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
     if (midis.isEmpty) return;
     // Resalta el acorde completo y los bajos al iniciar el arpegio.
