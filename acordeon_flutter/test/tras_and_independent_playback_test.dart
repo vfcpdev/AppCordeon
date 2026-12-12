@@ -179,6 +179,46 @@ void main() {
     notifier.stopScaleSequence();
   });
 
+  test('La escala armonizada en Traslación reproduce voicings en A2', () {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setAccordionSyncMode(AccordionSyncMode.traslacion);
+    notifier.setFreeChordRoot(0);
+    final initialBellows2 = container
+        .read(accordionSimulatorProvider)
+        .bellows2;
+    notifier.playScaleSequence(fullRange: false, asChords: true);
+
+    final state = container.read(accordionSimulatorProvider);
+    final a2ButtonIds = state.activeButtons
+        .where((buttonId) => buttonId.startsWith('a2_'))
+        .map((buttonId) => buttonId.substring('a2_'.length))
+        .toSet();
+    final a2Notes = <int>[];
+    for (final row in state.trebleData2.values) {
+      for (final button in row) {
+        if (!a2ButtonIds.contains(button.id)) continue;
+        a2Notes.add(
+          state.bellows2 == BellowsMode.push ? button.push : button.pull,
+        );
+      }
+    }
+
+    expect(a2Notes, isNotEmpty);
+    expect(a2Notes.map((midi) => midi % 12), containsAll([0, 4, 7]));
+    expect(spy.notesOn, containsAll(a2Notes));
+    expect(state.isPlayingScaleFor(2), isTrue);
+
+    notifier.stopScaleSequence();
+    expect(container.read(accordionSimulatorProvider).bellows2, initialBellows2);
+  });
+
   test(
     'Réplica conserva la figura física de A1 al mostrar y tocar el acorde en A2',
     () async {
@@ -436,7 +476,7 @@ void main() {
 
       final notifier = container.read(accordionSimulatorProvider.notifier);
       var state = container.read(accordionSimulatorProvider);
-      expect(state.accordionSyncMode, AccordionSyncMode.replica);
+      expect(state.accordionSyncMode, AccordionSyncMode.traslacion);
 
       notifier.setAccordionSyncMode(AccordionSyncMode.traslacion);
       state = container.read(accordionSimulatorProvider);
@@ -484,7 +524,7 @@ void main() {
   );
 
   test(
-    'setAllSyncLinks activa Réplica con Todo y libera a Independencia con Libre',
+    'setAllSyncLinks activa Traslación con Todo y libera a Independencia con Libre',
     () {
       SharedPreferences.setMockInitialValues({});
       final spy = _SpyAudioEngine();
@@ -502,9 +542,10 @@ void main() {
 
       notifier.setAllSyncLinks(true);
       state = container.read(accordionSimulatorProvider);
-      expect(state.accordionSyncMode, AccordionSyncMode.replica);
+      expect(state.accordionSyncMode, AccordionSyncMode.traslacion);
       expect(state.syncDiapason, isTrue);
-      expect(state.isTransposeA2Active, isFalse);
+      expect(state.isTransposeA2Active, isTrue);
+      expect(state.isReplicaA2Active, isFalse);
       expect(state.isIndependentA2Active, isFalse);
     },
   );

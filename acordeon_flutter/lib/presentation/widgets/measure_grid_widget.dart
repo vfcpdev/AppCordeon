@@ -950,12 +950,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     accordionNumber: widget.accordionNumber,
                                   ),
                                   const SizedBox(width: 4),
-                                  _ArpeggioBellowsSelector(
-                                    accordionNumber: widget.accordionNumber,
-                                  ),
-
                                   // 0. Play Acorde Libre con pin Fijo en la esquina superior derecha.
                                   _FreeChordPlayButton(
+                                    accordionNumber: widget.accordionNumber,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  _ArpeggioBellowsSelector(
                                     accordionNumber: widget.accordionNumber,
                                   ),
                                   const SizedBox(width: 3),
@@ -1326,294 +1326,307 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       child: IgnorePointer(
                         ignoring: isScalePanelDisabled,
                         child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Tooltip(
-                                message:
-                                    isScalePanelDisabled
-                                    ? 'Escala desactivada para A2 independiente'
-                                    : isPlayingScale && !state.isScaleFullRange
-                                    ? 'Detener escala en el diapasón'
-                                    : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
-                                child: GestureDetector(
-                                  key: ValueKey(
-                                    'scale_octave_btn_${widget.accordionNumber}',
-                                  ),
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {
-                                    if (isPlayingScale &&
-                                        !state.isScaleFullRange) {
-                                      notifier.stopScaleSequence();
-                                    } else {
-                                      final isNoteOnly = ref.read(
-                                        noteOnlyModeProvider,
-                                      );
-                                      notifier.playScaleSequence(
-                                        fullRange: false,
-                                        asChords: !isNoteOnly,
-                                      );
-                                    }
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 4,
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Tooltip(
+                                  message: isScalePanelDisabled
+                                      ? 'Escala desactivada para A2 independiente'
+                                      : isPlayingScale &&
+                                            !state.isScaleFullRange
+                                      ? 'Detener escala en el diapasón'
+                                      : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
+                                  child: GestureDetector(
+                                    key: ValueKey(
+                                      'scale_octave_btn_${widget.accordionNumber}',
                                     ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          isPlayingScale &&
-                                              !state.isScaleFullRange
-                                          ? const Color(0xFF0284C7)
-                                          : context.palette.tintBlue,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: const Color(0xFF0284C7),
-                                        width: 0.8,
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      if (isPlayingScale &&
+                                          !state.isScaleFullRange) {
+                                        notifier.stopScaleSequence();
+                                      } else {
+                                        final isNoteOnly = ref.read(
+                                          noteOnlyModeProvider,
+                                        );
+                                        notifier.playScaleSequence(
+                                          fullRange: false,
+                                          asChords: !isNoteOnly,
+                                        );
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 4,
                                       ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        FaIcon(
-                                          isPlayingScale &&
-                                                  !state.isScaleFullRange
-                                              ? FontAwesomeIcons.stop
-                                              : FontAwesomeIcons.play,
-                                          size: 8.5,
-                                          color:
-                                              isPlayingScale &&
-                                                  !state.isScaleFullRange
-                                              ? context.palette.onSolidAccent
-                                              : context.palette.tintBlueText,
+                                      decoration: BoxDecoration(
+                                        color:
+                                            isPlayingScale &&
+                                                !state.isScaleFullRange
+                                            ? const Color(0xFF0284C7)
+                                            : context.palette.tintBlue,
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color: const Color(0xFF0284C7),
+                                          width: 0.8,
                                         ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Escala',
-                                          style: TextStyle(
-                                            fontSize: 9.0,
-                                            fontWeight: FontWeight.w800,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          FaIcon(
+                                            isPlayingScale &&
+                                                    !state.isScaleFullRange
+                                                ? FontAwesomeIcons.stop
+                                                : FontAwesomeIcons.play,
+                                            size: 8.5,
                                             color:
                                                 isPlayingScale &&
                                                     !state.isScaleFullRange
                                                 ? context.palette.onSolidAccent
                                                 : context.palette.tintBlueText,
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              FaIcon(
-                                FontAwesomeIcons.gaugeHigh,
-                                size: 9.5,
-                                color: context.palette.textMuted,
-                              ),
-                              SizedBox(
-                                width: 82,
-                                height: 18,
-                                child: SliderTheme(
-                                  data: SliderThemeData(
-                                    trackHeight: 2.8,
-                                    thumbShape: const RoundSliderThumbShape(
-                                      enabledThumbRadius: 5,
-                                    ),
-                                    overlayShape: const RoundSliderOverlayShape(
-                                      overlayRadius: 8,
-                                    ),
-                                    activeTrackColor: const Color(0xFF0284C7),
-                                    inactiveTrackColor: context.palette.border,
-                                    thumbColor: const Color(0xFF0284C7),
-                                  ),
-                                  child: Slider(
-                                    key: ValueKey(
-                                      'scale_speed_slider_${widget.accordionNumber}',
-                                    ),
-                                    value: state.scaleSpeed.clamp(0.3, 2.5),
-                                    min: 0.3,
-                                    max: 2.5,
-                                    onChanged: notifier.setScaleSpeed,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 28,
-                                child: Text(
-                                  '${state.scaleSpeed.toStringAsFixed(1)}x',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'monospace',
-                                    color: context.palette.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              Tooltip(
-                                message:
-                                    'Escalas, Círculo de Tríadas y Teoría del Acordeón',
-                                child: InkWell(
-                                  key: ValueKey(
-                                    'open_scales_theory_modal_btn_${widget.accordionNumber}',
-                                  ),
-                                  onTap: () =>
-                                      ScaleTheoryModalDialog.show(context),
-                                  borderRadius: BorderRadius.circular(5),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: context.palette.tintPurple,
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(
-                                        color: context.palette.tintPurpleBorder,
-                                        width: 0.8,
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Escala',
+                                            style: TextStyle(
+                                              fontSize: 9.0,
+                                              fontWeight: FontWeight.w800,
+                                              color:
+                                                  isPlayingScale &&
+                                                      !state.isScaleFullRange
+                                                  ? context
+                                                        .palette
+                                                        .onSolidAccent
+                                                  : context
+                                                        .palette
+                                                        .tintBlueText,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        FaIcon(
-                                          FontAwesomeIcons.sliders,
-                                          size: 8.5,
-                                          color: context.palette.tintPurpleText,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                FaIcon(
+                                  FontAwesomeIcons.gaugeHigh,
+                                  size: 9.5,
+                                  color: context.palette.textMuted,
+                                ),
+                                SizedBox(
+                                  width: 82,
+                                  height: 18,
+                                  child: SliderTheme(
+                                    data: SliderThemeData(
+                                      trackHeight: 2.8,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 5,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 8,
+                                          ),
+                                      activeTrackColor: const Color(0xFF0284C7),
+                                      inactiveTrackColor:
+                                          context.palette.border,
+                                      thumbColor: const Color(0xFF0284C7),
+                                    ),
+                                    child: Slider(
+                                      key: ValueKey(
+                                        'scale_speed_slider_${widget.accordionNumber}',
+                                      ),
+                                      value: state.scaleSpeed.clamp(0.3, 2.5),
+                                      min: 0.3,
+                                      max: 2.5,
+                                      onChanged: notifier.setScaleSpeed,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 28,
+                                  child: Text(
+                                    '${state.scaleSpeed.toStringAsFixed(1)}x',
+                                    textAlign: TextAlign.right,
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'monospace',
+                                      color: context.palette.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Tooltip(
+                                  message:
+                                      'Escalas, Círculo de Tríadas y Teoría del Acordeón',
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'open_scales_theory_modal_btn_${widget.accordionNumber}',
+                                    ),
+                                    onTap: () =>
+                                        ScaleTheoryModalDialog.show(context),
+                                    borderRadius: BorderRadius.circular(5),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: context.palette.tintPurple,
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(
+                                          color:
+                                              context.palette.tintPurpleBorder,
+                                          width: 0.8,
                                         ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Escalas',
-                                          style: TextStyle(
-                                            fontSize: 8.5,
-                                            fontWeight: FontWeight.w800,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          FaIcon(
+                                            FontAwesomeIcons.sliders,
+                                            size: 8.5,
                                             color:
                                                 context.palette.tintPurpleText,
                                           ),
-                                        ),
-                                      ],
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'Escalas',
+                                            style: TextStyle(
+                                              fontSize: 8.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: context
+                                                  .palette
+                                                  .tintPurpleText,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          Builder(
-                            builder: (_) {
-                              final seq = notifier.getScaleMidiSequence();
-                              if (seq.isEmpty) return const SizedBox.shrink();
-                              const latNames = [
-                                'Do',
-                                'Do♯',
-                                'Re',
-                                'Mi♭',
-                                'Mi',
-                                'Fa',
-                                'Fa♯',
-                                'Sol',
-                                'La♭',
-                                'La',
-                                'Si♭',
-                                'Si',
-                              ];
-                              const amNames = [
-                                'C',
-                                'C♯',
-                                'D',
-                                'E♭',
-                                'E',
-                                'F',
-                                'F♯',
-                                'G',
-                                'A♭',
-                                'A',
-                                'B♭',
-                                'B',
-                              ];
-                              final isLatin =
-                                  state.notation == NotationMode.latina;
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Wrap(
-                                  spacing: 3,
-                                  runSpacing: 3,
-                                  children: [
-                                    for (var i = 0; i < seq.length; i++)
-                                      Builder(
-                                        builder: (_) {
-                                          final isActive =
-                                              isPlayingScale &&
-                                              state.activeScaleStepIndex == i;
-                                          final isAvailable = notifier
-                                              .isMidiAvailableOnTreble(seq[i]);
-                                          final bgColor = isActive
-                                              ? (isAvailable
-                                                    ? const Color(0xFF0284C7)
-                                                    : const Color(0xFFDC2626))
-                                              : (isAvailable
-                                                    ? context.palette.surface
-                                                    : context.palette.tintRed);
-                                          final borderColor = isActive
-                                              ? (isAvailable
-                                                    ? const Color(0xFF0369A1)
-                                                    : const Color(0xFF991B1B))
-                                              : (isAvailable
-                                                    ? context.palette.border
-                                                    : context
-                                                          .palette
-                                                          .tintRedBorder);
-                                          final textColor = isActive
-                                              ? context.palette.onSolidAccent
-                                              : (isAvailable
-                                                    ? context
-                                                          .palette
-                                                          .textPrimary
-                                                    : context
-                                                          .palette
-                                                          .tintRedText);
-                                          return GestureDetector(
-                                            behavior: HitTestBehavior.opaque,
-                                            onTap: () => notifier
-                                                .previewScaleNote(seq[i], i),
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4.5,
-                                                    vertical: 1.5,
+                              ],
+                            ),
+                            Builder(
+                              builder: (_) {
+                                final seq = notifier.getScaleMidiSequence();
+                                if (seq.isEmpty) return const SizedBox.shrink();
+                                const latNames = [
+                                  'Do',
+                                  'Do♯',
+                                  'Re',
+                                  'Mi♭',
+                                  'Mi',
+                                  'Fa',
+                                  'Fa♯',
+                                  'Sol',
+                                  'La♭',
+                                  'La',
+                                  'Si♭',
+                                  'Si',
+                                ];
+                                const amNames = [
+                                  'C',
+                                  'C♯',
+                                  'D',
+                                  'E♭',
+                                  'E',
+                                  'F',
+                                  'F♯',
+                                  'G',
+                                  'A♭',
+                                  'A',
+                                  'B♭',
+                                  'B',
+                                ];
+                                final isLatin =
+                                    state.notation == NotationMode.latina;
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Wrap(
+                                    spacing: 3,
+                                    runSpacing: 3,
+                                    children: [
+                                      for (var i = 0; i < seq.length; i++)
+                                        Builder(
+                                          builder: (_) {
+                                            final isActive =
+                                                isPlayingScale &&
+                                                state.activeScaleStepIndex == i;
+                                            final isAvailable = notifier
+                                                .isMidiAvailableOnTreble(
+                                                  seq[i],
+                                                );
+                                            final bgColor = isActive
+                                                ? (isAvailable
+                                                      ? const Color(0xFF0284C7)
+                                                      : const Color(0xFFDC2626))
+                                                : (isAvailable
+                                                      ? context.palette.surface
+                                                      : context
+                                                            .palette
+                                                            .tintRed);
+                                            final borderColor = isActive
+                                                ? (isAvailable
+                                                      ? const Color(0xFF0369A1)
+                                                      : const Color(0xFF991B1B))
+                                                : (isAvailable
+                                                      ? context.palette.border
+                                                      : context
+                                                            .palette
+                                                            .tintRedBorder);
+                                            final textColor = isActive
+                                                ? context.palette.onSolidAccent
+                                                : (isAvailable
+                                                      ? context
+                                                            .palette
+                                                            .textPrimary
+                                                      : context
+                                                            .palette
+                                                            .tintRedText);
+                                            return GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () => notifier
+                                                  .previewScaleNote(seq[i], i),
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 4.5,
+                                                      vertical: 1.5,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: bgColor,
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                  border: Border.all(
+                                                    color: borderColor,
+                                                    width: 0.7,
                                                   ),
-                                              decoration: BoxDecoration(
-                                                color: bgColor,
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                                border: Border.all(
-                                                  color: borderColor,
-                                                  width: 0.7,
+                                                ),
+                                                child: Text(
+                                                  '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
+                                                  style: TextStyle(
+                                                    fontSize: 8.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: textColor,
+                                                  ),
                                                 ),
                                               ),
-                                              child: Text(
-                                                '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
-                                                style: TextStyle(
-                                                  fontSize: 8.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: textColor,
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
+                                            );
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 
@@ -4352,6 +4365,13 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                             pitchSt: pitchSt,
                             playbackRate: state.audioPlaybackRate,
                           ),
+                          const SizedBox(width: 4),
+                          _AutoChordDetectButton(
+                            accordionNumber: accordionNumber,
+                            isActive: state.isPlaybackAutoChordDetectEnabled,
+                            onTap: notifier.togglePlaybackAutoChordDetect,
+                            size: btnSize,
+                          ),
                         ],
                       ),
                     ),
@@ -4404,15 +4424,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                 ),
                 const SizedBox(height: matrixGap),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _AutoChordDetectButton(
-                      accordionNumber: accordionNumber,
-                      isActive: state.isPlaybackAutoChordDetectEnabled,
-                      onTap: notifier.togglePlaybackAutoChordDetect,
-                      size: btnSize,
-                    ),
-                    const SizedBox(width: matrixGap),
                     _DeleteAllChordsButton(
                       isEnabled: isDeleteEnabled,
                       tooltip: deleteTooltip,
@@ -5331,7 +5345,7 @@ class _ArpeggioBellowsSelector extends ConsumerWidget {
             Tooltip(
               message: switch (mode) {
                 ArpeggioBellowsMode.anyDirection =>
-                  'Sin restricción: usa la digitación disponible en cualquier fuelle',
+                  'Libre: elige abre o cierra en cada nota usando el voicing seleccionado',
                 ArpeggioBellowsMode.opening =>
                   'Solo Abre; no reproduce si el acorde no cabe completo',
                 ArpeggioBellowsMode.closing =>

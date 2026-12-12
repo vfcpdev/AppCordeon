@@ -28,7 +28,7 @@ enum ArpeggioBellowsMode {
   };
 
   String get label => switch (this) {
-    ArpeggioBellowsMode.anyDirection => 'Auto',
+    ArpeggioBellowsMode.anyDirection => 'Libre',
     ArpeggioBellowsMode.opening => 'Abre',
     ArpeggioBellowsMode.closing => 'Cierra',
   };

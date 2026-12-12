@@ -90,7 +90,7 @@ void main() {
     },
   );
 
-  test('Auto elige digitación sin depender del fuelle inicial', () async {
+  test('Libre elige digitación sin depender del fuelle inicial', () async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
     final container = ProviderContainer(
@@ -113,6 +113,72 @@ void main() {
       container.read(accordionSimulatorProvider).bellows1,
       BellowsMode.pull,
     );
+  });
+
+  test('Libre mantiene el voicing y resuelve el fuelle por nota', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0);
+    notifier.setArpeggioBellowsMode(1, ArpeggioBellowsMode.anyDirection);
+    final voicing = container.read(activeCompasVoicingProvider(1));
+    expect(voicing, isNotNull);
+
+    final steps = <({String buttonId, BellowsMode bellows})>[];
+    final subscription = container.listen(accordionSimulatorProvider, (
+      _,
+      state,
+    ) {
+      final activeId = state.arpeggioActiveButtonId;
+      if (activeId == null) return;
+      steps.add((
+        buttonId: activeId.substring('a1_'.length),
+        bellows: state.bellows1,
+      ));
+    });
+    addTearDown(subscription.close);
+
+    expect(await notifier.arpeggioFreeChord(), ArpeggioPlaybackResult.played);
+    expect(steps, isNotEmpty);
+    expect(
+      spy.notesOn.map((midi) => midi % 12).toSet(),
+      voicing!.buttonIds
+          .map((id) {
+            for (final row
+                in container
+                    .read(accordionSimulatorProvider)
+                    .trebleData1
+                    .values) {
+              for (final button in row) {
+                if (button.id == id) {
+                  return voicing.bellows == BellowsMode.push
+                      ? button.push % 12
+                      : button.pull % 12;
+                }
+              }
+            }
+            return -1;
+          })
+          .where((pitchClass) => pitchClass >= 0)
+          .toSet(),
+    );
+
+    final treble = container.read(accordionSimulatorProvider).trebleData1;
+    for (final step in steps) {
+      expect(voicing.buttonIds, contains(step.buttonId));
+      final button = treble.values
+          .expand((row) => row)
+          .firstWhere((candidate) => candidate.id == step.buttonId);
+      expect(
+        spy.notesOn,
+        contains(step.bellows == BellowsMode.push ? button.push : button.pull),
+      );
+    }
   });
 
   test('no reproduce si no hay acorde para arpegiar', () async {

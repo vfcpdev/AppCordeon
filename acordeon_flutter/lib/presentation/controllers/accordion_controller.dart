@@ -96,6 +96,8 @@ String _findChordForTime(
   double timeSeconds,
 ) => grid_metrics.findChordForTime(chords, timeSeconds);
 
+typedef _ArpeggioStep = ({int midi, BellowsMode? bellows, String? buttonId});
+
 /// Agrupa el estado de acople/desacople y posición de los paneles flotantes
 /// (Cuadro de compás 1/2, Barra de canción y Detector de acordes).
 class DockState {
@@ -292,7 +294,7 @@ class AccordionSimulatorState {
     if (isIndependentA2Active) return AccordionSyncMode.independencia;
     if (isTransposeA2Active) return AccordionSyncMode.traslacion;
     if (isReplicaA2Active) return AccordionSyncMode.replica;
-    return AccordionSyncMode.replica;
+    return AccordionSyncMode.traslacion;
   }
 
   /// A2 recibe espejo de A1 (por botón físico en Réplica, por nota musical en Traslación).
@@ -6637,10 +6639,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Activa o desactiva de una vez los 4 enlaces de sincronización unificados:
   /// 1) Canción ↔ Compás, 2) Compás ↔ Diapasón, 3) Bajos ↔ Compás/Canción, 4) Sincronizar Acordeones.
   void setAllSyncLinks(bool enabled) {
-    // Vínculo entre diapasones: al activar todo se usa Réplica (sincronización
-    // canónica) y al liberar todo se usa Independencia.
+    // Vínculo entre diapasones: al activar todo se usa Traslación; al liberar
+    // todo, A2 queda independiente.
     setAccordionSyncMode(
-      enabled ? AccordionSyncMode.replica : AccordionSyncMode.independencia,
+      enabled ? AccordionSyncMode.traslacion : AccordionSyncMode.independencia,
     );
     final syncedTime = enabled ? state.compasTime : state.currentAudioTime;
     state = state.copyWith(
@@ -8820,8 +8822,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// priorizando la hilera seleccionada.
   ({String buttonId, BellowsMode bellows, int midi})? _findButtonForMidi(
     int midi,
+  ) => _findButtonForMidiInTreble(midi, state.trebleData1);
+
+  ({String buttonId, BellowsMode bellows, int midi})?
+  _findButtonForMidiInTreble(
+    int midi,
+    Map<String, List<TrebleButtonModel>> trebleRows,
   ) {
-    final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
     final preferredRow = switch (state.selectedHilera) {
       AccordionHilera.afuera => 'row1',
       AccordionHilera.medio => 'row2',
@@ -8890,6 +8897,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// o continuando hasta el límite agudo del diapasón (`fullRange: true`),
   /// resaltando cada botón físico en el diapasón con su dirección de fuelle y respetando `scaleSpeed`.
   BellowsMode? _preScaleBellows1;
+  BellowsMode? _preScaleBellows2;
 
   final List<int> _lastScaleChordMidis = [];
 
@@ -8901,6 +8909,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return;
     }
     _preScaleBellows1 = state.bellows1;
+    final translateToA2 = state.isTransposeA2Active;
+    _preScaleBellows2 = translateToA2 ? state.bellows2 : null;
 
     const majorScaleTypes = ['maj', 'min', 'min', 'maj', 'maj', 'min', 'dim'];
     const minorScaleTypes = ['min', 'dim', 'maj', 'min', 'min', 'maj', 'maj'];
@@ -8946,6 +8956,40 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             stepBellows ??= m.bellows;
           }
         }
+        BellowsMode? stepBellows2;
+        if (translateToA2 && !state.isMuted2) {
+          final pitchClasses = pcs.map((pc) => pc % 12).toSet();
+          final translatedVoicings = ChordVoicingFinder.findVoicings(
+            pitchClasses: pitchClasses,
+            trebleData: state.trebleData2,
+            bellows: BellowsMode.both,
+            maxButtons: pitchClasses.length == 1 ? 1 : 5,
+          );
+          if (translatedVoicings.isNotEmpty) {
+            final completeVoicings = translatedVoicings
+                .where(
+                  (voicing) =>
+                      voicing.coveredPitchClasses == pitchClasses.length,
+                )
+                .toList();
+            final translatedVoicing = completeVoicings.isNotEmpty
+                ? completeVoicings.first
+                : translatedVoicings.first;
+            stepBellows2 = translatedVoicing.bellows;
+            for (final row in state.trebleData2.values) {
+              for (final button in row) {
+                if (!translatedVoicing.buttonIds.contains(button.id)) continue;
+                final translatedMidi =
+                    translatedVoicing.bellows == BellowsMode.push
+                    ? button.push
+                    : button.pull;
+                _audioBridge.noteOn(translatedMidi, velocity: 0.72);
+                _lastScaleChordMidis.add(translatedMidi);
+                btnIds.add('a2_${button.id}');
+              }
+            }
+          }
+        }
         _lastScaleChordMidis.addAll(chordMidis);
         state = state.copyWith(
           isScaleFullRange: fullRange,
@@ -8954,19 +8998,31 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           playingChordNotes: const {},
           activeButtons: btnIds,
           bellows1: stepBellows ?? state.bellows1,
+          bellows2: stepBellows2 ?? state.bellows2,
         );
       } else {
         final match = _findButtonForMidi(midi);
         final playMidi = match?.midi ?? midi;
         _audioBridge.noteOn(playMidi, velocity: 0.78);
         _lastScaleMidiNote = playMidi;
+        final translatedMatch = translateToA2 && !state.isMuted2
+            ? _findButtonForMidiInTreble(midi, state.trebleData2)
+            : null;
+        if (translatedMatch != null) {
+          _audioBridge.noteOn(translatedMatch.midi, velocity: 0.78);
+          _lastScaleChordMidis.add(translatedMatch.midi);
+        }
         state = state.copyWith(
           isScaleFullRange: fullRange,
           isPlayingScale: true,
           activeScaleStepIndex: step,
           playingChordNotes: const {},
-          activeButtons: match != null ? {match.buttonId} : const {},
+          activeButtons: {
+            if (match != null) match.buttonId,
+            if (translatedMatch != null) 'a2_${translatedMatch.buttonId}',
+          },
           bellows1: match?.bellows ?? state.bellows1,
+          bellows2: translatedMatch?.bellows ?? state.bellows2,
         );
       }
 
@@ -8994,16 +9050,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _lastScaleChordMidis.clear();
     if (state.isPlayingScale || state.activeScaleStepIndex != null) {
       final restoredBellows = _preScaleBellows1 ?? state.bellows1;
+      final restoredBellows2 = _preScaleBellows2 ?? state.bellows2;
       _preScaleBellows1 = null;
+      _preScaleBellows2 = null;
       state = state.copyWith(
         isPlayingScale: false,
         clearActiveScaleStep: true,
         playingChordNotes: const {},
         activeButtons: const {},
         bellows1: restoredBellows,
+        bellows2: restoredBellows2,
       );
     } else {
       _preScaleBellows1 = null;
+      _preScaleBellows2 = null;
     }
   }
 
@@ -10000,6 +10060,101 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return const [];
   }
 
+  List<_ArpeggioStep> _resolveArpeggioSteps({
+    required int accordionNumber,
+    required ArpeggioBellowsMode mode,
+    required ChordVoicing? voicing,
+    required List<int> midis,
+  }) {
+    final treble = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+    final buttonById = <String, TrebleButtonModel>{
+      for (final row in treble.values)
+        for (final button in row)
+          if (voicing?.buttonIds.contains(button.id) ?? false)
+            button.id: button,
+    };
+
+    if (mode != ArpeggioBellowsMode.anyDirection ||
+        voicing == null ||
+        buttonById.isEmpty) {
+      final bellows = mode.requiredBellows ?? voicing?.bellows;
+      return midis
+          .map(
+            (midi) => (
+              midi: midi,
+              bellows: bellows,
+              buttonId: bellows == null
+                  ? null
+                  : buttonById.entries
+                        .where(
+                          (entry) =>
+                              (bellows == BellowsMode.push
+                                  ? entry.value.push
+                                  : entry.value.pull) ==
+                              midi,
+                        )
+                        .map((entry) => entry.key)
+                        .firstOrNull,
+            ),
+          )
+          .toList();
+    }
+
+    final originalNotesByPitchClass = <int, int>{};
+    for (final midi in midis) {
+      originalNotesByPitchClass.putIfAbsent(midi % 12, () => midi);
+    }
+    final orderedOriginalNotes = originalNotesByPitchClass.entries.toList()
+      ..sort((a, b) => a.value.compareTo(b.value));
+    final steps = <_ArpeggioStep>[];
+    var previousMidi = -1;
+    BellowsMode? previousBellows;
+
+    for (final original in orderedOriginalNotes) {
+      final candidates = <_ArpeggioStep>[];
+      for (final entry in buttonById.entries) {
+        final button = entry.value;
+        if (button.pull % 12 == original.key) {
+          candidates.add((
+            midi: button.pull,
+            bellows: BellowsMode.pull,
+            buttonId: entry.key,
+          ));
+        }
+        if (button.push % 12 == original.key) {
+          candidates.add((
+            midi: button.push,
+            bellows: BellowsMode.push,
+            buttonId: entry.key,
+          ));
+        }
+      }
+
+      final ascendingCandidates = candidates
+          .where((candidate) => candidate.midi > previousMidi)
+          .toList();
+      final choices = ascendingCandidates.isNotEmpty
+          ? ascendingCandidates
+          : candidates;
+      choices.sort((a, b) {
+        final aScore =
+            (a.midi - original.value).abs() +
+            (a.bellows == previousBellows ? 4 : 0);
+        final bScore =
+            (b.midi - original.value).abs() +
+            (b.bellows == previousBellows ? 4 : 0);
+        return aScore.compareTo(bScore);
+      });
+      if (choices.isEmpty) continue;
+
+      final selected = choices.first;
+      steps.add(selected);
+      previousMidi = selected.midi;
+      previousBellows = selected.bellows;
+    }
+    return steps;
+  }
+
   void playFreeChord({int accordionNumber = 1}) {
     _cancelArpeggio(accordionNumber: accordionNumber);
     // Play fuerza modo bloque (armónico) — mutuamente excluyente con arpegio.
@@ -10060,6 +10215,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? ArpeggioPlaybackResult.noVoicing
           : ArpeggioPlaybackResult.directionUnavailable;
     }
+    final steps = _resolveArpeggioSteps(
+      accordionNumber: accordionNumber,
+      mode: mode,
+      voicing: selectedVoicing,
+      midis: midis,
+    );
     // Resalta el acorde completo y los bajos al iniciar el arpegio.
     _freeChordCoordinator.highlightDiapasonButtons(
       midis,
@@ -10076,7 +10237,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? _activeFreeChordMidis
         : _activeFreeChordMidis2;
     try {
-      for (final midi in midis) {
+      for (final step in steps) {
+        final midi = step.midi;
         if (_disposed || _arpeggioEpochFor(accordionNumber) != epoch) break;
         activeSet.add(midi);
         try {
@@ -10084,7 +10246,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           _highlightArpeggioStep(
             midi,
             accordionNumber,
-            selectedVoicing?.bellows ?? mode.requiredBellows,
+            step.bellows,
+            step.buttonId,
           );
           _audioBridge.noteOn(midi, velocity: 0.8);
           await Future<void>.delayed(const Duration(milliseconds: 220));
@@ -10136,10 +10299,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int midi,
     int accordionNumber,
     BellowsMode? requiredBellows,
+    String? buttonId,
   ) {
     final treble = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
     for (final row in treble.values) {
       for (final btn in row) {
+        if (buttonId != null && btn.id != buttonId) continue;
         if ((requiredBellows == null || requiredBellows == BellowsMode.pull) &&
             btn.pull == midi) {
           state = accordionNumber == 1
