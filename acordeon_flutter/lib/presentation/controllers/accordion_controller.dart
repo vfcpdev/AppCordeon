@@ -6257,14 +6257,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     if (accordionNumber == 2) {
       final isPreparing2 = state.freeChord2.isBeingEdited && state.freeChord2.root >= 0;
+      final nextA2Active = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
       state = state.copyWith(
-        selectedBarIndex: barIdx,
-        selectedBeatIndex: beatIdx,
-        isManualBeatSelection: true,
+        // En independencia A2 tiene selección propia; en modos enlazados mantenemos legacy A1.
+        selectedBarIndex: state.isIndependentA2Active ? state.selectedBarIndex : barIdx,
+        selectedBeatIndex: state.isIndependentA2Active ? state.selectedBeatIndex : beatIdx,
+        isManualBeatSelection: state.isIndependentA2Active ? state.isManualBeatSelection : true,
+        selectedBarIndex2: barIdx,
+        selectedBeatIndex2: beatIdx,
+        isManualBeatSelection2: true,
         bellows2: nextBellows,
-        activeButtons: state.isIndependentA2Active
-            ? state.activeButtons.where((k) => k.startsWith('a1_')).toSet()
-            : nextActiveButtons,
+        activeButtons: state.isIndependentA2Active ? nextA2Active : nextActiveButtons,
         playingChordNotes: const {},
         freeChord2: isPreparing2 ? state.freeChord2 : state.freeChord2.copyWith(
           root: chordSelection?.root ?? -1,
@@ -9184,9 +9187,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   // Sección 3: Detector de Acordes
   void toggleDetectorMode({int accordionNumber = 1}) {
-    final nextButtons = accordionNumber == 2
-        ? state.activeButtons.where((k) => !k.startsWith('a2_')).toSet()
-        : state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
+    if (accordionNumber == 2) {
+      final nextButtons = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
+      state = state.copyWith(
+        detectorMode2: !state.detectorMode2,
+        activeButtons: nextButtons,
+      );
+      return;
+    }
+    final nextButtons = state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
     state = state.copyWith(
       detectorMode: !state.detectorMode,
       activeButtons: (state.isIndependentA2Active ? nextButtons : const <String>{}),
@@ -9198,24 +9207,35 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void toggleDetectorButton(String buttonId, int midiNote, {int? accordionNumber}) {
-    final list = List<String>.from(state.detectorSelectedButtons);
-    if (list.contains(buttonId)) {
-      list.remove(buttonId);
-    } else {
-      list.add(buttonId);
+    final acc = accordionNumber ?? (buttonId.startsWith('a2_') ? 2 : 1);
+    if (acc == 2 && state.isIndependentA2Active) {
+      final list = List<String>.from(state.detectorSelectedButtons2);
+      if (list.contains(buttonId)) { list.remove(buttonId); } else { list.add(buttonId); }
+      state = state.copyWith(detectorSelectedButtons2: list);
+      _recalculateDetectedChord(accordionNumber: 2);
+      return;
     }
+    final list = List<String>.from(state.detectorSelectedButtons);
+    if (list.contains(buttonId)) { list.remove(buttonId); } else { list.add(buttonId); }
     state = state.copyWith(detectorSelectedButtons: list);
-    _recalculateDetectedChord();
+    _recalculateDetectedChord(accordionNumber: 1);
   }
 
   void clearDetector({int? accordionNumber}) {
-    final nextButtons = (accordionNumber == 2)
-        ? state.activeButtons.where((k) => !k.startsWith('a2_')).toSet()
-        : (accordionNumber == 1)
+    if (accordionNumber == 2) {
+      state = state.copyWith(
+        detectorSelectedButtons2: const [],
+        detectedChord2: null,
+        clearDetectedChord2: true,
+        activeButtons: state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+      );
+      return;
+    }
+    final nextButtons = (accordionNumber == 1)
+        ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+        : (state.isIndependentA2Active
             ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
-            : (state.isIndependentA2Active
-                ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
-                : const <String>{});
+            : const <String>{});
     state = state.copyWith(
       detectorSelectedButtons: const [],
       detectedChord: null,
