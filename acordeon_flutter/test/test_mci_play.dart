@@ -98,3 +98,5 @@ void main() {
   print('Duration in ms: $lengthStr, initial pos: $posStr');
 }
 
+// ignore_for_file: avoid_print
+

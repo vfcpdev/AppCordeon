@@ -294,9 +294,13 @@ class AccordionSimulatorState {
   bool get isA2LinkedToA1 => isReplicaA2Active || isTransposeA2Active;
 
   int? selectedBarIndexFor(int accordionNumber) =>
-      accordionNumber == 2 ? selectedBarIndex2 : selectedBarIndex;
+      accordionNumber == 2 && isIndependentA2Active
+      ? selectedBarIndex2
+      : selectedBarIndex;
   int? selectedBeatIndexFor(int accordionNumber) =>
-      accordionNumber == 2 ? selectedBeatIndex2 : selectedBeatIndex;
+      accordionNumber == 2 && isIndependentA2Active
+      ? selectedBeatIndex2
+      : selectedBeatIndex;
   bool isManualBeatSelectionFor(int accordionNumber) =>
       accordionNumber == 2 ? isManualBeatSelection2 : isManualBeatSelection;
   bool detectorModeFor(int accordionNumber) =>
@@ -321,6 +325,7 @@ class AccordionSimulatorState {
         isMuted: isMuted2,
         compasVoicingIndex: compasVoicingIndex2,
         freeChord: freeChord2,
+        compasGrid: base.compasGrid,
         freeChordMode: freeChordMode2,
         isFreeChordFixed: isFreeChordFixed2,
         scaleOctaveCount: scaleOctaveCount2,
@@ -347,6 +352,7 @@ class AccordionSimulatorState {
       isMuted: isMuted1,
       compasVoicingIndex: compasVoicingIndex,
       freeChord: freeChord,
+      compasGrid: compasGridState,
       freeChordMode: freeChordMode,
       isFreeChordFixed: isFreeChordFixed,
       scaleOctaveCount: scaleOctaveCount,
@@ -371,6 +377,7 @@ class AccordionSimulatorState {
         ...panel.activeButtons.where((k) => k.startsWith('a2_') || !k.startsWith('a1_')),
       };
       return copyWith(
+        panel2: panel,
         showDiapason2: panel.isVisible,
         tuning2: panel.tuning,
         bellows2: panel.bellows,
@@ -403,6 +410,11 @@ class AccordionSimulatorState {
       ...panel.activeButtons.where((k) => !k.startsWith('a2_')),
     };
     return copyWith(
+      panel1: panel,
+      measures: panel.compasGrid.measures,
+      markedBeats: panel.compasGrid.selection.markedBeats,
+      multiBeatAssignmentTargets: panel.compasGrid.selection.targetBeats,
+      yellowDecisionBeats: panel.compasGrid.yellowDecisionBeats,
       showDiapason1: panel.isVisible,
       tuning1: panel.tuning,
       bellows1: panel.bellows,
@@ -576,6 +588,13 @@ class AccordionSimulatorState {
 
   final bool canUndoGrid;
   final bool canRedoGrid;
+  final bool canUndoGrid2;
+  final bool canRedoGrid2;
+
+  bool canUndoGridFor(int acc) =>
+      acc == 2 && isIndependentA2Active ? canUndoGrid2 : canUndoGrid;
+  bool canRedoGridFor(int acc) =>
+      acc == 2 && isIndependentA2Active ? canRedoGrid2 : canRedoGrid;
 
   /// Indica si el borrado de diapasón y el borrado armónico de compás están sincronizados.
   final bool isClearSynced;
@@ -794,17 +813,31 @@ class AccordionSimulatorState {
   bool get isChordDetectorUndocked => dock.isChordDetectorUndocked;
   Offset get chordDetectorPosition => dock.chordDetectorPosition;
 
+  /// La cuadrícula efectiva: A2 conserva la propia aunque esté enlazado a A1.
+  CompasGridState compasGridFor(int accordionNumber) =>
+      accordionNumber == 2 && isIndependentA2Active
+      ? panel2.compasGrid
+      : compasGridState;
+
   /// Acorde del Compás que corresponde a cada acordeón.
-  ///
-  /// Tripla de Hoare:
-  /// - {P}: `accordionNumber` ∈ {1, 2}.
-  /// - {Q}: en modo **Independencia**, el Acordeón 2 nunca hereda el Compás
-  ///   (ni la casilla seleccionada ni el acorde del audio) del Acordeón 1: se
-  ///   devuelve `''` y el diapasón 2 muestra solo su propio constructor. En los
-  ///   modos sincronizados, ambos comparten el Compás de la casilla activa.
   String compasChordFor(int accordionNumber) {
-    if (accordionNumber == 2 && isIndependentA2Active) return '';
-    return activeCompasChord;
+    if (accordionNumber != 2 || !isIndependentA2Active) {
+      return activeCompasChord;
+    }
+
+    final barIndex = selectedBarIndex2;
+    final beatIndex = selectedBeatIndex2 ?? 0;
+    if (barIndex != null &&
+        barIndex >= 0 &&
+        barIndex < panel2.compasGrid.measures.length) {
+      final beats = panel2.compasGrid.measures[barIndex].beats;
+      if (beatIndex >= 0 && beatIndex < beats.length) {
+        final chord = beats[beatIndex].chord.trim();
+        if (chord.isNotEmpty || isManualBeatSelection2) return chord;
+        if (sustainedVisualChord2.isNotEmpty) return sustainedVisualChord2;
+      }
+    }
+    return sustainedVisualChord2;
   }
 
   /// Acorde de la casilla seleccionada, sin heredar acordes de otras casillas.
@@ -943,6 +976,8 @@ class AccordionSimulatorState {
     double? beatNudgeOffset,
     this.canUndoGrid = false,
     this.canRedoGrid = false,
+    this.canUndoGrid2 = false,
+    this.canRedoGrid2 = false,
     this.isClearSynced = false,
   }) : panel1 = panel1 ?? AccordionPanelState(
          accordionNumber: 1,
@@ -1163,6 +1198,8 @@ class AccordionSimulatorState {
     double? beatNudgeOffset,
     bool? canUndoGrid,
     bool? canRedoGrid,
+    bool? canUndoGrid2,
+    bool? canRedoGrid2,
     bool? isClearSynced,
   }) {
     // Merge del transporte: primero el grupo, luego los campos planos.
@@ -1355,6 +1392,8 @@ class AccordionSimulatorState {
       copiedChord: copiedChord ?? this.copiedChord,
       canUndoGrid: canUndoGrid ?? this.canUndoGrid,
       canRedoGrid: canRedoGrid ?? this.canRedoGrid,
+      canUndoGrid2: canUndoGrid2 ?? this.canUndoGrid2,
+      canRedoGrid2: canRedoGrid2 ?? this.canRedoGrid2,
       isClearSynced: isClearSynced ?? this.isClearSynced,
     );
   }
@@ -1531,6 +1570,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         bpm: state.audioReport?.bpm,
         tuning: state.tuning1.name,
         markedBeats: state.markedBeats,
+        measures2: state.panel2.compasGrid.measures,
+        markedBeats2: state.panel2.compasGrid.selection.markedBeats,
       );
       savePersistedMeasuresJson(jsonStr);
     } catch (_) {
@@ -1569,6 +1610,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// notifier (p. ej. hidrataciones de duración que llegan tarde en tests).
   bool _disposed = false;
   final GridHistoryManager _gridHistory = GridHistoryManager();
+  final GridHistoryManager _gridHistory2 = GridHistoryManager();
 
   /// Visibilidad de prueba: reemplaza el estado completo sin pasar por copyWith.
   @visibleForTesting
@@ -1582,35 +1624,71 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   bool get canRedoGrid => _gridHistory.canRedo;
 
   /// Guarda una instantánea del estado de la cuadrícula antes de una mutación destructiva o masiva (Memento Pattern).
-  void saveGridSnapshot() {
-    _gridHistory.saveSnapshot(
-      measures: state.measures,
-      markedBeats: state.markedBeats,
-      multiBeatAssignmentTargets: state.multiBeatAssignmentTargets,
-      yellowDecisionBeats: state.yellowDecisionBeats,
+  int _gridOwnerFor(int accordionNumber) =>
+      accordionNumber == 2 && state.isIndependentA2Active ? 2 : 1;
+
+  GridHistoryManager _historyFor(int owner) =>
+      owner == 2 ? _gridHistory2 : _gridHistory;
+
+  void _replaceGrid(int accordionNumber, CompasGridState grid) {
+    if (_gridOwnerFor(accordionNumber) == 2) {
+      state = state.copyWith(panel2: state.panel2.copyWith(compasGrid: grid));
+      return;
+    }
+    state = state.copyWith(
+      measures: grid.measures,
+      markedBeats: grid.selection.markedBeats,
+      multiBeatAssignmentTargets: grid.selection.targetBeats,
+      yellowDecisionBeats: grid.yellowDecisionBeats,
+    );
+  }
+
+  void saveGridSnapshot({int accordionNumber = 1}) {
+    final owner = _gridOwnerFor(accordionNumber);
+    final grid = state.compasGridFor(accordionNumber);
+    final history = _historyFor(owner);
+    history.saveSnapshot(
+      measures: grid.measures,
+      markedBeats: grid.selection.markedBeats,
+      multiBeatAssignmentTargets: grid.selection.targetBeats,
+      yellowDecisionBeats: grid.yellowDecisionBeats,
     );
     state = state.copyWith(
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
+      canUndoGrid: owner == 1 ? history.canUndo : state.canUndoGrid,
+      canRedoGrid: owner == 1 ? history.canRedo : state.canRedoGrid,
+      canUndoGrid2: owner == 2 ? history.canUndo : state.canUndoGrid2,
+      canRedoGrid2: owner == 2 ? history.canRedo : state.canRedoGrid2,
     );
   }
 
   /// Deshace la última modificación en la cuadrícula de compases devolviendo el estado previo (Memento Pattern).
-  bool undoGrid() {
-    final memento = _gridHistory.undo(
-      currentMeasures: state.measures,
-      currentMarkedBeats: state.markedBeats,
-      currentMultiBeatAssignmentTargets: state.multiBeatAssignmentTargets,
-      currentYellowDecisionBeats: state.yellowDecisionBeats,
+  bool undoGrid({int accordionNumber = 1}) {
+    final owner = _gridOwnerFor(accordionNumber);
+    final grid = state.compasGridFor(accordionNumber);
+    final history = _historyFor(owner);
+    final memento = history.undo(
+      currentMeasures: grid.measures,
+      currentMarkedBeats: grid.selection.markedBeats,
+      currentMultiBeatAssignmentTargets: grid.selection.targetBeats,
+      currentYellowDecisionBeats: grid.yellowDecisionBeats,
     );
     if (memento != null) {
+      _replaceGrid(
+        accordionNumber,
+        grid.copyWith(
+          measures: memento.measures,
+          selection: GridSelectionModel(
+            markedBeats: memento.markedBeats,
+            targetBeats: memento.multiBeatAssignmentTargets,
+          ),
+          yellowDecisionBeats: memento.yellowDecisionBeats,
+        ),
+      );
       state = state.copyWith(
-        measures: memento.measures,
-        markedBeats: memento.markedBeats,
-        multiBeatAssignmentTargets: memento.multiBeatAssignmentTargets,
-        yellowDecisionBeats: memento.yellowDecisionBeats,
-        canUndoGrid: _gridHistory.canUndo,
-        canRedoGrid: _gridHistory.canRedo,
+        canUndoGrid: owner == 1 ? history.canUndo : state.canUndoGrid,
+        canRedoGrid: owner == 1 ? history.canRedo : state.canRedoGrid,
+        canUndoGrid2: owner == 2 ? history.canUndo : state.canUndoGrid2,
+        canRedoGrid2: owner == 2 ? history.canRedo : state.canRedoGrid2,
       );
       _persistMeasuresState();
       return true;
@@ -1619,21 +1697,33 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Rehace la última acción deshecha en la cuadrícula de compases (Memento Pattern).
-  bool redoGrid() {
-    final memento = _gridHistory.redo(
-      currentMeasures: state.measures,
-      currentMarkedBeats: state.markedBeats,
-      currentMultiBeatAssignmentTargets: state.multiBeatAssignmentTargets,
-      currentYellowDecisionBeats: state.yellowDecisionBeats,
+  bool redoGrid({int accordionNumber = 1}) {
+    final owner = _gridOwnerFor(accordionNumber);
+    final grid = state.compasGridFor(accordionNumber);
+    final history = _historyFor(owner);
+    final memento = history.redo(
+      currentMeasures: grid.measures,
+      currentMarkedBeats: grid.selection.markedBeats,
+      currentMultiBeatAssignmentTargets: grid.selection.targetBeats,
+      currentYellowDecisionBeats: grid.yellowDecisionBeats,
     );
     if (memento != null) {
+      _replaceGrid(
+        accordionNumber,
+        grid.copyWith(
+          measures: memento.measures,
+          selection: GridSelectionModel(
+            markedBeats: memento.markedBeats,
+            targetBeats: memento.multiBeatAssignmentTargets,
+          ),
+          yellowDecisionBeats: memento.yellowDecisionBeats,
+        ),
+      );
       state = state.copyWith(
-        measures: memento.measures,
-        markedBeats: memento.markedBeats,
-        multiBeatAssignmentTargets: memento.multiBeatAssignmentTargets,
-        yellowDecisionBeats: memento.yellowDecisionBeats,
-        canUndoGrid: _gridHistory.canUndo,
-        canRedoGrid: _gridHistory.canRedo,
+        canUndoGrid: owner == 1 ? history.canUndo : state.canUndoGrid,
+        canRedoGrid: owner == 1 ? history.canRedo : state.canRedoGrid,
+        canUndoGrid2: owner == 2 ? history.canUndo : state.canUndoGrid2,
+        canRedoGrid2: owner == 2 ? history.canRedo : state.canRedoGrid2,
       );
       _persistMeasuresState();
       return true;
@@ -6286,7 +6376,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void selectBeat(int barIdx, int beatIdx, {int accordionNumber = 1}) {
-    if (barIdx < 0 || barIdx >= state.measures.length) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIdx < 0 || barIdx >= grid.measures.length) {
       if (accordionNumber == 2) {
         state = state.copyWith(
           selectedBarIndex2: barIdx,
@@ -6303,7 +6394,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
       return;
     }
-    final beats = state.measures[barIdx].beats;
+    final beats = grid.measures[barIdx].beats;
     if (beatIdx < 0 || beatIdx >= beats.length) {
       if (accordionNumber == 2) {
         state = state.copyWith(
@@ -6414,9 +6505,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// {P}: los índices apuntan a una casilla existente.
   /// {Q}: devuelve y conserva el acorde no vacío; para una casilla vacía,
   /// devuelve `null` y el portapapeles permanece intacto.
-  String? copyChordFromBeat(int barIndex, int beatIndex) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return null;
-    final beats = state.measures[barIndex].beats;
+  String? copyChordFromBeat(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return null;
+    final beats = grid.measures[barIndex].beats;
     if (beatIndex < 0 || beatIndex >= beats.length) return null;
     final chord = beats[beatIndex].chord.trim();
     if (chord.isEmpty) return null;
@@ -6430,29 +6526,44 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Clave plana de un tiempo. La cuadrícula usa 4 tiempos por compás.
   static int beatKey(int barIndex, int beatIndex) => barIndex * 4 + beatIndex;
 
-  bool isBeatMarked(int barIndex, int beatIndex) =>
-      state.markedBeats.contains(beatKey(barIndex, beatIndex));
+  bool isBeatMarked(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) => state.compasGridFor(accordionNumber)
+      .selection
+      .markedBeats
+      .contains(beatKey(barIndex, beatIndex));
 
   /// Marca o desmarca los 4 tiempos de un compás con el checkbox a la izquierda
   /// del número del compás. Si los 4 tiempos están marcados, los desmarca;
   /// en caso contrario (parcial o desmarcado) los marca a los 4, preservando
   /// las marcas de los demás compases.
-  void toggleMeasureMark(int barIndex) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return;
+  void toggleMeasureMark(int barIndex, {int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return;
     final measureKeys = {for (var i = 0; i < 4; i++) beatKey(barIndex, i)};
-    final next = Set<int>.from(state.markedBeats);
+    final next = Set<int>.from(grid.selection.markedBeats);
     if (measureKeys.every(next.contains)) {
       next.removeAll(measureKeys);
     } else {
       next.addAll(measureKeys);
     }
-    state = state.copyWith(markedBeats: next);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        selection: grid.selection.copyWith(markedBeats: next),
+      ),
+    );
   }
 
   /// Indica si los 4 tiempos del compás [barIndex] están marcados.
-  bool isMeasureMarked(int barIndex) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return false;
-    return measureKeysOf(barIndex).every(state.markedBeats.contains);
+  bool isMeasureMarked(int barIndex, {int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return false;
+    return measureKeysOf(barIndex).every(
+      grid.selection.markedBeats.contains,
+    );
   }
 
   /// Claves planas de los 4 tiempos del compás [barIndex].
@@ -6463,23 +6574,37 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Marca o desmarca un tiempo individual. Los tiempos marcados reciben el
   /// acorde del Constructor de forma simultánea y son los únicos que se
   /// ejecutan durante la reproducción.
-  void toggleBeatMark(int barIndex, int beatIndex) {
+  void toggleBeatMark(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) {
+    final grid = state.compasGridFor(accordionNumber);
     final key = beatKey(barIndex, beatIndex);
-    final next = Set<int>.from(state.markedBeats);
+    final next = Set<int>.from(grid.selection.markedBeats);
     if (!next.remove(key)) next.add(key);
-    state = state.copyWith(markedBeats: next);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        selection: grid.selection.copyWith(markedBeats: next),
+      ),
+    );
   }
 
-  void clearBeatMarks() => state = state.copyWith(
-    markedBeats: const {},
-    multiBeatAssignmentTargets: const {},
-  );
+  void clearBeatMarks({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(selection: grid.selection.clear()),
+    );
+  }
 
   /// Limpia todo el cuadro de compás (acordes, marcas y selección).
-  void clearAllMeasures() {
+  void clearAllMeasures({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
     _stopMainMetronome();
     final cleared = [
-      for (final m in state.measures)
+      for (final m in grid.measures)
         MeasureRow(
           barNumber: m.barNumber,
           beats: List.generate(
@@ -6488,13 +6613,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ),
         ),
     ];
-    state = state.copyWith(
-      measures: cleared,
-      markedBeats: const {},
-      multiBeatAssignmentTargets: const {},
-      selectedBarIndex: 0,
-      selectedBeatIndex: 0,
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: cleared,
+        selection: grid.selection.clear(),
+      ),
     );
+    state = accordionNumber == 2 && state.isIndependentA2Active
+        ? state.copyWith(
+            selectedBarIndex2: 0,
+            selectedBeatIndex2: 0,
+            isManualBeatSelection2: false,
+          )
+        : state.copyWith(
+            selectedBarIndex: 0,
+            selectedBeatIndex: 0,
+            markedBeats: const {},
+            multiBeatAssignmentTargets: const {},
+          );
   }
 
   List<MeasureRow>? _preOptimizeMeasuresBackup;
@@ -6930,16 +7067,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  void updateMeasureBeat(int barIndex, int beatIndex, String chord) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return;
-    final row = state.measures[barIndex];
+  void updateMeasureBeat(
+    int barIndex,
+    int beatIndex,
+    String chord, {
+    int accordionNumber = 1,
+  }) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return;
+    final row = grid.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) return;
 
-    saveGridSnapshot();
+    saveGridSnapshot(accordionNumber: accordionNumber);
     final updatedBeats = List<MeasureBeat>.from(row.beats);
     updatedBeats[beatIndex] = updatedBeats[beatIndex].copyWith(chord: chord);
 
-    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    final updatedMeasures = List<MeasureRow>.from(grid.measures);
     updatedMeasures[barIndex] = MeasureRow(
       barNumber: row.barNumber,
       beats: updatedBeats,
@@ -6950,30 +7093,72 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     // Sincronización bidireccional inmediata con el constructor armónico
     final chordSelection = ChordCatalog.constructorSelectionForSymbol(chord);
-    final shouldSyncConstructor = !state.isFreeChordBeingEdited && chordSelection != null;
+    final owner = _gridOwnerFor(accordionNumber);
+    final isEditingConstructor = owner == 2
+        ? state.freeChord2.isBeingEdited
+        : state.isFreeChordBeingEdited;
+    final shouldSyncConstructor =
+        !isEditingConstructor && chordSelection != null;
 
     final nextMarked = _syncMarkedBeatOnChordEdit(
-      state.markedBeats,
+      grid.selection.markedBeats,
       barIndex,
       beatIndex,
       chord,
     );
-
-    state = state.copyWith(
+    final nextGrid = grid.copyWith(
       measures: updatedMeasures,
-      markedBeats: nextMarked,
-      selectedBarIndex: barIndex,
-      selectedBeatIndex: beatIndex,
-      bellows1: nextBellows,
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
-      freeChordRoot: shouldSyncConstructor ? chordSelection.root : state.freeChordRoot,
-      freeChordType: shouldSyncConstructor ? chordSelection.type : state.freeChordType,
-      freeChordFourth: shouldSyncConstructor ? chordSelection.extension : state.freeChordFourth,
-      freeChordBass: shouldSyncConstructor ? chordSelection.bass : state.freeChordBass,
-      freeChordScaleHarmonicMode: shouldSyncConstructor ? chordSelection.structure : state.freeChordScaleHarmonicMode,
-      isFreeChordBeingEdited: state.isFreeChordBeingEdited,
+      selection: grid.selection.copyWith(markedBeats: nextMarked),
     );
+    _replaceGrid(accordionNumber, nextGrid);
+
+    if (owner == 2) {
+      state = state.copyWith(
+        selectedBarIndex2: barIndex,
+        selectedBeatIndex2: beatIndex,
+        isManualBeatSelection2: true,
+        bellows2: nextBellows,
+        canUndoGrid2: _gridHistory2.canUndo,
+        canRedoGrid2: _gridHistory2.canRedo,
+        freeChord2: shouldSyncConstructor
+            ? state.freeChord2.copyWith(
+                root: chordSelection.root,
+                type: chordSelection.type,
+                fourth: chordSelection.extension,
+                bass: chordSelection.bass,
+                scaleHarmonicMode: chordSelection.structure,
+                isFixed: false,
+                isBeingEdited: false,
+              )
+            : state.freeChord2,
+      );
+    } else {
+      state = state.copyWith(
+        measures: updatedMeasures,
+        markedBeats: nextMarked,
+        selectedBarIndex: barIndex,
+        selectedBeatIndex: beatIndex,
+        bellows1: nextBellows,
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+        freeChordRoot: shouldSyncConstructor
+            ? chordSelection.root
+            : state.freeChordRoot,
+        freeChordType: shouldSyncConstructor
+            ? chordSelection.type
+            : state.freeChordType,
+        freeChordFourth: shouldSyncConstructor
+            ? chordSelection.extension
+            : state.freeChordFourth,
+        freeChordBass: shouldSyncConstructor
+            ? chordSelection.bass
+            : state.freeChordBass,
+        freeChordScaleHarmonicMode: shouldSyncConstructor
+            ? chordSelection.structure
+            : state.freeChordScaleHarmonicMode,
+        isFreeChordBeingEdited: state.isFreeChordBeingEdited,
+      );
+    }
     _persistMeasuresState();
   }
 

@@ -379,22 +379,6 @@ void main() {
   });
 }
 
-class _MemoryFileStorage implements FileStorageService {
-  final String content;
-
-  const _MemoryFileStorage(this.content);
-
-  @override
-  Future<String?> pickTextFile({List<String>? allowedExtensions}) async =>
-      content;
-
-  @override
-  Future<void> saveFile({
-    required String fileName,
-    required String content,
-  }) async {}
-}
-
 class _RecordingAudioEngine implements AudioEngine {
   int clickCount = 0;
   final List<bool> clickAccents = [];

@@ -1,5 +1,6 @@
 import '../../core/constants/enums.dart';
 import '../../domain/theory/hilera_scale_quantizer.dart';
+import 'compas_grid_state.dart';
 import 'tuning.dart';
 import 'free_chord_state.dart';
 
@@ -16,6 +17,7 @@ class AccordionPanelState {
   final bool isMuted;
   final int compasVoicingIndex;
   final FreeChordState freeChord;
+  final CompasGridState compasGrid;
   final String freeChordMode; // 'harmonic' | 'melodic'
   final bool isFreeChordFixed;
   final int scaleOctaveCount;
@@ -43,6 +45,7 @@ class AccordionPanelState {
     required this.isMuted,
     this.compasVoicingIndex = 0,
     this.freeChord = const FreeChordState(),
+    this.compasGrid = const CompasGridState(),
     this.freeChordMode = 'harmonic',
     this.isFreeChordFixed = false,
     this.scaleOctaveCount = 1,
@@ -68,6 +71,7 @@ class AccordionPanelState {
     bool? isMuted,
     int? compasVoicingIndex,
     FreeChordState? freeChord,
+    CompasGridState? compasGrid,
     String? freeChordMode,
     bool? isFreeChordFixed,
     int? scaleOctaveCount,
@@ -96,6 +100,7 @@ class AccordionPanelState {
       isMuted: isMuted ?? this.isMuted,
       compasVoicingIndex: compasVoicingIndex ?? this.compasVoicingIndex,
       freeChord: freeChord ?? this.freeChord,
+      compasGrid: compasGrid ?? this.compasGrid,
       freeChordMode: freeChordMode ?? this.freeChordMode,
       isFreeChordFixed: isFreeChordFixed ?? this.isFreeChordFixed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,

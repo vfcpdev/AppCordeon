@@ -17,6 +17,50 @@ void _log(String s) {
 void main() {
   group('SYN → Independencia desvincula el Compás del Acordeón 2', () {
     test(
+      'A2 conserva su propia progresión y vuelve a mostrarla al independizarse',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+
+        notifier.updateMeasureBeat(0, 0, 'Do');
+        notifier.selectBeat(0, 0);
+        notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+        notifier.updateMeasureBeat(0, 1, 'Sol', accordionNumber: 2);
+        notifier.selectBeat(0, 1, accordionNumber: 2);
+
+        var state = container.read(accordionSimulatorProvider);
+        expect(state.compasChordFor(1), 'Do');
+        expect(state.compasChordFor(2), 'Sol');
+        expect(state.panel2.compasGrid.getChord(0, 1), 'Sol');
+
+        notifier.undoGrid(accordionNumber: 2);
+        state = container.read(accordionSimulatorProvider);
+        expect(state.compasChordFor(2), isEmpty);
+        expect(state.compasChordFor(1), 'Do');
+        notifier.redoGrid(accordionNumber: 2);
+        expect(
+          container.read(accordionSimulatorProvider).compasChordFor(2),
+          'Sol',
+        );
+
+        notifier.setAccordionSyncMode(AccordionSyncMode.replica);
+        expect(
+          container.read(accordionSimulatorProvider).compasChordFor(2),
+          'Do',
+          reason: 'En modo sincronizado A2 debe proyectar el Compás de A1',
+        );
+
+        notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+        expect(
+          container.read(accordionSimulatorProvider).compasChordFor(2),
+          'Sol',
+          reason: 'Cambiar de modo no debe descartar el Compás propio de A2',
+        );
+      },
+    );
+
+    test(
       '{P} modo sincronizado {C} seleccionar casilla con Do {Q} A2 comparte el Compás',
       () {
         final container = ProviderContainer();

@@ -1,14 +1,14 @@
 import 'dart:ffi';
 import 'package:ffi/ffi.dart';
 
+// ignore_for_file: avoid_print
+
 typedef AllocBufferNative = Pointer<Float> Function(UintPtr);
 typedef AllocBufferDart = Pointer<Float> Function(int);
 typedef FreeBufferNative = Void Function(Pointer<Float>, UintPtr);
 typedef FreeBufferDart = void Function(Pointer<Float>, int);
 typedef AnalyzeNative = Pointer<Utf8> Function(Pointer<Float>, UintPtr, Float);
 typedef AnalyzeDart = Pointer<Utf8> Function(Pointer<Float>, int, double);
-typedef FreeStrNative = Void Function(Pointer<Utf8>);
-typedef FreeStrDart = void Function(Pointer<Utf8>);
 typedef InitNative = Void Function(Float);
 typedef InitDart = void Function(double);
 
@@ -25,10 +25,6 @@ void main() {
   final analyze = lib.lookupFunction<AnalyzeNative, AnalyzeDart>(
     'acordeon_analyze_audio_ffi',
   );
-  final freeStr = lib.lookupFunction<FreeStrNative, FreeStrDart>(
-    'acordeon_free_string',
-  );
-
   init(44100.0);
   print('[init OK]');
 
