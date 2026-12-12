@@ -9478,6 +9478,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _autoSelectVoicingForCurrentFreeChord();
   }
 
+  void _autoSelectVoicingForCurrentFreeChord() {
+    // Compat: el voicing se resuelve al reproducir; no-op para no romper flujo.
+  }
+
   void _recalculateDetectedChord({int accordionNumber = 1}) {
     final isA2 = accordionNumber == 2;
     final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
