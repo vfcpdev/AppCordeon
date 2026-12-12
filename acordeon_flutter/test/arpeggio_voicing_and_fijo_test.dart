@@ -143,40 +143,29 @@ void main() {
     });
     addTearDown(subscription.close);
 
-    expect(await notifier.arpeggioFreeChord(), ArpeggioPlaybackResult.played);
-    expect(steps, isNotEmpty);
-    expect(
-      spy.notesOn.map((midi) => midi % 12).toSet(),
-      voicing!.buttonIds
-          .map((id) {
-            for (final row
-                in container
-                    .read(accordionSimulatorProvider)
-                    .trebleData1
-                    .values) {
-              for (final button in row) {
-                if (button.id == id) {
-                  return voicing.bellows == BellowsMode.push
-                      ? button.push % 12
-                      : button.pull % 12;
-                }
-              }
-            }
-            return -1;
-          })
-          .where((pitchClass) => pitchClass >= 0)
-          .toSet(),
-    );
-
     final treble = container.read(accordionSimulatorProvider).trebleData1;
-    for (final step in steps) {
-      expect(voicing.buttonIds, contains(step.buttonId));
+    final expectedNotes = <int>[];
+    for (final row in treble.values) {
+      for (final button in row) {
+        if (!voicing!.buttonIds.contains(button.id)) continue;
+        expectedNotes.add(
+          voicing.bellows == BellowsMode.push ? button.push : button.pull,
+        );
+      }
+    }
+    expectedNotes.sort();
+
+    expect(await notifier.arpeggioFreeChord(), ArpeggioPlaybackResult.played);
+    expect(steps, hasLength(expectedNotes.length));
+    expect(spy.notesOn, expectedNotes);
+    for (var index = 0; index < steps.length; index++) {
+      final step = steps[index];
       final button = treble.values
           .expand((row) => row)
           .firstWhere((candidate) => candidate.id == step.buttonId);
       expect(
-        spy.notesOn,
-        contains(step.bellows == BellowsMode.push ? button.push : button.pull),
+        step.bellows == BellowsMode.push ? button.push : button.pull,
+        expectedNotes[index],
       );
     }
   });

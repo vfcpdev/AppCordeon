@@ -10067,11 +10067,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required List<int> midis,
   }) {
     final treble = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+    final allButtons = treble.values.expand((row) => row).toList();
     final buttonById = <String, TrebleButtonModel>{
-      for (final row in treble.values)
-        for (final button in row)
-          if (voicing?.buttonIds.contains(button.id) ?? false)
-            button.id: button,
+      for (final button in allButtons)
+        if (voicing?.buttonIds.contains(button.id) ?? false) button.id: button,
     };
 
     if (mode != ArpeggioBellowsMode.anyDirection ||
@@ -10100,56 +10099,64 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           .toList();
     }
 
-    final originalNotesByPitchClass = <int, int>{};
-    for (final midi in midis) {
-      originalNotesByPitchClass.putIfAbsent(midi % 12, () => midi);
-    }
-    final orderedOriginalNotes = originalNotesByPitchClass.entries.toList()
-      ..sort((a, b) => a.value.compareTo(b.value));
     final steps = <_ArpeggioStep>[];
-    var previousMidi = -1;
     BellowsMode? previousBellows;
 
-    for (final original in orderedOriginalNotes) {
+    for (final midi in midis) {
       final candidates = <_ArpeggioStep>[];
-      for (final entry in buttonById.entries) {
-        final button = entry.value;
-        if (button.pull % 12 == original.key) {
+      for (final button in allButtons) {
+        if (button.pull == midi) {
           candidates.add((
-            midi: button.pull,
+            midi: midi,
             bellows: BellowsMode.pull,
-            buttonId: entry.key,
+            buttonId: button.id,
           ));
         }
-        if (button.push % 12 == original.key) {
+        if (button.push == midi) {
           candidates.add((
-            midi: button.push,
+            midi: midi,
             bellows: BellowsMode.push,
-            buttonId: entry.key,
+            buttonId: button.id,
           ));
         }
       }
+      if (candidates.isEmpty) {
+        steps.add((
+          midi: midi,
+          bellows: voicing.bellows,
+          buttonId: buttonById.entries
+              .where(
+                (entry) =>
+                    (voicing.bellows == BellowsMode.push
+                        ? entry.value.push
+                        : entry.value.pull) ==
+                    midi,
+              )
+              .map((entry) => entry.key)
+              .firstOrNull,
+        ));
+        previousBellows = voicing.bellows;
+        continue;
+      }
 
-      final ascendingCandidates = candidates
-          .where((candidate) => candidate.midi > previousMidi)
-          .toList();
-      final choices = ascendingCandidates.isNotEmpty
-          ? ascendingCandidates
-          : candidates;
-      choices.sort((a, b) {
-        final aScore =
-            (a.midi - original.value).abs() +
-            (a.bellows == previousBellows ? 4 : 0);
-        final bScore =
-            (b.midi - original.value).abs() +
-            (b.bellows == previousBellows ? 4 : 0);
-        return aScore.compareTo(bScore);
+      candidates.sort((a, b) {
+        final aDirectionPenalty = previousBellows == null
+            ? (a.bellows == voicing.bellows ? 0 : 1)
+            : (a.bellows == previousBellows ? 1 : 0);
+        final bDirectionPenalty = previousBellows == null
+            ? (b.bellows == voicing.bellows ? 0 : 1)
+            : (b.bellows == previousBellows ? 1 : 0);
+        final directionComparison = aDirectionPenalty.compareTo(
+          bDirectionPenalty,
+        );
+        if (directionComparison != 0) return directionComparison;
+        final aButtonPenalty = voicing.buttonIds.contains(a.buttonId) ? 0 : 1;
+        final bButtonPenalty = voicing.buttonIds.contains(b.buttonId) ? 0 : 1;
+        return aButtonPenalty.compareTo(bButtonPenalty);
       });
-      if (choices.isEmpty) continue;
 
-      final selected = choices.first;
+      final selected = candidates.first;
       steps.add(selected);
-      previousMidi = selected.midi;
       previousBellows = selected.bellows;
     }
     return steps;
