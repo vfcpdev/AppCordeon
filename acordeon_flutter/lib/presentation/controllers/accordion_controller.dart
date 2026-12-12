@@ -253,6 +253,7 @@ class AccordionSimulatorState {
 
   /// Notas MIDI que están sonando en el compás actual (para el diapasón).
   final Set<int> playingChordNotes;
+  final Set<int> playingChordNotes2;
   /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás en A1 y A2.
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
