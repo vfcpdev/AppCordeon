@@ -9479,16 +9479,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void _recalculateDetectedChord({int accordionNumber = 1}) {
-    if (state.detectorSelectedButtons.length < 2) {
-      state = state.copyWith(detectedChord: null, clearDetectedChord: true);
-      return;
+    final isA2 = accordionNumber == 2;
+    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    void clear() {
+      if (isA2) {
+        state = state.copyWith(detectedChord2: null, clearDetectedChord2: true);
+      } else {
+        state = state.copyWith(detectedChord: null, clearDetectedChord: true);
+      }
     }
+    if (selected.length < 2) { clear(); return; }
 
-    final selectedIds = state.detectorSelectedButtons.toSet();
+    final selectedIds = selected.toSet();
     final pullNotes = <int>[];
     final pushNotes = <int>[];
-
-    for (final row in state.trebleData1.values) {
+    final data = isA2 ? state.trebleData2 : state.trebleData1;
+    for (final row in data.values) {
       for (final btn in row) {
         if (selectedIds.contains(btn.id)) {
           if (!pullNotes.contains(btn.pull)) pullNotes.add(btn.pull);
@@ -9497,115 +9503,60 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
-    final List<int> effectiveNotes;
-    if (state.bellows1 == BellowsMode.pull) {
+    final bellows = isA2 ? state.bellows2 : state.bellows1;
+    List<int> effectiveNotes;
+    if (bellows == BellowsMode.pull) {
       effectiveNotes = pullNotes;
-    } else if (state.bellows1 == BellowsMode.push) {
+    } else if (bellows == BellowsMode.push) {
       effectiveNotes = pushNotes;
     } else {
-      // BellowsMode.both: analizar ambos sentidos y enriquecer información
       final pushDet = pushNotes.length >= 2
-          ? ChordDetectorEngine.detect(
-              midiNotes: pushNotes,
-              notation: state.notation,
-            )
+          ? ChordDetectorEngine.detect(midiNotes: pushNotes, notation: state.notation)
           : null;
       final pullDet = pullNotes.length >= 2
-          ? ChordDetectorEngine.detect(
-              midiNotes: pullNotes,
-              notation: state.notation,
-            )
+          ? ChordDetectorEngine.detect(midiNotes: pullNotes, notation: state.notation)
           : null;
-
       if (pushDet != null && pullDet == null) {
-        state = state.copyWith(detectedChord: pushDet);
+        if (isA2) { state = state.copyWith(detectedChord2: pushDet); } else { state = state.copyWith(detectedChord: pushDet); }
         return;
       } else if (pullDet != null && pushDet == null) {
-        state = state.copyWith(detectedChord: pullDet);
+        if (isA2) { state = state.copyWith(detectedChord2: pullDet); } else { state = state.copyWith(detectedChord: pullDet); }
         return;
       } else if (pushDet != null && pullDet != null) {
         final combinedAlts = List<String>.from(pushDet.alternatives);
         final pullSym = pullDet.formattedSymbol(state.notation);
-        if (!combinedAlts.contains(pullSym) &&
-            pullSym != pushDet.formattedSymbol(state.notation)) {
+        if (!combinedAlts.contains(pullSym) && pullSym != pushDet.formattedSymbol(state.notation)) {
           combinedAlts.insert(0, 'Abre: $pullSym');
         }
-        state = state.copyWith(
-          detectedChord: DetectedChordModel(
-            name: pushDet.name,
-            root: pushDet.root,
-            bass: pushDet.bass,
-            formula: pushDet.formula,
-            type: pushDet.type,
-            inversion: pushDet.inversion,
-            alternatives: combinedAlts,
-            chordSymbol: pushDet.chordSymbol,
-            pitchClasses: pushDet.pitchClasses,
-            rootPitchClass: pushDet.rootPitchClass,
-            bassPitchClass: pushDet.bassPitchClass,
-            notes: pushDet.notes,
-          ),
+        final merged = DetectedChordModel(
+          name: pushDet.name,
+          root: pushDet.root,
+          bass: pushDet.bass,
+          formula: pushDet.formula,
+          type: pushDet.type,
+          inversion: pushDet.inversion,
+          alternatives: combinedAlts,
+          chordSymbol: pushDet.chordSymbol,
+          pitchClasses: pushDet.pitchClasses,
+          rootPitchClass: pushDet.rootPitchClass,
+          bassPitchClass: pushDet.bassPitchClass,
+          notes: pushDet.notes,
         );
+        if (isA2) { state = state.copyWith(detectedChord2: merged); } else { state = state.copyWith(detectedChord: merged); }
         return;
       }
       effectiveNotes = pushNotes;
     }
 
-    if (effectiveNotes.length < 2) {
-      state = state.copyWith(detectedChord: null, clearDetectedChord: true);
-      return;
+    if (effectiveNotes.length < 2) { clear(); return; }
+    final detected = ChordDetectorEngine.detect(midiNotes: effectiveNotes, notation: state.notation);
+    if (isA2) {
+      state = state.copyWith(detectedChord2: detected, clearDetectedChord2: detected == null);
+    } else {
+      state = state.copyWith(detectedChord: detected, clearDetectedChord: detected == null);
     }
-
-    final detected = ChordDetectorEngine.detect(
-      midiNotes: effectiveNotes,
-      notation: state.notation,
-    );
-    state = state.copyWith(detectedChord: detected);
   }
-}
 
-
-/// Controlador por acordeón (A1/A2) que delega en [AccordionSimulatorNotifier]
-/// aplicando mutaciones por `accordionNumber`.
-///
-/// Permite independencia 100%: cada acordeón opera sobre su propio slice
-/// (constructor, botones, voicing, bellows, mute/volumen) y solo comparte
-/// estado cuando el modo de sincronización lo indica.
-class AccordionPanelController {
-  final AccordionSimulatorNotifier _notifier;
-  final int accordionNumber;
-
-  const AccordionPanelController(this._notifier, this.accordionNumber);
-
-  void setBellows(BellowsMode m) => _notifier.setBellows(accordionNumber, m);
-  void setTuning(TuningDefinition t) => _notifier.setTuning(accordionNumber, t);
-  void toggleBass() => _notifier.toggleBass(accordionNumber);
-  void toggleMirror() => _notifier.toggleMirror(accordionNumber);
-  void setVolume(double v) => _notifier.setVolume(accordionNumber, v);
-  void toggleMute() => _notifier.toggleMute(accordionNumber);
-
-  void pressButton(String buttonId, int midiNote) =>
-      _notifier.pressButton(buttonId, midiNote, accordionNumber: accordionNumber);
-  void releaseButton(String buttonId, int midiNote) =>
-      _notifier.releaseButton(buttonId, midiNote, accordionNumber: accordionNumber);
-
-  void setFreeChordRoot(int root, {bool noteOnly = false}) =>
-      _notifier.setFreeChordRoot(root, noteOnly: noteOnly, accordionNumber: accordionNumber);
-  void setFreeChordType(String type) => _notifier.setFreeChordType(type, accordionNumber: accordionNumber);
-  void setFreeChordFourth(String fourth) => _notifier.setFreeChordFourth(fourth, accordionNumber: accordionNumber);
-  void setFreeChordBass(String bass) => _notifier.setFreeChordBass(bass, accordionNumber: accordionNumber);
-  void setFreeChordOctave(String oct) => _notifier.setFreeChordOctave(oct, accordionNumber: accordionNumber);
-  void setFreeChordMode(String mode) => _notifier.setFreeChordMode(mode, accordionNumber: accordionNumber);
-  void setFreeChordScaleHarmonicMode(String mode) =>
-      _notifier.setFreeChordScaleHarmonicMode(mode, accordionNumber: accordionNumber);
-  void selectFreeChordDegree(int semitones, String quality) =>
-      _notifier.selectFreeChordDegree(semitones, quality, accordionNumber: accordionNumber);
-  void clearHarmonicSelections() => _notifier.clearHarmonicSelections(accordionNumber: accordionNumber);
-  void clearDiapason() => _notifier.clearDiapason(accordionNumber: accordionNumber);
-  void editCurrentChord() => _notifier.editCurrentChord(accordionNumber: accordionNumber);
-  void playFreeChord() => _notifier.playFreeChord(accordionNumber: accordionNumber);
-  void arpeggioFreeChord() => _notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
-  void showDetectedChordOnDiapason() => _notifier.showDetectedChordOnDiapason(accordionNumber: accordionNumber);
   void toggleDetectorMode() => _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
   void clearDetector() => _notifier.clearDetector(accordionNumber: accordionNumber);
 
