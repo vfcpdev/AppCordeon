@@ -302,7 +302,7 @@ class AccordionSimulatorState {
       accordionNumber == 2 ? detectorMode2 : detectorMode;
   List<String> detectorSelectedButtonsFor(int accordionNumber) =>
       accordionNumber == 2 ? detectorSelectedButtons2 : detectorSelectedButtons;
-  ChordInversion? detectedChordFor(int accordionNumber) =>
+  DetectedChordModel? detectedChordFor(int accordionNumber) =>
       accordionNumber == 2 ? detectedChord2 : detectedChord;
 
 
