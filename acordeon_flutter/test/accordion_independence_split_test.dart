@@ -124,7 +124,7 @@ void main() {
       addTearDown(container.dispose);
 
       final notifier = container.read(accordionSimulatorProvider.notifier);
-      notifier.setAccordionSyncMode(AccordionSyncMode.independent);
+      notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
 
       notifier.selectBeat(0, 1, accordionNumber: 1);
       notifier.selectBeat(0, 2, accordionNumber: 2);

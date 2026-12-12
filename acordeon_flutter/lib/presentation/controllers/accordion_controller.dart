@@ -6268,22 +6268,38 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void selectBeat(int barIdx, int beatIdx, {int accordionNumber = 1}) {
     if (barIdx < 0 || barIdx >= state.measures.length) {
-      state = state.copyWith(
-        selectedBarIndex: barIdx,
-        selectedBeatIndex: beatIdx,
-        isManualBeatSelection: false,
-        isFreeChordBeingEdited: false,
-      );
+      if (accordionNumber == 2) {
+        state = state.copyWith(
+          selectedBarIndex2: barIdx,
+          selectedBeatIndex2: beatIdx,
+          isManualBeatSelection2: false,
+        );
+      } else {
+        state = state.copyWith(
+          selectedBarIndex: barIdx,
+          selectedBeatIndex: beatIdx,
+          isManualBeatSelection: false,
+          isFreeChordBeingEdited: false,
+        );
+      }
       return;
     }
     final beats = state.measures[barIdx].beats;
     if (beatIdx < 0 || beatIdx >= beats.length) {
-      state = state.copyWith(
-        selectedBarIndex: barIdx,
-        selectedBeatIndex: beatIdx,
-        isManualBeatSelection: false,
-        isFreeChordBeingEdited: false,
-      );
+      if (accordionNumber == 2) {
+        state = state.copyWith(
+          selectedBarIndex2: barIdx,
+          selectedBeatIndex2: beatIdx,
+          isManualBeatSelection2: false,
+        );
+      } else {
+        state = state.copyWith(
+          selectedBarIndex: barIdx,
+          selectedBeatIndex: beatIdx,
+          isManualBeatSelection: false,
+          isFreeChordBeingEdited: false,
+        );
+      }
       return;
     }
 
