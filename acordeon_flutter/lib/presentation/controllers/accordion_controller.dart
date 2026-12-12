@@ -3194,6 +3194,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   // Controles Diapasón 1
   // Controles unificados de Diapasón (1 o 2)
+
+  /// Expone el slice de estado por acordeón (A1/A2).
+  AccordionPanelState panelFor(int accordionNumber) => state.panelFor(accordionNumber);
+
+  /// Actualiza el slice de estado de un acordeón (split por panel).
+  /// Mantiene compatibilidad con el estado global legacy.
+  void updatePanel(int accordionNumber, AccordionPanelState Function(AccordionPanelState) update) {
+    final current = state.panelFor(accordionNumber);
+    state = state.copyWithPanel(update(current));
+  }
+
+  /// Reemplaza el slice completo de un acordeón.
+  void setPanel(AccordionPanelState panel) {
+    state = state.copyWithPanel(panel);
+  }
+
   void setTuning(int accordionNumber, TuningDefinition t) {
     final d = state.diapason(accordionNumber).copyWith(tuning: t);
     state = state.copyWithDiapason(accordionNumber, d);
