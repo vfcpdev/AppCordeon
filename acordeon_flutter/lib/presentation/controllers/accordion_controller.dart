@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/acordeon_engine_ffi.dart';
-import '../../core/audio/analysis/chord_segmenter.dart' show HarmonicChordSegmenter;
+import '../../core/audio/analysis/chord_segmenter.dart'
+    show HarmonicChordSegmenter;
 import '../../core/audio/analysis/chroma_extractor.dart';
 import '../../core/audio/analysis/fft_processor.dart';
 import '../../core/audio/analysis/pcm_decoder.dart';
@@ -209,8 +210,9 @@ class AudioTransportState {
       areChordsApplied: areChordsApplied ?? this.areChordsApplied,
       loopStartSec: clearLoopAb ? null : (loopStartSec ?? this.loopStartSec),
       loopEndSec: clearLoopAb ? null : (loopEndSec ?? this.loopEndSec),
-      isLoopAbEnabled:
-          clearLoopAb ? false : (isLoopAbEnabled ?? this.isLoopAbEnabled),
+      isLoopAbEnabled: clearLoopAb
+          ? false
+          : (isLoopAbEnabled ?? this.isLoopAbEnabled),
     );
   }
 }
@@ -254,12 +256,15 @@ class AccordionSimulatorState {
   /// Notas MIDI que están sonando en el compás actual (para el diapasón).
   final Set<int> playingChordNotes;
   final Set<int> playingChordNotes2;
+
   /// Índice de la digitación ergonómica (4–5 botones) actualmente visualizada para el acorde del compás en A1 y A2.
   final int compasVoicingIndex;
   final int compasVoicingIndex2;
   final int customVoicingsRevision;
+
   /// Réplica física: mismos botones/posiciones en A2 (mismo buttonId).
   final bool isReplicaA2Active;
+
   /// Traslación musical: mismo acorde/notas, digitación adaptada a la afinación de A2.
   final bool isTransposeA2Active;
   final bool isDualAudioSynced;
@@ -309,7 +314,6 @@ class AccordionSimulatorState {
       accordionNumber == 2 ? detectorSelectedButtons2 : detectorSelectedButtons;
   DetectedChordModel? detectedChordFor(int accordionNumber) =>
       accordionNumber == 2 ? detectedChord2 : detectedChord;
-
 
   /// Slice de estado por acordeón (split real, compat): combina panel + campos legacy.
   AccordionPanelState panelFor(int accordionNumber) {
@@ -374,7 +378,9 @@ class AccordionSimulatorState {
     if (panel.accordionNumber == 2) {
       final mergedActive = <String>{
         ...activeButtons.where((k) => !k.startsWith('a2_')),
-        ...panel.activeButtons.where((k) => k.startsWith('a2_') || !k.startsWith('a1_')),
+        ...panel.activeButtons.where(
+          (k) => k.startsWith('a2_') || !k.startsWith('a1_'),
+        ),
       };
       return copyWith(
         panel2: panel,
@@ -451,28 +457,28 @@ class AccordionSimulatorState {
       accordionNumber == 1 ? compasVoicingIndex : compasVoicingIndex2;
 
   DiapasonState get diapason1 => DiapasonState(
-        id: 1,
-        isVisible: showDiapason1,
-        tuning: tuning1,
-        bellows: bellows1,
-        isBassCollapsed: isBass1Collapsed,
-        mirror: mirror1,
-        volume: volume1,
-        isMuted: isMuted1,
-        compasVoicingIndex: compasVoicingIndex,
-      );
+    id: 1,
+    isVisible: showDiapason1,
+    tuning: tuning1,
+    bellows: bellows1,
+    isBassCollapsed: isBass1Collapsed,
+    mirror: mirror1,
+    volume: volume1,
+    isMuted: isMuted1,
+    compasVoicingIndex: compasVoicingIndex,
+  );
 
   DiapasonState get diapason2 => DiapasonState(
-        id: 2,
-        isVisible: showDiapason2,
-        tuning: tuning2,
-        bellows: bellows2,
-        isBassCollapsed: isBass2Collapsed,
-        mirror: mirror2,
-        volume: volume2,
-        isMuted: isMuted2,
-        compasVoicingIndex: compasVoicingIndex2,
-      );
+    id: 2,
+    isVisible: showDiapason2,
+    tuning: tuning2,
+    bellows: bellows2,
+    isBassCollapsed: isBass2Collapsed,
+    mirror: mirror2,
+    volume: volume2,
+    isMuted: isMuted2,
+    compasVoicingIndex: compasVoicingIndex2,
+  );
 
   DiapasonState diapason(int accordionNumber) =>
       accordionNumber == 1 ? diapason1 : diapason2;
@@ -504,6 +510,7 @@ class AccordionSimulatorState {
       compasVoicingIndex2: d.compasVoicingIndex,
     );
   }
+
   /// Acorde que permanece visualizado en el diapasón durante beats vacíos de prolongación hasta el siguiente cambio.
   final String sustainedVisualChord;
   final String sustainedVisualChord2;
@@ -583,8 +590,9 @@ class AccordionSimulatorState {
   final int scaleOctaveCount2;
   final String compasTimeSignature;
 
-  int scaleOctaveCountFor(int acc) =>
-      (acc == 2 && isIndependentA2Active) ? scaleOctaveCount2 : scaleOctaveCount;
+  int scaleOctaveCountFor(int acc) => (acc == 2 && isIndependentA2Active)
+      ? scaleOctaveCount2
+      : scaleOctaveCount;
 
   final bool canUndoGrid;
   final bool canRedoGrid;
@@ -601,16 +609,16 @@ class AccordionSimulatorState {
 
   /// Modelo unificado de selecciones de la cuadrícula de compases (Value Object / High Cohesion).
   GridSelectionModel get gridSelection => GridSelectionModel(
-        markedBeats: markedBeats,
-        targetBeats: multiBeatAssignmentTargets,
-      );
+    markedBeats: markedBeats,
+    targetBeats: multiBeatAssignmentTargets,
+  );
 
   /// Sub-estado cohesivo inmutable para la gestión de la cuadrícula de compases (Modular State).
   CompasGridState get compasGridState => CompasGridState(
-        measures: measures,
-        selection: gridSelection,
-        yellowDecisionBeats: yellowDecisionBeats,
-      );
+    measures: measures,
+    selection: gridSelection,
+    yellowDecisionBeats: yellowDecisionBeats,
+  );
 
   // Sección 5: Acorde Libre y Escalas
   final FreeChordState freeChord;
@@ -625,12 +633,16 @@ class AccordionSimulatorState {
   // Carga y Análisis de Audio con DSP Rust
   final AudioAnalysisReport? audioReport;
   final bool isAnalyzingAudio;
+
   /// Escaneo completo de acordes de la pista en curso (banda de audio).
   final bool isScanningChords;
+
   /// Escaneo completo activado por el usuario (toggle "Escanear todo").
   final bool isScanAllActive;
+
   /// Número de acordes detectados por el último escaneo (0 = sin resultados).
   final int scannedChordCount;
+
   /// Detección automática de acordes al cargar/emitir audio (escaneo en segundo plano).
   final bool isAutoChordScanOnLoadEnabled;
   final String? loadedAudioFileName;
@@ -672,7 +684,8 @@ class AccordionSimulatorState {
     }
     if (bassBpm != null && bassBpm! > 0) return bassBpm!;
     final pattern = selectedBassRhythmPattern;
-    if (pattern?.quarterNotesPerMinute != null && pattern!.quarterNotesPerMinute! > 0) {
+    if (pattern?.quarterNotesPerMinute != null &&
+        pattern!.quarterNotesPerMinute! > 0) {
       return pattern.quarterNotesPerMinute!;
     }
     if (audioReport != null) return audioReport!.bpm.toDouble();
@@ -718,7 +731,10 @@ class AccordionSimulatorState {
           ...hit.buttonIndexes,
     };
     return rawIndexes
-        .map((idx) => BassRowPairResolver.remapButtonIndex(idx, selectedBassRowTarget))
+        .map(
+          (idx) =>
+              BassRowPairResolver.remapButtonIndex(idx, selectedBassRowTarget),
+        )
         .toSet();
   }
 
@@ -731,8 +747,10 @@ class AccordionSimulatorState {
       if (position >= hit.onsetQuarterBeats &&
           position < hit.onsetQuarterBeats + hit.durationQuarterBeats) {
         for (final buttonIndex in hit.buttonIndexes) {
-          final remapped =
-              BassRowPairResolver.remapButtonIndex(buttonIndex, selectedBassRowTarget);
+          final remapped = BassRowPairResolver.remapButtonIndex(
+            buttonIndex,
+            selectedBassRowTarget,
+          );
           result[remapped] = hit;
         }
       }
@@ -979,56 +997,64 @@ class AccordionSimulatorState {
     this.canUndoGrid2 = false,
     this.canRedoGrid2 = false,
     this.isClearSynced = false,
-  }) : panel1 = panel1 ?? AccordionPanelState(
-         accordionNumber: 1,
-         isVisible: showDiapason1,
-         tuning: tuning1,
-         bellows: bellows1,
-         isBassCollapsed: isBass1Collapsed,
-         mirror: mirror1,
-         volume: volume1,
-         isMuted: isMuted1,
-         compasVoicingIndex: compasVoicingIndex,
-         freeChord: freeChord,
-         freeChordMode: freeChord.mode,
-         isFreeChordFixed: freeChord.isFixed,
-         scaleOctaveCount: scaleOctaveCount,
-         arpeggioActiveButtonId: arpeggioActiveButtonId,
-         selectedHilera: selectedHilera,
-         selectedBarIndex: selectedBarIndex,
-         selectedBeatIndex: selectedBeatIndex,
-         isManualBeatSelection: isManualBeatSelection,
-         activeButtons: activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
-         playingChordNotes: playingChordNotes,
-         sustainedVisualChord: sustainedVisualChord,
-         detectorMode: detectorMode,
-         detectorSelectedButtons: detectorSelectedButtons,
-       ),
-       panel2 = panel2 ?? AccordionPanelState(
-         accordionNumber: 2,
-         isVisible: showDiapason2,
-         tuning: tuning2,
-         bellows: bellows2,
-         isBassCollapsed: isBass2Collapsed,
-         mirror: mirror2,
-         volume: volume2,
-         isMuted: isMuted2,
-         compasVoicingIndex: compasVoicingIndex2,
-         freeChord: freeChord2,
-         freeChordMode: freeChordMode2,
-         isFreeChordFixed: isFreeChordFixed2,
-         scaleOctaveCount: scaleOctaveCount2,
-         arpeggioActiveButtonId: arpeggioActiveButtonId2,
-         selectedHilera: selectedHilera2,
-         selectedBarIndex: selectedBarIndex2,
-         selectedBeatIndex: selectedBeatIndex2,
-         isManualBeatSelection: isManualBeatSelection2,
-         activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
-         playingChordNotes: playingChordNotes,
-         sustainedVisualChord: sustainedVisualChord,
-         detectorMode: detectorMode2,
-         detectorSelectedButtons: detectorSelectedButtons2,
-       ),
+  }) : panel1 =
+           panel1 ??
+           AccordionPanelState(
+             accordionNumber: 1,
+             isVisible: showDiapason1,
+             tuning: tuning1,
+             bellows: bellows1,
+             isBassCollapsed: isBass1Collapsed,
+             mirror: mirror1,
+             volume: volume1,
+             isMuted: isMuted1,
+             compasVoicingIndex: compasVoicingIndex,
+             freeChord: freeChord,
+             freeChordMode: freeChord.mode,
+             isFreeChordFixed: freeChord.isFixed,
+             scaleOctaveCount: scaleOctaveCount,
+             arpeggioActiveButtonId: arpeggioActiveButtonId,
+             selectedHilera: selectedHilera,
+             selectedBarIndex: selectedBarIndex,
+             selectedBeatIndex: selectedBeatIndex,
+             isManualBeatSelection: isManualBeatSelection,
+             activeButtons: activeButtons
+                 .where((k) => !k.startsWith('a2_'))
+                 .toSet(),
+             playingChordNotes: playingChordNotes,
+             sustainedVisualChord: sustainedVisualChord,
+             detectorMode: detectorMode,
+             detectorSelectedButtons: detectorSelectedButtons,
+           ),
+       panel2 =
+           panel2 ??
+           AccordionPanelState(
+             accordionNumber: 2,
+             isVisible: showDiapason2,
+             tuning: tuning2,
+             bellows: bellows2,
+             isBassCollapsed: isBass2Collapsed,
+             mirror: mirror2,
+             volume: volume2,
+             isMuted: isMuted2,
+             compasVoicingIndex: compasVoicingIndex2,
+             freeChord: freeChord2,
+             freeChordMode: freeChordMode2,
+             isFreeChordFixed: isFreeChordFixed2,
+             scaleOctaveCount: scaleOctaveCount2,
+             arpeggioActiveButtonId: arpeggioActiveButtonId2,
+             selectedHilera: selectedHilera2,
+             selectedBarIndex: selectedBarIndex2,
+             selectedBeatIndex: selectedBeatIndex2,
+             isManualBeatSelection: isManualBeatSelection2,
+             activeButtons: activeButtons
+                 .where((k) => k.startsWith('a2_'))
+                 .toSet(),
+             playingChordNotes: playingChordNotes,
+             sustainedVisualChord: sustainedVisualChord,
+             detectorMode: detectorMode2,
+             detectorSelectedButtons: detectorSelectedButtons2,
+           ),
        _audioStartOffset = audioStartOffset ?? 0.0,
        _bpmCalibrationStart = bpmCalibrationStart ?? -1.0,
        _manualMetronomeBpm = manualMetronomeBpm ?? 120.0,
@@ -1289,7 +1315,8 @@ class AccordionSimulatorState {
       freeChordMode2: freeChordMode2 ?? this.freeChordMode2,
       isFreeChordFixed2: isFreeChordFixed2 ?? this.isFreeChordFixed2,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
-      sustainedVisualChord2: sustainedVisualChord2 ?? this.sustainedVisualChord2,
+      sustainedVisualChord2:
+          sustainedVisualChord2 ?? this.sustainedVisualChord2,
       sequenceMode: sequenceMode ?? this.sequenceMode,
       visibleGridRows: visibleGridRows ?? this.visibleGridRows,
       measures: measures ?? this.measures,
@@ -1297,12 +1324,20 @@ class AccordionSimulatorState {
       selectedBeatIndex: selectedBeatIndex ?? this.selectedBeatIndex,
       isManualBeatSelection:
           isManualBeatSelection ?? this.isManualBeatSelection,
-      selectedBarIndex2: clearSelectedBarIndex2 ? null : (selectedBarIndex2 ?? this.selectedBarIndex2),
-      selectedBeatIndex2: clearSelectedBeatIndex2 ? null : (selectedBeatIndex2 ?? this.selectedBeatIndex2),
-      isManualBeatSelection2: isManualBeatSelection2 ?? this.isManualBeatSelection2,
+      selectedBarIndex2: clearSelectedBarIndex2
+          ? null
+          : (selectedBarIndex2 ?? this.selectedBarIndex2),
+      selectedBeatIndex2: clearSelectedBeatIndex2
+          ? null
+          : (selectedBeatIndex2 ?? this.selectedBeatIndex2),
+      isManualBeatSelection2:
+          isManualBeatSelection2 ?? this.isManualBeatSelection2,
       detectorMode2: detectorMode2 ?? this.detectorMode2,
-      detectorSelectedButtons2: detectorSelectedButtons2 ?? this.detectorSelectedButtons2,
-      detectedChord2: clearDetectedChord2 ? null : (detectedChord2 ?? this.detectedChord2),
+      detectorSelectedButtons2:
+          detectorSelectedButtons2 ?? this.detectorSelectedButtons2,
+      detectedChord2: clearDetectedChord2
+          ? null
+          : (detectedChord2 ?? this.detectedChord2),
       markedBeats: markedBeats ?? this.markedBeats,
       isMultiBeatAssignmentMode:
           isMultiBeatAssignmentMode ?? this.isMultiBeatAssignmentMode,
@@ -1314,8 +1349,9 @@ class AccordionSimulatorState {
           isAudioMetronomeAutoSync ?? this.isAudioMetronomeAutoSync,
       selectedHilera: selectedHilera ?? this.selectedHilera,
       selectedHilera2: selectedHilera2 ?? this.selectedHilera2,
-      loadedAudioFileName2:
-          clearAudio2 ? null : (loadedAudioFileName2 ?? this.loadedAudioFileName2),
+      loadedAudioFileName2: clearAudio2
+          ? null
+          : (loadedAudioFileName2 ?? this.loadedAudioFileName2),
       isPlayingAudio2: isPlayingAudio2 ?? this.isPlayingAudio2,
       currentAudioTime2: currentAudioTime2 ?? this.currentAudioTime2,
       totalAudioDuration2: totalAudioDuration2 ?? this.totalAudioDuration2,
@@ -1437,7 +1473,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final peaks = List<double>.filled(bins, 0.0);
-    final isWav = bytes.length > 44 &&
+    final isWav =
+        bytes.length > 44 &&
         bytes[0] == 0x52 &&
         bytes[1] == 0x49 &&
         bytes[2] == 0x46 &&
@@ -1597,7 +1634,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Ejecuta/audiciona inmediatamente el acorde de un cuadro específico.
-  void auditionBeatChord(int barIndex, int beatIndex, {int accordionNumber = 1}) {
+  void auditionBeatChord(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) {
     _playBeatChord(barIndex, beatIndex, accordionNumber: accordionNumber);
   }
 
@@ -1739,16 +1780,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _audioPlayer = ref.read(audioFilePlayerProvider);
     _audioPlayer2 = ref.read(audioFilePlayer2Provider);
     _demoGenerator = ref.read(demoTrackGeneratorProvider);
-    _freeChordCoordinator = FreeChordPlaybackCoordinator(
-      () => state,
-      (s) {
-        // El coordinador programa resaltados diferidos (bajos/diapasón): si el
-        // provider ya se dispuso, escribir estado lanzaría en Riverpod.
-        if (_disposed || !ref.mounted) return;
-        state = s;
-      },
-      () => _audioBridge,
-    );
+    _freeChordCoordinator = FreeChordPlaybackCoordinator(() => state, (s) {
+      // El coordinador programa resaltados diferidos (bajos/diapasón): si el
+      // provider ya se dispuso, escribir estado lanzaría en Riverpod.
+      if (_disposed || !ref.mounted) return;
+      state = s;
+    }, () => _audioBridge);
     _transportController = AccordionTransportController();
     _bassRhythmController = AccordionBassRhythmController();
     _harmonicController = AccordionHarmonicController();
@@ -1919,15 +1956,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   Set<String> _clearTransposedA2Buttons(Set<String> buttons) {
     final mirroredFromA1 = <String>{
       for (final id in buttons)
-        if (id.startsWith('a1_')) 'a2_${id.substring(3)}'
-        else if (!id.startsWith('a2_')) 'a2_$id',
+        if (id.startsWith('a1_'))
+          'a2_${id.substring(3)}'
+        else if (!id.startsWith('a2_'))
+          'a2_$id',
     };
-    final toRemove = <String>{..._transposedA2Keys, ..._transposedA2KeyBySource.values, ...mirroredFromA1};
+    final toRemove = <String>{
+      ..._transposedA2Keys,
+      ..._transposedA2KeyBySource.values,
+      ...mirroredFromA1,
+    };
     if (toRemove.isEmpty && _transposedPressedMidis.isEmpty) return buttons;
     final nextButtons = Set<String>.from(buttons)..removeAll(toRemove);
     _transposedA2Keys.clear();
     _transposedA2KeyBySource.clear();
-    for (final midi in _transposedPressedMidis.values) { _audioBridge.noteOff(midi); }
+    for (final midi in _transposedPressedMidis.values) {
+      _audioBridge.noteOff(midi);
+    }
     _transposedPressedMidis.clear();
     return nextButtons;
   }
@@ -1972,7 +2017,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void toggleIndependentA2() {
     final next = !state.isIndependentA2Active;
-    final nextButtons = next && (state.isTransposeA2Active || state.isReplicaA2Active)
+    final independentGrid = state.panel2.compasGrid.measures.isEmpty
+        ? state.compasGridState.copyWith(
+            measures: [
+              for (final measure in state.measures)
+                MeasureRow(
+                  barNumber: measure.barNumber,
+                  beats: [
+                    for (final beat in measure.beats) beat.copyWith(chord: ''),
+                  ],
+                ),
+            ],
+            selection: const GridSelectionModel(),
+            yellowDecisionBeats: const {},
+          )
+        : state.panel2.compasGrid;
+    final nextButtons =
+        next && (state.isTransposeA2Active || state.isReplicaA2Active)
         ? _clearTransposedA2Buttons(state.activeButtons)
         : null;
     _audioPlayer2.setPitchSemitones(0);
@@ -1984,6 +2045,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       audioPitchSemitones2: next ? 0 : state.audioPitchSemitones2,
       clearActiveSecondVoice: next,
       activeButtons: nextButtons,
+      panel2: next
+          ? state.panel2.copyWith(compasGrid: independentGrid)
+          : state.panel2,
       // A1 conserva su propio Compás (solo se desvincula el de A2).
       freeChord2: next
           ? const FreeChordState(root: -1, type: '', fourth: 'none')
@@ -1997,7 +2061,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void setAccordionSyncMode(AccordionSyncMode mode) {
     // NO tocar syncDiapason: A1 conserva su vínculo con el Compás.
     if (state.accordionSyncMode == mode) return;
-    if (mode == AccordionSyncMode.independencia) { toggleIndependentA2(); return; }
+    if (mode == AccordionSyncMode.independencia) {
+      toggleIndependentA2();
+      return;
+    }
     if (state.isIndependentA2Active) toggleIndependentA2();
     if (mode == AccordionSyncMode.traslacion) {
       if (state.isReplicaA2Active) toggleReplicaA2();
@@ -2035,7 +2102,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isReplicaA2Active: next ? false : state.isReplicaA2Active,
       isIndependentA2Active: next ? false : state.isIndependentA2Active,
       showDiapason2: next ? true : state.showDiapason2,
-      bellows2: (next &&
+      bellows2:
+          (next &&
               state.secondVoiceBellowsPreference ==
                   SecondVoiceBellowsPreference.matchBellows)
           ? state.bellows1
@@ -2078,7 +2146,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     for (final entry in state.activeSecondVoices.entries) {
       final oldRes = entry.value;
-      final srcBtn = _findTrebleButton(state.trebleData1, oldRes.sourceButton.id);
+      final srcBtn = _findTrebleButton(
+        state.trebleData1,
+        oldRes.sourceButton.id,
+      );
       if (srcBtn == null) continue;
       final effectiveBellows = state.bellows1 == BellowsMode.both
           ? oldRes.sourceBellows
@@ -2186,8 +2257,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
-      compasVoicingIndex2:
-          state.isIndependentA2Active ? state.compasVoicingIndex2 : 0,
+      compasVoicingIndex2: state.isIndependentA2Active
+          ? state.compasVoicingIndex2
+          : 0,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -2232,7 +2304,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   AccordionTransportController get transportController => _transportController;
 
   late final AccordionBassRhythmController _bassRhythmController;
-  AccordionBassRhythmController get bassRhythmController => _bassRhythmController;
+  AccordionBassRhythmController get bassRhythmController =>
+      _bassRhythmController;
 
   late final AccordionHarmonicController _harmonicController;
   AccordionHarmonicController get harmonicController => _harmonicController;
@@ -2340,7 +2413,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _audioPlayer.load(bytes, _mimeTypeFor(fileName));
       _audioPlayer.setVolume(state.compasVolume);
     } catch (e) {
-      return AudioLoadFailure('Error al preparar la pista para reproducción: $e');
+      return AudioLoadFailure(
+        'Error al preparar la pista para reproducción: $e',
+      );
     }
 
     // La duración puede no conocerse todavía: en web el `<audio>` publica
@@ -2450,7 +2525,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     try {
       final report = await _analyzer.analyzeAudio(bytes, fileName);
       final playerDuration = state.totalAudioDuration;
-      final effectiveDuration = (playerDuration > report.duration && report.duration <= 15.0)
+      final effectiveDuration =
+          (playerDuration > report.duration && report.duration <= 15.0)
           ? playerDuration
           : report.duration;
 
@@ -2476,8 +2552,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final initialOffset = analyzeBpm
           ? mergedReport.firstBeatOffset
           : (state.audioStartOffset > 0.0
-              ? state.audioStartOffset
-              : mergedReport.firstBeatOffset);
+                ? state.audioStartOffset
+                : mergedReport.firstBeatOffset);
 
       state = state.copyWith(
         isAnalyzingAudio: false,
@@ -2622,11 +2698,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void updateAudioKey(int rootMod, String mode) {
     final report = state.audioReport;
-    updateAudioKeyAndBpm(
-      rootMod: rootMod,
-      mode: mode,
-      bpm: report?.bpm ?? 120,
-    );
+    updateAudioKeyAndBpm(rootMod: rootMod, mode: mode, bpm: report?.bpm ?? 120);
   }
 
   void updateAudioBpm(int newBpm) {
@@ -2864,12 +2936,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required String previousMode,
     required bool preferFlats,
   }) => _transposeTimelineChords(
-        chords: chords,
-        semitoneOffset: semitoneOffset,
-        newMode: newMode,
-        previousMode: previousMode,
-        preferFlats: preferFlats,
-      );
+    chords: chords,
+    semitoneOffset: semitoneOffset,
+    newMode: newMode,
+    previousMode: previousMode,
+    preferFlats: preferFlats,
+  );
 
   /// Visibilidad de prueba: delega en [_rebuildMeasuresForKeyChange].
   @visibleForTesting
@@ -2882,14 +2954,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required int semitoneOffset,
     required bool preferFlats,
   }) => _rebuildMeasuresForKeyChange(
-        currentMeasures: currentMeasures,
-        chords: chords,
-        totalBars: totalBars,
-        secondsPerBeat: secondsPerBeat,
-        bpmChanged: bpmChanged,
-        semitoneOffset: semitoneOffset,
-        preferFlats: preferFlats,
-      );
+    currentMeasures: currentMeasures,
+    chords: chords,
+    totalBars: totalBars,
+    secondsPerBeat: secondsPerBeat,
+    bpmChanged: bpmChanged,
+    semitoneOffset: semitoneOffset,
+    preferFlats: preferFlats,
+  );
 
   /// Delegaciones al servicio de dominio: la implementación vive en
   /// `domain/services/grid_metrics_service.dart` (único punto de verdad).
@@ -2903,15 +2975,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     List<DetectedChordSegment> chords = const [],
     double chordProbeBias = 0.0,
     bool isContinue = false,
-  }) =>
-      grid_metrics.buildMeasureRow(
-        barIndex: barIndex,
-        secondsPerBeat: secondsPerBeat,
-        startOffset: startOffset,
-        chords: chords,
-        chordProbeBias: chordProbeBias,
-        isContinue: isContinue,
-      );
+  }) => grid_metrics.buildMeasureRow(
+    barIndex: barIndex,
+    secondsPerBeat: secondsPerBeat,
+    startOffset: startOffset,
+    chords: chords,
+    chordProbeBias: chordProbeBias,
+    isContinue: isContinue,
+  );
 
   /// Visibilidad de prueba: delega en [grid_metrics.formatBeatTime].
   @visibleForTesting
@@ -2960,10 +3031,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     } else if (bpmChanged) {
       newMeasures = List.generate(
         totalBars,
-        (barIdx) => buildMeasureRow(
-          barIndex: barIdx,
-          secondsPerBeat: secondsPerBeat,
-        ),
+        (barIdx) =>
+            buildMeasureRow(barIndex: barIdx, secondsPerBeat: secondsPerBeat),
       );
     } else if (hasLoadedChords && semitoneOffset != 0) {
       newMeasures = currentMeasures.map((m) {
@@ -3060,7 +3129,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final analyzer = _analyzer;
     final syncedOffset = state.effectiveAudioStartOffset;
     final syncedBpm = report.effectiveBpm;
-    if (analyzer is BeatAlignedAudioAnalyzer && syncedBpm > 0 && syncedOffset >= 0.0) {
+    if (analyzer is BeatAlignedAudioAnalyzer &&
+        syncedBpm > 0 &&
+        syncedOffset >= 0.0) {
       final beatChords = analyzer.detectBeatChordsCached(
         bpm: syncedBpm,
         startOffset: syncedOffset,
@@ -3093,7 +3164,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             bool isChange = false;
             if (flatIdx < beatChords.length) {
               final bc = beatChords[flatIdx];
-              if (bc.isChordChange && bc.quality != 'nc' && bc.chordSymbol != 'N.C.') {
+              if (bc.isChordChange &&
+                  bc.quality != 'nc' &&
+                  bc.chordSymbol != 'N.C.') {
                 final candidate = state.notation == NotationMode.alemana
                     ? bc.chordSymbol
                     : (bc.chordName.isNotEmpty ? bc.chordName : bc.chordSymbol);
@@ -3171,8 +3244,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (chords.isEmpty) return;
 
     final report = state.audioReport;
-    final effectiveBpm =
-        (report?.effectiveBpm ?? state.manualMetronomeBpm).clamp(30.0, 300.0);
+    final effectiveBpm = (report?.effectiveBpm ?? state.manualMetronomeBpm)
+        .clamp(30.0, 300.0);
     final secondsPerBeat = 60.0 / effectiveBpm;
     final offset = state.effectiveAudioStartOffset;
 
@@ -3204,7 +3277,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             var cellChord = '';
             if (flatIdx < beatChords.length) {
               final bc = beatChords[flatIdx];
-              if (bc.isChordChange && bc.quality != 'nc' && bc.chordSymbol != 'N.C.' && bc.chordSymbol.isNotEmpty) {
+              if (bc.isChordChange &&
+                  bc.quality != 'nc' &&
+                  bc.chordSymbol != 'N.C.' &&
+                  bc.chordSymbol.isNotEmpty) {
                 if (bc.chordSymbol != prevSym) {
                   cellChord = bc.chordSymbol;
                   prevSym = bc.chordSymbol;
@@ -3269,17 +3345,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return MeasureRow(barNumber: rawRow.barNumber, beats: sparseBeats);
     });
 
-    state = state.copyWith(
-      measures: updatedMeasures,
-      markedBeats: newMarked,
-    );
+    state = state.copyWith(measures: updatedMeasures, markedBeats: newMarked);
   }
 
   /// Genera en memoria la partitura `MusicXML 4.0` (melodía de acordeón + acordes en el beat)
   /// sin abrir diálogo de guardado, lista para renderizar en el visor de partituras.
-  String? generateAudioMelodyMusicXml({
-    required bool vocalSuppression,
-  }) {
+  String? generateAudioMelodyMusicXml({required bool vocalSuppression}) {
     final report = state.audioReport;
     if (report == null) return null;
 
@@ -3375,13 +3446,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final outFileName = '${baseTitle}_$modeSuffix.musicxml';
 
     final xmlContent =
-        precomputedXml ?? generateAudioMelodyMusicXml(vocalSuppression: vocalSuppression);
+        precomputedXml ??
+        generateAudioMelodyMusicXml(vocalSuppression: vocalSuppression);
     if (xmlContent == null) return null;
 
-    await ref.read(fileStorageProvider).saveFile(
-          fileName: outFileName,
-          content: xmlContent,
-        );
+    await ref
+        .read(fileStorageProvider)
+        .saveFile(fileName: outFileName, content: xmlContent);
     return xmlContent;
   }
 
@@ -3395,22 +3466,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');
     final spb = 60.0 / report.effectiveBpm.clamp(30.0, 300.0);
-    final totalBeats = ((report.duration - startOffset).clamp(2.0, 3600.0) / spb).ceil();
+    final totalBeats =
+        ((report.duration - startOffset).clamp(2.0, 3600.0) / spb).ceil();
     final totalBars = ((totalBeats + 3) ~/ 4).clamp(1, 500);
 
     final buf = StringBuffer()
       ..writeln('<?xml version="1.0" encoding="UTF-8" standalone="no"?>')
-      ..writeln('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">')
+      ..writeln(
+        '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">',
+      )
       ..writeln('<score-partwise version="4.0">')
       ..writeln('  <work><work-title>$safeTitle</work-title></work>')
-      ..writeln('  <part-list><score-part id="P1"><part-name>Acordeón (${state.tuning1.name})</part-name></score-part></part-list>')
+      ..writeln(
+        '  <part-list><score-part id="P1"><part-name>Acordeón (${state.tuning1.name})</part-name></score-part></part-list>',
+      )
       ..writeln('  <part id="P1">');
 
     var prevSym = '';
     for (var bar = 0; bar < totalBars; bar++) {
       buf.writeln('    <measure number="${bar + 1}">');
       if (bar == 0) {
-        buf.writeln('      <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>');
+        buf.writeln(
+          '      <attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>',
+        );
       }
       for (var beat = 0; beat < 4; beat++) {
         final t = startOffset + (bar * 4 + beat) * spb + spb * 0.5;
@@ -3418,9 +3496,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         if (ch.isNotEmpty && ch != 'N.C.' && ch != prevSym) {
           prevSym = ch;
           final rootStep = ch[0].toUpperCase();
-          buf.writeln('      <harmony><root><root-step>$rootStep</root-step></root><kind>major</kind></harmony>');
+          buf.writeln(
+            '      <harmony><root><root-step>$rootStep</root-step></root><kind>major</kind></harmony>',
+          );
         }
-        buf.writeln('      <note><rest/><duration>4</duration><voice>1</voice><type>quarter</type></note>');
+        buf.writeln(
+          '      <note><rest/><duration>4</duration><voice>1</voice><type>quarter</type></note>',
+        );
       }
       buf.writeln('    </measure>');
     }
@@ -3432,11 +3514,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   // Controles unificados de Diapasón (1 o 2)
 
   /// Expone el slice de estado por acordeón (A1/A2).
-  AccordionPanelState panelFor(int accordionNumber) => state.panelFor(accordionNumber);
+  AccordionPanelState panelFor(int accordionNumber) =>
+      state.panelFor(accordionNumber);
 
   /// Actualiza el slice de estado de un acordeón (split por panel).
   /// Mantiene compatibilidad con el estado global legacy.
-  void updatePanel(int accordionNumber, AccordionPanelState Function(AccordionPanelState) update) {
+  void updatePanel(
+    int accordionNumber,
+    AccordionPanelState Function(AccordionPanelState) update,
+  ) {
     final current = state.panelFor(accordionNumber);
     state = state.copyWithPanel(update(current));
   }
@@ -3458,7 +3544,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.detectorSelectedButtons.isNotEmpty) {
       _recalculateDetectedChord();
     }
-    if (accordionNumber == 1 && (state.isTransposeA2Active || state.isReplicaA2Active)) {
+    if (accordionNumber == 1 &&
+        (state.isTransposeA2Active || state.isReplicaA2Active)) {
       state = state.copyWith(bellows2: m);
     }
     if (accordionNumber == 1 && state.isSecondVoiceActive) {
@@ -3540,6 +3627,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Teclas `a2_` agregadas por réplica/traslación al presionar en A1.
   final Set<String> _transposedA2Keys = {};
+
   /// Mapa fuente(A1 buttonId) -> tecla A2 resaltada (traslación puede cambiar id).
   final Map<String, String> _transposedA2KeyBySource = {};
 
@@ -3561,16 +3649,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       toggleDetectorButton(buttonId, midiNote);
       return;
     }
-    final key = accordionNumber != null ? 'a${accordionNumber}_$buttonId' : buttonId;
+    final key = accordionNumber != null
+        ? 'a${accordionNumber}_$buttonId'
+        : buttonId;
     final next = Set<String>.from(state.activeButtons)..add(key);
 
-    final nextSecondVoices =
-        Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
+    final nextSecondVoices = Map<String, SecondVoiceResolution>.from(
+      state.activeSecondVoices,
+    );
     SecondVoiceResolution? resolvedSecondVoice;
     TrebleButtonModel? nextLastSecondVoiceBtn;
     BellowsMode? syncedBellows2;
 
-    if ((accordionNumber == null || accordionNumber == 1) && state.isReplicaA2Active) {
+    if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isReplicaA2Active) {
       // Réplica: mismos botones físicos en A2; el sonido depende de la afinación de A2.
       final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
       final dstBtn2 = _findTrebleButton(state.trebleData2, buttonId);
@@ -3580,11 +3672,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       syncedBellows2 = effectiveBellows;
       if (dstBtn2 != null) {
         final a2Key = 'a2_$buttonId';
-        next.add(a2Key); _transposedA2Keys.add(a2Key); _transposedA2KeyBySource[buttonId] = a2Key;
-        final candidateMidi2 = effectiveBellows == BellowsMode.pull ? dstBtn2.pull : dstBtn2.push;
-        if (!state.isMuted2) { _transposedPressedMidis[buttonId] = candidateMidi2; _audioBridge.noteOn(candidateMidi2, velocity: 0.72); }
+        next.add(a2Key);
+        _transposedA2Keys.add(a2Key);
+        _transposedA2KeyBySource[buttonId] = a2Key;
+        final candidateMidi2 = effectiveBellows == BellowsMode.pull
+            ? dstBtn2.pull
+            : dstBtn2.push;
+        if (!state.isMuted2) {
+          _transposedPressedMidis[buttonId] = candidateMidi2;
+          _audioBridge.noteOn(candidateMidi2, velocity: 0.72);
+        }
       }
-    } else if ((accordionNumber == null || accordionNumber == 1) && state.isTransposeA2Active) {
+    } else if ((accordionNumber == null || accordionNumber == 1) &&
+        state.isTransposeA2Active) {
       // Traslación musical: misma nota (pitch class) adaptada a la afinación de A2.
       final srcBtn1 = _findTrebleButton(state.trebleData1, buttonId);
       final effectiveBellows = state.bellows1 == BellowsMode.both
@@ -3592,14 +3692,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           : state.bellows1;
       syncedBellows2 = effectiveBellows;
       final mapped = AccordionNoteMapper.translateNote(
-        sourceMidi: midiNote, sourceButtonId: buttonId,
-        sourceTreble: state.trebleData1, targetTreble: state.trebleData2,
+        sourceMidi: midiNote,
+        sourceButtonId: buttonId,
+        sourceTreble: state.trebleData1,
+        targetTreble: state.trebleData2,
         preferredBellows: effectiveBellows,
       );
       if (mapped != null) {
         final a2Key = 'a2_${mapped.buttonId}';
-        next.add(a2Key); _transposedA2Keys.add(a2Key); _transposedA2KeyBySource[buttonId] = a2Key;
-        if (!state.isMuted2) { final tm = mapped.midi; _transposedPressedMidis[buttonId] = tm; _audioBridge.noteOn(tm, velocity: 0.72); }
+        next.add(a2Key);
+        _transposedA2Keys.add(a2Key);
+        _transposedA2KeyBySource[buttonId] = a2Key;
+        if (!state.isMuted2) {
+          final tm = mapped.midi;
+          _transposedPressedMidis[buttonId] = tm;
+          _audioBridge.noteOn(tm, velocity: 0.72);
+        }
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
@@ -3633,7 +3741,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: next,
       activeSecondVoices: nextSecondVoices,
       lastSecondVoiceButton: nextLastSecondVoiceBtn,
-      bellows2: syncedBellows2 ??
+      bellows2:
+          syncedBellows2 ??
           resolvedSecondVoice?.targetBellows ??
           state.bellows2,
     );
@@ -3653,23 +3762,32 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void releaseButton(String buttonId, int midiNote, {int? accordionNumber}) {
     if (state.detectorMode) return;
-    final key = accordionNumber != null ? 'a${accordionNumber}_$buttonId' : buttonId;
+    final key = accordionNumber != null
+        ? 'a${accordionNumber}_$buttonId'
+        : buttonId;
     final next = Set<String>.from(state.activeButtons)
       ..remove(key)
       ..remove(buttonId);
 
-    final nextSecondVoices =
-        Map<String, SecondVoiceResolution>.from(state.activeSecondVoices);
-    if ((accordionNumber == null || accordionNumber == 1) && (state.isReplicaA2Active || state.isTransposeA2Active)) {
+    final nextSecondVoices = Map<String, SecondVoiceResolution>.from(
+      state.activeSecondVoices,
+    );
+    if ((accordionNumber == null || accordionNumber == 1) &&
+        (state.isReplicaA2Active || state.isTransposeA2Active)) {
       final mappedKey = _transposedA2KeyBySource.remove(buttonId);
       final keyToRemove = mappedKey ?? 'a2_$buttonId';
-      next.remove(keyToRemove); next.remove('a2_$buttonId');
-      _transposedA2Keys.remove(keyToRemove); _transposedA2Keys.remove('a2_$buttonId');
+      next.remove(keyToRemove);
+      next.remove('a2_$buttonId');
+      _transposedA2Keys.remove(keyToRemove);
+      _transposedA2Keys.remove('a2_$buttonId');
       final transposedMidi2 = _transposedPressedMidis.remove(buttonId);
-      if (transposedMidi2 != null) { _audioBridge.noteOff(transposedMidi2); }
+      if (transposedMidi2 != null) {
+        _audioBridge.noteOff(transposedMidi2);
+      }
       if (_transposedPressedMidis.isEmpty) {
         next.removeWhere((k) => _transposedA2Keys.contains(k));
-        _transposedA2Keys.clear(); _transposedA2KeyBySource.clear();
+        _transposedA2Keys.clear();
+        _transposedA2KeyBySource.clear();
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
         state.isSecondVoiceActive) {
@@ -3744,7 +3862,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     } else {
       _beatChordReleaseTimer?.cancel();
     }
-    final previousNotes = List<int>.from(isA2 ? _currentBeatNotes2 : _currentBeatNotes);
+    final previousNotes = List<int>.from(
+      isA2 ? _currentBeatNotes2 : _currentBeatNotes,
+    );
 
     void silencePrevious() {
       for (final n in previousNotes) {
@@ -3760,29 +3880,50 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (barIndex < 0 || barIndex >= state.measures.length) {
       silencePrevious();
       state = isA2
-          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
-          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+          ? state.copyWith(
+              playingChordNotes2: const {},
+              sustainedVisualChord2: '',
+            )
+          : state.copyWith(
+              playingChordNotes: const {},
+              sustainedVisualChord: '',
+            );
       return;
     }
     final row = state.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) {
       silencePrevious();
       state = isA2
-          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
-          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+          ? state.copyWith(
+              playingChordNotes2: const {},
+              sustainedVisualChord2: '',
+            )
+          : state.copyWith(
+              playingChordNotes: const {},
+              sustainedVisualChord: '',
+            );
       return;
     }
 
     if (state.mutedMeasures.contains(barIndex)) {
       silencePrevious();
       state = isA2
-          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '', compasVoicingIndex2: 0)
-          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '', compasVoicingIndex: 0);
+          ? state.copyWith(
+              playingChordNotes2: const {},
+              sustainedVisualChord2: '',
+              compasVoicingIndex2: 0,
+            )
+          : state.copyWith(
+              playingChordNotes: const {},
+              sustainedVisualChord: '',
+              compasVoicingIndex: 0,
+            );
       return;
     }
 
     final beat = row.beats[beatIndex];
-    final isMarkedGate = state.markedBeats.isNotEmpty &&
+    final isMarkedGate =
+        state.markedBeats.isNotEmpty &&
         !state.markedBeats.contains(beatKey(barIndex, beatIndex));
 
     final explicitChord = beat.chord.trim();
@@ -3800,33 +3941,56 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     // Si es un beat vacío de prolongación y ya hay un acorde visualizado, mantener su visualización
     // y sonido sostenido sin volver a disparar audio hasta que aparezca un nuevo acorde.
     if (chord.isEmpty) {
-      final sustained = isA2 ? state.sustainedVisualChord2 : state.sustainedVisualChord;
+      final sustained = isA2
+          ? state.sustainedVisualChord2
+          : state.sustainedVisualChord;
       if (sustained.isNotEmpty) {
         return;
       }
       silencePrevious();
       state = isA2
-          ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '')
-          : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '');
+          ? state.copyWith(
+              playingChordNotes2: const {},
+              sustainedVisualChord2: '',
+            )
+          : state.copyWith(
+              playingChordNotes: const {},
+              sustainedVisualChord: '',
+            );
       return;
     }
 
-      if (chord == 'N.C.') {
-        silencePrevious();
-        state = isA2
-            ? state.copyWith(playingChordNotes2: const {}, sustainedVisualChord2: '', compasVoicingIndex2: 0)
-            : state.copyWith(playingChordNotes: const {}, sustainedVisualChord: '', compasVoicingIndex: 0);
-        return;
-      }
+    if (chord == 'N.C.') {
+      silencePrevious();
+      state = isA2
+          ? state.copyWith(
+              playingChordNotes2: const {},
+              sustainedVisualChord2: '',
+              compasVoicingIndex2: 0,
+            )
+          : state.copyWith(
+              playingChordNotes: const {},
+              sustainedVisualChord: '',
+              compasVoicingIndex: 0,
+            );
+      return;
+    }
 
     if (isMarkedGate && explicitChord.isNotEmpty) {
       return;
     }
 
     final notes = _chordSymbolToMidi(chord);
-    final vol = isA2 ? (state.isMuted2 ? 0.0 : state.volume2) : (state.isMuted1 ? 0.0 : state.volume1);
-    final velocity = (0.65 * state.compasVolume * (vol <= 0 ? 0.0 : vol)).clamp(0.0, 1.0);
-    final sustained = isA2 ? state.sustainedVisualChord2 : state.sustainedVisualChord;
+    final vol = isA2
+        ? (state.isMuted2 ? 0.0 : state.volume2)
+        : (state.isMuted1 ? 0.0 : state.volume1);
+    final velocity = (0.65 * state.compasVolume * (vol <= 0 ? 0.0 : vol)).clamp(
+      0.0,
+      1.0,
+    );
+    final sustained = isA2
+        ? state.sustainedVisualChord2
+        : state.sustainedVisualChord;
     final isNewChord = chord != sustained;
 
     // Cambio de acorde inmediato y preciso (0 ms de retardo)
@@ -4004,7 +4168,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           loopA != null &&
           loopB != null &&
           loopB > loopA + 0.05) {
-        final activePos = fileDrivesCompas ? wrappedAudioTime : wrappedCompasTime;
+        final activePos = fileDrivesCompas
+            ? wrappedAudioTime
+            : wrappedCompasTime;
         if (activePos >= loopB) {
           final clampedA = loopA.clamp(0.0, totalDur);
           if (fileLoaded) {
@@ -4074,14 +4240,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
         }
         // A2: en independencia usa su propia selección; en modos enlazados sigue al compás.
-        final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
-        final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
-        if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+        final a2Bar = state.isIndependentA2Active
+            ? (state.selectedBarIndex2 ?? currentBar)
+            : currentBar;
+        final a2Beat = state.isIndependentA2Active
+            ? (state.selectedBeatIndex2 ?? currentBeat)
+            : currentBeat;
+        if (!state.isMuted2 &&
+            (state.isIndependentA2Active ||
+                state.isA2LinkedToA1 ||
+                state.isDualAudioSynced ||
+                state.showDiapason2)) {
           _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
         }
-        if (state.isMetronomeActive && !AcordeonEngineFFI.instance.isAvailable) {
-          final beatsPerBar =
-              state.measures.isNotEmpty ? state.measures.first.beats.length : 4;
+        if (state.isMetronomeActive &&
+            !AcordeonEngineFFI.instance.isAvailable) {
+          final beatsPerBar = state.measures.isNotEmpty
+              ? state.measures.first.beats.length
+              : 4;
           playMetronomeTick(currentBeat, beatsPerMeasure: beatsPerBar);
         }
       }
@@ -4170,8 +4346,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       transport: state.transport.copyWith(
         loopStartSec: clamped,
         loopEndSec: nextB,
-        isLoopAbEnabled:
-            nextB != null ? state.transport.isLoopAbEnabled : false,
+        isLoopAbEnabled: nextB != null
+            ? state.transport.isLoopAbEnabled
+            : false,
       ),
     );
   }
@@ -4264,15 +4441,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows1: bellows,
       canUndoGrid: _gridHistory.canUndo,
       canRedoGrid: _gridHistory.canRedo,
-      freeChordRoot:
-          shouldSyncConstructor ? chordSelection.root : state.freeChordRoot,
-      freeChordType:
-          shouldSyncConstructor ? chordSelection.type : state.freeChordType,
+      freeChordRoot: shouldSyncConstructor
+          ? chordSelection.root
+          : state.freeChordRoot,
+      freeChordType: shouldSyncConstructor
+          ? chordSelection.type
+          : state.freeChordType,
       freeChordFourth: shouldSyncConstructor
           ? chordSelection.extension
           : state.freeChordFourth,
-      freeChordBass:
-          shouldSyncConstructor ? chordSelection.bass : state.freeChordBass,
+      freeChordBass: shouldSyncConstructor
+          ? chordSelection.bass
+          : state.freeChordBass,
       freeChordScaleHarmonicMode: shouldSyncConstructor
           ? chordSelection.structure
           : state.freeChordScaleHarmonicMode,
@@ -4305,8 +4485,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
 
       if (samples.isNotEmpty) {
-        final sIdx = (startSec * sampleRate).floor().clamp(0, samples.length - 1);
-        final eIdx = (endSec * sampleRate).ceil().clamp(sIdx + 1, samples.length);
+        final sIdx = (startSec * sampleRate).floor().clamp(
+          0,
+          samples.length - 1,
+        );
+        final eIdx = (endSec * sampleRate).ceil().clamp(
+          sIdx + 1,
+          samples.length,
+        );
         final slice = Float32List.sublistView(samples, sIdx, eIdx);
 
         const windowSize = 4096;
@@ -4318,7 +4504,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           final filterbank = chroma.buildFilterbank(windowSize, sampleRate);
           final hann = fft.generateHannWindow(windowSize);
 
-          final totalFrames = math.max(1, (slice.length - windowSize) ~/ hopSize);
+          final totalFrames = math.max(
+            1,
+            (slice.length - windowSize) ~/ hopSize,
+          );
           final rawComb = <List<double>>[];
           final rawBass = <List<double>>[];
           final rawHarm = <List<double>>[];
@@ -4342,7 +4531,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             rawHarm.add(fh);
           }
 
-          final key = state.audioReport?.mainKey ??
+          final key =
+              state.audioReport?.mainKey ??
               KeyDetectionResult(
                 rootMod: state.tuning1.offset % 12,
                 mode: 'major',
@@ -4355,7 +4545,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
               );
 
           localSegments = segmenter
-              .segmentChords(rawComb, rawBass, rawHarm, hopSize, sampleRate, key)
+              .segmentChords(
+                rawComb,
+                rawBass,
+                rawHarm,
+                hopSize,
+                sampleRate,
+                key,
+              )
               .map(
                 (seg) => DetectedChordSegment(
                   startTime: startSec + seg.startTime,
@@ -4403,8 +4600,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         );
         final sym = match.chordSymbol.trim();
         if (sym.isEmpty || sym == 'N.C.') continue;
-        final formatted =
-            ChordCatalog.formatChordForNotation(sym, state.notation);
+        final formatted = ChordCatalog.formatChordForNotation(
+          sym,
+          state.notation,
+        );
         final nextChord = formatted == prevSymbol ? '' : formatted;
         prevSymbol = formatted;
         newBeats[sIdx] = newBeats[sIdx].copyWith(chord: nextChord);
@@ -4425,8 +4624,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (nextMarked.isNotEmpty) {
         for (var bIdx = 0; bIdx < updatedMeasures.length; bIdx++) {
           for (var sIdx = 0; sIdx < 4; sIdx++) {
-            final beatMid =
-                firstOffset + (bIdx * 4 + sIdx) * spb + spb * 0.5;
+            final beatMid = firstOffset + (bIdx * 4 + sIdx) * spb + spb * 0.5;
             if (beatMid < startSec || beatMid > endSec) continue;
             if (updatedMeasures[bIdx].beats[sIdx].chord.trim().isNotEmpty) {
               nextMarked.add(beatKey(bIdx, sIdx));
@@ -4475,8 +4673,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final playerDuration = state.totalAudioDuration;
       final effectiveDuration =
           (playerDuration > report.duration && report.duration <= 15.0)
-              ? playerDuration
-              : report.duration;
+          ? playerDuration
+          : report.duration;
 
       final mergedReport = AudioAnalysisReport(
         duration: effectiveDuration,
@@ -4541,7 +4739,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return const AudioLoadCancelled();
     }
     state = state.copyWith(isAutoChordScanOnLoadEnabled: true);
-    if (_loadedAudioBytes != null && !state.isScanAllActive && !state.isScanningChords) {
+    if (_loadedAudioBytes != null &&
+        !state.isScanAllActive &&
+        !state.isScanningChords) {
       return scanAllChords();
     }
     return const AudioLoadCancelled();
@@ -4572,12 +4772,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.measures.isNotEmpty) {
       saveGridSnapshot();
       final cleared = state.measures
-          .map((row) => MeasureRow(
-                barNumber: row.barNumber,
-                beats: row.beats
-                    .map((b) => b.chord.trim().isEmpty ? b : b.copyWith(chord: ''))
-                    .toList(growable: false),
-              ))
+          .map(
+            (row) => MeasureRow(
+              barNumber: row.barNumber,
+              beats: row.beats
+                  .map(
+                    (b) => b.chord.trim().isEmpty ? b : b.copyWith(chord: ''),
+                  )
+                  .toList(growable: false),
+            ),
+          )
           .toList(growable: false);
       state = state.copyWith(
         measures: cleared,
@@ -4598,12 +4802,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     _persistMeasuresState();
   }
+
   ///
   /// {P}: `report.chords` no vacío.
   /// {Q}: la cuadrícula refleja los acordes del reporte y quedan marcados.
   int applyReportChordsToMeasures(AudioAnalysisReport report) {
-    require('applyReportChordsToMeasures', 'el reporte debe traer acordes',
-        report.chords.isNotEmpty);
+    require(
+      'applyReportChordsToMeasures',
+      'el reporte debe traer acordes',
+      report.chords.isNotEmpty,
+    );
     _lastPlaybackDetectedChord = null;
     applyChordsToMeasures(report.chords);
     return report.chords.length;
@@ -4627,7 +4835,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return report.chords.length;
   }
 
-
   Timer? _standaloneMetronomeTimer;
   int _standaloneBeat = 0;
   double? _lastPlaybackRhythmPosition;
@@ -4643,8 +4850,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (content == null) return null;
 
     final summary = _rhythmImporter.importPatterns(content);
-    final builtInPatterns = state.bassRhythmPatterns
-        .where((pattern) => pattern.id.startsWith('builtin:'));
+    final builtInPatterns = state.bassRhythmPatterns.where(
+      (pattern) => pattern.id.startsWith('builtin:'),
+    );
     state = state.copyWith(
       bassRhythmPatterns: [...builtInPatterns, ...summary.patterns],
       selectedBassRhythmPatternId: summary.patterns.first.id,
@@ -4690,7 +4898,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (bytes.isEmpty) return;
     int detectedBpm = 100;
     try {
-      final report = await ref.read(audioAnalyzerProvider).analyzeAudio(bytes, fileName);
+      final report = await ref
+          .read(audioAnalyzerProvider)
+          .analyzeAudio(bytes, fileName);
       if (report.bpm > 0) {
         detectedBpm = report.bpm;
       }
@@ -4750,8 +4960,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
-
-
   /// Selecciona la hilera melódica objetivo (Externa, Media, Interna) para el patrón de bajos.
   ///
   /// {P}: `target` no nulo.
@@ -4787,8 +4995,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
-
-
   /// Detiene la ejecución del ritmo de bajos sin borrar el patrón elegido.
   void stopBassRhythm() {
     _stopActiveBassNotes();
@@ -4799,8 +5005,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
     _syncStandaloneMetronome();
   }
-
-
 
   /// Alterna la reproducción del patrón indicado: si ya suena, lo detiene;
   /// si no, lo selecciona y arranca el metrónomo de bajos.
@@ -4836,7 +5040,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///      detenido de forma consistente con su estado previo.
   void toggleSelectedBassRhythmPlayback() {
     final selectedId = state.selectedBassRhythmPatternId;
-    final targetId = selectedId ??
+    final targetId =
+        selectedId ??
         (state.bassRhythmPatterns.isNotEmpty
             ? state.bassRhythmPatterns.first.id
             : null);
@@ -4875,10 +5080,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       bassRhythmPatterns: remaining,
       clearSelectedBassRhythmPattern: wasSelected && remaining.isEmpty,
-      selectedBassRhythmPatternId:
-          wasSelected && remaining.isNotEmpty ? remaining.first.id : null,
+      selectedBassRhythmPatternId: wasSelected && remaining.isNotEmpty
+          ? remaining.first.id
+          : null,
       isBassMetronomeActive: wasSelected ? false : state.isBassMetronomeActive,
-      bassRhythmElapsedSeconds: wasSelected ? 0 : state.bassRhythmElapsedSeconds,
+      bassRhythmElapsedSeconds: wasSelected
+          ? 0
+          : state.bassRhythmElapsedSeconds,
     );
     ensure(
       'deleteBassRhythmPattern',
@@ -4917,16 +5125,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
 
-    final updatedList = state.bassRhythmPatterns.map((p) {
-      if (p.id == patternId) {
-        return p.copyWith(
-          name: newName?.trim() ?? p.name,
-          quarterNotesPerMinute: newQuarterNotesPerMinute ?? p.quarterNotesPerMinute,
-          hits: newHits ?? p.hits,
-        );
-      }
-      return p;
-    }).toList(growable: false);
+    final updatedList = state.bassRhythmPatterns
+        .map((p) {
+          if (p.id == patternId) {
+            return p.copyWith(
+              name: newName?.trim() ?? p.name,
+              quarterNotesPerMinute:
+                  newQuarterNotesPerMinute ?? p.quarterNotesPerMinute,
+              hits: newHits ?? p.hits,
+            );
+          }
+          return p;
+        })
+        .toList(growable: false);
 
     state = state.copyWith(bassRhythmPatterns: updatedList);
     _syncStandaloneMetronome();
@@ -4935,7 +5146,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       'updateBassRhythmPattern',
       'el patrón fue actualizado correctamente',
       state.bassRhythmPatterns.firstWhere((p) => p.id == patternId).name ==
-          (newName?.trim() ?? state.bassRhythmPatterns.firstWhere((p) => p.id == patternId).name),
+          (newName?.trim() ??
+              state.bassRhythmPatterns
+                  .firstWhere((p) => p.id == patternId)
+                  .name),
     );
   }
 
@@ -4949,7 +5163,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       'el patrón origen existe en la biblioteca',
       state.bassRhythmPatterns.any((p) => p.id == sourcePatternId),
     );
-    final source = state.bassRhythmPatterns.firstWhere((p) => p.id == sourcePatternId);
+    final source = state.bassRhythmPatterns.firstWhere(
+      (p) => p.id == sourcePatternId,
+    );
     final newId = 'custom:${DateTime.now().millisecondsSinceEpoch}';
     final duplicated = source.copyWith(
       id: newId,
@@ -4978,7 +5194,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final next = !state.isBassBpmSyncedWithCompas;
     state = state.copyWith(
       transport: state.transport.copyWith(isBassBpmSyncedWithCompas: next),
-      bassBpm: next ? (state.audioReport?.bpm ?? 120).toDouble() : state.bassBpm,
+      bassBpm: next
+          ? (state.audioReport?.bpm ?? 120).toDouble()
+          : state.bassBpm,
     );
     _syncStandaloneMetronome();
   }
@@ -5029,10 +5247,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         newQuarterNotesPerMinute: bpm,
       );
     }
-    state = state.copyWith(
-      manualMetronomeBpm: bpm,
-      bassBpm: bpm,
-    );
+    state = state.copyWith(manualMetronomeBpm: bpm, bassBpm: bpm);
     _syncStandaloneMetronome();
     ensure(
       'setManualMetronomeBpm',
@@ -5050,34 +5265,40 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (accordionNumber == 2) {
       state = state.copyWith(
         freeChord2: const FreeChordState(
-          root: -1, type: '', fourth: '', octave: '', mode: 'harmonic', bass: '', scaleHarmonicMode: '', isFixed: false, isBeingEdited: false,
+          root: -1,
+          type: '',
+          fourth: '',
+          octave: '',
+          mode: 'harmonic',
+          bass: '',
+          scaleHarmonicMode: '',
+          isFixed: false,
+          isBeingEdited: false,
         ),
       );
       return;
     }
-    ClearHarmonicSelectionsCommand(
-      ({
-        required freeChordRoot,
-        required freeChordType,
-        required freeChordFourth,
-        required freeChordOctave,
-        required freeChordScaleHarmonicMode,
-        required freeChordBass,
-        required isFreeChordFixed,
-        required isFreeChordBeingEdited,
-      }) {
-        state = state.copyWith(
-          freeChordRoot: freeChordRoot,
-          freeChordType: freeChordType,
-          freeChordFourth: freeChordFourth,
-          freeChordOctave: freeChordOctave,
-          freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
-          freeChordBass: freeChordBass,
-          isFreeChordFixed: isFreeChordFixed,
-          isFreeChordBeingEdited: isFreeChordBeingEdited,
-        );
-      },
-    ).execute();
+    ClearHarmonicSelectionsCommand(({
+      required freeChordRoot,
+      required freeChordType,
+      required freeChordFourth,
+      required freeChordOctave,
+      required freeChordScaleHarmonicMode,
+      required freeChordBass,
+      required isFreeChordFixed,
+      required isFreeChordBeingEdited,
+    }) {
+      state = state.copyWith(
+        freeChordRoot: freeChordRoot,
+        freeChordType: freeChordType,
+        freeChordFourth: freeChordFourth,
+        freeChordOctave: freeChordOctave,
+        freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
+        freeChordBass: freeChordBass,
+        isFreeChordFixed: isFreeChordFixed,
+        isFreeChordBeingEdited: isFreeChordBeingEdited,
+      );
+    }).execute();
   }
 
   void _executeRawClearDiapason({int? accordionNumber}) {
@@ -5085,9 +5306,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _audioBridge.allNotesOff();
     Set<String> nextButtons;
     if (accordionNumber == 1) {
-      nextButtons = state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
+      nextButtons = state.activeButtons
+          .where((k) => k.startsWith('a2_'))
+          .toSet();
     } else if (accordionNumber == 2) {
-      nextButtons = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
+      nextButtons = state.activeButtons
+          .where((k) => !k.startsWith('a2_'))
+          .toSet();
     } else {
       nextButtons = state.isIndependentA2Active
           ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
@@ -5108,8 +5333,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     ExecuteContextualClearCommand(
       origin: ClearActionOrigin.harmonic,
       isClearSynced: state.isClearSynced && !state.isIndependentA2Active,
-      onClearDiapason: () => _executeRawClearDiapason(accordionNumber: accordionNumber),
-      onClearHarmonic: () => _executeRawClearHarmonicSelections(accordionNumber: accordionNumber),
+      onClearDiapason: () =>
+          _executeRawClearDiapason(accordionNumber: accordionNumber),
+      onClearHarmonic: () =>
+          _executeRawClearHarmonicSelections(accordionNumber: accordionNumber),
     ).execute();
   }
 
@@ -5119,8 +5346,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     ExecuteContextualClearCommand(
       origin: ClearActionOrigin.diapason,
       isClearSynced: state.isClearSynced && !state.isIndependentA2Active,
-      onClearDiapason: () => _executeRawClearDiapason(accordionNumber: accordionNumber),
-      onClearHarmonic: () => _executeRawClearHarmonicSelections(accordionNumber: accordionNumber ?? 1),
+      onClearDiapason: () =>
+          _executeRawClearDiapason(accordionNumber: accordionNumber),
+      onClearHarmonic: () => _executeRawClearHarmonicSelections(
+        accordionNumber: accordionNumber ?? 1,
+      ),
     ).execute();
   }
 
@@ -5133,12 +5363,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
-
   void toggleBassMetronome() {
     state = state.copyWith(isBassMetronomeActive: !state.isBassMetronomeActive);
     _syncStandaloneMetronome();
   }
-
 
   /// Inicia la captura de un patrón rítmico tocado sobre la matriz 2×2
   /// (bajos 7, 8, 4 y 5).
@@ -5192,23 +5420,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// {Q}: hay un único `Timer` vivo mientras la captura esté activa.
   void _startBassCaptureClock() {
     _bassCaptureTimer?.cancel();
-    _bassCaptureTimer = Timer.periodic(
-      const Duration(milliseconds: 40),
-      (timer) {
-        final recorder = state.bassRhythmRecorder;
-        if (recorder == null || !recorder.isRecording) {
-          timer.cancel();
-          _bassCaptureTimer = null;
-          return;
-        }
-        // 40 ms ≈ 4 ticks de 10 ms del reloj del recorder.
-        recorder.tick(ticks: 4);
-        state = state.copyWith(
-          bassRhythmRecorder: recorder,
-          bassRhythmElapsedSeconds: recorder.elapsedSeconds,
-        );
-      },
-    );
+    _bassCaptureTimer = Timer.periodic(const Duration(milliseconds: 40), (
+      timer,
+    ) {
+      final recorder = state.bassRhythmRecorder;
+      if (recorder == null || !recorder.isRecording) {
+        timer.cancel();
+        _bassCaptureTimer = null;
+        return;
+      }
+      // 40 ms ≈ 4 ticks de 10 ms del reloj del recorder.
+      recorder.tick(ticks: 4);
+      state = state.copyWith(
+        bassRhythmRecorder: recorder,
+        bassRhythmElapsedSeconds: recorder.elapsedSeconds,
+      );
+    });
   }
 
   void _stopBassCaptureClock() {
@@ -5326,7 +5553,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-
   /// Ajusta el volumen del click del metrónomo [0.0, 1.0].
   void setMetronomeVolume(double vol) {
     state = state.copyWith(metronomeVolume: vol.clamp(0.0, 1.0));
@@ -5378,23 +5604,27 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Retorna los 12 botones del panel de bajos ordenados físicamente por índice (0 a 11):
   /// - Columna Exterior (pares 1, 3, 5): 0 (acorde 1), 1 (bajo 1), 2 (acorde 3), 3 (bajo 3), 4 (acorde 5), 5 (bajo 5)
   /// - Columna Interior (pares 2, 4, 6): 6 (acorde 2), 7 (bajo 2), 8 (acorde 4), 9 (bajo 4), 10 (acorde 6), 11 (bajo 6)
-  static List<BassButtonModel> orderedBassPanelButtons(List<BassButtonModel> bassData) {
-    final funds = bassData.where((b) => b.type == ButtonType.fundamental).toList();
+  static List<BassButtonModel> orderedBassPanelButtons(
+    List<BassButtonModel> bassData,
+  ) {
+    final funds = bassData
+        .where((b) => b.type == ButtonType.fundamental)
+        .toList();
     final chords = bassData.where((b) => b.type == ButtonType.chord).toList();
     if (funds.length < 6 || chords.length < 6) return bassData;
     return [
       chords[0], // 0: Acorde Par 1 (Bb/F)
-      funds[0],  // 1: Bajo Par 1 (Bb/F)
+      funds[0], // 1: Bajo Par 1 (Bb/F)
       chords[2], // 2: Acorde Par 3 (Eb/Bb)
-      funds[2],  // 3: Bajo Par 3 (Eb/Bb)
+      funds[2], // 3: Bajo Par 3 (Eb/Bb)
       chords[4], // 4: Acorde Par 5 (Ab/Eb)
-      funds[4],  // 5: Bajo Par 5 (Ab/Eb)
+      funds[4], // 5: Bajo Par 5 (Ab/Eb)
       chords[1], // 6: Acorde Par 2 (G/C)
-      funds[1],  // 7: Bajo Par 2 (G/C)
+      funds[1], // 7: Bajo Par 2 (G/C)
       chords[3], // 8: Acorde Par 4 (C/F)
-      funds[3],  // 9: Bajo Par 4 (C/F)
+      funds[3], // 9: Bajo Par 4 (C/F)
       chords[5], // 10: Acorde Par 6 (F/Bb)
-      funds[5],  // 11: Bajo Par 6 (F/Bb)
+      funds[5], // 11: Bajo Par 6 (F/Bb)
     ];
   }
 
@@ -5432,7 +5662,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bpm: _standaloneMetronomeBpm,
       durationQuarterBeats: pattern.durationQuarterBeats,
     );
-    final durationMs = clock.noteDurationMs(hit.durationQuarterBeats, isStaccato: hit.isStaccato);
+    final durationMs = clock.noteDurationMs(
+      hit.durationQuarterBeats,
+      isStaccato: hit.isStaccato,
+    );
 
     _bassNoteOffTimer = Timer(Duration(milliseconds: durationMs), () {
       for (final note in notesToPlay) {
@@ -5445,14 +5678,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void _playBassRhythmHitsBetween(
     double previousPosition,
     double currentPosition,
-    BassRhythmPattern pattern,
-    {bool includeStart = false}
-  ) {
+    BassRhythmPattern pattern, {
+    bool includeStart = false,
+  }) {
     if (pattern.durationQuarterBeats <= 0 ||
         currentPosition < previousPosition) {
       return;
     }
-    final firstCycle = (previousPosition / pattern.durationQuarterBeats).floor();
+    final firstCycle = (previousPosition / pattern.durationQuarterBeats)
+        .floor();
     final lastCycle = (currentPosition / pattern.durationQuarterBeats).floor();
     final currentBellows = state.bellows1;
 
@@ -5531,8 +5765,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(
       isAudioMetronomeAutoSync: next,
       isAudioCoupled: next ? true : state.isAudioCoupled,
-      manualMetronomeBpm:
-          next && report != null ? report.effectiveBpm : state.manualMetronomeBpm,
+      manualMetronomeBpm: next && report != null
+          ? report.effectiveBpm
+          : state.manualMetronomeBpm,
     );
     _syncMainMetronome();
   }
@@ -5575,26 +5810,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final intervalMs = (60000.0 / bpm).round().clamp(100, 5000);
-    _mainMetronomeTimer = Timer.periodic(
-      Duration(milliseconds: intervalMs),
-      (timer) {
-        if (!state.isMetronomeActive || state.isPlayingAudio) {
-          timer.cancel();
-          return;
-        }
-        _mainMetronomeBeat = (_mainMetronomeBeat + 1) % beatsPerMeasure;
-        if (state.loadedAudioFileName == null) {
-          state = state.copyWith(
-            selectedBarIndex: 0,
-            selectedBeatIndex: _mainMetronomeBeat,
-            isManualBeatSelection: false,
-          );
-        }
-        if (!AcordeonEngineFFI.instance.isAvailable) {
-          playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
-        }
-      },
-    );
+    _mainMetronomeTimer = Timer.periodic(Duration(milliseconds: intervalMs), (
+      timer,
+    ) {
+      if (!state.isMetronomeActive || state.isPlayingAudio) {
+        timer.cancel();
+        return;
+      }
+      _mainMetronomeBeat = (_mainMetronomeBeat + 1) % beatsPerMeasure;
+      if (state.loadedAudioFileName == null) {
+        state = state.copyWith(
+          selectedBarIndex: 0,
+          selectedBeatIndex: _mainMetronomeBeat,
+          isManualBeatSelection: false,
+        );
+      }
+      if (!AcordeonEngineFFI.instance.isAvailable) {
+        playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+      }
+    });
   }
 
   void _stopMainMetronome() {
@@ -5626,7 +5860,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final pattern = state.selectedBassRhythmPattern;
     final clock = HighPrecisionRhythmClock(
       bpm: bpm,
-      durationQuarterBeats: pattern?.durationQuarterBeats ?? beatsPerMeasure.toDouble(),
+      durationQuarterBeats:
+          pattern?.durationQuarterBeats ?? beatsPerMeasure.toDouble(),
     );
 
     if (pattern != null) {
@@ -5637,47 +5872,41 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     // Muestreo rítmico continuo de alta frecuencia (15 ms) libre de deriva acumulativa (zero clock drift)
     const tickInterval = Duration(milliseconds: 15);
 
-    _standaloneMetronomeTimer = Timer.periodic(
-      tickInterval,
-      (timer) {
-        if ((!state.isMetronomeActive && !state.isBassMetronomeActive) ||
-            state.isPlayingAudio) {
-          timer.cancel();
-          _rhythmStopwatch?.stop();
-          _rhythmStopwatch = null;
-          return;
-        }
+    _standaloneMetronomeTimer = Timer.periodic(tickInterval, (timer) {
+      if ((!state.isMetronomeActive && !state.isBassMetronomeActive) ||
+          state.isPlayingAudio) {
+        timer.cancel();
+        _rhythmStopwatch?.stop();
+        _rhythmStopwatch = null;
+        return;
+      }
 
-        final elapsedMicros = _rhythmStopwatch?.elapsedMicroseconds ?? 0;
-        final elapsedSec = elapsedMicros / 1000000.0;
-        final currentTotalQuarterBeats = clock.totalQuarterBeatsAtMicroseconds(elapsedMicros);
+      final elapsedMicros = _rhythmStopwatch?.elapsedMicroseconds ?? 0;
+      final elapsedSec = elapsedMicros / 1000000.0;
+      final currentTotalQuarterBeats = clock.totalQuarterBeatsAtMicroseconds(
+        elapsedMicros,
+      );
 
-        state = state.copyWith(
-          bassRhythmElapsedSeconds: elapsedSec,
+      state = state.copyWith(bassRhythmElapsedSeconds: elapsedSec);
+
+      final currentPattern = state.selectedBassRhythmPattern;
+      if (currentPattern != null) {
+        _playBassRhythmHitsBetween(
+          lastProcessedQuarterBeats,
+          currentTotalQuarterBeats,
+          currentPattern,
         );
-
-        final currentPattern = state.selectedBassRhythmPattern;
-        if (currentPattern != null) {
-          _playBassRhythmHitsBetween(
-            lastProcessedQuarterBeats,
-            currentTotalQuarterBeats,
-            currentPattern,
-          );
-          lastProcessedQuarterBeats = currentTotalQuarterBeats;
-        } else {
-          final previousBeat = lastProcessedQuarterBeats.floor();
-          final currentBeat = currentTotalQuarterBeats.floor();
-          if (currentBeat > previousBeat) {
-            _standaloneBeat = currentBeat % beatsPerMeasure;
-            playMetronomeTick(
-              _standaloneBeat,
-              beatsPerMeasure: beatsPerMeasure,
-            );
-          }
-          lastProcessedQuarterBeats = currentTotalQuarterBeats;
+        lastProcessedQuarterBeats = currentTotalQuarterBeats;
+      } else {
+        final previousBeat = lastProcessedQuarterBeats.floor();
+        final currentBeat = currentTotalQuarterBeats.floor();
+        if (currentBeat > previousBeat) {
+          _standaloneBeat = currentBeat % beatsPerMeasure;
+          playMetronomeTick(_standaloneBeat, beatsPerMeasure: beatsPerMeasure);
         }
-      },
-    );
+        lastProcessedQuarterBeats = currentTotalQuarterBeats;
+      }
+    });
   }
 
   void _stopStandaloneMetronome() {
@@ -5693,7 +5922,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Marca en vivo el cambio de acorde en el compás y tiempo exacto según el slider de audio.
   /// Aplica el acorde detectado en el archivo de audio tanto a la cuadrícula como a la selección del diapasón.
   /// Se ejecuta al presionar la Barra Espaciadora durante la reproducción (Command Pattern + Hoare Triples).
-  LiveMarkerResult? markLiveChordChange() {
+  LiveMarkerResult? markLiveChordChange({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
     final bpm = state.audioReport?.bpm.toDouble() ?? 120.0;
 
     // 1. Prioridad: Acorde detectado en el archivo de audio para la posición temporal actual
@@ -5717,11 +5947,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     // 2. Acorde del constructor libre
+    final freeChord = state.freeChordFor(accordionNumber);
     final constructorChord = ChordCatalog.symbolFor(
-      root: state.freeChordRoot,
-      type: state.freeChordType,
-      extension: state.freeChordFourth,
-      bass: state.freeChordBass,
+      root: freeChord.root,
+      type: freeChord.type,
+      extension: freeChord.fourth,
+      bass: freeChord.bass,
       latin: state.notation != NotationMode.alemana,
     );
 
@@ -5731,33 +5962,45 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? audioDetectedChord.trim()
         : (constructorChord.isNotEmpty
               ? constructorChord
-              : state.detectedChord?.formattedSymbol(state.notation));
+              : state
+                    .detectedChordFor(accordionNumber)
+                    ?.formattedSymbol(state.notation));
 
     final command = MarkLiveChordChangeCommand(
       currentAudioTime: state.currentAudioTime,
       bpm: bpm,
-      measures: state.measures,
-      markedBeats: state.markedBeats,
+      measures: grid.measures,
+      markedBeats: grid.selection.markedBeats,
       activeChord: activeChord,
       startOffset: state.audioStartOffset,
     );
 
     if (!command.canExecute()) return null;
 
-    _gridHistory.saveSnapshot(
-      measures: state.measures,
-      markedBeats: state.markedBeats,
-      yellowDecisionBeats: state.yellowDecisionBeats,
-    );
+    saveGridSnapshot(accordionNumber: accordionNumber);
 
     final result = command.execute();
 
-    state = state.copyWith(
-      measures: result.updatedMeasures,
-      markedBeats: result.updatedMarkedBeats,
-      selectedBarIndex: result.targetBar,
-      selectedBeatIndex: result.targetBeat,
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: result.updatedMeasures,
+        selection: grid.selection.copyWith(
+          markedBeats: result.updatedMarkedBeats,
+        ),
+      ),
     );
+    if (_gridOwnerFor(accordionNumber) == 2) {
+      state = state.copyWith(
+        selectedBarIndex2: result.targetBar,
+        selectedBeatIndex2: result.targetBeat,
+      );
+    } else {
+      state = state.copyWith(
+        selectedBarIndex: result.targetBar,
+        selectedBeatIndex: result.targetBeat,
+      );
+    }
 
     return result;
   }
@@ -5767,9 +6010,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final secondsPerBar = (60.0 / bpm) * 4.0;
     final maxBar = state.measures.isNotEmpty ? state.measures.length - 1 : 0;
-    final currentBar = state.selectedBarIndex ??
-        ((state.currentAudioTime - state.effectiveAudioStartOffset)
-                    .clamp(0.0, double.infinity) /
+    final currentBar =
+        state.selectedBarIndex ??
+        ((state.currentAudioTime - state.effectiveAudioStartOffset).clamp(
+                  0.0,
+                  double.infinity,
+                ) /
                 secondsPerBar)
             .floor();
     final targetBar = (currentBar - 1).clamp(0, maxBar);
@@ -5788,9 +6034,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final bpm = state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm;
     final secondsPerBar = (60.0 / bpm) * 4.0;
     final maxBar = state.measures.isNotEmpty ? state.measures.length - 1 : 0;
-    final currentBar = state.selectedBarIndex ??
-        ((state.currentAudioTime - state.effectiveAudioStartOffset)
-                    .clamp(0.0, double.infinity) /
+    final currentBar =
+        state.selectedBarIndex ??
+        ((state.currentAudioTime - state.effectiveAudioStartOffset).clamp(
+                  0.0,
+                  double.infinity,
+                ) /
                 secondsPerBar)
             .floor();
     final targetBar = (currentBar + 1).clamp(0, maxBar);
@@ -5969,10 +6218,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   void stopAudio2({bool syncPartner = true}) {
     _audio2Timer?.cancel();
     _audioPlayer2.stop();
-    state = state.copyWith(
-      isPlayingAudio2: false,
-      currentAudioTime2: 0.0,
-    );
+    state = state.copyWith(isPlayingAudio2: false, currentAudioTime2: 0.0);
     if (syncPartner && state.isDualAudioSynced && state.isPlayingAudio) {
       stopAudio(syncPartner: false);
     }
@@ -6032,10 +6278,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (dur > 0 && pos >= dur - 0.08) {
         _audio2Timer?.cancel();
         _audioPlayer2.stop();
-        state = state.copyWith(
-          isPlayingAudio2: false,
-          currentAudioTime2: 0.0,
-        );
+        state = state.copyWith(isPlayingAudio2: false, currentAudioTime2: 0.0);
         return;
       }
       state = state.copyWith(
@@ -6149,10 +6392,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isManualBeatSelection: false,
     );
     if (audition || state.isPlayingAudio) {
-      if (!state.isMuted1) _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
-      final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
-      final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
-      if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+      if (!state.isMuted1) {
+        _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
+      }
+      final a2Bar = state.isIndependentA2Active
+          ? (state.selectedBarIndex2 ?? currentBar)
+          : currentBar;
+      final a2Beat = state.isIndependentA2Active
+          ? (state.selectedBeatIndex2 ?? currentBeat)
+          : currentBeat;
+      if (!state.isMuted2 &&
+          (state.isIndependentA2Active ||
+              state.isA2LinkedToA1 ||
+              state.isDualAudioSynced ||
+              state.showDiapason2)) {
         _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
       }
     }
@@ -6177,10 +6430,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isManualBeatSelection: false,
     );
     if (audition || state.isPlayingAudio) {
-      if (!state.isMuted1) _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
-      final a2Bar = state.isIndependentA2Active ? (state.selectedBarIndex2 ?? currentBar) : currentBar;
-      final a2Beat = state.isIndependentA2Active ? (state.selectedBeatIndex2 ?? currentBeat) : currentBeat;
-      if (!state.isMuted2 && (state.isIndependentA2Active || state.isA2LinkedToA1 || state.isDualAudioSynced || state.showDiapason2)) {
+      if (!state.isMuted1) {
+        _playBeatChord(currentBar, currentBeat, accordionNumber: 1);
+      }
+      final a2Bar = state.isIndependentA2Active
+          ? (state.selectedBarIndex2 ?? currentBar)
+          : currentBar;
+      final a2Beat = state.isIndependentA2Active
+          ? (state.selectedBeatIndex2 ?? currentBeat)
+          : currentBeat;
+      if (!state.isMuted2 &&
+          (state.isIndependentA2Active ||
+              state.isA2LinkedToA1 ||
+              state.isDualAudioSynced ||
+              state.showDiapason2)) {
         _playBeatChord(a2Bar, a2Beat, accordionNumber: 2);
       }
     }
@@ -6431,34 +6694,51 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         : const <String>{};
 
     if (accordionNumber == 2) {
-      final isPreparing2 = state.freeChord2.isBeingEdited && state.freeChord2.root >= 0;
-      final nextA2Active = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
+      final isPreparing2 =
+          state.freeChord2.isBeingEdited && state.freeChord2.root >= 0;
+      final nextA2Active = state.activeButtons
+          .where((k) => !k.startsWith('a2_'))
+          .toSet();
       state = state.copyWith(
         // En independencia A2 tiene selección propia; en modos enlazados mantenemos legacy A1.
-        selectedBarIndex: state.isIndependentA2Active ? state.selectedBarIndex : barIdx,
-        selectedBeatIndex: state.isIndependentA2Active ? state.selectedBeatIndex : beatIdx,
-        isManualBeatSelection: state.isIndependentA2Active ? state.isManualBeatSelection : true,
+        selectedBarIndex: state.isIndependentA2Active
+            ? state.selectedBarIndex
+            : barIdx,
+        selectedBeatIndex: state.isIndependentA2Active
+            ? state.selectedBeatIndex
+            : beatIdx,
+        isManualBeatSelection: state.isIndependentA2Active
+            ? state.isManualBeatSelection
+            : true,
         selectedBarIndex2: barIdx,
         selectedBeatIndex2: beatIdx,
         isManualBeatSelection2: true,
         bellows2: nextBellows,
-        activeButtons: state.isIndependentA2Active ? nextA2Active : nextActiveButtons,
+        activeButtons: state.isIndependentA2Active
+            ? nextA2Active
+            : nextActiveButtons,
         playingChordNotes2: const {},
         sustainedVisualChord2: '',
-        playingChordNotes: state.isIndependentA2Active ? state.playingChordNotes : const {},
-        sustainedVisualChord: state.isIndependentA2Active ? state.sustainedVisualChord : '',
-        freeChord2: isPreparing2 ? state.freeChord2 : state.freeChord2.copyWith(
-          root: chordSelection?.root ?? -1,
-          type: chordSelection?.type ?? '',
-          fourth: chordSelection?.extension ?? '',
-          octave: chordSelection == null ? '' : 'all',
-          mode: chordSelection == null ? 'harmonic' : 'harmonic',
-          bellows: BellowsMode.both,
-          bass: chordSelection?.bass ?? '',
-          scaleHarmonicMode: chordSelection?.structure ?? '',
-          isFixed: false,
-          isBeingEdited: false,
-        ),
+        playingChordNotes: state.isIndependentA2Active
+            ? state.playingChordNotes
+            : const {},
+        sustainedVisualChord: state.isIndependentA2Active
+            ? state.sustainedVisualChord
+            : '',
+        freeChord2: isPreparing2
+            ? state.freeChord2
+            : state.freeChord2.copyWith(
+                root: chordSelection?.root ?? -1,
+                type: chordSelection?.type ?? '',
+                fourth: chordSelection?.extension ?? '',
+                octave: chordSelection == null ? '' : 'all',
+                mode: chordSelection == null ? 'harmonic' : 'harmonic',
+                bellows: BellowsMode.both,
+                bass: chordSelection?.bass ?? '',
+                scaleHarmonicMode: chordSelection?.structure ?? '',
+                isFixed: false,
+                isBeingEdited: false,
+              ),
       );
       return;
     }
@@ -6526,14 +6806,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Clave plana de un tiempo. La cuadrícula usa 4 tiempos por compás.
   static int beatKey(int barIndex, int beatIndex) => barIndex * 4 + beatIndex;
 
-  bool isBeatMarked(
-    int barIndex,
-    int beatIndex, {
-    int accordionNumber = 1,
-  }) => state.compasGridFor(accordionNumber)
-      .selection
-      .markedBeats
-      .contains(beatKey(barIndex, beatIndex));
+  bool isBeatMarked(int barIndex, int beatIndex, {int accordionNumber = 1}) =>
+      state
+          .compasGridFor(accordionNumber)
+          .selection
+          .markedBeats
+          .contains(beatKey(barIndex, beatIndex));
 
   /// Marca o desmarca los 4 tiempos de un compás con el checkbox a la izquierda
   /// del número del compás. Si los 4 tiempos están marcados, los desmarca;
@@ -6551,9 +6829,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     _replaceGrid(
       accordionNumber,
-      grid.copyWith(
-        selection: grid.selection.copyWith(markedBeats: next),
-      ),
+      grid.copyWith(selection: grid.selection.copyWith(markedBeats: next)),
     );
   }
 
@@ -6561,9 +6837,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   bool isMeasureMarked(int barIndex, {int accordionNumber = 1}) {
     final grid = state.compasGridFor(accordionNumber);
     if (barIndex < 0 || barIndex >= grid.measures.length) return false;
-    return measureKeysOf(barIndex).every(
-      grid.selection.markedBeats.contains,
-    );
+    return measureKeysOf(barIndex).every(grid.selection.markedBeats.contains);
   }
 
   /// Claves planas de los 4 tiempos del compás [barIndex].
@@ -6574,20 +6848,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Marca o desmarca un tiempo individual. Los tiempos marcados reciben el
   /// acorde del Constructor de forma simultánea y son los únicos que se
   /// ejecutan durante la reproducción.
-  void toggleBeatMark(
-    int barIndex,
-    int beatIndex, {
-    int accordionNumber = 1,
-  }) {
+  void toggleBeatMark(int barIndex, int beatIndex, {int accordionNumber = 1}) {
     final grid = state.compasGridFor(accordionNumber);
     final key = beatKey(barIndex, beatIndex);
     final next = Set<int>.from(grid.selection.markedBeats);
     if (!next.remove(key)) next.add(key);
     _replaceGrid(
       accordionNumber,
-      grid.copyWith(
-        selection: grid.selection.copyWith(markedBeats: next),
-      ),
+      grid.copyWith(selection: grid.selection.copyWith(markedBeats: next)),
     );
   }
 
@@ -6615,10 +6883,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     ];
     _replaceGrid(
       accordionNumber,
-      grid.copyWith(
-        measures: cleared,
-        selection: grid.selection.clear(),
-      ),
+      grid.copyWith(measures: cleared, selection: grid.selection.clear()),
     );
     state = accordionNumber == 2 && state.isIndependentA2Active
         ? state.copyWith(
@@ -6643,7 +6908,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - Al desactivar: restaura los compases previos a la optimización.
   /// Retorna `(isNowActive, affectedCount, scopedToSelection)`.
   ({bool isActive, int count, bool scopedToSelection})
-      toggleOptimizeRedundantChords() {
+  toggleOptimizeRedundantChords() {
     if (state.isOptimizeChordsActive) {
       final backup = _preOptimizeMeasuresBackup;
       final markedBackup = _preOptimizeMarkedBackup;
@@ -6664,7 +6929,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return (isActive: false, count: 0, scopedToSelection: false);
     }
 
-    final scoped = state.multiBeatAssignmentTargets.isNotEmpty ||
+    final scoped =
+        state.multiBeatAssignmentTargets.isNotEmpty ||
         state.markedBeats.isNotEmpty;
     _preOptimizeMeasuresBackup = state.measures
         .map(
@@ -6689,14 +6955,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   int optimizeRedundantChords() {
     if (state.measures.isEmpty) return 0;
 
-    final selectedScope = state.isMultiBeatAssignmentMode &&
+    final selectedScope =
+        state.isMultiBeatAssignmentMode &&
             state.multiBeatAssignmentTargets.isNotEmpty
         ? state.multiBeatAssignmentTargets
         : (state.markedBeats.isNotEmpty
-            ? state.markedBeats
-            : (state.multiBeatAssignmentTargets.isNotEmpty
-                ? state.multiBeatAssignmentTargets
-                : null));
+              ? state.markedBeats
+              : (state.multiBeatAssignmentTargets.isNotEmpty
+                    ? state.multiBeatAssignmentTargets
+                    : null));
 
     var removedCount = 0;
     var lastCanonical = '';
@@ -6741,7 +7008,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           newBeats.add(beat);
         }
       }
-      updatedMeasures.add(MeasureRow(barNumber: row.barNumber, beats: newBeats));
+      updatedMeasures.add(
+        MeasureRow(barNumber: row.barNumber, beats: newBeats),
+      );
     }
 
     if (removedCount > 0) {
@@ -6834,59 +7103,85 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Activa el modo de selección de destinos desde las cajas de texto.
   /// Al salir del modo, limpia los destinos sin modificar los checkbox.
-  void toggleMultiBeatAssignmentMode() {
+  void toggleMultiBeatAssignmentMode({int accordionNumber = 1}) {
     final enabling = !state.isMultiBeatAssignmentMode;
-    state = state.copyWith(
-      isMultiBeatAssignmentMode: enabling,
-      multiBeatAssignmentTargets: const {},
-      markedBeats: enabling ? const {} : state.markedBeats,
+    final grid = state.compasGridFor(accordionNumber);
+    state = state.copyWith(isMultiBeatAssignmentMode: enabling);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        selection: grid.selection.copyWith(
+          targetBeats: const {},
+          markedBeats: enabling ? const {} : grid.selection.markedBeats,
+        ),
+      ),
     );
   }
 
   /// Alterna una caja como destino de asignación masiva.
-  void toggleMultiBeatAssignmentTarget(int barIndex, int beatIndex) {
+  void toggleMultiBeatAssignmentTarget(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) {
+    final grid = state.compasGridFor(accordionNumber);
     if (!state.isMultiBeatAssignmentMode ||
         barIndex < 0 ||
-        barIndex >= state.measures.length ||
+        barIndex >= grid.measures.length ||
         beatIndex < 0 ||
-        beatIndex >= state.measures[barIndex].beats.length) {
+        beatIndex >= grid.measures[barIndex].beats.length) {
       return;
     }
 
-    final targets = Set<int>.from(state.multiBeatAssignmentTargets);
+    final targets = Set<int>.from(grid.selection.targetBeats);
     final key = beatKey(barIndex, beatIndex);
     if (!targets.add(key)) targets.remove(key);
-    state = state.copyWith(multiBeatAssignmentTargets: targets);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(selection: grid.selection.copyWith(targetBeats: targets)),
+    );
   }
 
   /// Marca o desmarca todos los tiempos de la cuadrícula. Si todos los
   /// checkboxes están marcados, los desmarca; si no, los marca a todos.
-  void toggleAllBeatMarks() {
-    final total = state.measures.length * 4;
+  void toggleAllBeatMarks({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    final total = grid.measures.length * 4;
     if (state.isMultiBeatAssignmentMode) {
       final allSelected =
-          total > 0 && state.multiBeatAssignmentTargets.length >= total;
-      state = state.copyWith(
-        markedBeats: const {},
-        multiBeatAssignmentTargets: allSelected
-            ? const {}
-            : {for (var i = 0; i < total; i++) i},
+          total > 0 && grid.selection.targetBeats.length >= total;
+      _replaceGrid(
+        accordionNumber,
+        grid.copyWith(
+          selection: grid.selection.copyWith(
+            markedBeats: const {},
+            targetBeats: allSelected
+                ? const {}
+                : {for (var i = 0; i < total; i++) i},
+          ),
+        ),
       );
       return;
     }
-    final allMarked = total > 0 &&
-        (state.markedBeats.length >= total ||
-            state.multiBeatAssignmentTargets.length >= total);
+    final allMarked =
+        total > 0 &&
+        (grid.selection.markedBeats.length >= total ||
+            grid.selection.targetBeats.length >= total);
     if (allMarked) {
-      state = state.copyWith(
-        markedBeats: const {},
-        multiBeatAssignmentTargets: const {},
+      _replaceGrid(
+        accordionNumber,
+        grid.copyWith(selection: grid.selection.clear()),
       );
     } else {
       final allKeys = {for (var i = 0; i < total; i++) i};
-      state = state.copyWith(
-        markedBeats: allKeys,
-        multiBeatAssignmentTargets: allKeys,
+      _replaceGrid(
+        accordionNumber,
+        grid.copyWith(
+          selection: grid.selection.copyWith(
+            markedBeats: allKeys,
+            targetBeats: allKeys,
+          ),
+        ),
       );
     }
   }
@@ -6901,32 +7196,45 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ///   marcadas directamente (tanto checkboxes como cajas seleccionadas)
   ///   {Q: chord vacía solo para k in targets; el resto permanece intacto}.
   /// Devuelve la cantidad de acordes borrados (0 si no hay nada que borrar).
-  int deleteGridChords({required bool deleteAll}) {
-    saveGridSnapshot();
+  int deleteGridChords({required bool deleteAll, int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    final markedBeats = grid.selection.markedBeats;
+    final targetBeats = grid.selection.targetBeats;
+    saveGridSnapshot(accordionNumber: accordionNumber);
     final targets = deleteAll
         ? {
             // Casilla masiva activa: targets = todas las posiciones válidas,
             // más cualquier marca residual fuera de rango (la desmarca igual).
-            for (var i = 0; i < state.measures.length * 4; i++) i,
-            ...state.markedBeats,
-            ...state.multiBeatAssignmentTargets,
+            for (var i = 0; i < grid.measures.length * 4; i++) i,
+            ...markedBeats,
+            ...targetBeats,
           }
-        : (state.isMultiBeatAssignmentMode &&
-                  state.multiBeatAssignmentTargets.isNotEmpty
-              ? Set<int>.from(state.multiBeatAssignmentTargets)
-              : {
-                  ...state.markedBeats,
-                  ...state.multiBeatAssignmentTargets,
-                });
-    final deleted = _deleteGridChordsAt(targets);
+        : (state.isMultiBeatAssignmentMode && targetBeats.isNotEmpty
+              ? Set<int>.from(targetBeats)
+              : {...markedBeats, ...targetBeats});
+    final deleted = _deleteGridChordsAt(
+      targets,
+      accordionNumber: accordionNumber,
+    );
+    final updatedGrid = state.compasGridFor(accordionNumber);
+    _replaceGrid(
+      accordionNumber,
+      updatedGrid.copyWith(
+        selection: updatedGrid.selection.copyWith(
+          markedBeats: deleteAll || !state.isMultiBeatAssignmentMode
+              ? const {}
+              : updatedGrid.selection.markedBeats,
+          targetBeats: const {},
+        ),
+      ),
+    );
+    final owner = _gridOwnerFor(accordionNumber);
     state = state.copyWith(
-      markedBeats: deleteAll
-          ? const {}
-          : (state.isMultiBeatAssignmentMode ? state.markedBeats : const {}),
-      multiBeatAssignmentTargets: const {},
       isMultiBeatAssignmentMode: false,
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
+      canUndoGrid: owner == 1 ? _gridHistory.canUndo : state.canUndoGrid,
+      canRedoGrid: owner == 1 ? _gridHistory.canRedo : state.canRedoGrid,
+      canUndoGrid2: owner == 2 ? _gridHistory2.canUndo : state.canUndoGrid2,
+      canRedoGrid2: owner == 2 ? _gridHistory2.canRedo : state.canRedoGrid2,
     );
     if (deleteAll && state.isClearSynced) {
       clearDiapason();
@@ -6936,10 +7244,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Atajo para el borrado total (retrocompatible con código y pruebas existentes).
-  int deleteAllGridChords() => deleteGridChords(deleteAll: true);
+  int deleteAllGridChords({int accordionNumber = 1}) =>
+      deleteGridChords(deleteAll: true, accordionNumber: accordionNumber);
 
   /// Borra los acordes únicamente de las casillas actualmente marcadas.
-  int deleteMarkedGridChords() => deleteGridChords(deleteAll: false);
+  int deleteMarkedGridChords({int accordionNumber = 1}) =>
+      deleteGridChords(deleteAll: false, accordionNumber: accordionNumber);
 
   /// Resetea el cuadro de texto del compás en [barIndex] y [beatIndex] a cadena vacía `''`
   /// para que no se ejecute ningún acorde en dicho pulso (silencio musical).
@@ -6949,14 +7259,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - Comando {C}: Snapshot Memento en `_gridHistory`, ejecución de `DeleteGridChordsCommand` con clave objetivo.
   /// - Poscondición {Q}: `measures[barIndex].beats[beatIndex].chord == ''`, celda desmarcada, `canUndoGrid == true`.
   /// - Invariante {I}: Todos los demás pulsos de la cuadrícula conservan intactos sus acordes, fuelles y tiempos.
-  bool resetMeasureBeatChord(int barIndex, int beatIndex) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return false;
-    final row = state.measures[barIndex];
+  bool resetMeasureBeatChord(
+    int barIndex,
+    int beatIndex, {
+    int accordionNumber = 1,
+  }) {
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return false;
+    final row = grid.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) return false;
 
-    saveGridSnapshot();
+    saveGridSnapshot(accordionNumber: accordionNumber);
     final key = barIndex * 4 + beatIndex;
-    _deleteGridChordsAt({key});
+    _deleteGridChordsAt({key}, accordionNumber: accordionNumber);
     return true;
   }
 
@@ -6964,10 +7279,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// para asegurar que no se ejecute ningún acorde en ese tiempo musical.
   /// Retorna `true` si la posición era válida y fue reseteada con éxito.
   bool resetSelectedBeatChord({int accordionNumber = 1}) {
-    final bar = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
-    final beat = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
+    final bar = state.selectedBarIndexFor(accordionNumber);
+    final beat = state.selectedBeatIndexFor(accordionNumber);
     if (bar == null || beat == null) return false;
-    return resetMeasureBeatChord(bar, beat);
+    return resetMeasureBeatChord(bar, beat, accordionNumber: accordionNumber);
   }
 
   /// Acción unificada de borrado y reseteo (SOLID / Command Pattern):
@@ -6975,20 +7290,28 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - Si no hay casillas marcadas pero hay un cuadro de texto activo: lo resetea a silencio (`''`).
   /// Retorna la cantidad de acordes eliminados o reseteados.
   int deleteOrResetGridChords({int accordionNumber = 1}) {
-    final hasMarks = state.markedBeats.isNotEmpty || state.multiBeatAssignmentTargets.isNotEmpty;
+    final grid = state.compasGridFor(accordionNumber);
+    final hasMarks =
+        grid.selection.markedBeats.isNotEmpty ||
+        grid.selection.targetBeats.isNotEmpty;
     if (hasMarks) {
-      final totalBeats = state.measures.length * 4;
-      final allMarked = totalBeats > 0 && state.markedBeats.length >= totalBeats;
-      return deleteGridChords(deleteAll: allMarked);
+      final totalBeats = grid.measures.length * 4;
+      final allMarked =
+          totalBeats > 0 && grid.selection.markedBeats.length >= totalBeats;
+      return deleteGridChords(
+        deleteAll: allMarked,
+        accordionNumber: accordionNumber,
+      );
     }
-    final bar = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
-    final beat = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
+    final bar = state.selectedBarIndexFor(accordionNumber);
+    final beat = state.selectedBeatIndexFor(accordionNumber);
     if (bar != null && beat != null) {
-      final hadChord = bar >= 0 &&
-          bar < state.measures.length &&
+      final hadChord =
+          bar >= 0 &&
+          bar < grid.measures.length &&
           beat >= 0 &&
-          beat < state.measures[bar].beats.length &&
-          state.measures[bar].beats[beat].chord.isNotEmpty;
+          beat < grid.measures[bar].beats.length &&
+          grid.measures[bar].beats[beat].chord.isNotEmpty;
       final ok = resetSelectedBeatChord(accordionNumber: accordionNumber);
       return (ok && hadChord) ? 1 : 0;
     }
@@ -6997,21 +7320,32 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Núcleo atómico de borrado: crea, verifica {P}, ejecuta {C} y publica
   /// {Q} del comando sin conocer la estrategia de selección de las claves.
-  int _deleteGridChordsAt(Set<int> targetKeys) {
+  int _deleteGridChordsAt(Set<int> targetKeys, {int accordionNumber = 1}) {
     if (targetKeys.isEmpty) return 0;
+    final grid = state.compasGridFor(accordionNumber);
     final command = DeleteGridChordsCommand(
-      currentMeasures: state.measures,
-      currentMarkedBeats: state.markedBeats,
+      currentMeasures: grid.measures,
+      currentMarkedBeats: grid.selection.markedBeats,
       targetKeys: targetKeys,
     );
     if (!command.canExecute()) return 0;
     final result = command.execute();
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: result.updatedMeasures,
+        selection: grid.selection.copyWith(
+          markedBeats: result.updatedMarkedBeats,
+          targetBeats: const {},
+        ),
+      ),
+    );
+    final owner = _gridOwnerFor(accordionNumber);
     state = state.copyWith(
-      measures: result.updatedMeasures,
-      markedBeats: result.updatedMarkedBeats,
-      multiBeatAssignmentTargets: const {},
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
+      canUndoGrid: owner == 1 ? _gridHistory.canUndo : state.canUndoGrid,
+      canRedoGrid: owner == 1 ? _gridHistory.canRedo : state.canRedoGrid,
+      canUndoGrid2: owner == 2 ? _gridHistory2.canUndo : state.canUndoGrid2,
+      canRedoGrid2: owner == 2 ? _gridHistory2.canRedo : state.canRedoGrid2,
     );
     return result.deletedCount;
   }
@@ -7171,12 +7505,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required int beatIndex,
     required double startTime,
     required double endTime,
+    int accordionNumber = 1,
   }) {
+    final grid = state.compasGridFor(accordionNumber);
     require(
       'updateMeasureBeatTiming',
       'índice de compás y tiempo dentro de rango',
-      barIndex >= 0 && barIndex < state.measures.length &&
-          beatIndex >= 0 && beatIndex < state.measures[barIndex].beats.length,
+      barIndex >= 0 &&
+          barIndex < grid.measures.length &&
+          beatIndex >= 0 &&
+          beatIndex < grid.measures[barIndex].beats.length,
     );
     require(
       'updateMeasureBeatTiming',
@@ -7184,7 +7522,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       startTime >= 0.0 && startTime <= endTime,
     );
 
-    final row = state.measures[barIndex];
+    final row = grid.measures[barIndex];
     final updatedBeats = List<MeasureBeat>.from(row.beats);
     final minSecStr = _formatTimeSeconds(startTime);
 
@@ -7194,19 +7532,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       endTime: endTime,
     );
 
-    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    final updatedMeasures = List<MeasureRow>.from(grid.measures);
     updatedMeasures[barIndex] = MeasureRow(
       barNumber: row.barNumber,
       beats: updatedBeats,
     );
 
-    state = state.copyWith(measures: updatedMeasures);
+    _replaceGrid(accordionNumber, grid.copyWith(measures: updatedMeasures));
 
     ensure(
       'updateMeasureBeatTiming',
       'el cuadro del compás refleja el tiempo actualizado',
-      state.measures[barIndex].beats[beatIndex].startTime == startTime &&
-          state.measures[barIndex].beats[beatIndex].endTime == endTime,
+      state
+                  .compasGridFor(accordionNumber)
+                  .measures[barIndex]
+                  .beats[beatIndex]
+                  .startTime ==
+              startTime &&
+          state
+                  .compasGridFor(accordionNumber)
+                  .measures[barIndex]
+                  .beats[beatIndex]
+                  .endTime ==
+              endTime,
     );
   }
 
@@ -7219,7 +7567,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Alterna el modo de propagación de fuelle en cascada para todos los acordes idénticos.
   void toggleCascadeBellows() {
-    state = state.copyWith(isCascadeBellowsActive: !state.isCascadeBellowsActive);
+    state = state.copyWith(
+      isCascadeBellowsActive: !state.isCascadeBellowsActive,
+    );
   }
 
   /// Define el fuelle (Abre o Cierra) para un tiempo del compás.
@@ -7231,9 +7581,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int beatIndex,
     BellowsMode bellows, {
     bool? cascadeToSameChord,
+    int accordionNumber = 1,
   }) {
-    if (barIndex < 0 || barIndex >= state.measures.length) return;
-    final row = state.measures[barIndex];
+    final grid = state.compasGridFor(accordionNumber);
+    if (barIndex < 0 || barIndex >= grid.measures.length) return;
+    final row = grid.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) return;
 
     final targetBeat = row.beats[beatIndex];
@@ -7244,23 +7596,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? BellowsMode.both
         : bellows;
 
-    saveGridSnapshot();
+    saveGridSnapshot(accordionNumber: accordionNumber);
 
     List<MeasureRow> updatedMeasures;
     final key = beatKey(barIndex, beatIndex);
 
     if (shouldCascade) {
       final cmd = CascadeChordBellowsCommand(
-        measures: state.measures,
+        measures: grid.measures,
         targetBarIndex: barIndex,
         targetBeatIndex: beatIndex,
         newBellows: newBellows,
         cascade: true,
       );
       updatedMeasures = cmd.execute();
-    } else if (state.markedBeats.contains(key)) {
-      updatedMeasures = List<MeasureRow>.from(state.measures);
-      for (final markedKey in state.markedBeats) {
+    } else if (grid.selection.markedBeats.contains(key)) {
+      updatedMeasures = List<MeasureRow>.from(grid.measures);
+      for (final markedKey in grid.selection.markedBeats) {
         final bIdx = markedKey ~/ 4;
         final tIdx = markedKey % 4;
         if (bIdx >= 0 && bIdx < updatedMeasures.length) {
@@ -7278,7 +7630,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         }
       }
     } else {
-      updatedMeasures = List<MeasureRow>.from(state.measures);
+      updatedMeasures = List<MeasureRow>.from(grid.measures);
       final beats = List<MeasureBeat>.from(row.beats);
       beats[beatIndex] = targetBeat.copyWith(bellows: newBellows);
       updatedMeasures[barIndex] = MeasureRow(
@@ -7287,29 +7639,47 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       );
     }
 
-    final remainingYellow = Set<int>.from(state.yellowDecisionBeats);
+    final remainingYellow = Set<int>.from(grid.yellowDecisionBeats);
     if (shouldCascade) {
       final targetNormalized = targetBeat.chord.trim().toLowerCase();
       for (var b = 0; b < updatedMeasures.length; b++) {
         for (var t = 0; t < updatedMeasures[b].beats.length; t++) {
-          if (updatedMeasures[b].beats[t].chord.trim().toLowerCase() == targetNormalized) {
+          if (updatedMeasures[b].beats[t].chord.trim().toLowerCase() ==
+              targetNormalized) {
             remainingYellow.remove(beatKey(b, t));
           }
         }
       }
-    } else if (state.markedBeats.contains(key)) {
-      remainingYellow.removeAll(state.markedBeats);
+    } else if (grid.selection.markedBeats.contains(key)) {
+      remainingYellow.removeAll(grid.selection.markedBeats);
     } else {
       remainingYellow.remove(key);
     }
 
-    state = state.copyWith(
-      measures: updatedMeasures,
-      selectedBarIndex: barIndex,
-      selectedBeatIndex: beatIndex,
-      bellows1: newBellows,
-      yellowDecisionBeats: remainingYellow,
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: updatedMeasures,
+        yellowDecisionBeats: remainingYellow,
+      ),
     );
+    if (_gridOwnerFor(accordionNumber) == 2) {
+      state = state.copyWith(
+        selectedBarIndex2: barIndex,
+        selectedBeatIndex2: beatIndex,
+        bellows2: newBellows,
+        canUndoGrid2: _gridHistory2.canUndo,
+        canRedoGrid2: _gridHistory2.canRedo,
+      );
+    } else {
+      state = state.copyWith(
+        selectedBarIndex: barIndex,
+        selectedBeatIndex: beatIndex,
+        bellows1: newBellows,
+        canUndoGrid: _gridHistory.canUndo,
+        canRedoGrid: _gridHistory.canRedo,
+      );
+    }
   }
 
   /// Analiza los acordes en la cuadrícula de compases según el diapasón del acordeón especificado.
@@ -7381,6 +7751,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   int selectCompleteChordsBeats(int accordionNumber) {
     final isPrimary = accordionNumber == 1;
     final treble = isPrimary ? state.trebleData1 : state.trebleData2;
+    final grid = state.compasGridFor(accordionNumber);
 
     final pullPcs = <int>{};
     final pushPcs = <int>{};
@@ -7392,7 +7763,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final completeKeys = <int>{};
-    for (final measure in state.measures) {
+    for (final measure in grid.measures) {
       for (final beat in measure.beats) {
         final chord = beat.chord.trim();
         if (chord.isEmpty) continue;
@@ -7406,7 +7777,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
-    state = state.copyWith(markedBeats: completeKeys);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        selection: grid.selection.copyWith(markedBeats: completeKeys),
+      ),
+    );
     return completeKeys.length;
   }
 
@@ -7415,6 +7791,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   int markYellowDecisionBeats(int accordionNumber) {
     final isPrimary = accordionNumber == 1;
     final treble = isPrimary ? state.trebleData1 : state.trebleData2;
+    final grid = state.compasGridFor(accordionNumber);
 
     final pullPcs = <int>{};
     final pushPcs = <int>{};
@@ -7426,7 +7803,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final yellowKeys = <int>{};
-    for (final measure in state.measures) {
+    for (final measure in grid.measures) {
       for (final beat in measure.beats) {
         final chord = beat.chord.trim();
         if (chord.isEmpty) continue;
@@ -7440,39 +7817,57 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
-    state = state.copyWith(yellowDecisionBeats: yellowKeys);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(yellowDecisionBeats: yellowKeys),
+    );
     return yellowKeys.length;
   }
 
   /// Aplica la decisión de fuelle (Abre o Cierra) a todos los acordes resaltados en amarillo
   /// y limpia el resaltado de decisión (Command Pattern + Memento).
-  int applyYellowDecision(BellowsMode mode, [Set<int>? specificKeys]) {
-    final targets = specificKeys ?? state.yellowDecisionBeats;
+  int applyYellowDecision(BellowsMode mode, [Set<int>? specificKeys]) =>
+      _applyYellowDecision(mode, specificKeys, 1);
+
+  int applyYellowDecisionFor(
+    BellowsMode mode, {
+    required int accordionNumber,
+    Set<int>? specificKeys,
+  }) => _applyYellowDecision(mode, specificKeys, accordionNumber);
+
+  int _applyYellowDecision(
+    BellowsMode mode,
+    Set<int>? specificKeys,
+    int accordionNumber,
+  ) {
+    final grid = state.compasGridFor(accordionNumber);
+    final targets = specificKeys ?? grid.yellowDecisionBeats;
     if (targets.isEmpty) return 0;
 
-    _gridHistory.saveSnapshot(
-      measures: state.measures,
-      markedBeats: state.markedBeats,
-      yellowDecisionBeats: state.yellowDecisionBeats,
-    );
+    saveGridSnapshot(accordionNumber: accordionNumber);
 
     final result = ApplyYellowDecisionCommand(
-      measures: state.measures,
-      yellowDecisionBeats: state.yellowDecisionBeats,
+      measures: grid.measures,
+      yellowDecisionBeats: grid.yellowDecisionBeats,
       mode: mode,
       specificTargets: specificKeys,
     ).execute();
 
-    state = state.copyWith(
-      measures: result.updatedMeasures,
-      yellowDecisionBeats: result.remainingYellowBeats,
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: result.updatedMeasures,
+        yellowDecisionBeats: result.remainingYellowBeats,
+      ),
     );
     return result.appliedCount;
   }
 
   /// Limpia las marcas amarillas de decisión de fuelle.
-  void clearYellowDecisionBeats() =>
-      state = state.copyWith(yellowDecisionBeats: const {});
+  void clearYellowDecisionBeats({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    _replaceGrid(accordionNumber, grid.copyWith(yellowDecisionBeats: const {}));
+  }
 
   /// Asigna el acorde del constructor a todas las casillas marcadas.
   /// Devuelve el símbolo asignado, o `null` si no hay acorde o destinos válidos.
@@ -7497,8 +7892,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Combina las celdas seleccionadas en modo múltiple usando el primer acorde no vacío.
   /// {P}: existen al menos 2 celdas seleccionadas y alguna contiene un acorde.
   /// {Q}: todas las celdas seleccionadas adoptan ese acorde y la selección queda limpia.
-  String? combineMultiBeatTargets() {
-    final targets = state.multiBeatAssignmentTargets;
+  String? combineMultiBeatTargets({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    final targets = grid.selection.targetBeats;
     if (targets.length < 2) return null;
 
     final sortedKeys = targets.toList()..sort();
@@ -7508,8 +7904,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     for (final key in sortedKeys) {
       final m = key ~/ 4;
       final b = key % 4;
-      if (m >= 0 && m < state.measures.length && b >= 0 && b < state.measures[m].beats.length) {
-        final beat = state.measures[m].beats[b];
+      if (m >= 0 &&
+          m < grid.measures.length &&
+          b >= 0 &&
+          b < grid.measures[m].beats.length) {
+        final beat = grid.measures[m].beats[b];
         if (beat.chord.trim().isNotEmpty) {
           sourceChord = beat.chord.trim();
           sourceBellows = beat.bellows;
@@ -7520,12 +7919,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     if (sourceChord == null) return null;
 
-    saveGridSnapshot();
-    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    saveGridSnapshot(accordionNumber: accordionNumber);
+    final updatedMeasures = List<MeasureRow>.from(grid.measures);
     for (final key in sortedKeys) {
       final m = key ~/ 4;
       final b = key % 4;
-      if (m >= 0 && m < updatedMeasures.length && b >= 0 && b < updatedMeasures[m].beats.length) {
+      if (m >= 0 &&
+          m < updatedMeasures.length &&
+          b >= 0 &&
+          b < updatedMeasures[m].beats.length) {
         final row = updatedMeasures[m];
         final updatedBeats = List<MeasureBeat>.from(row.beats);
         updatedBeats[b] = updatedBeats[b].copyWith(
@@ -7539,12 +7941,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(
+        measures: updatedMeasures,
+        selection: grid.selection.copyWith(targetBeats: const {}),
+      ),
+    );
+    final owner = _gridOwnerFor(accordionNumber);
     state = state.copyWith(
-      measures: updatedMeasures,
       isMultiBeatAssignmentMode: false,
-      multiBeatAssignmentTargets: const {},
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
+      canUndoGrid: owner == 1 ? _gridHistory.canUndo : state.canUndoGrid,
+      canRedoGrid: owner == 1 ? _gridHistory.canRedo : state.canRedoGrid,
+      canUndoGrid2: owner == 2 ? _gridHistory2.canUndo : state.canUndoGrid2,
+      canRedoGrid2: owner == 2 ? _gridHistory2.canRedo : state.canRedoGrid2,
     );
     return sourceChord;
   }
@@ -7588,8 +7998,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final symbol = _freeChordSymbol();
     if (symbol == null) return null;
 
-    final barIndex = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
-    final beatIndex = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
+    final barIndex = accordionNumber == 2
+        ? state.selectedBarIndex2
+        : state.selectedBarIndex;
+    final beatIndex = accordionNumber == 2
+        ? state.selectedBeatIndex2
+        : state.selectedBeatIndex;
     if (barIndex == null || beatIndex == null) return null;
     if (barIndex < 0 || barIndex >= state.measures.length) return null;
     final row = state.measures[barIndex];
@@ -7826,7 +8240,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   /// Restaura los compases a partir de un documento XML de AppCordeón.
-  CompasXmlRecord? loadMeasuresFromXml(String xmlContent, {String fileName = ''}) {
+  CompasXmlRecord? loadMeasuresFromXml(
+    String xmlContent, {
+    String fileName = '',
+  }) {
     try {
       final parsed = CompasXmlSerializer.parse(xmlContent, fileName: fileName);
       if (parsed == null || parsed.measures.isEmpty) return null;
@@ -7848,7 +8265,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   // Sección 5: Acorde Libre
   // Al seleccionar una nota o sus modificaciones, limpia el estado actual del
   // diapasón (acorde previo, escala, botones activos) y actualiza el acorde.
-  void setFreeChordRoot(int root, {bool noteOnly = false, int accordionNumber = 1}) {
+  void setFreeChordRoot(
+    int root, {
+    bool noteOnly = false,
+    int accordionNumber = 1,
+  }) {
     if (state.isPlayingScale) stopScaleSequence();
     if (_targetsIndependentA2(accordionNumber)) {
       final fc2 = state.freeChord2;
@@ -7887,10 +8308,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final defVoicing1 = (!isClearing && !noteOnly && root >= 0)
         ? _lookupDefaultFreeChordVoicing(1, root, nextType)
         : null;
-    final defVoicing2 = (!state.isIndependentA2Active &&
-            !isClearing &&
-            !noteOnly &&
-            root >= 0)
+    final defVoicing2 =
+        (!state.isIndependentA2Active && !isClearing && !noteOnly && root >= 0)
         ? _lookupDefaultFreeChordVoicing(2, root, nextType)
         : null;
     state = state.copyWith(
@@ -7909,7 +8328,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows1: defVoicing1?.bellows ?? BellowsMode.both,
       bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? BellowsMode.both)
-          : (state.isIndependentA2Active ? state.bellows2 : (defVoicing2?.bellows ?? BellowsMode.both)),
+          : (state.isIndependentA2Active
+                ? state.bellows2
+                : (defVoicing2?.bellows ?? BellowsMode.both)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -7956,8 +8377,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     ensure(
       'syncNoteOnlyMode',
       'en modo Solo Nota no hay cualidad, extensión ni bajo derivados',
-      !noteOnly ||
-          (fc.type.isEmpty && fc.fourth.isEmpty && fc.bass.isEmpty),
+      !noteOnly || (fc.type.isEmpty && fc.fourth.isEmpty && fc.bass.isEmpty),
     );
     ensure(
       'syncNoteOnlyMode',
@@ -8045,7 +8465,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final defVoicing1 = (state.freeChordRoot >= 0 && nextType.isNotEmpty)
         ? _lookupDefaultFreeChordVoicing(1, state.freeChordRoot, nextType)
         : null;
-    final defVoicing2 = (!state.isIndependentA2Active &&
+    final defVoicing2 =
+        (!state.isIndependentA2Active &&
             state.freeChordRoot >= 0 &&
             nextType.isNotEmpty)
         ? _lookupDefaultFreeChordVoicing(2, state.freeChordRoot, nextType)
@@ -8063,7 +8484,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows1: defVoicing1?.bellows ?? state.bellows1,
       bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? state.bellows1)
-          : (state.isIndependentA2Active ? state.bellows2 : (defVoicing2?.bellows ?? state.bellows2)),
+          : (state.isIndependentA2Active
+                ? state.bellows2
+                : (defVoicing2?.bellows ?? state.bellows2)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -8096,13 +8519,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: const {},
       playingChordNotes: const {},
       compasVoicingIndex: 0,
-      compasVoicingIndex2:
-          state.isIndependentA2Active ? state.compasVoicingIndex2 : 0,
+      compasVoicingIndex2: state.isIndependentA2Active
+          ? state.compasVoicingIndex2
+          : 0,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
     );
   }
+
   Timer? _scaleSequenceTimer;
   int? _lastScaleMidiNote;
 
@@ -8114,8 +8539,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final rootMod = state.freeChordRoot;
     if (rootMod < 0) return const [];
 
-    final isMinor =
-        state.freeChordType == 'm' || state.freeChordType == 'm7';
+    final isMinor = state.freeChordType == 'm' || state.freeChordType == 'm7';
     final intervals = isMinor
         ? const {0, 2, 3, 5, 7, 8, 10}
         : const {0, 2, 4, 5, 7, 9, 11};
@@ -8129,10 +8553,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
 
-    final inScale = availableMidis
-        .where((m) => intervals.contains(((m - rootMod) % 12 + 12) % 12))
-        .toList()
-      ..sort();
+    final inScale =
+        availableMidis
+            .where((m) => intervals.contains(((m - rootMod) % 12 + 12) % 12))
+            .toList()
+          ..sort();
 
     final startIdx = inScale.indexWhere((m) => m % 12 == rootMod);
     if (startIdx < 0) return const [];
@@ -8199,10 +8624,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         beats: row.beats.sublist(0, targetBeats),
       );
     }).toList();
-    state = state.copyWith(
-      compasTimeSignature: sig,
-      measures: updated,
-    );
+    state = state.copyWith(compasTimeSignature: sig, measures: updated);
   }
 
   void setScaleOctaveCount(int count) {
@@ -8298,7 +8720,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Busca el botón físico (`btn.id` y dirección de fuelle) para una nota MIDI en el diapasón actual,
   /// priorizando la hilera seleccionada.
-  ({String buttonId, BellowsMode bellows, int midi})? _findButtonForMidi(int midi) {
+  ({String buttonId, BellowsMode bellows, int midi})? _findButtonForMidi(
+    int midi,
+  ) {
     final trebleRows = AccordionData.getTransposedTreble(state.tuning1.offset);
     final preferredRow = switch (state.selectedHilera) {
       AccordionHilera.afuera => 'row1',
@@ -8335,14 +8759,22 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           final dist = (btn.push - midi).abs();
           if (dist < bestDist) {
             bestDist = dist;
-            bestMatch = (buttonId: btn.id, bellows: BellowsMode.push, midi: btn.push);
+            bestMatch = (
+              buttonId: btn.id,
+              bellows: BellowsMode.push,
+              midi: btn.push,
+            );
           }
         }
         if (btn.pull % 12 == pc) {
           final dist = (btn.pull - midi).abs();
           if (dist < bestDist) {
             bestDist = dist;
-            bestMatch = (buttonId: btn.id, bellows: BellowsMode.pull, midi: btn.pull);
+            bestMatch = (
+              buttonId: btn.id,
+              bellows: BellowsMode.pull,
+              midi: btn.pull,
+            );
           }
         }
       }
@@ -8392,8 +8824,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
       final midi = seq[step];
       if (asChords) {
-        final types =
-            state.freeChordType == 'min' ? minorScaleTypes : majorScaleTypes;
+        final types = state.freeChordType == 'min'
+            ? minorScaleTypes
+            : majorScaleTypes;
         final chordType = types[step % 7];
         final pcs = ChordCatalog.notesFor(
           root: midi % 12,
@@ -8514,7 +8947,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           isBeingEdited: true,
         ),
       );
-      if (state.isFreeChordFixedFor(2) && state.freeChord2.root >= 0 && state.freeChord2.type.isNotEmpty) {
+      if (state.isFreeChordFixedFor(2) &&
+          state.freeChord2.root >= 0 &&
+          state.freeChord2.type.isNotEmpty) {
         playFreeChord(accordionNumber: 2);
       }
       return;
@@ -8523,10 +8958,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       freeChordOctave: state.freeChordOctave == oct ? '' : oct,
       isFreeChordBeingEdited: true,
     );
-    if (state.isFreeChordFixed && state.freeChordRoot >= 0 && state.freeChordType.isNotEmpty) {
+    if (state.isFreeChordFixed &&
+        state.freeChordRoot >= 0 &&
+        state.freeChordType.isNotEmpty) {
       playFreeChord(accordionNumber: 1);
     }
   }
+
   void setFreeChordMode(String mode, {int accordionNumber = 1}) {
     if (accordionNumber == 2) {
       state = state.copyWith(freeChordMode2: mode);
@@ -8560,6 +8998,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       state.freeChordModeFor(accordionNumber) == mode,
     );
   }
+
   Timer? _fixedChordTimer;
   Timer? _fixedChordTimer2;
   int _arpeggioPlaybackEpoch = 0;
@@ -8591,29 +9030,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _fixedChordTimer2 = null;
     }
     if (!state.isFreeChordFixedFor(accordionNumber)) return;
-    final intervalMs = melodic
-        ? (noteCount * 220 + 250).clamp(600, 4000)
-        : 950;
-    final timer = Timer.periodic(
-      Duration(milliseconds: intervalMs),
-      (_) {
-        if (_disposed || !state.isFreeChordFixedFor(accordionNumber)) {
-          if (accordionNumber == 1) {
-            _fixedChordTimer?.cancel();
-            _fixedChordTimer = null;
-          } else {
-            _fixedChordTimer2?.cancel();
-            _fixedChordTimer2 = null;
-          }
-          return;
-        }
-        if (melodic) {
-          arpeggioFreeChord(accordionNumber: accordionNumber);
+    final intervalMs = melodic ? (noteCount * 220 + 250).clamp(600, 4000) : 950;
+    final timer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
+      if (_disposed || !state.isFreeChordFixedFor(accordionNumber)) {
+        if (accordionNumber == 1) {
+          _fixedChordTimer?.cancel();
+          _fixedChordTimer = null;
         } else {
-          playFreeChord(accordionNumber: accordionNumber);
+          _fixedChordTimer2?.cancel();
+          _fixedChordTimer2 = null;
         }
-      },
-    );
+        return;
+      }
+      if (melodic) {
+        arpeggioFreeChord(accordionNumber: accordionNumber);
+      } else {
+        playFreeChord(accordionNumber: accordionNumber);
+      }
+    });
     if (accordionNumber == 1) {
       _fixedChordTimer = timer;
     } else {
@@ -8654,11 +9088,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
   }
+
   /// Reproduce una lista de notas MIDI con su altura exacta en octava.
-  void playExactMidiNotes(
-    List<int> midis, {
-    int accordionNumber = 1,
-  }) {
+  void playExactMidiNotes(List<int> midis, {int accordionNumber = 1}) {
     if (midis.isEmpty) return;
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (isMuted) return;
@@ -8734,7 +9166,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       if (idx >= 0) {
         _savedAnalyses[idx] = {
           ..._savedAnalyses[idx],
-          'name': name.trim().isEmpty ? _savedAnalyses[idx]['name'] : name.trim(),
+          'name': name.trim().isEmpty
+              ? _savedAnalyses[idx]['name']
+              : name.trim(),
           'savedAt': nowIso,
           'bpm': state.audioReport?.bpm ?? state.manualMetronomeBpm.round(),
           'measures': measuresData,
@@ -8768,7 +9202,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     required int accordionNumber,
     required String chordSymbol,
     required int voicingIndex,
-  }) => _voicingDifficulties['${_voicingKey(accordionNumber, chordSymbol)}_$voicingIndex'];
+  }) =>
+      _voicingDifficulties['${_voicingKey(accordionNumber, chordSymbol)}_$voicingIndex'];
 
   Future<void> setVoicingDifficulty({
     required int accordionNumber,
@@ -8884,7 +9319,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           _customChordVoicings[e.key] = list;
         }
       }
-      if (!_disposed && state.freeChordRoot >= 0 && state.freeChordType.isNotEmpty) {
+      if (!_disposed &&
+          state.freeChordRoot >= 0 &&
+          state.freeChordType.isNotEmpty) {
         final def1 = _lookupDefaultFreeChordVoicing(
           1,
           state.freeChordRoot,
@@ -8946,7 +9383,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   final Map<
     String,
     List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
-  > _customChordVoicings = {};
+  >
+  _customChordVoicings = {};
 
   List<({String id, String name, BellowsMode bellows, Set<String> buttonIds})>
   getCustomVoicings(String chordSymbol, {int accordionNumber = 1}) {
@@ -9067,13 +9505,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final entry = (index: voicingIndex, bellows: bellows);
       _defaultChordVoicings[_voicingKey(accordionNumber, chordSymbol)] = entry;
       if (state.freeChordRoot >= 0) {
-        _defaultChordVoicings[
-              _freeChordVoicingKey(
-                accordionNumber,
-                state.freeChordRoot,
-                state.freeChordType,
-              )
-            ] =
+        _defaultChordVoicings[_freeChordVoicingKey(
+              accordionNumber,
+              state.freeChordRoot,
+              state.freeChordType,
+            )] =
             entry;
       }
       _saveDefaultVoicings();
@@ -9173,7 +9609,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  void selectFreeChordDegree(int semitones, String quality, {int accordionNumber = 1}) {
+  void selectFreeChordDegree(
+    int semitones,
+    String quality, {
+    int accordionNumber = 1,
+  }) {
     final fc = state.freeChordFor(accordionNumber);
     final baseRoot = fc.root < 0 ? 0 : fc.root;
     final newRoot = (baseRoot + semitones) % 12;
@@ -9182,7 +9622,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (quality.toLowerCase().contains('disminuido')) newType = 'dim';
     if (accordionNumber == 2) {
       state = state.copyWith(
-        freeChord2: state.freeChord2.copyWith(root: newRoot, type: newType, bellows: BellowsMode.push, isBeingEdited: true),
+        freeChord2: state.freeChord2.copyWith(
+          root: newRoot,
+          type: newType,
+          bellows: BellowsMode.push,
+          isBeingEdited: true,
+        ),
       );
     } else {
       state = state.copyWith(
@@ -9198,7 +9643,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
     if (state.detectorMode || state.isPlayingScale) return null;
     final bool useTransposeFromA1 =
-        accordionNumber == 2 && (state.isTransposeA2Active || state.isReplicaA2Active);
+        accordionNumber == 2 &&
+        (state.isTransposeA2Active || state.isReplicaA2Active);
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
     final fc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
@@ -9224,7 +9670,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     if (pcs.isEmpty) return null;
 
-    final trebleData = accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+    final trebleData = accordionNumber == 1
+        ? state.trebleData1
+        : state.trebleData2;
     final calculated = ChordVoicingFinder.findVoicings(
       pitchClasses: pcs,
       trebleData: trebleData,
@@ -9248,12 +9696,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
     final bool useTransposeFromA1 =
-        accordionNumber == 2 && (state.isTransposeA2Active || state.isReplicaA2Active);
+        accordionNumber == 2 &&
+        (state.isTransposeA2Active || state.isReplicaA2Active);
     final sourceAcc = useTransposeFromA1 ? 1 : accordionNumber;
     final sourceFc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
     final isFixed = state.isFreeChordFixedFor(sourceAcc);
-    final compasOverrides = !isIndA2 &&
+    final compasOverrides =
+        !isIndA2 &&
         state.syncDiapason &&
         !isFixed &&
         !sourceFc.isBeingEdited &&
@@ -9294,8 +9744,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           }
         }
       } else {
-        final trebleData =
-            accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+        final trebleData = accordionNumber == 1
+            ? state.trebleData1
+            : state.trebleData2;
         final lowest = lowestScaleRootMidi(
           rootPc: sourceFc.root,
           trebleData: trebleData,
@@ -9305,8 +9756,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     final activeVoicing = _resolveActiveVoicingFromState(accordionNumber);
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
-      final trebleData =
-          accordionNumber == 1 ? state.trebleData1 : state.trebleData2;
+      final trebleData = accordionNumber == 1
+          ? state.trebleData1
+          : state.trebleData2;
       final midis = <int>[];
       for (final row in trebleData.values) {
         for (final btn in row) {
@@ -9346,7 +9798,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     } else {
       state = state.copyWith(freeChordMode: 'harmonic');
     }
-    final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
+    final midis = _resolveActiveChordMidiNotes(
+      accordionNumber: accordionNumber,
+    );
     if (midis.isEmpty) return;
     playExactMidiNotes(midis, accordionNumber: accordionNumber);
     // Resalta el acorde en el diapasón y los bajos acompañantes (fuelle activo).
@@ -9374,7 +9828,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     } else {
       state = state.copyWith(freeChordMode: 'melodic');
     }
-    final midis = _resolveActiveChordMidiNotes(accordionNumber: accordionNumber);
+    final midis = _resolveActiveChordMidiNotes(
+      accordionNumber: accordionNumber,
+    );
     if (midis.isEmpty) return;
     // Resalta el acorde completo y los bajos al iniciar el arpegio.
     _freeChordCoordinator.highlightDiapasonButtons(
@@ -9460,17 +9916,23 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   // Sección 3: Detector de Acordes
   void toggleDetectorMode({int accordionNumber = 1}) {
     if (accordionNumber == 2) {
-      final nextButtons = state.activeButtons.where((k) => !k.startsWith('a2_')).toSet();
+      final nextButtons = state.activeButtons
+          .where((k) => !k.startsWith('a2_'))
+          .toSet();
       state = state.copyWith(
         detectorMode2: !state.detectorMode2,
         activeButtons: nextButtons,
       );
       return;
     }
-    final nextButtons = state.activeButtons.where((k) => k.startsWith('a2_')).toSet();
+    final nextButtons = state.activeButtons
+        .where((k) => k.startsWith('a2_'))
+        .toSet();
     state = state.copyWith(
       detectorMode: !state.detectorMode,
-      activeButtons: (state.isIndependentA2Active ? nextButtons : const <String>{}),
+      activeButtons: (state.isIndependentA2Active
+          ? nextButtons
+          : const <String>{}),
     );
   }
 
@@ -9478,17 +9940,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     state = state.copyWith(detectorDirection: dir);
   }
 
-  void toggleDetectorButton(String buttonId, int midiNote, {int? accordionNumber}) {
+  void toggleDetectorButton(
+    String buttonId,
+    int midiNote, {
+    int? accordionNumber,
+  }) {
     final acc = accordionNumber ?? (buttonId.startsWith('a2_') ? 2 : 1);
     if (acc == 2 && state.isIndependentA2Active) {
       final list = List<String>.from(state.detectorSelectedButtons2);
-      if (list.contains(buttonId)) { list.remove(buttonId); } else { list.add(buttonId); }
+      if (list.contains(buttonId)) {
+        list.remove(buttonId);
+      } else {
+        list.add(buttonId);
+      }
       state = state.copyWith(detectorSelectedButtons2: list);
       _recalculateDetectedChord(accordionNumber: 2);
       return;
     }
     final list = List<String>.from(state.detectorSelectedButtons);
-    if (list.contains(buttonId)) { list.remove(buttonId); } else { list.add(buttonId); }
+    if (list.contains(buttonId)) {
+      list.remove(buttonId);
+    } else {
+      list.add(buttonId);
+    }
     state = state.copyWith(detectorSelectedButtons: list);
     _recalculateDetectedChord(accordionNumber: 1);
   }
@@ -9499,15 +9973,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         detectorSelectedButtons2: const [],
         detectedChord2: null,
         clearDetectedChord2: true,
-        activeButtons: state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+        activeButtons: state.activeButtons
+            .where((k) => !k.startsWith('a2_'))
+            .toSet(),
       );
       return;
     }
     final nextButtons = (accordionNumber == 1)
         ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
         : (state.isIndependentA2Active
-            ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
-            : const <String>{});
+              ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
+              : const <String>{});
     state = state.copyWith(
       detectorSelectedButtons: const [],
       detectedChord: null,
@@ -9537,7 +10013,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
     // 2. Prioridad: Acorde detectado en el detector
-    if (chord.isEmpty && state.detectedChord != null && state.detectedChord!.name.isNotEmpty) {
+    if (chord.isEmpty &&
+        state.detectedChord != null &&
+        state.detectedChord!.name.isNotEmpty) {
       chord = state.detectedChord!.name;
     }
     // Si encontramos un acorde objetivo, lo descomponemos armónicamente
@@ -9572,15 +10050,25 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     // 3. Si ya existe un acorde en el constructor libre, lo activa en modo edición
     if (accordionNumber == 2) {
-      state = state.copyWith(freeChord2: state.freeChord2.copyWith(isFixed: true, isBeingEdited: true));
+      state = state.copyWith(
+        freeChord2: state.freeChord2.copyWith(
+          isFixed: true,
+          isBeingEdited: true,
+        ),
+      );
     } else {
-      state = state.copyWith(isFreeChordFixed: true, isFreeChordBeingEdited: true);
+      state = state.copyWith(
+        isFreeChordFixed: true,
+        isFreeChordBeingEdited: true,
+      );
     }
   }
 
   void playDetectorChord({int accordionNumber = 1}) {
     final isA2 = accordionNumber == 2;
-    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    final selected = isA2
+        ? state.detectorSelectedButtons2
+        : state.detectorSelectedButtons;
     final detected = isA2 ? state.detectedChord2 : state.detectedChord;
     if (selected.isEmpty && detected == null) return;
     final notes = <int>[];
@@ -9599,15 +10087,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         }
       }
     }
-    for (final note in notes) { _audioBridge.noteOn(note); }
+    for (final note in notes) {
+      _audioBridge.noteOn(note);
+    }
     Future.delayed(const Duration(milliseconds: 900), () {
-      for (final note in notes) { _audioBridge.noteOff(note); }
+      for (final note in notes) {
+        _audioBridge.noteOff(note);
+      }
     });
   }
 
   void arpeggioDetectorChord({int accordionNumber = 1}) async {
     final isA2 = accordionNumber == 2;
-    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    final selected = isA2
+        ? state.detectorSelectedButtons2
+        : state.detectorSelectedButtons;
     final detected = isA2 ? state.detectedChord2 : state.detectedChord;
     if (selected.isEmpty && detected == null) return;
     final notes = <int>[];
@@ -9652,14 +10146,20 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Transfiere de forma persistente y armónicamente completa el acorde detectado al Constructor Libre.
   void transferDetectedChordToConstructor({int accordionNumber = 1}) {
-    final detected = accordionNumber == 2 ? state.detectedChord2 : state.detectedChord;
+    final detected = accordionNumber == 2
+        ? state.detectedChord2
+        : state.detectedChord;
     final params = TransferDetectedChordCommand(detected).execute();
     if (params == null) return;
     if (accordionNumber == 2) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(
-          root: params.root, type: params.type, fourth: params.fourth, bass: params.bass,
-          isFixed: params.isFixed, isBeingEdited: true,
+          root: params.root,
+          type: params.type,
+          fourth: params.fourth,
+          bass: params.bass,
+          isFixed: params.isFixed,
+          isBeingEdited: true,
         ),
       );
     } else {
@@ -9676,18 +10176,33 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Muestra el acorde detectado en el diapasón principal fijando sus notas y sincronizando el constructor.
   void showDetectedChordOnDiapason({int accordionNumber = 1}) {
-    final detected = accordionNumber == 2 ? state.detectedChord2 : state.detectedChord;
-    if (detected == null) { transferDetectedChordToConstructor(accordionNumber: accordionNumber); return; }
+    final detected = accordionNumber == 2
+        ? state.detectedChord2
+        : state.detectedChord;
+    if (detected == null) {
+      transferDetectedChordToConstructor(accordionNumber: accordionNumber);
+      return;
+    }
     final parsed = ChordCatalog.constructorSelectionForSymbol(detected.name);
-    if (parsed == null) { transferDetectedChordToConstructor(accordionNumber: accordionNumber); return; }
+    if (parsed == null) {
+      transferDetectedChordToConstructor(accordionNumber: accordionNumber);
+      return;
+    }
     if (accordionNumber == 2) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(
-          root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass,
-          scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
+          root: parsed.root,
+          type: parsed.type,
+          fourth: parsed.extension,
+          bass: parsed.bass,
+          scaleHarmonicMode: parsed.structure,
+          isFixed: true,
+          isBeingEdited: false,
         ),
         bellows2: BellowsMode.both,
-        activeButtons: state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+        activeButtons: state.activeButtons
+            .where((k) => !k.startsWith('a2_'))
+            .toSet(),
         detectorMode2: false,
         detectorSelectedButtons2: const [],
         detectedChord2: null,
@@ -9698,8 +10213,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
     state = state.copyWith(
       freeChord: state.freeChord.copyWith(
-        root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass,
-        scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
+        root: parsed.root,
+        type: parsed.type,
+        fourth: parsed.extension,
+        bass: parsed.bass,
+        scaleHarmonicMode: parsed.structure,
+        isFixed: true,
+        isBeingEdited: false,
       ),
       bellows1: BellowsMode.both,
       activeButtons: state.isIndependentA2Active
@@ -9719,7 +10239,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _recalculateDetectedChord({int accordionNumber = 1}) {
     final isA2 = accordionNumber == 2;
-    final selected = isA2 ? state.detectorSelectedButtons2 : state.detectorSelectedButtons;
+    final selected = isA2
+        ? state.detectorSelectedButtons2
+        : state.detectorSelectedButtons;
     void clear() {
       if (isA2) {
         state = state.copyWith(detectedChord2: null, clearDetectedChord2: true);
@@ -9727,7 +10249,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         state = state.copyWith(detectedChord: null, clearDetectedChord: true);
       }
     }
-    if (selected.length < 2) { clear(); return; }
+
+    if (selected.length < 2) {
+      clear();
+      return;
+    }
 
     final selectedIds = selected.toSet();
     final pullNotes = <int>[];
@@ -9750,21 +10276,36 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       effectiveNotes = pushNotes;
     } else {
       final pushDet = pushNotes.length >= 2
-          ? ChordDetectorEngine.detect(midiNotes: pushNotes, notation: state.notation)
+          ? ChordDetectorEngine.detect(
+              midiNotes: pushNotes,
+              notation: state.notation,
+            )
           : null;
       final pullDet = pullNotes.length >= 2
-          ? ChordDetectorEngine.detect(midiNotes: pullNotes, notation: state.notation)
+          ? ChordDetectorEngine.detect(
+              midiNotes: pullNotes,
+              notation: state.notation,
+            )
           : null;
       if (pushDet != null && pullDet == null) {
-        if (isA2) { state = state.copyWith(detectedChord2: pushDet); } else { state = state.copyWith(detectedChord: pushDet); }
+        if (isA2) {
+          state = state.copyWith(detectedChord2: pushDet);
+        } else {
+          state = state.copyWith(detectedChord: pushDet);
+        }
         return;
       } else if (pullDet != null && pushDet == null) {
-        if (isA2) { state = state.copyWith(detectedChord2: pullDet); } else { state = state.copyWith(detectedChord: pullDet); }
+        if (isA2) {
+          state = state.copyWith(detectedChord2: pullDet);
+        } else {
+          state = state.copyWith(detectedChord: pullDet);
+        }
         return;
       } else if (pushDet != null && pullDet != null) {
         final combinedAlts = List<String>.from(pushDet.alternatives);
         final pullSym = pullDet.formattedSymbol(state.notation);
-        if (!combinedAlts.contains(pullSym) && pullSym != pushDet.formattedSymbol(state.notation)) {
+        if (!combinedAlts.contains(pullSym) &&
+            pullSym != pushDet.formattedSymbol(state.notation)) {
           combinedAlts.insert(0, 'Abre: $pullSym');
         }
         final merged = DetectedChordModel(
@@ -9781,18 +10322,34 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           bassPitchClass: pushDet.bassPitchClass,
           notes: pushDet.notes,
         );
-        if (isA2) { state = state.copyWith(detectedChord2: merged); } else { state = state.copyWith(detectedChord: merged); }
+        if (isA2) {
+          state = state.copyWith(detectedChord2: merged);
+        } else {
+          state = state.copyWith(detectedChord: merged);
+        }
         return;
       }
       effectiveNotes = pushNotes;
     }
 
-    if (effectiveNotes.length < 2) { clear(); return; }
-    final detected = ChordDetectorEngine.detect(midiNotes: effectiveNotes, notation: state.notation);
+    if (effectiveNotes.length < 2) {
+      clear();
+      return;
+    }
+    final detected = ChordDetectorEngine.detect(
+      midiNotes: effectiveNotes,
+      notation: state.notation,
+    );
     if (isA2) {
-      state = state.copyWith(detectedChord2: detected, clearDetectedChord2: detected == null);
+      state = state.copyWith(
+        detectedChord2: detected,
+        clearDetectedChord2: detected == null,
+      );
     } else {
-      state = state.copyWith(detectedChord: detected, clearDetectedChord: detected == null);
+      state = state.copyWith(
+        detectedChord: detected,
+        clearDetectedChord: detected == null,
+      );
     }
   }
 }
@@ -9815,36 +10372,66 @@ class AccordionPanelController {
   void setVolume(double v) => _notifier.setVolume(accordionNumber, v);
   void toggleMute() => _notifier.toggleMute(accordionNumber);
 
-  void pressButton(String buttonId, int midiNote) =>
-      _notifier.pressButton(buttonId, midiNote, accordionNumber: accordionNumber);
-  void releaseButton(String buttonId, int midiNote) =>
-      _notifier.releaseButton(buttonId, midiNote, accordionNumber: accordionNumber);
+  void pressButton(String buttonId, int midiNote) => _notifier.pressButton(
+    buttonId,
+    midiNote,
+    accordionNumber: accordionNumber,
+  );
+  void releaseButton(String buttonId, int midiNote) => _notifier.releaseButton(
+    buttonId,
+    midiNote,
+    accordionNumber: accordionNumber,
+  );
 
   void setFreeChordRoot(int root, {bool noteOnly = false}) =>
-      _notifier.setFreeChordRoot(root, noteOnly: noteOnly, accordionNumber: accordionNumber);
-  void setFreeChordType(String type) => _notifier.setFreeChordType(type, accordionNumber: accordionNumber);
-  void setFreeChordFourth(String fourth) => _notifier.setFreeChordFourth(fourth, accordionNumber: accordionNumber);
-  void setFreeChordBass(String bass) => _notifier.setFreeChordBass(bass, accordionNumber: accordionNumber);
-  void setFreeChordOctave(String oct) => _notifier.setFreeChordOctave(oct, accordionNumber: accordionNumber);
-  void setFreeChordMode(String mode) => _notifier.setFreeChordMode(mode, accordionNumber: accordionNumber);
-  void setFreeChordScaleHarmonicMode(String mode) =>
-      _notifier.setFreeChordScaleHarmonicMode(mode, accordionNumber: accordionNumber);
+      _notifier.setFreeChordRoot(
+        root,
+        noteOnly: noteOnly,
+        accordionNumber: accordionNumber,
+      );
+  void setFreeChordType(String type) =>
+      _notifier.setFreeChordType(type, accordionNumber: accordionNumber);
+  void setFreeChordFourth(String fourth) =>
+      _notifier.setFreeChordFourth(fourth, accordionNumber: accordionNumber);
+  void setFreeChordBass(String bass) =>
+      _notifier.setFreeChordBass(bass, accordionNumber: accordionNumber);
+  void setFreeChordOctave(String oct) =>
+      _notifier.setFreeChordOctave(oct, accordionNumber: accordionNumber);
+  void setFreeChordMode(String mode) =>
+      _notifier.setFreeChordMode(mode, accordionNumber: accordionNumber);
+  void setFreeChordScaleHarmonicMode(String mode) => _notifier
+      .setFreeChordScaleHarmonicMode(mode, accordionNumber: accordionNumber);
   void selectFreeChordDegree(int semitones, String quality) =>
-      _notifier.selectFreeChordDegree(semitones, quality, accordionNumber: accordionNumber);
-  void clearHarmonicSelections() => _notifier.clearHarmonicSelections(accordionNumber: accordionNumber);
-  void clearDiapason() => _notifier.clearDiapason(accordionNumber: accordionNumber);
-  void editCurrentChord() => _notifier.editCurrentChord(accordionNumber: accordionNumber);
-  void playFreeChord() => _notifier.playFreeChord(accordionNumber: accordionNumber);
-  void arpeggioFreeChord() => _notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
-  void showDetectedChordOnDiapason() => _notifier.showDetectedChordOnDiapason(accordionNumber: accordionNumber);
-  void toggleDetectorMode() => _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
-  void clearDetector() => _notifier.clearDetector(accordionNumber: accordionNumber);
-  void selectBeat(int bar, int beat) => _notifier.selectBeat(bar, beat, accordionNumber: accordionNumber);
+      _notifier.selectFreeChordDegree(
+        semitones,
+        quality,
+        accordionNumber: accordionNumber,
+      );
+  void clearHarmonicSelections() =>
+      _notifier.clearHarmonicSelections(accordionNumber: accordionNumber);
+  void clearDiapason() =>
+      _notifier.clearDiapason(accordionNumber: accordionNumber);
+  void editCurrentChord() =>
+      _notifier.editCurrentChord(accordionNumber: accordionNumber);
+  void playFreeChord() =>
+      _notifier.playFreeChord(accordionNumber: accordionNumber);
+  void arpeggioFreeChord() =>
+      _notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
+  void showDetectedChordOnDiapason() =>
+      _notifier.showDetectedChordOnDiapason(accordionNumber: accordionNumber);
+  void toggleDetectorMode() =>
+      _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
+  void clearDetector() =>
+      _notifier.clearDetector(accordionNumber: accordionNumber);
+  void selectBeat(int bar, int beat) =>
+      _notifier.selectBeat(bar, beat, accordionNumber: accordionNumber);
 
   /// Vínculo/sincronización entre acordeones (delegado al coordinador global).
-  void setSyncMode(AccordionSyncMode mode) => _notifier.setAccordionSyncMode(mode);
+  void setSyncMode(AccordionSyncMode mode) =>
+      _notifier.setAccordionSyncMode(mode);
 
-  AccordionPanelState panelOf(AccordionSimulatorState s) => s.panelFor(accordionNumber);
+  AccordionPanelState panelOf(AccordionSimulatorState s) =>
+      s.panelFor(accordionNumber);
   void updatePanel(AccordionPanelState Function(AccordionPanelState) update) =>
       _notifier.updatePanel(accordionNumber, update);
   void setPanel(AccordionPanelState panel) => _notifier.setPanel(panel);
@@ -9855,20 +10442,24 @@ final accordionSimulatorProvider =
       return AccordionSimulatorNotifier();
     });
 
-
 /// Controlador por acordeón (family): `accordionPanelControllerProvider(1|2)`.
 final accordionPanelControllerProvider =
     Provider.family<AccordionPanelController, int>((ref, accordionNumber) {
-  final notifier = ref.watch(accordionSimulatorProvider.notifier);
-  return AccordionPanelController(notifier, accordionNumber);
-});
+      final notifier = ref.watch(accordionSimulatorProvider.notifier);
+      return AccordionPanelController(notifier, accordionNumber);
+    });
 
 /// Estado (slice) por acordeón (family): `accordionPanelStateProvider(1|2)`.
 /// Derivado del estado global para permitir observación independiente por panel.
-final accordionPanelStateProvider =
-    Provider.family<AccordionPanelState, int>((ref, accordionNumber) {
-  return ref.watch(accordionSimulatorProvider.select((s) => s.panelFor(accordionNumber)));
+final accordionPanelStateProvider = Provider.family<AccordionPanelState, int>((
+  ref,
+  accordionNumber,
+) {
+  return ref.watch(
+    accordionSimulatorProvider.select((s) => s.panelFor(accordionNumber)),
+  );
 });
+
 /// Selector memoizado para las clases de altura activas de un diapasón (1 o 2).
 /// Evita recalculaciones en cada frame de reproducción.
 final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
@@ -9918,9 +10509,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   );
 
   final isFreeChordFixed = ref.watch(
-    accordionSimulatorProvider.select(
-      (s) => s.isFreeChordFixedFor(sourceAcc),
-    ),
+    accordionSimulatorProvider.select((s) => s.isFreeChordFixedFor(sourceAcc)),
   );
   final isFreeChordBeingEdited = freeChord.isBeingEdited;
 
@@ -9978,8 +10567,7 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
         : const <int>{};
   }
 
-  final playingPcs =
-      (accordionNumber == 1 && syncDiapason && isPlaying)
+  final playingPcs = (accordionNumber == 1 && syncDiapason && isPlaying)
       ? playingChordNotes.map((n) => n % 12).toSet()
       : const <int>{};
 
@@ -10018,18 +10606,26 @@ final isDiapasonCleanProvider = Provider<bool>((ref) {
 
 /// Lista de digitaciones ergonómicas para el acorde o nota activa en el diapasón
 /// (tanto del Compás como del constructor de Acorde Libre).
-final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, accordionNumber) {
-  final detectorMode = accordionNumber == 1 &&
-      ref.watch(
-        accordionSimulatorProvider.select((s) => s.detectorMode),
-      );
+final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
+  ref,
+  accordionNumber,
+) {
+  final detectorMode =
+      accordionNumber == 1 &&
+      ref.watch(accordionSimulatorProvider.select((s) => s.detectorMode));
   final isPlayingScale = ref.watch(
     accordionSimulatorProvider.select((s) => s.isPlayingScale),
   );
   if (detectorMode || isPlayingScale) return const [];
 
-  final isTransposeA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
-  final isReplicaA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
+  final isTransposeA2 =
+      accordionNumber == 2 &&
+      ref.watch(
+        accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+      );
+  final isReplicaA2 =
+      accordionNumber == 2 &&
+      ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
   final sourceAcc = (isTransposeA2 || isReplicaA2) ? 1 : accordionNumber;
 
   final compasChord = ref.watch(
@@ -10071,10 +10667,14 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((ref, ac
 
   final isPrimary = accordionNumber == 1;
   final trebleData = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimary ? s.trebleData1 : s.trebleData2),
+    accordionSimulatorProvider.select(
+      (s) => isPrimary ? s.trebleData1 : s.trebleData2,
+    ),
   );
   final bellows = ref.watch(
-    accordionSimulatorProvider.select((s) => isPrimary ? s.bellows1 : s.bellows2),
+    accordionSimulatorProvider.select(
+      (s) => isPrimary ? s.bellows1 : s.bellows2,
+    ),
   );
 
   return ChordVoicingFinder.findVoicings(
@@ -10095,8 +10695,14 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       (s) => accordionNumber == 2 && s.isIndependentA2Active,
     ),
   );
-  final isTransposeA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isTransposeA2Active));
-  final isReplicaA2 = accordionNumber == 2 && ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
+  final isTransposeA2 =
+      accordionNumber == 2 &&
+      ref.watch(
+        accordionSimulatorProvider.select((s) => s.isTransposeA2Active),
+      );
+  final isReplicaA2 =
+      accordionNumber == 2 &&
+      ref.watch(accordionSimulatorProvider.select((s) => s.isReplicaA2Active));
   final sourceAcc = (isTransposeA2 || isReplicaA2) ? 1 : accordionNumber;
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
@@ -10149,9 +10755,7 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
     maxButtons: pcs.length == 1 ? 1 : 5,
   );
 
-  ref.watch(
-    accordionSimulatorProvider.select((s) => s.customVoicingsRevision),
-  );
+  ref.watch(accordionSimulatorProvider.select((s) => s.customVoicingsRevision));
   final chordSymbol = freeChordRoot >= 0
       ? '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}'
       : compasChord;
@@ -10171,7 +10775,10 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
 });
 
 /// Digitación ergonómica actualmente seleccionada (≤ 5 botones) para el diapasón.
-final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, accordionNumber) {
+final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((
+  ref,
+  accordionNumber,
+) {
   final voicings = ref.watch(allChordVoicingsProvider(accordionNumber));
   if (voicings.isEmpty) return null;
 
@@ -10187,139 +10794,141 @@ final activeCompasVoicingProvider = Provider.family<ChordVoicing?, int>((ref, ac
 /// los mismos botones físicos activos del Diapasón 1 sobre la afinación 2.
 final Provider<DetectedChordModel?> transposedA2ChordResultProvider =
     Provider<DetectedChordModel?>((ref) {
-  final isLinked = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isTransposeA2Active || s.isReplicaA2Active),
-  );
-  if (!isLinked) return null;
+      final isLinked = ref.watch(
+        accordionSimulatorProvider.select(
+          (s) => s.isTransposeA2Active || s.isReplicaA2Active,
+        ),
+      );
+      if (!isLinked) return null;
 
-  final detectorMode = ref.watch(
-    accordionSimulatorProvider.select((s) => s.detectorMode),
-  );
-  final detectorSelected = ref.watch(
-    accordionSimulatorProvider.select((s) => s.detectorSelectedButtons),
-  );
-  final activeButtons = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeButtons),
-  );
-  final bellows1 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.bellows1),
-  );
-  final voicing1 = ref.watch(activeCompasVoicingProvider(1));
+      final detectorMode = ref.watch(
+        accordionSimulatorProvider.select((s) => s.detectorMode),
+      );
+      final detectorSelected = ref.watch(
+        accordionSimulatorProvider.select((s) => s.detectorSelectedButtons),
+      );
+      final activeButtons = ref.watch(
+        accordionSimulatorProvider.select((s) => s.activeButtons),
+      );
+      final bellows1 = ref.watch(
+        accordionSimulatorProvider.select((s) => s.bellows1),
+      );
+      final voicing1 = ref.watch(activeCompasVoicingProvider(1));
 
-  final Set<String> targetButtonIds;
-  final BellowsMode targetBellows;
+      final Set<String> targetButtonIds;
+      final BellowsMode targetBellows;
 
-  if (detectorMode && detectorSelected.isNotEmpty) {
-    targetButtonIds = detectorSelected.toSet();
-    targetBellows = bellows1;
-  } else {
-    final pressedA1 = <String>{};
-    for (final id in activeButtons) {
-      if (id.startsWith('a1_')) {
-        pressedA1.add(id.substring(3));
-      } else if (!id.startsWith('a2_')) {
-        pressedA1.add(id);
+      if (detectorMode && detectorSelected.isNotEmpty) {
+        targetButtonIds = detectorSelected.toSet();
+        targetBellows = bellows1;
+      } else {
+        final pressedA1 = <String>{};
+        for (final id in activeButtons) {
+          if (id.startsWith('a1_')) {
+            pressedA1.add(id.substring(3));
+          } else if (!id.startsWith('a2_')) {
+            pressedA1.add(id);
+          }
+        }
+        if (pressedA1.isNotEmpty) {
+          targetButtonIds = pressedA1;
+          targetBellows = bellows1;
+        } else if (voicing1 != null && voicing1.buttonIds.isNotEmpty) {
+          targetButtonIds = voicing1.buttonIds;
+          targetBellows = voicing1.bellows;
+        } else {
+          return null;
+        }
       }
-    }
-    if (pressedA1.isNotEmpty) {
-      targetButtonIds = pressedA1;
-      targetBellows = bellows1;
-    } else if (voicing1 != null && voicing1.buttonIds.isNotEmpty) {
-      targetButtonIds = voicing1.buttonIds;
-      targetBellows = voicing1.bellows;
-    } else {
-      return null;
-    }
-  }
 
-  final treble2 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.trebleData2),
-  );
-  final notation = ref.watch(
-    accordionSimulatorProvider.select((s) => s.notation),
-  );
+      final treble2 = ref.watch(
+        accordionSimulatorProvider.select((s) => s.trebleData2),
+      );
+      final notation = ref.watch(
+        accordionSimulatorProvider.select((s) => s.notation),
+      );
 
-  final midis = <int>[];
-  for (final row in treble2.values) {
-    for (final btn in row) {
-      if (targetButtonIds.contains(btn.id)) {
-        midis.add(targetBellows == BellowsMode.push ? btn.push : btn.pull);
+      final midis = <int>[];
+      for (final row in treble2.values) {
+        for (final btn in row) {
+          if (targetButtonIds.contains(btn.id)) {
+            midis.add(targetBellows == BellowsMode.push ? btn.push : btn.pull);
+          }
+        }
       }
-    }
-  }
-  if (midis.length < 2) return null;
-  return ChordDetectorEngine.detect(
-    midiNotes: midis,
-    notation: notation,
-  );
-});
+      if (midis.length < 2) return null;
+      return ChordDetectorEngine.detect(midiNotes: midis, notation: notation);
+    });
 
 /// Resoluciones activas de Segunda Voz en el Diapasón 2 (por pulsación directa
 /// o proyectadas desde el voicing/nota activa del Diapasón 1).
 final Provider<List<SecondVoiceResolution>> secondVoiceResolutionsProvider =
     Provider<List<SecondVoiceResolution>>((ref) {
-  final isSecondVoice = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
-  );
-  if (!isSecondVoice) return const [];
-
-  final liveMap = ref.watch(
-    accordionSimulatorProvider.select((s) => s.activeSecondVoices),
-  );
-  if (liveMap.isNotEmpty) {
-    return liveMap.values.toList(growable: false);
-  }
-
-  final voicing1 = ref.watch(activeCompasVoicingProvider(1));
-  if (voicing1 == null || voicing1.buttonIds.isEmpty) return const [];
-
-  final treble1 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.trebleData1),
-  );
-  final treble2 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.trebleData2),
-  );
-  final keyRoot = ref.watch(
-    accordionSimulatorProvider.select((s) => s.effectiveSecondVoiceKeyRoot),
-  );
-  final intervalMode = ref.watch(
-    accordionSimulatorProvider.select((s) => s.secondVoiceIntervalMode),
-  );
-  final bellowsPref = ref.watch(
-    accordionSimulatorProvider.select((s) => s.secondVoiceBellowsPreference),
-  );
-  final sameTuning = ref.watch(
-    accordionSimulatorProvider.select(
-      (s) => s.tuning1.offset == s.tuning2.offset,
-    ),
-  );
-
-  final results = <SecondVoiceResolution>[];
-  TrebleButtonModel? lastTarget;
-  for (final row in treble1.values) {
-    for (final btn in row) {
-      if (!voicing1.buttonIds.contains(btn.id)) continue;
-      final srcMidi =
-          voicing1.bellows == BellowsMode.pull ? btn.pull : btn.push;
-      final res = SecondVoiceEngine.resolve(
-        sourceButton: btn,
-        sourceBellows: voicing1.bellows,
-        sourceMidi: srcMidi,
-        trebleData2: treble2,
-        keyRootPc: keyRoot,
-        intervalMode: intervalMode,
-        bellowsPreference: bellowsPref,
-        sameTuning: sameTuning,
-        lastTargetButton: lastTarget,
+      final isSecondVoice = ref.watch(
+        accordionSimulatorProvider.select((s) => s.isSecondVoiceActive),
       );
-      if (res != null) {
-        results.add(res);
-        lastTarget = res.targetButton;
+      if (!isSecondVoice) return const [];
+
+      final liveMap = ref.watch(
+        accordionSimulatorProvider.select((s) => s.activeSecondVoices),
+      );
+      if (liveMap.isNotEmpty) {
+        return liveMap.values.toList(growable: false);
       }
-    }
-  }
-  return results;
-});
+
+      final voicing1 = ref.watch(activeCompasVoicingProvider(1));
+      if (voicing1 == null || voicing1.buttonIds.isEmpty) return const [];
+
+      final treble1 = ref.watch(
+        accordionSimulatorProvider.select((s) => s.trebleData1),
+      );
+      final treble2 = ref.watch(
+        accordionSimulatorProvider.select((s) => s.trebleData2),
+      );
+      final keyRoot = ref.watch(
+        accordionSimulatorProvider.select((s) => s.effectiveSecondVoiceKeyRoot),
+      );
+      final intervalMode = ref.watch(
+        accordionSimulatorProvider.select((s) => s.secondVoiceIntervalMode),
+      );
+      final bellowsPref = ref.watch(
+        accordionSimulatorProvider.select(
+          (s) => s.secondVoiceBellowsPreference,
+        ),
+      );
+      final sameTuning = ref.watch(
+        accordionSimulatorProvider.select(
+          (s) => s.tuning1.offset == s.tuning2.offset,
+        ),
+      );
+
+      final results = <SecondVoiceResolution>[];
+      TrebleButtonModel? lastTarget;
+      for (final row in treble1.values) {
+        for (final btn in row) {
+          if (!voicing1.buttonIds.contains(btn.id)) continue;
+          final srcMidi = voicing1.bellows == BellowsMode.pull
+              ? btn.pull
+              : btn.push;
+          final res = SecondVoiceEngine.resolve(
+            sourceButton: btn,
+            sourceBellows: voicing1.bellows,
+            sourceMidi: srcMidi,
+            trebleData2: treble2,
+            keyRootPc: keyRoot,
+            intervalMode: intervalMode,
+            bellowsPreference: bellowsPref,
+            sameTuning: sameTuning,
+            lastTargetButton: lastTarget,
+          );
+          if (res != null) {
+            results.add(res);
+            lastTarget = res.targetButton;
+          }
+        }
+      }
+      return results;
+    });
 
 /// Selector atómico memoizado de la dirección del fuelle de un acordeón específico (ISP).
 final bellowsModeProvider = Provider.family<BellowsMode, int>((ref, accNumber) {
@@ -10355,9 +10964,7 @@ final detectorStatusSliceProvider =
 
 /// Transporte: está reproduciendo el archivo cargado.
 final isPlayingAudioProvider = Provider<bool>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.isPlayingAudio),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.isPlayingAudio));
 });
 
 /// Transporte: posición actual del archivo (se actualiza cada tick).
@@ -10376,31 +10983,23 @@ final totalAudioDurationProvider = Provider<double>((ref) {
 
 /// Transporte: acoplamiento del Compás con el archivo.
 final isAudioCoupledProvider = Provider<bool>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.isAudioCoupled),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.isAudioCoupled));
 });
 
 /// Cuadrícula: número de compases (para scrollbars/contadores).
 final measuresCountProvider = Provider<int>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.measures.length),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.measures.length));
 });
 
 /// Cuadrícula: acordes visibles por compás, memoizados por identidad de lista.
 /// Útil para widgets que sólo necesitan re-dibujar los textos de acorde.
 final measuresProvider = Provider<List<MeasureRow>>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.measures),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.measures));
 });
 
 /// Análisis: reporte completo de la pista cargada (o null si no hay).
 final audioReportProvider = Provider<AudioAnalysisReport?>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.audioReport),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.audioReport));
 });
 
 /// Análisis: BPM detectado/calibrado, con valor por defecto 120.
@@ -10447,7 +11046,9 @@ final songBarDockProvider = Provider<({bool undocked, Offset position})>((ref) {
 });
 
 /// Calibración de BPM: en curso con marca temporal inicial (-1 = inactiva).
-final bpmCalibrationProvider = Provider<({bool calibrating, double start})>((ref) {
+final bpmCalibrationProvider = Provider<({bool calibrating, double start})>((
+  ref,
+) {
   final start = ref.watch(
     accordionSimulatorProvider.select((s) => s.bpmCalibrationStart),
   );
@@ -10456,19 +11057,15 @@ final bpmCalibrationProvider = Provider<({bool calibrating, double start})>((ref
 
 /// Notación activa (latina/alemana) para widgets de texto de acordes.
 final notationModeProvider = Provider<NotationMode>((ref) {
-  return ref.watch(
-    accordionSimulatorProvider.select((s) => s.notation),
-  );
+  return ref.watch(accordionSimulatorProvider.select((s) => s.notation));
 });
 
 /// Volúmenes de ambos acordeones, empaquetados para el mezclador.
-final mixerVolumesProvider = Provider<({double v1, double v2, bool sync})>((ref) {
-  final v1 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.volume1),
-  );
-  final v2 = ref.watch(
-    accordionSimulatorProvider.select((s) => s.volume2),
-  );
+final mixerVolumesProvider = Provider<({double v1, double v2, bool sync})>((
+  ref,
+) {
+  final v1 = ref.watch(accordionSimulatorProvider.select((s) => s.volume1));
+  final v2 = ref.watch(accordionSimulatorProvider.select((s) => s.volume2));
   final sync = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncVolume),
   );

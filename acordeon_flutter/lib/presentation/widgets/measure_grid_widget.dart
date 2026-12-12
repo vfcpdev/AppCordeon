@@ -79,7 +79,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     if (_autoScrollTargetBar == currentBar) return;
     _autoScrollTargetBar = currentBar;
 
-    final totalBars = state.measures.length;
+    final totalBars = state
+        .compasGridFor(widget.accordionNumber)
+        .measures
+        .length;
     final position = _compasScrollController.position;
     final currentOffset = position.pixels;
     final maxScroll = position.maxScrollExtent;
@@ -87,10 +90,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final effectiveViewport = viewportHeight > 80 ? viewportHeight : 330.0;
 
     // Altura real promedio por compás (evita cualquier desfase en compases avanzados)
-    final realRowHeight =
-        totalBars > 0 && (maxScroll + effectiveViewport) > 0
-            ? (maxScroll + effectiveViewport) / totalBars
-            : CompasCardMetrics.measureRowHeight;
+    final realRowHeight = totalBars > 0 && (maxScroll + effectiveViewport) > 0
+        ? (maxScroll + effectiveViewport) / totalBars
+        : CompasCardMetrics.measureRowHeight;
 
     // Anclar el compás activo en el cuarto superior del grid (~12% desde arriba)
     // dejando ~4-5 compases futuros siempre visibles para lectura anticipada.
@@ -108,8 +110,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
 
     // Calcular BPM efectivo (BPM base * velocidad de reproducción)
     final baseBpm =
-        (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm)
-            .clamp(40.0, 260.0);
+        (state.audioReport?.effectiveBpm ?? state.manualMetronomeBpm).clamp(
+          40.0,
+          260.0,
+        );
     final effectiveBpm = (baseBpm * state.audioPlaybackRate).clamp(40.0, 400.0);
     final isLargeJump = delta > effectiveViewport * 1.5;
 
@@ -142,6 +146,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final isPrimary = widget.accordionNumber == 1;
+    final gridState = state.compasGridFor(widget.accordionNumber);
+    final measures = gridState.measures;
+    final markedBeats = gridState.selection.markedBeats;
+    final multiBeatAssignmentTargets = gridState.selection.targetBeats;
+    final yellowDecisionBeats = gridState.yellowDecisionBeats;
+    final selectedBar = state.selectedBarIndexFor(widget.accordionNumber);
+    final selectedBeat = state.selectedBeatIndexFor(widget.accordionNumber);
 
     // Al cargar un nuevo archivo de audio, reiniciar el scroll vertical al compás 0 (inicio de la sección)
     ref.listen<String?>(
@@ -162,8 +173,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
       (wasPlaying, isPlaying) {
         _autoScrollTargetBar = null;
         if (isPlaying && !(wasPlaying ?? false)) {
-          final currentBar =
-              ref.read(accordionSimulatorProvider).selectedBarIndex;
+          final currentBar = ref
+              .read(accordionSimulatorProvider)
+              .selectedBarIndexFor(widget.accordionNumber);
           if (currentBar != null) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!mounted) return;
@@ -175,29 +187,29 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     );
 
     // Escucha cambios de compás durante reproducción/audio para scroll automático fluido
-    ref.listen<
-      int?
-    >(accordionSimulatorProvider.select((s) => s.selectedBarIndex), (
-      prevBar,
-      currentBar,
-    ) {
-      if (currentBar != null && currentBar != prevBar) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          _handlePlaybackAutoScroll(currentBar);
-        });
-      }
-    });
+    ref.listen<int?>(
+      accordionSimulatorProvider.select(
+        (s) => s.selectedBarIndexFor(widget.accordionNumber),
+      ),
+      (prevBar, currentBar) {
+        if (currentBar != null && currentBar != prevBar) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _handlePlaybackAutoScroll(currentBar);
+          });
+        }
+      },
+    );
 
-    final totalBeats = state.measures.length * 4;
-    final allMarked = totalBeats > 0 &&
+    final totalBeats = measures.length * 4;
+    final allMarked =
+        totalBeats > 0 &&
         (state.isMultiBeatAssignmentMode
-            ? state.multiBeatAssignmentTargets.length >= totalBeats
-            : state.markedBeats.length >= totalBeats);
+            ? multiBeatAssignmentTargets.length >= totalBeats
+            : markedBeats.length >= totalBeats);
     final hasMarks = state.isMultiBeatAssignmentMode
-        ? state.multiBeatAssignmentTargets.isNotEmpty
-        : (state.markedBeats.isNotEmpty ||
-            state.multiBeatAssignmentTargets.isNotEmpty);
+        ? multiBeatAssignmentTargets.isNotEmpty
+        : (markedBeats.isNotEmpty || multiBeatAssignmentTargets.isNotEmpty);
 
     // Resaltado sincronizado: Audio (amarillo) vs Compás/BPM (verde)
     int? audioBeatBarIdx;
@@ -211,32 +223,30 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         final audioRel = (state.currentAudioTime - report.firstBeatOffset)
             .clamp(0.0, double.infinity);
         final audioTotal = (audioRel * audioBpm / 60.0).floor();
-        if (state.measures.isNotEmpty) {
-          audioBeatBarIdx = (audioTotal ~/ 4).clamp(0, state.measures.length - 1);
+        if (measures.isNotEmpty) {
+          audioBeatBarIdx = (audioTotal ~/ 4).clamp(0, measures.length - 1);
           audioBeatSubIdx = audioTotal % 4;
         }
-        bpmBeatBarIdx = state.selectedBarIndex;
-        bpmBeatSubIdx = state.selectedBeatIndex;
+        bpmBeatBarIdx = selectedBar;
+        bpmBeatSubIdx = selectedBeat;
       } else {
         // Al terminar de analizar el BPM (en reposo): resaltar en amarillo el pulso inicial del audio
         // y en verde el compás del BPM para verificar coincidencia.
         audioBeatBarIdx = 0;
         audioBeatSubIdx = 0;
-        bpmBeatBarIdx = state.selectedBarIndex ?? 0;
-        bpmBeatSubIdx = state.selectedBeatIndex ?? 0;
+        bpmBeatBarIdx = selectedBar ?? 0;
+        bpmBeatSubIdx = selectedBeat ?? 0;
       }
     }
     final effectiveWidth = widget.width ?? CompasCardMetrics.gridWidth;
 
     // Detectar si hay un acorde seleccionado en algún cuadro del compás o en el constructor
-    final selectedBar = state.selectedBarIndex;
-    final selectedBeat = state.selectedBeatIndex;
     String? selectedChord;
     if (selectedBar != null &&
         selectedBeat != null &&
         selectedBar >= 0 &&
-        selectedBar < state.measures.length) {
-      final row = state.measures[selectedBar];
+        selectedBar < measures.length) {
+      final row = measures[selectedBar];
       if (selectedBeat >= 0 && selectedBeat < row.beats.length) {
         final c = row.beats[selectedBeat].chord.trim();
         if (c.isNotEmpty) selectedChord = c;
@@ -255,10 +265,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         selectedBar != null &&
         selectedBeat != null &&
         selectedBar >= 0 &&
-        selectedBar < state.measures.length &&
+        selectedBar < measures.length &&
         selectedBeat >= 0 &&
-        selectedBeat < state.measures[selectedBar].beats.length;
-    final assignmentTargetCount = state.multiBeatAssignmentTargets.length;
+        selectedBeat < measures[selectedBar].beats.length;
+    final assignmentTargetCount = multiBeatAssignmentTargets.length;
     final canToggleMultiBeatAssignment =
         constructorChord.isNotEmpty || state.isMultiBeatAssignmentMode;
 
@@ -270,21 +280,55 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          Focus(
-            autofocus: false,
-            onKeyEvent: (node, event) {
-              if (event is KeyDownEvent) {
-                final isAnyEditing =
-                    FocusManager.instance.primaryFocus?.context?.widget
-                        is EditableText;
-                if (!isAnyEditing) {
-                  final isControlOrMeta =
-                      HardwareKeyboard.instance.isControlPressed ||
-                      HardwareKeyboard.instance.isMetaPressed;
-                  if (isControlOrMeta &&
-                      event.logicalKey == LogicalKeyboardKey.keyZ) {
-                    if (HardwareKeyboard.instance.isShiftPressed) {
-                      final ok = notifier.redoGrid();
+            Focus(
+              autofocus: false,
+              onKeyEvent: (node, event) {
+                if (event is KeyDownEvent) {
+                  final isAnyEditing =
+                      FocusManager.instance.primaryFocus?.context?.widget
+                          is EditableText;
+                  if (!isAnyEditing) {
+                    final isControlOrMeta =
+                        HardwareKeyboard.instance.isControlPressed ||
+                        HardwareKeyboard.instance.isMetaPressed;
+                    if (isControlOrMeta &&
+                        event.logicalKey == LogicalKeyboardKey.keyZ) {
+                      if (HardwareKeyboard.instance.isShiftPressed) {
+                        final ok = notifier.redoGrid(
+                          accordionNumber: widget.accordionNumber,
+                        );
+                        if (ok && mounted) {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text('Rehecho cambio en compases.'),
+                                duration: Duration(milliseconds: 1200),
+                              ),
+                            );
+                        }
+                        return KeyEventResult.handled;
+                      } else {
+                        final ok = notifier.undoGrid(
+                          accordionNumber: widget.accordionNumber,
+                        );
+                        if (ok && mounted) {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text('Deshecho cambio en compases.'),
+                                duration: Duration(milliseconds: 1200),
+                              ),
+                            );
+                        }
+                        return KeyEventResult.handled;
+                      }
+                    } else if (isControlOrMeta &&
+                        event.logicalKey == LogicalKeyboardKey.keyY) {
+                      final ok = notifier.redoGrid(
+                        accordionNumber: widget.accordionNumber,
+                      );
                       if (ok && mounted) {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
@@ -296,678 +340,630 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                           );
                       }
                       return KeyEventResult.handled;
-                    } else {
-                      final ok = notifier.undoGrid();
-                      if (ok && mounted) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text('Deshecho cambio en compases.'),
-                              duration: Duration(milliseconds: 1200),
-                            ),
-                          );
+                    } else if (event.logicalKey == LogicalKeyboardKey.space) {
+                      final res = notifier.markLiveChordChange(
+                        accordionNumber: widget.accordionNumber,
+                      );
+                      if (res != null) {
+                        return KeyEventResult.handled;
                       }
-                      return KeyEventResult.handled;
-                    }
-                  } else if (isControlOrMeta &&
-                      event.logicalKey == LogicalKeyboardKey.keyY) {
-                    final ok = notifier.redoGrid();
-                    if (ok && mounted) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          const SnackBar(
-                            content: Text('Rehecho cambio en compases.'),
-                            duration: Duration(milliseconds: 1200),
-                          ),
-                        );
-                    }
-                    return KeyEventResult.handled;
-                  } else if (event.logicalKey == LogicalKeyboardKey.space) {
-                    final res = notifier.markLiveChordChange();
-                    if (res != null) {
-                      return KeyEventResult.handled;
                     }
                   }
                 }
-              }
-              return KeyEventResult.ignored;
-            },
-            child: Container(
-              key: const ValueKey('measure_grid_section_card'),
-              width: effectiveWidth,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: context.palette.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.palette.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.palette.shadow.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. Cabecera superior: título del Compás, con la misma tipografía que Acorde.
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
+                return KeyEventResult.ignored;
+              },
+              child: Container(
+                key: const ValueKey('measure_grid_section_card'),
+                width: effectiveWidth,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: context.palette.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.palette.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: context.palette.shadow.withValues(alpha: 0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                    decoration: BoxDecoration(
-                      color: isPrimary
-                          ? context.palette.surfaceMuted
-                          : context.palette.tintGreen,
-                      border: Border(
-                        bottom: BorderSide(
-                          color: isPrimary
-                              ? context.palette.borderSubtle
-                              : context.palette.tintGreenBorder,
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 1. Cabecera superior: título del Compás, con la misma tipografía que Acorde.
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isPrimary
+                            ? context.palette.surfaceMuted
+                            : context.palette.tintGreen,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: isPrimary
+                                ? context.palette.borderSubtle
+                                : context.palette.tintGreenBorder,
+                          ),
                         ),
                       ),
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final naturalWidth = constraints.maxWidth > 340.0
-                            ? constraints.maxWidth
-                            : 340.0;
-                        return FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: SizedBox(
-                            width: naturalWidth,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _MetronomeButton(
-                                      accordionNumber: widget.accordionNumber,
-                                      isActive: state.isMetronomeActive,
-                                      onTap: notifier.toggleMetronome,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    // Botón para abrir/cerrar la Banda Flotante de Compás (línea de tiempo)
-                                    _FloatingTimelineToggleBtn(
-                                      accordionNumber: widget.accordionNumber,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Tooltip(
-                                      message: 'Cambiar métrica del compás (4/4 ↔ 6/8)',
-                                      child: InkWell(
-                                        key: ValueKey('compas_time_signature_btn_'),
-                                        onTap: notifier.toggleCompasTimeSignature,
-                                        borderRadius: BorderRadius.circular(5),
-                                        child: Container(
-                                          height: 29,
-                                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: state.compasTimeSignature == '6/8'
-                                                ? context.palette.tintBlue
-                                                : context.palette.surfaceSunken,
-                                            borderRadius: BorderRadius.circular(5),
-                                            border: Border.all(
-                                              color: state.compasTimeSignature == '6/8'
-                                                  ? const Color(0xFF0284C7)
-                                                  : context.palette.border,
-                                              width: 0.8,
-                                            ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final naturalWidth = constraints.maxWidth > 340.0
+                              ? constraints.maxWidth
+                              : 340.0;
+                          return FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              width: naturalWidth,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _MetronomeButton(
+                                        accordionNumber: widget.accordionNumber,
+                                        isActive: state.isMetronomeActive,
+                                        onTap: notifier.toggleMetronome,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      // Botón para abrir/cerrar la Banda Flotante de Compás (línea de tiempo)
+                                      _FloatingTimelineToggleBtn(
+                                        accordionNumber: widget.accordionNumber,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Tooltip(
+                                        message:
+                                            'Cambiar métrica del compás (4/4 ↔ 6/8)',
+                                        child: InkWell(
+                                          key: ValueKey(
+                                            'compas_time_signature_btn_',
                                           ),
-                                          child: Text(
-                                            state.compasTimeSignature,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w900,
-                                              color: state.compasTimeSignature == '6/8'
-                                                  ? context.palette.tintBlueText
-                                                  : context.palette.textPrimary,
+                                          onTap: notifier
+                                              .toggleCompasTimeSignature,
+                                          borderRadius: BorderRadius.circular(
+                                            5,
+                                          ),
+                                          child: Container(
+                                            height: 29,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                            ),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  state.compasTimeSignature ==
+                                                      '6/8'
+                                                  ? context.palette.tintBlue
+                                                  : context
+                                                        .palette
+                                                        .surfaceSunken,
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                              border: Border.all(
+                                                color:
+                                                    state.compasTimeSignature ==
+                                                        '6/8'
+                                                    ? const Color(0xFF0284C7)
+                                                    : context.palette.border,
+                                                width: 0.8,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              state.compasTimeSignature,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w900,
+                                                color:
+                                                    state.compasTimeSignature ==
+                                                        '6/8'
+                                                    ? context
+                                                          .palette
+                                                          .tintBlueText
+                                                    : context
+                                                          .palette
+                                                          .textPrimary,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: _CompasBpmCompactWidget(),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: 6),
-                  _CompasAudioTransportBar(
-                    accordionNumber: widget.accordionNumber,
-                    isDeleteEnabled: hasMarks || hasSelectedCell,
-                    deleteTooltip: allMarked
-                        ? 'Borrar todos los acordes de la cuadrícula'
-                        : (hasMarks
-                            ? 'Borrar acordes de los cuadros seleccionados'
-                            : (hasSelectedCell
-                                ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
-                                : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
-                    onDeleteTap: () {
-                      if (!hasMarks && !hasSelectedCell) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
-                              ),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        return;
-                      }
-                      if (hasMarks) {
-                        final deleted = allMarked
-                            ? notifier.deleteAllGridChords()
-                            : notifier.deleteMarkedGridChords();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              allMarked
-                                  ? (deleted > 0
-                                      ? 'Acordes borrados de la cuadrícula.'
-                                      : 'La cuadrícula ya está vacía.')
-                                  : (deleted > 0
-                                      ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
-                                      : 'No hay acordes en los cuadros seleccionados.'),
-                            ),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      } else if (hasSelectedCell) {
-                        final hadChord =
-                            selectedChord != null && selectedChord.isNotEmpty;
-                        notifier.resetSelectedBeatChord(accordionNumber: widget.accordionNumber);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              hadChord
-                                  ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
-                                  : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
-                            ),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3.0,
-                      vertical: 4.0,
-                    ),
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        maxHeight: CompasCardMetrics.measureRowHeight * 4 + 28,
-                      ),
-                      // Aislamiento completo del scroll del compás:
-                      // 1. NotificationListener absorbe las notificaciones de scroll para que no viajen a HomeScreen.
-                      // 2. Listener + pointerSignalResolver consume los eventos de rueda del ratón/trackpad,
-                      //    evitando que muevan el resto de la interfaz principal.
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: (notification) => true,
-                        child: Listener(
-                          onPointerSignal: (pointerSignal) {
-                            if (pointerSignal is PointerScrollEvent) {
-                              GestureBinding.instance.pointerSignalResolver.register(
-                                pointerSignal,
-                                (event) {},
-                              );
-                              if (_compasScrollController.hasClients) {
-                                final pos = _compasScrollController.position;
-                                final newOffset = (pos.pixels + pointerSignal.scrollDelta.dy)
-                                    .clamp(0.0, pos.maxScrollExtent);
-                                if (pos.pixels != newOffset) {
-                                  _compasScrollController.jumpTo(newOffset);
-                                }
-                              }
-                            }
-                          },
-                          child: ref.watch(
-                                floatingTimelineProvider.select(
-                                  (s) => s.isVisible,
-                                ),
-                              )
-                              ? const SizedBox(
-                                  height: 360,
-                                  child: Stack(
-                                    children: [
-                                      FloatingTimelineCompasWidget(
-                                        isEmbedded: true,
+                                      const SizedBox(width: 6),
+                                      const Flexible(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: _CompasBpmCompactWidget(),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                )
-                              : RawScrollbar(
-                            controller: _compasScrollController,
-                            thumbVisibility: true,
-                            trackVisibility: true,
-                            thickness: 8.0,
-                            radius: const Radius.circular(4),
-                            thumbColor: context.palette.textFaint,
-                            trackColor: context.palette.surfaceSunken,
-                            trackBorderColor: context.palette.borderSubtle,
-                            padding: EdgeInsets.zero,
-                            child: ListView.builder(
-                              controller: _compasScrollController,
-                              physics: const ClampingScrollPhysics(),
-                              padding: const EdgeInsets.only(right: 12),
-                              shrinkWrap: true,
-                              itemCount: state.measures.length,
-                          itemBuilder: (context, mIdx) {
-                            final measure = state.measures[mIdx];
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 5),
-                              clipBehavior: Clip.antiAlias,
-                              decoration: BoxDecoration(
-                                color: context.palette.surfaceMuted,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: context.palette.border,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  // Checkbox de marcado del compás, a la izquierda del
-                                  // número: marca o desmarca los 4 tiempos del compás.
-                                  Container(
-                                    width: 15,
-                                    height: CompasCardMetrics.beatCellHeight,
-                                    decoration: BoxDecoration(
-                                      color: context.palette.surfaceSunken,
-                                      border: Border(
-                                        right: BorderSide(
-                                          color: context.palette.borderSubtle,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: _BeatMarkCheckbox(
-                                        key: ValueKey('measure_checkbox_$mIdx'),
-                                        isChecked: notifier.isMeasureMarked(
-                                          mIdx,
-                                        ),
-                                        onTap: () =>
-                                            notifier.toggleMeasureMark(mIdx),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // Número de compás
-                                  Container(
-                                    width: 18,
-                                    height: CompasCardMetrics.beatCellHeight,
-                                    decoration: BoxDecoration(
-                                      color: state.mutedMeasures.contains(mIdx)
-                                          ? context.palette.tintRed
-                                          : context.palette.surfaceSunken,
-                                      border: Border(
-                                        right: BorderSide(
-                                          color: context.palette.border,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        '${measure.barNumber}',
-                                        style: TextStyle(
-                                          fontSize: 9.0,
-                                          fontWeight: FontWeight.w900,
-                                          color: state.mutedMeasures.contains(mIdx)
-                                              ? const Color(0xFFDC2626)
-                                              : context.palette.textPrimary,
-                                          decoration:
-                                              state.mutedMeasures.contains(mIdx)
-                                              ? TextDecoration.lineThrough
-                                              : TextDecoration.none,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                  // 4 Cuadros del compás en fila horizontal, uno al lado
-                                  // del otro; separados por un hueco que deja ver el
-                                  // fondo del compás como divisor entre cuadros.
-                                  Expanded(
-                                    child: Opacity(
-                                      opacity: state.mutedMeasures.contains(mIdx)
-                                          ? 0.38
-                                          : 1.0,
-                                      child: Row(
-                                      children: [
-                                        for (final entry
-                                            in measure.beats
-                                                .asMap()
-                                                .entries) ...[
-                                          if (entry.key > 0)
-                                            const SizedBox(width: 1),
-                                          Expanded(
-                                            child: _InlineBeatChordEditor(
-                                              accordionId:
-                                                  widget.accordionNumber,
-                                              measureIndex: mIdx,
-                                              beatIndex: entry.key,
-                                              totalMeasures:
-                                                  state.measures.length,
-                                              chord: entry.value.chord,
-                                              timeText: entry.value.timeText,
-                                              startTime: entry.value.startTime,
-                                              endTime: entry.value.endTime,
-                                              bellows: entry.value.bellows,
-                                              isCurrentPlayhead:
-                                                  state.isPlayingAudio &&
-                                                  state.selectedBarIndex ==
-                                                      mIdx &&
-                                                  state.selectedBeatIndex ==
-                                                      entry.key,
-                                              isAudioBeat:
-                                                  audioBeatBarIdx == mIdx &&
-                                                  audioBeatSubIdx == entry.key,
-                                              isBpmBeat:
-                                                  bpmBeatBarIdx == mIdx &&
-                                                  bpmBeatSubIdx == entry.key,
-                                              isMarked: notifier.isBeatMarked(
-                                                mIdx,
-                                                entry.key,
-                                              ),
-                                              isMultiBeatAssignmentMode: state
-                                                  .isMultiBeatAssignmentMode,
-                                              isMultiBeatAssignmentTarget: state
-                                                  .multiBeatAssignmentTargets
-                                                  .contains(
-                                                    AccordionSimulatorNotifier.beatKey(
-                                                      mIdx,
-                                                      entry.key,
-                                                    ),
-                                                  ),
-                                              onToggleMultiBeatAssignmentTarget:
-                                                  () => notifier
-                                                      .toggleMultiBeatAssignmentTarget(
-                                                        mIdx,
-                                                        entry.key,
-                                                      ),
-                                              isYellowDecision: state
-                                                  .yellowDecisionBeats
-                                                  .contains(
-                                                    mIdx * 4 + entry.key,
-                                                  ),
-                                              isSelected:
-                                                  state.selectedBarIndex ==
-                                                      mIdx &&
-                                                  state.selectedBeatIndex ==
-                                                      entry.key,
-                                              notation: state.notation,
-                                              onChanged: (newChord) {
-                                                notifier.updateMeasureBeat(
-                                                  mIdx,
-                                                  entry.key,
-                                                  newChord,
-                                                );
-                                              },
-                                              onCopy: () =>
-                                                  notifier.copyChordFromBeat(
-                                                    mIdx,
-                                                    entry.key,
-                                                  ),
-                                              onPaste: () =>
-                                                  notifier.copiedChord,
-                                              onSelected: () {
-                                                notifier.selectBeat(
-                                                  mIdx,
-                                                  entry.key,
-                                                );
-                                              },
-                                              onNavigate: (bar, beat) {
-                                                notifier.selectBeat(bar, beat, accordionNumber: widget.accordionNumber);
-                                                _scrollToBar(bar);
-                                              },
-                                              onBellowsChanged: (bellows) {
-                                                notifier.setBeatBellows(
-                                                  mIdx,
-                                                  entry.key,
-                                                  bellows,
-                                                );
-                                              },
-                                              onLiveMarker: () => notifier
-                                                  .markLiveChordChange(),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    ),
-                                  ),
                                 ],
                               ),
-                            );
-                          },
                             ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: 6),
+                    _CompasAudioTransportBar(
+                      accordionNumber: widget.accordionNumber,
+                      isDeleteEnabled: hasMarks || hasSelectedCell,
+                      deleteTooltip: allMarked
+                          ? 'Borrar todos los acordes de la cuadrícula'
+                          : (hasMarks
+                                ? 'Borrar acordes de los cuadros seleccionados'
+                                : (hasSelectedCell
+                                      ? 'Resetear cuadro de texto (C${selectedBar + 1}.${selectedBeat + 1}) para no ejecutar acorde'
+                                      : 'Selecciona un cuadro de texto o marca casillas para resetear/borrar')),
+                      onDeleteTap: () {
+                        if (!hasMarks && !hasSelectedCell) {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Selecciona un cuadro de texto o marca casillas para resetear/borrar acordes.',
+                                ),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          return;
+                        }
+                        if (hasMarks) {
+                          final deleted = allMarked
+                              ? notifier.deleteAllGridChords(
+                                  accordionNumber: widget.accordionNumber,
+                                )
+                              : notifier.deleteMarkedGridChords(
+                                  accordionNumber: widget.accordionNumber,
+                                );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                allMarked
+                                    ? (deleted > 0
+                                          ? 'Acordes borrados de la cuadrícula.'
+                                          : 'La cuadrícula ya está vacía.')
+                                    : (deleted > 0
+                                          ? 'Se borraron $deleted acordes de los cuadros seleccionados.'
+                                          : 'No hay acordes en los cuadros seleccionados.'),
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        } else if (hasSelectedCell) {
+                          final hadChord =
+                              selectedChord != null && selectedChord.isNotEmpty;
+                          notifier.resetSelectedBeatChord(
+                            accordionNumber: widget.accordionNumber,
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                hadChord
+                                    ? 'Cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} reseteado (silencio, no se ejecuta acorde).'
+                                    : 'El cuadro de texto del compás ${selectedBar + 1}.${selectedBeat + 1} ya está vacío (silencio).',
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3.0,
+                        vertical: 4.0,
+                      ),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          maxHeight:
+                              CompasCardMetrics.measureRowHeight * 4 + 28,
+                        ),
+                        // Aislamiento completo del scroll del compás:
+                        // 1. NotificationListener absorbe las notificaciones de scroll para que no viajen a HomeScreen.
+                        // 2. Listener + pointerSignalResolver consume los eventos de rueda del ratón/trackpad,
+                        //    evitando que muevan el resto de la interfaz principal.
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (notification) => true,
+                          child: Listener(
+                            onPointerSignal: (pointerSignal) {
+                              if (pointerSignal is PointerScrollEvent) {
+                                GestureBinding.instance.pointerSignalResolver
+                                    .register(pointerSignal, (event) {});
+                                if (_compasScrollController.hasClients) {
+                                  final pos = _compasScrollController.position;
+                                  final newOffset =
+                                      (pos.pixels +
+                                              pointerSignal.scrollDelta.dy)
+                                          .clamp(0.0, pos.maxScrollExtent);
+                                  if (pos.pixels != newOffset) {
+                                    _compasScrollController.jumpTo(newOffset);
+                                  }
+                                }
+                              }
+                            },
+                            child:
+                                ref.watch(
+                                  floatingTimelineProvider.select(
+                                    (s) => s.isVisible,
+                                  ),
+                                )
+                                ? const SizedBox(
+                                    height: 360,
+                                    child: Stack(
+                                      children: [
+                                        FloatingTimelineCompasWidget(
+                                          isEmbedded: true,
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : RawScrollbar(
+                                    controller: _compasScrollController,
+                                    thumbVisibility: true,
+                                    trackVisibility: true,
+                                    thickness: 8.0,
+                                    radius: const Radius.circular(4),
+                                    thumbColor: context.palette.textFaint,
+                                    trackColor: context.palette.surfaceSunken,
+                                    trackBorderColor:
+                                        context.palette.borderSubtle,
+                                    padding: EdgeInsets.zero,
+                                    child: ListView.builder(
+                                      controller: _compasScrollController,
+                                      physics: const ClampingScrollPhysics(),
+                                      padding: const EdgeInsets.only(right: 12),
+                                      shrinkWrap: true,
+                                      itemCount: measures.length,
+                                      itemBuilder: (context, mIdx) {
+                                        final measure = measures[mIdx];
+                                        return Container(
+                                          margin: const EdgeInsets.only(
+                                            bottom: 5,
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          decoration: BoxDecoration(
+                                            color: context.palette.surfaceMuted,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            border: Border.all(
+                                              color: context.palette.border,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              // Checkbox de marcado del compás, a la izquierda del
+                                              // número: marca o desmarca los 4 tiempos del compás.
+                                              Container(
+                                                width: 15,
+                                                height: CompasCardMetrics
+                                                    .beatCellHeight,
+                                                decoration: BoxDecoration(
+                                                  color: context
+                                                      .palette
+                                                      .surfaceSunken,
+                                                  border: Border(
+                                                    right: BorderSide(
+                                                      color: context
+                                                          .palette
+                                                          .borderSubtle,
+                                                    ),
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: _BeatMarkCheckbox(
+                                                    key: ValueKey(
+                                                      'measure_checkbox_$mIdx',
+                                                    ),
+                                                    isChecked: notifier
+                                                        .isMeasureMarked(
+                                                          mIdx,
+                                                          accordionNumber: widget
+                                                              .accordionNumber,
+                                                        ),
+                                                    onTap: () => notifier
+                                                        .toggleMeasureMark(
+                                                          mIdx,
+                                                          accordionNumber: widget
+                                                              .accordionNumber,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+
+                                              // Número de compás
+                                              Container(
+                                                width: 18,
+                                                height: CompasCardMetrics
+                                                    .beatCellHeight,
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      state.mutedMeasures
+                                                          .contains(mIdx)
+                                                      ? context.palette.tintRed
+                                                      : context
+                                                            .palette
+                                                            .surfaceSunken,
+                                                  border: Border(
+                                                    right: BorderSide(
+                                                      color: context
+                                                          .palette
+                                                          .border,
+                                                    ),
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: Text(
+                                                    '${measure.barNumber}',
+                                                    style: TextStyle(
+                                                      fontSize: 9.0,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      color:
+                                                          state.mutedMeasures
+                                                              .contains(mIdx)
+                                                          ? const Color(
+                                                              0xFFDC2626,
+                                                            )
+                                                          : context
+                                                                .palette
+                                                                .textPrimary,
+                                                      decoration:
+                                                          state.mutedMeasures
+                                                              .contains(mIdx)
+                                                          ? TextDecoration
+                                                                .lineThrough
+                                                          : TextDecoration.none,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+
+                                              // 4 Cuadros del compás en fila horizontal, uno al lado
+                                              // del otro; separados por un hueco que deja ver el
+                                              // fondo del compás como divisor entre cuadros.
+                                              Expanded(
+                                                child: Opacity(
+                                                  opacity:
+                                                      state.mutedMeasures
+                                                          .contains(mIdx)
+                                                      ? 0.38
+                                                      : 1.0,
+                                                  child: Row(
+                                                    children: [
+                                                      for (final entry
+                                                          in measure.beats
+                                                              .asMap()
+                                                              .entries) ...[
+                                                        if (entry.key > 0)
+                                                          const SizedBox(
+                                                            width: 1,
+                                                          ),
+                                                        Expanded(
+                                                          child: _InlineBeatChordEditor(
+                                                            accordionId: widget
+                                                                .accordionNumber,
+                                                            measureIndex: mIdx,
+                                                            beatIndex:
+                                                                entry.key,
+                                                            totalMeasures:
+                                                                measures.length,
+                                                            chord: entry
+                                                                .value
+                                                                .chord,
+                                                            timeText: entry
+                                                                .value
+                                                                .timeText,
+                                                            startTime: entry
+                                                                .value
+                                                                .startTime,
+                                                            endTime: entry
+                                                                .value
+                                                                .endTime,
+                                                            bellows: entry
+                                                                .value
+                                                                .bellows,
+                                                            isCurrentPlayhead:
+                                                                state
+                                                                    .isPlayingAudio &&
+                                                                selectedBar ==
+                                                                    mIdx &&
+                                                                selectedBeat ==
+                                                                    entry.key,
+                                                            isAudioBeat:
+                                                                audioBeatBarIdx ==
+                                                                    mIdx &&
+                                                                audioBeatSubIdx ==
+                                                                    entry.key,
+                                                            isBpmBeat:
+                                                                bpmBeatBarIdx ==
+                                                                    mIdx &&
+                                                                bpmBeatSubIdx ==
+                                                                    entry.key,
+                                                            isMarked: notifier
+                                                                .isBeatMarked(
+                                                                  mIdx,
+                                                                  entry.key,
+                                                                  accordionNumber:
+                                                                      widget
+                                                                          .accordionNumber,
+                                                                ),
+                                                            isMultiBeatAssignmentMode:
+                                                                state
+                                                                    .isMultiBeatAssignmentMode,
+                                                            isMultiBeatAssignmentTarget:
+                                                                multiBeatAssignmentTargets
+                                                                    .contains(
+                                                                      AccordionSimulatorNotifier.beatKey(
+                                                                        mIdx,
+                                                                        entry
+                                                                            .key,
+                                                                      ),
+                                                                    ),
+                                                            onToggleMultiBeatAssignmentTarget:
+                                                                () => notifier
+                                                                    .toggleMultiBeatAssignmentTarget(
+                                                                      mIdx,
+                                                                      entry.key,
+                                                                      accordionNumber:
+                                                                          widget
+                                                                              .accordionNumber,
+                                                                    ),
+                                                            isYellowDecision:
+                                                                yellowDecisionBeats
+                                                                    .contains(
+                                                                      mIdx * 4 +
+                                                                          entry
+                                                                              .key,
+                                                                    ),
+                                                            isSelected:
+                                                                selectedBar ==
+                                                                    mIdx &&
+                                                                selectedBeat ==
+                                                                    entry.key,
+                                                            notation:
+                                                                state.notation,
+                                                            onChanged: (newChord) {
+                                                              notifier.updateMeasureBeat(
+                                                                mIdx,
+                                                                entry.key,
+                                                                newChord,
+                                                                accordionNumber:
+                                                                    widget
+                                                                        .accordionNumber,
+                                                              );
+                                                            },
+                                                            onCopy: () => notifier
+                                                                .copyChordFromBeat(
+                                                                  mIdx,
+                                                                  entry.key,
+                                                                  accordionNumber:
+                                                                      widget
+                                                                          .accordionNumber,
+                                                                ),
+                                                            onPaste: () =>
+                                                                notifier
+                                                                    .copiedChord,
+                                                            onSelected: () {
+                                                              notifier.selectBeat(
+                                                                mIdx,
+                                                                entry.key,
+                                                                accordionNumber:
+                                                                    widget
+                                                                        .accordionNumber,
+                                                              );
+                                                            },
+                                                            onNavigate: (bar, beat) {
+                                                              notifier.selectBeat(
+                                                                bar,
+                                                                beat,
+                                                                accordionNumber:
+                                                                    widget
+                                                                        .accordionNumber,
+                                                              );
+                                                              _scrollToBar(bar);
+                                                            },
+                                                            onBellowsChanged: (bellows) {
+                                                              notifier.setBeatBellows(
+                                                                mIdx,
+                                                                entry.key,
+                                                                bellows,
+                                                                accordionNumber:
+                                                                    widget
+                                                                        .accordionNumber,
+                                                              );
+                                                            },
+                                                            onLiveMarker: () =>
+                                                                notifier.markLiveChordChange(
+                                                                  accordionNumber:
+                                                                      widget
+                                                                          .accordionNumber,
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
                     // Minibarra de herramientas (ubicada debajo del grid de compases)
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
-                    decoration: BoxDecoration(
-                      color: context.palette.surfaceMuted,
-                      border: Border(
-                        top: BorderSide(color: context.palette.borderSubtle),
-                        bottom: BorderSide(color: context.palette.borderSubtle),
-                      ),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: effectiveWidth > 380 ? effectiveWidth : 380,
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+                      decoration: BoxDecoration(
+                        color: context.palette.surfaceMuted,
+                        border: Border(
+                          top: BorderSide(color: context.palette.borderSubtle),
+                          bottom: BorderSide(
+                            color: context.palette.borderSubtle,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            // Botones cuadrados de herramientas
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Combo de octavas a la izquierda de Play.
-                                _ScaleOctaveCombo(
-                                  accordionNumber: widget.accordionNumber,
-                                ),
-                                const SizedBox(width: 4),
-
-                                // Selector externo de modo: N (Solo Nota), A (Acorde), Ar (Arpegio).
-                                _FreeChordModeSelector(
-                                  accordionNumber: widget.accordionNumber,
-                                ),
-                                const SizedBox(width: 4),
-
-                                // 0. Play Acorde Libre con pin Fijo en la esquina superior derecha.
-                                _FreeChordPlayButton(
-                                  accordionNumber: widget.accordionNumber,
-                                ),
-                                const SizedBox(width: 3),
-
-                                // Identificador de Acorde: detecta acorde según botones seleccionados en el diapasón.
-                                Tooltip(
-                                  message: state.detectorMode
-                                      ? 'Desactivar Identificador de Acorde (diapasón)'
-                                      : 'Activar Identificador de Acorde (selección en diapasón)',
-                                  child: InkWell(
-                                    key: const ValueKey('chord_identifier_btn'),
-                                    onTap: notifier.toggleDetectorMode,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      width: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      height: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      decoration: BoxDecoration(
-                                        color: state.detectorMode
-                                            ? const Color(0xFF0284C7)
-                                            : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: state.detectorMode
-                                              ? const Color(0xFF0369A1)
-                                              : context.palette.border,
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.earListen,
-                                          size: 18.0,
-                                          color: state.detectorMode
-                                              ? Colors.white
-                                              : context.palette.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-
-                                // 7. Selección múltiple de casillas de acorde
-                                Tooltip(
-                                  message: state.isMultiBeatAssignmentMode
-                                      ? 'Cancelar selección de cajas ($assignmentTargetCount seleccionada${assignmentTargetCount == 1 ? '' : 's'})'
-                                      : 'Activar asignación múltiple de $constructorChord tocando sus cajas',
-                                  child: InkWell(
-                                    key: const ValueKey(
-                                      'multi_beat_assignment_mode_btn',
-                                    ),
-                                    onTap: canToggleMultiBeatAssignment
-                                        ? notifier.toggleMultiBeatAssignmentMode
-                                        : null,
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      width: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      height: AudioTransportConstants
-                                          .loadAudioButtonSize,
-                                      decoration: BoxDecoration(
-                                        color: state.isMultiBeatAssignmentMode
-                                            ? const Color(0xFF7C3AED)
-                                            : context.palette.surfaceSunken,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: state.isMultiBeatAssignmentMode
-                                              ? const Color(0xFF6D28D9)
-                                              : context.palette.border,
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: FaIcon(
-                                          FontAwesomeIcons.squareCheck,
-                                          size: 20.0,
-                                          color: canToggleMultiBeatAssignment
-                                              ? (state.isMultiBeatAssignmentMode
-                                                  ? Colors.white
-                                                  : const Color(0xFF7C3AED))
-                                              : context.palette.textFaint,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                              ],
-                            ),
-
-                            // Botones de acción masiva: Combinar, Seleccionar todo (>2) y Borrar (único)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (state.isMultiBeatAssignmentMode &&
-                                    assignmentTargetCount >= 2) ...[
-                                  Tooltip(
-                                    message:
-                                        'Combinar $assignmentTargetCount celdas seleccionadas con el mismo acorde',
-                                    child: InkWell(
-                                      key: const ValueKey(
-                                        'combine_multi_beat_btn',
-                                      ),
-                                      onTap: () {
-                                        final combined =
-                                            notifier.combineMultiBeatTargets();
-                                        ScaffoldMessenger.of(context)
-                                          ..hideCurrentSnackBar()
-                                          ..showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                combined != null
-                                                    ? 'Celdas combinadas con $combined.'
-                                                    : 'Ninguna celda seleccionada contiene un acorde para combinar.',
-                                              ),
-                                              duration: const Duration(
-                                                seconds: 2,
-                                              ),
-                                            ),
-                                          );
-                                      },
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Container(
-                                        width: AudioTransportConstants
-                                            .loadAudioButtonSize,
-                                        height: AudioTransportConstants
-                                            .loadAudioButtonSize,
-                                        decoration: BoxDecoration(
-                                          color: context.palette.tintBlue,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(
-                                            color: const Color(0xFF38BDF8),
-                                            width: 0.8,
-                                          ),
-                                        ),
-                                        child: const Center(
-                                          child: FaIcon(
-                                            FontAwesomeIcons.objectGroup,
-                                            size: 20.0,
-                                            color: Color(0xFF0284C7),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: effectiveWidth > 380
+                                ? effectiveWidth
+                                : 380,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // Botones cuadrados de herramientas
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Combo de octavas a la izquierda de Play.
+                                  _ScaleOctaveCombo(
+                                    accordionNumber: widget.accordionNumber,
                                   ),
                                   const SizedBox(width: 4),
-                                ],
-                                if (state.isMultiBeatAssignmentMode &&
-                                    assignmentTargetCount > 2) ...[
+
+                                  // Selector externo de modo: N (Solo Nota), A (Acorde), Ar (Arpegio).
+                                  _FreeChordModeSelector(
+                                    accordionNumber: widget.accordionNumber,
+                                  ),
+                                  const SizedBox(width: 4),
+
+                                  // 0. Play Acorde Libre con pin Fijo en la esquina superior derecha.
+                                  _FreeChordPlayButton(
+                                    accordionNumber: widget.accordionNumber,
+                                  ),
+                                  const SizedBox(width: 3),
+
+                                  // Identificador de Acorde: detecta acorde según botones seleccionados en el diapasón.
                                   Tooltip(
-                                    message: allMarked
-                                        ? 'Deseleccionar todas las celdas'
-                                        : 'Seleccionar todas las celdas',
+                                    message: state.detectorMode
+                                        ? 'Desactivar Identificador de Acorde (diapasón)'
+                                        : 'Activar Identificador de Acorde (selección en diapasón)',
                                     child: InkWell(
                                       key: const ValueKey(
-                                        'select_all_multi_beat_btn',
+                                        'chord_identifier_btn',
                                       ),
-                                      onTap: notifier.toggleAllBeatMarks,
+                                      onTap: notifier.toggleDetectorMode,
                                       borderRadius: BorderRadius.circular(6),
                                       child: Container(
                                         width: AudioTransportConstants
@@ -975,277 +971,452 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         height: AudioTransportConstants
                                             .loadAudioButtonSize,
                                         decoration: BoxDecoration(
-                                          color: allMarked
-                                              ? const Color(0xFF2563EB)
+                                          color: state.detectorMode
+                                              ? const Color(0xFF0284C7)
                                               : context.palette.surfaceSunken,
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                           border: Border.all(
-                                            color: allMarked
-                                                ? const Color(0xFF1D4ED8)
+                                            color: state.detectorMode
+                                                ? const Color(0xFF0369A1)
                                                 : context.palette.border,
                                             width: 0.8,
                                           ),
                                         ),
                                         child: Center(
                                           child: FaIcon(
-                                            FontAwesomeIcons.checkDouble,
-                                            size: 20.0,
-                                            color: allMarked
+                                            FontAwesomeIcons.earListen,
+                                            size: 18.0,
+                                            color: state.detectorMode
                                                 ? Colors.white
-                                                : const Color(0xFF2563EB),
+                                                : context.palette.textMuted,
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
+                                  const SizedBox(width: 3),
+
+                                  // 7. Selección múltiple de casillas de acorde
+                                  Tooltip(
+                                    message: state.isMultiBeatAssignmentMode
+                                        ? 'Cancelar selección de cajas ($assignmentTargetCount seleccionada${assignmentTargetCount == 1 ? '' : 's'})'
+                                        : 'Activar asignación múltiple de $constructorChord tocando sus cajas',
+                                    child: InkWell(
+                                      key: const ValueKey(
+                                        'multi_beat_assignment_mode_btn',
+                                      ),
+                                      onTap: canToggleMultiBeatAssignment
+                                          ? () => notifier
+                                                .toggleMultiBeatAssignmentMode(
+                                                  accordionNumber:
+                                                      widget.accordionNumber,
+                                                )
+                                          : null,
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        width: AudioTransportConstants
+                                            .loadAudioButtonSize,
+                                        height: AudioTransportConstants
+                                            .loadAudioButtonSize,
+                                        decoration: BoxDecoration(
+                                          color: state.isMultiBeatAssignmentMode
+                                              ? const Color(0xFF7C3AED)
+                                              : context.palette.surfaceSunken,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color:
+                                                state.isMultiBeatAssignmentMode
+                                                ? const Color(0xFF6D28D9)
+                                                : context.palette.border,
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: FaIcon(
+                                            FontAwesomeIcons.squareCheck,
+                                            size: 20.0,
+                                            color: canToggleMultiBeatAssignment
+                                                ? (state.isMultiBeatAssignmentMode
+                                                      ? Colors.white
+                                                      : const Color(0xFF7C3AED))
+                                                : context.palette.textFaint,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ],
-                              ],
+                              ),
+
+                              // Botones de acción masiva: Combinar, Seleccionar todo (>2) y Borrar (único)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (state.isMultiBeatAssignmentMode &&
+                                      assignmentTargetCount >= 2) ...[
+                                    Tooltip(
+                                      message:
+                                          'Combinar $assignmentTargetCount celdas seleccionadas con el mismo acorde',
+                                      child: InkWell(
+                                        key: const ValueKey(
+                                          'combine_multi_beat_btn',
+                                        ),
+                                        onTap: () {
+                                          final combined = notifier
+                                              .combineMultiBeatTargets(
+                                                accordionNumber:
+                                                    widget.accordionNumber,
+                                              );
+                                          ScaffoldMessenger.of(context)
+                                            ..hideCurrentSnackBar()
+                                            ..showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  combined != null
+                                                      ? 'Celdas combinadas con $combined.'
+                                                      : 'Ninguna celda seleccionada contiene un acorde para combinar.',
+                                                ),
+                                                duration: const Duration(
+                                                  seconds: 2,
+                                                ),
+                                              ),
+                                            );
+                                        },
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Container(
+                                          width: AudioTransportConstants
+                                              .loadAudioButtonSize,
+                                          height: AudioTransportConstants
+                                              .loadAudioButtonSize,
+                                          decoration: BoxDecoration(
+                                            color: context.palette.tintBlue,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: const Color(0xFF38BDF8),
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: const Center(
+                                            child: FaIcon(
+                                              FontAwesomeIcons.objectGroup,
+                                              size: 20.0,
+                                              color: Color(0xFF0284C7),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
+                                  if (state.isMultiBeatAssignmentMode &&
+                                      assignmentTargetCount > 2) ...[
+                                    Tooltip(
+                                      message: allMarked
+                                          ? 'Deseleccionar todas las celdas'
+                                          : 'Seleccionar todas las celdas',
+                                      child: InkWell(
+                                        key: const ValueKey(
+                                          'select_all_multi_beat_btn',
+                                        ),
+                                        onTap: () =>
+                                            notifier.toggleAllBeatMarks(
+                                              accordionNumber:
+                                                  widget.accordionNumber,
+                                            ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Container(
+                                          width: AudioTransportConstants
+                                              .loadAudioButtonSize,
+                                          height: AudioTransportConstants
+                                              .loadAudioButtonSize,
+                                          decoration: BoxDecoration(
+                                            color: allMarked
+                                                ? const Color(0xFF2563EB)
+                                                : context.palette.surfaceSunken,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: allMarked
+                                                  ? const Color(0xFF1D4ED8)
+                                                  : context.palette.border,
+                                              width: 0.8,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: FaIcon(
+                                              FontAwesomeIcons.checkDouble,
+                                              size: 20.0,
+                                              color: allMarked
+                                                  ? Colors.white
+                                                  : const Color(0xFF2563EB),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Matriz de botones de Tónica (2x6) y Cualidades (1x6) debajo,
+                    // con columna de botones de acción a la derecha (Limpiar Selecciones Armónicas, Reproducir Acorde Continuo, Agregar Acorde)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TonicNotesMatrixWidget(
+                            accordionNumber: widget.accordionNumber,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    if (yellowDecisionBeats.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.palette.tintAmber,
+                          border: Border(
+                            bottom: BorderSide(color: Color(0xFFFDE047)),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 11,
+                              color: context.palette.tintAmberText,
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                '${yellowDecisionBeats.length} acordes abren o cierran',
+                                style: TextStyle(
+                                  fontSize: 8.0,
+                                  fontWeight: FontWeight.w900,
+                                  color: context.palette.tintAmberText,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            InkWell(
+                              key: ValueKey(
+                                'apply_yellow_pull_quick_${widget.accordionNumber}',
+                              ),
+                              onTap: () {
+                                final n = notifier.applyYellowDecisionFor(
+                                  BellowsMode.pull,
+                                  accordionNumber: widget.accordionNumber,
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '$n acordes asignados a Abre (←)',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(3),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.palette.tintBlue,
+                                  borderRadius: BorderRadius.circular(3),
+                                  border: Border.all(
+                                    color: const Color(0xFF3B82F6),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Abre',
+                                  style: TextStyle(
+                                    fontSize: 7.7,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.palette.tintBlueText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            InkWell(
+                              key: ValueKey(
+                                'apply_yellow_push_quick_${widget.accordionNumber}',
+                              ),
+                              onTap: () {
+                                final n = notifier.applyYellowDecisionFor(
+                                  BellowsMode.push,
+                                  accordionNumber: widget.accordionNumber,
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '$n acordes asignados a Cierra (→)',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(3),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.palette.tintRed,
+                                  borderRadius: BorderRadius.circular(3),
+                                  border: Border.all(
+                                    color: const Color(0xFFEF4444),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  'Cierra',
+                                  style: TextStyle(
+                                    fontSize: 7.7,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.palette.tintRedText,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-
-                  // Matriz de botones de Tónica (2x6) y Cualidades (1x6) debajo,
-                  // con columna de botones de acción a la derecha (Limpiar Selecciones Armónicas, Reproducir Acorde Continuo, Agregar Acorde)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TonicNotesMatrixWidget(
-                          accordionNumber: widget.accordionNumber,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  if (state.yellowDecisionBeats.isNotEmpty)
+                    // Barra de reproducción de Escala (debajo de botones de notas y sobre celdas del compás)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 3,
+                        horizontal: 6,
+                        vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: context.palette.tintAmber,
+                        color: context.palette.surfaceMuted,
                         border: Border(
-                          bottom: BorderSide(color: Color(0xFFFDE047)),
+                          bottom: BorderSide(
+                            color: context.palette.borderSubtle,
+                          ),
                         ),
                       ),
-                      child: Row(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            size: 11,
-                            color: context.palette.tintAmberText,
-                          ),
-                          const SizedBox(width: 3),
-                          Expanded(
-                            child: Text(
-                              '${state.yellowDecisionBeats.length} acordes abren o cierran',
-                              style: TextStyle(
-                                fontSize: 8.0,
-                                fontWeight: FontWeight.w900,
-                                color: context.palette.tintAmberText,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          InkWell(
-                            key: ValueKey(
-                              'apply_yellow_pull_quick_${widget.accordionNumber}',
-                            ),
-                            onTap: () {
-                              final n = notifier.applyYellowDecision(
-                                BellowsMode.pull,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '$n acordes asignados a Abre (←)',
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Tooltip(
+                                message:
+                                    state.isPlayingScale &&
+                                        !state.isScaleFullRange
+                                    ? 'Detener escala en el diapasón'
+                                    : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
+                                child: GestureDetector(
+                                  key: ValueKey(
+                                    'scale_octave_btn_${widget.accordionNumber}',
                                   ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(3),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: context.palette.tintBlue,
-                                borderRadius: BorderRadius.circular(3),
-                                border: Border.all(
-                                  color: const Color(0xFF3B82F6),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                'Abre',
-                                style: TextStyle(
-                                  fontSize: 7.7,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.palette.tintBlueText,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          InkWell(
-                            key: ValueKey(
-                              'apply_yellow_push_quick_${widget.accordionNumber}',
-                            ),
-                            onTap: () {
-                              final n = notifier.applyYellowDecision(
-                                BellowsMode.push,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '$n acordes asignados a Cierra (→)',
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(3),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: context.palette.tintRed,
-                                borderRadius: BorderRadius.circular(3),
-                                border: Border.all(
-                                  color: const Color(0xFFEF4444),
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Text(
-                                'Cierra',
-                                style: TextStyle(
-                                  fontSize: 7.7,
-                                  fontWeight: FontWeight.bold,
-                                  color: context.palette.tintRedText,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  // Barra de reproducción de Escala (debajo de botones de notas y sobre celdas del compás)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.palette.surfaceMuted,
-                      border: Border(
-                        bottom: BorderSide(color: context.palette.borderSubtle),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Tooltip(
-                              message: state.isPlayingScale &&
-                                      !state.isScaleFullRange
-                                  ? 'Detener escala en el diapasón'
-                                  : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
-                              child: GestureDetector(
-                                key: ValueKey(
-                                  'scale_octave_btn_${widget.accordionNumber}',
-                                ),
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (state.isPlayingScale &&
-                                      !state.isScaleFullRange) {
-                                    notifier.stopScaleSequence();
-                                  } else {
-                                    final isNoteOnly =
-                                        ref.read(noteOnlyModeProvider);
-                                    notifier.playScaleSequence(
-                                      fullRange: false,
-                                      asChords: !isNoteOnly,
-                                    );
-                                  }
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: state.isPlayingScale &&
-                                            !state.isScaleFullRange
-                                        ? const Color(0xFF0284C7)
-                                        : context.palette.tintBlue,
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: const Color(0xFF0284C7),
-                                      width: 0.8,
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (state.isPlayingScale &&
+                                        !state.isScaleFullRange) {
+                                      notifier.stopScaleSequence();
+                                    } else {
+                                      final isNoteOnly = ref.read(
+                                        noteOnlyModeProvider,
+                                      );
+                                      notifier.playScaleSequence(
+                                        fullRange: false,
+                                        asChords: !isNoteOnly,
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 4,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FaIcon(
-                                        state.isPlayingScale &&
-                                                !state.isScaleFullRange
-                                            ? FontAwesomeIcons.stop
-                                            : FontAwesomeIcons.play,
-                                        size: 8.5,
-                                        color: state.isPlayingScale &&
-                                                !state.isScaleFullRange
-                                            ? context.palette.onSolidAccent
-                                            : context.palette.tintBlueText,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          state.isPlayingScale &&
+                                              !state.isScaleFullRange
+                                          ? const Color(0xFF0284C7)
+                                          : context.palette.tintBlue,
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: const Color(0xFF0284C7),
+                                        width: 0.8,
                                       ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Escala',
-                                        style: TextStyle(
-                                          fontSize: 9.0,
-                                          fontWeight: FontWeight.w800,
-                                          color: state.isPlayingScale &&
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        FaIcon(
+                                          state.isPlayingScale &&
+                                                  !state.isScaleFullRange
+                                              ? FontAwesomeIcons.stop
+                                              : FontAwesomeIcons.play,
+                                          size: 8.5,
+                                          color:
+                                              state.isPlayingScale &&
                                                   !state.isScaleFullRange
                                               ? context.palette.onSolidAccent
                                               : context.palette.tintBlueText,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Escala',
+                                          style: TextStyle(
+                                            fontSize: 9.0,
+                                            fontWeight: FontWeight.w800,
+                                            color:
+                                                state.isPlayingScale &&
+                                                    !state.isScaleFullRange
+                                                ? context.palette.onSolidAccent
+                                                : context.palette.tintBlueText,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            FaIcon(
-                              FontAwesomeIcons.gaugeHigh,
-                              size: 9.5,
-                              color: context.palette.textMuted,
-                            ),
-                            SizedBox(
-                              width: 82,
-                              height: 18,
-                              child: SliderTheme(
+                              const SizedBox(width: 8),
+                              FaIcon(
+                                FontAwesomeIcons.gaugeHigh,
+                                size: 9.5,
+                                color: context.palette.textMuted,
+                              ),
+                              SizedBox(
+                                width: 82,
+                                height: 18,
+                                child: SliderTheme(
                                   data: SliderThemeData(
                                     trackHeight: 2.8,
                                     thumbShape: const RoundSliderThumbShape(
                                       enabledThumbRadius: 5,
                                     ),
-                                    overlayShape:
-                                        const RoundSliderOverlayShape(
-                                          overlayRadius: 8,
-                                        ),
+                                    overlayShape: const RoundSliderOverlayShape(
+                                      overlayRadius: 8,
+                                    ),
                                     activeTrackColor: const Color(0xFF0284C7),
                                     inactiveTrackColor: context.palette.border,
                                     thumbColor: const Color(0xFF0284C7),
@@ -1261,236 +1432,244 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   ),
                                 ),
                               ),
-                            SizedBox(
-                              width: 28,
-                              child: Text(
-                                '${state.scaleSpeed.toStringAsFixed(1)}x',
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontSize: 8.5,
-                                  fontWeight: FontWeight.w800,
-                                  fontFamily: 'monospace',
-                                  color: context.palette.textSecondary,
+                              SizedBox(
+                                width: 28,
+                                child: Text(
+                                  '${state.scaleSpeed.toStringAsFixed(1)}x',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'monospace',
+                                    color: context.palette.textSecondary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const Spacer(),
-                            Tooltip(
-                              message: 'Escalas, Círculo de Tríadas y Teoría del Acordeón',
-                              child: InkWell(
-                                key: ValueKey(
-                                  'open_scales_theory_modal_btn_${widget.accordionNumber}',
-                                ),
-                                onTap: () => ScaleTheoryModalDialog.show(context),
-                                borderRadius: BorderRadius.circular(5),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3.5,
+                              const Spacer(),
+                              Tooltip(
+                                message:
+                                    'Escalas, Círculo de Tríadas y Teoría del Acordeón',
+                                child: InkWell(
+                                  key: ValueKey(
+                                    'open_scales_theory_modal_btn_${widget.accordionNumber}',
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: context.palette.tintPurple,
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: context.palette.tintPurpleBorder,
-                                      width: 0.8,
+                                  onTap: () =>
+                                      ScaleTheoryModalDialog.show(context),
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3.5,
                                     ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      FaIcon(
-                                        FontAwesomeIcons.sliders,
-                                        size: 8.5,
-                                        color: context.palette.tintPurpleText,
+                                    decoration: BoxDecoration(
+                                      color: context.palette.tintPurple,
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: context.palette.tintPurpleBorder,
+                                        width: 0.8,
                                       ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'Escalas',
-                                        style: TextStyle(
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.w800,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        FaIcon(
+                                          FontAwesomeIcons.sliders,
+                                          size: 8.5,
                                           color: context.palette.tintPurpleText,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Escalas',
+                                          style: TextStyle(
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.w800,
+                                            color:
+                                                context.palette.tintPurpleText,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Builder(
-                          builder: (_) {
-                            final seq = notifier.getScaleMidiSequence();
-                            if (seq.isEmpty) return const SizedBox.shrink();
-                            const latNames = [
-                              'Do',
-                              'Do♯',
-                              'Re',
-                              'Mi♭',
-                              'Mi',
-                              'Fa',
-                              'Fa♯',
-                              'Sol',
-                              'La♭',
-                              'La',
-                              'Si♭',
-                              'Si',
-                            ];
-                            const amNames = [
-                              'C',
-                              'C♯',
-                              'D',
-                              'E♭',
-                              'E',
-                              'F',
-                              'F♯',
-                              'G',
-                              'A♭',
-                              'A',
-                              'B♭',
-                              'B',
-                            ];
-                            final isLatin =
-                                state.notation == NotationMode.latina;
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Wrap(
-                                spacing: 3,
-                                runSpacing: 3,
-                                children: [
-                                  for (var i = 0; i < seq.length; i++)
-                                    Builder(
-                                      builder: (_) {
-                                        final isActive =
-                                            state.activeScaleStepIndex == i;
-                                        final isAvailable = notifier
-                                            .isMidiAvailableOnTreble(seq[i]);
-                                        final bgColor = isActive
-                                            ? (isAvailable
-                                                ? const Color(0xFF0284C7)
-                                                : const Color(0xFFDC2626))
-                                            : (isAvailable
-                                                ? context.palette.surface
-                                                : context.palette.tintRed);
-                                        final borderColor = isActive
-                                            ? (isAvailable
-                                                ? const Color(0xFF0369A1)
-                                                : const Color(0xFF991B1B))
-                                            : (isAvailable
-                                                ? context.palette.border
-                                                : context
-                                                    .palette.tintRedBorder);
-                                        final textColor = isActive
-                                            ? context.palette.onSolidAccent
-                                            : (isAvailable
-                                                ? context.palette.textPrimary
-                                                : context.palette.tintRedText);
-                                        return GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () =>
-                                              notifier.previewScaleNote(
-                                            seq[i],
-                                            i,
-                                          ),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4.5,
-                                              vertical: 1.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: bgColor,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              border: Border.all(
-                                                color: borderColor,
-                                                width: 0.7,
+                            ],
+                          ),
+                          Builder(
+                            builder: (_) {
+                              final seq = notifier.getScaleMidiSequence();
+                              if (seq.isEmpty) return const SizedBox.shrink();
+                              const latNames = [
+                                'Do',
+                                'Do♯',
+                                'Re',
+                                'Mi♭',
+                                'Mi',
+                                'Fa',
+                                'Fa♯',
+                                'Sol',
+                                'La♭',
+                                'La',
+                                'Si♭',
+                                'Si',
+                              ];
+                              const amNames = [
+                                'C',
+                                'C♯',
+                                'D',
+                                'E♭',
+                                'E',
+                                'F',
+                                'F♯',
+                                'G',
+                                'A♭',
+                                'A',
+                                'B♭',
+                                'B',
+                              ];
+                              final isLatin =
+                                  state.notation == NotationMode.latina;
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Wrap(
+                                  spacing: 3,
+                                  runSpacing: 3,
+                                  children: [
+                                    for (var i = 0; i < seq.length; i++)
+                                      Builder(
+                                        builder: (_) {
+                                          final isActive =
+                                              state.activeScaleStepIndex == i;
+                                          final isAvailable = notifier
+                                              .isMidiAvailableOnTreble(seq[i]);
+                                          final bgColor = isActive
+                                              ? (isAvailable
+                                                    ? const Color(0xFF0284C7)
+                                                    : const Color(0xFFDC2626))
+                                              : (isAvailable
+                                                    ? context.palette.surface
+                                                    : context.palette.tintRed);
+                                          final borderColor = isActive
+                                              ? (isAvailable
+                                                    ? const Color(0xFF0369A1)
+                                                    : const Color(0xFF991B1B))
+                                              : (isAvailable
+                                                    ? context.palette.border
+                                                    : context
+                                                          .palette
+                                                          .tintRedBorder);
+                                          final textColor = isActive
+                                              ? context.palette.onSolidAccent
+                                              : (isAvailable
+                                                    ? context
+                                                          .palette
+                                                          .textPrimary
+                                                    : context
+                                                          .palette
+                                                          .tintRedText);
+                                          return GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () => notifier
+                                                .previewScaleNote(seq[i], i),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4.5,
+                                                    vertical: 1.5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: bgColor,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                                border: Border.all(
+                                                  color: borderColor,
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
+                                                style: TextStyle(
+                                                  fontSize: 8.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: textColor,
+                                                ),
                                               ),
                                             ),
-                                            child: Text(
-                                              '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
-                                              style: TextStyle(
-                                                fontSize: 8.5,
-                                                fontWeight: FontWeight.w700,
-                                                color: textColor,
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                                          );
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
 
-                  // Volumen propio del Compás (pista + acordes marcados)
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 1, 6, 4),
-                    decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: context.palette.borderSubtle)),
-                    ),
-                    child: Row(
-                      children: [
-                        const FaIcon(
-                          FontAwesomeIcons.volumeLow,
-                          size: 9,
-                          color: Color(0xFF0284C7),
+                    // Volumen propio del Compás (pista + acordes marcados)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(6, 1, 6, 4),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: context.palette.borderSubtle),
                         ),
-                        const SizedBox(width: 2),
-                        Expanded(
-                          child: SizedBox(
-                            height: 20,
-                            child: SliderTheme(
-                              data: SliderThemeData(
-                                trackHeight: 3,
-                                thumbShape: const RoundSliderThumbShape(
-                                  enabledThumbRadius: 5,
+                      ),
+                      child: Row(
+                        children: [
+                          const FaIcon(
+                            FontAwesomeIcons.volumeLow,
+                            size: 9,
+                            color: Color(0xFF0284C7),
+                          ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: SizedBox(
+                              height: 20,
+                              child: SliderTheme(
+                                data: SliderThemeData(
+                                  trackHeight: 3,
+                                  thumbShape: const RoundSliderThumbShape(
+                                    enabledThumbRadius: 5,
+                                  ),
+                                  overlayShape: const RoundSliderOverlayShape(
+                                    overlayRadius: 8,
+                                  ),
+                                  activeTrackColor: const Color(0xFF0284C7),
+                                  inactiveTrackColor: context.palette.border,
+                                  thumbColor: const Color(0xFF0284C7),
                                 ),
-                                overlayShape: const RoundSliderOverlayShape(
-                                  overlayRadius: 8,
+                                child: Slider(
+                                  value: state.compasVolume,
+                                  min: 0.0,
+                                  max: 1.0,
+                                  onChanged: notifier.setCompasVolume,
                                 ),
-                                activeTrackColor: const Color(0xFF0284C7),
-                                inactiveTrackColor: context.palette.border,
-                                thumbColor: const Color(0xFF0284C7),
-                              ),
-                              child: Slider(
-                                value: state.compasVolume,
-                                min: 0.0,
-                                max: 1.0,
-                                onChanged: notifier.setCompasVolume,
                               ),
                             ),
                           ),
-                        ),
-                        SizedBox(
-                          width: 22,
-                          child: Text(
-                            '${(state.compasVolume * 100).toInt()}%',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w800,
-                              color: context.palette.textMuted,
+                          SizedBox(
+                            width: 22,
+                            child: Text(
+                              '${(state.compasVolume * 100).toInt()}%',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 8,
+                                fontWeight: FontWeight.w800,
+                                color: context.palette.textMuted,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
             _buildChordBellowsInfoCard(context, state, effectiveWidth),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -1504,18 +1683,19 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final treble = isPrimary ? state.trebleData1 : state.trebleData2;
     final notation = state.notation;
     final isLatin = notation != NotationMode.alemana;
+    final grid = state.compasGridFor(widget.accordionNumber);
 
     // Determinar qué acorde inspeccionar:
     // 1) Tiempo seleccionado en el Compás
     // 2) Acorde activo del constructor libre
-    final selectedBar = state.selectedBarIndex;
-    final selectedBeat = state.selectedBeatIndex;
+    final selectedBar = state.selectedBarIndexFor(widget.accordionNumber);
+    final selectedBeat = state.selectedBeatIndexFor(widget.accordionNumber);
     MeasureBeat? activeBeat;
     if (selectedBar != null &&
         selectedBeat != null &&
         selectedBar >= 0 &&
-        selectedBar < state.measures.length) {
-      final row = state.measures[selectedBar];
+        selectedBar < grid.measures.length) {
+      final row = grid.measures[selectedBar];
       if (selectedBeat >= 0 && selectedBeat < row.beats.length) {
         activeBeat = row.beats[selectedBeat];
       }
@@ -1526,7 +1706,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     String contextLabel = '';
     Set<int> chordPcs = const <int>{};
 
-    final linkedA2 = (!isPrimary && (state.isTransposeA2Active || state.isReplicaA2Active))
+    final linkedA2 =
+        (!isPrimary && (state.isTransposeA2Active || state.isReplicaA2Active))
         ? ref.watch(transposedA2ChordResultProvider)
         : null;
     final secondVoices = (!isPrimary && state.isSecondVoiceActive)
@@ -1571,7 +1752,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         display: true,
       );
       contextLabel = 'Ind';
-    } else if (!isIndA2 && activeBeat != null && activeBeat.chord.trim().isNotEmpty) {
+    } else if (!isIndA2 &&
+        activeBeat != null &&
+        activeBeat.chord.trim().isNotEmpty) {
       targetChord = activeBeat.chord.trim();
       targetBellows = activeBeat.bellows != BellowsMode.both
           ? activeBeat.bellows
@@ -1709,7 +1892,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                 ],
               ],
             ),
-            ),
+          ),
           const SizedBox(height: 4),
           if (!hasTarget)
             Padding(
@@ -2528,86 +2711,113 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
             color: isAssignmentTarget
                 ? context.palette.tintPurple
                 : (isPlaying && hasChord
-                    ? context.palette.textPrimary
-                    : (hasChord
-                        ? (widget.bellows == BellowsMode.pull
-                            ? const Color(0xFF16A34A)
-                            : (widget.bellows == BellowsMode.push
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFFFEF08A)))
-                        : (isBeatMatch
-                            ? context.palette.tintGreen
-                            : (isAudioBeat
-                                ? const Color(0xFFFEF08A)
-                                : (isBpmBeat
-                                    ? context.palette.tintGreen
-                                    : (isCellSelected
-                                        ? context.palette.tintBlue
-                                        : (isMarked
-                                            ? context.palette.tintGreen
-                                            : (isPlaying
-                                                ? context.palette.tintAmber
-                                                : context.palette.surface)))))))),
+                      ? context.palette.textPrimary
+                      : (hasChord
+                            ? (widget.bellows == BellowsMode.pull
+                                  ? const Color(0xFF16A34A)
+                                  : (widget.bellows == BellowsMode.push
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFFFEF08A)))
+                            : (isBeatMatch
+                                  ? context.palette.tintGreen
+                                  : (isAudioBeat
+                                        ? const Color(0xFFFEF08A)
+                                        : (isBpmBeat
+                                              ? context.palette.tintGreen
+                                              : (isCellSelected
+                                                    ? context.palette.tintBlue
+                                                    : (isMarked
+                                                          ? context
+                                                                .palette
+                                                                .tintGreen
+                                                          : (isPlaying
+                                                                ? context
+                                                                      .palette
+                                                                      .tintAmber
+                                                                : context
+                                                                      .palette
+                                                                      .surface)))))))),
             border: isAssignmentTarget
                 ? Border.all(color: const Color(0xFF7C3AED), width: 1.8)
                 : (isBeatMatch
-                    ? Border.all(
-                        color: const Color(0xFF16A34A),
-                        width: 2.5,
-                      )
-                    : (isAudioBeat
-                        ? Border.all(
-                            color: const Color(0xFFEAB308),
-                            width: 2.4,
-                          )
-                        : (isBpmBeat
+                      ? Border.all(color: const Color(0xFF16A34A), width: 2.5)
+                      : (isAudioBeat
                             ? Border.all(
-                                color: const Color(0xFF16A34A),
+                                color: const Color(0xFFEAB308),
                                 width: 2.4,
                               )
-                            : (isPlaying
-                                ? Border.all(
-                                    color: widget.bellows == BellowsMode.pull
-                                        ? const Color(0xFF86EFAC)
-                                        : (widget.bellows == BellowsMode.push
-                                            ? const Color(0xFFFCA5A5)
-                                            : const Color(0xFFF59E0B)),
-                                    width: 2.2,
-                                  )
-                                : (isCellSelected
-                                    ? Border.all(
-                                        color: const Color(0xFF2563EB),
-                                        width: 2.0,
-                                      )
-                                    : (_isEditing
+                            : (isBpmBeat
+                                  ? Border.all(
+                                      color: const Color(0xFF16A34A),
+                                      width: 2.4,
+                                    )
+                                  : (isPlaying
                                         ? Border.all(
-                                            color: const Color(0xFF2563EB),
-                                            width: 2.0,
+                                            color:
+                                                widget.bellows ==
+                                                    BellowsMode.pull
+                                                ? const Color(0xFF86EFAC)
+                                                : (widget.bellows ==
+                                                          BellowsMode.push
+                                                      ? const Color(0xFFFCA5A5)
+                                                      : const Color(
+                                                          0xFFF59E0B,
+                                                        )),
+                                            width: 2.2,
                                           )
-                                        : (isMarked
-                                            ? Border.all(
-                                                color: const Color(0xFF059669),
-                                                width: 1.6,
-                                              )
-                                            : (hasChord
-                                    ? (widget.bellows == BellowsMode.pull
-                                        ? Border.all(
-                                            color: const Color(0xFF15803D),
-                                            width: 1.0,
-                                          )
-                                        : (widget.bellows == BellowsMode.push
-                                            ? Border.all(
-                                                color: const Color(0xFFB91C1C),
-                                                width: 1.0,
-                                              )
-                                            : Border.all(
-                                                color: const Color(0xFFEAB308),
-                                                width: 1.2,
-                                              )))
-                                    : Border.all(
-                                        color: context.palette.border,
-                                        width: 1.0,
-                                      ))))))))),
+                                        : (isCellSelected
+                                              ? Border.all(
+                                                  color: const Color(
+                                                    0xFF2563EB,
+                                                  ),
+                                                  width: 2.0,
+                                                )
+                                              : (_isEditing
+                                                    ? Border.all(
+                                                        color: const Color(
+                                                          0xFF2563EB,
+                                                        ),
+                                                        width: 2.0,
+                                                      )
+                                                    : (isMarked
+                                                          ? Border.all(
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF059669,
+                                                                  ),
+                                                              width: 1.6,
+                                                            )
+                                                          : (hasChord
+                                                                ? (widget.bellows ==
+                                                                          BellowsMode
+                                                                              .pull
+                                                                      ? Border.all(
+                                                                          color: const Color(
+                                                                            0xFF15803D,
+                                                                          ),
+                                                                          width:
+                                                                              1.0,
+                                                                        )
+                                                                      : (widget.bellows ==
+                                                                                BellowsMode.push
+                                                                            ? Border.all(
+                                                                                color: const Color(
+                                                                                  0xFFB91C1C,
+                                                                                ),
+                                                                                width: 1.0,
+                                                                              )
+                                                                            : Border.all(
+                                                                                color: const Color(
+                                                                                  0xFFEAB308,
+                                                                                ),
+                                                                                width: 1.2,
+                                                                              )))
+                                                                : Border.all(
+                                                                    color: context
+                                                                        .palette
+                                                                        .border,
+                                                                    width: 1.0,
+                                                                  ))))))))),
             boxShadow: isAssignmentTarget
                 ? [
                     BoxShadow(
@@ -2617,55 +2827,65 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                     ),
                   ]
                 : (isBeatMatch
-                    ? const [
-                        BoxShadow(
-                          color: Color(0x99FACC15),
-                          blurRadius: 5,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : (isPlaying
-                    ? [
-                        BoxShadow(
-                          color: (widget.bellows == BellowsMode.pull
-                                  ? const Color(0xFF2563EB)
-                                  : (widget.bellows == BellowsMode.push
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFFEAB308)))
-                              .withValues(alpha: 0.45),
-                          blurRadius: 6,
-                          spreadRadius: 1.2,
-                        ),
-                      ]
-                    : (isCellSelected
-                        ? [
-                            BoxShadow(
-                              color: (hasChord &&
-                                      widget.bellows == BellowsMode.pull)
-                                  ? const Color(0xFF1D4ED8)
-                                      .withValues(alpha: 0.35)
-                                  : ((hasChord &&
-                                          widget.bellows == BellowsMode.push)
-                                      ? const Color(0xFFB91C1C)
-                                          .withValues(alpha: 0.35)
-                                      : const Color(0xFF2563EB)
-                                          .withValues(alpha: 0.28)),
-                              blurRadius: 4,
-                              spreadRadius: 0.8,
-                            ),
-                          ]
-                        : (hasChord &&
-                                (widget.isYellowDecision ||
-                                    widget.bellows == BellowsMode.both)
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x99FACC15),
+                            blurRadius: 5,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : (isPlaying
                             ? [
                                 BoxShadow(
-                                  color: const Color(0xFFEAB308)
-                                      .withValues(alpha: 0.25),
-                                  blurRadius: 3,
-                                  spreadRadius: 0.5,
+                                  color:
+                                      (widget.bellows == BellowsMode.pull
+                                              ? const Color(0xFF2563EB)
+                                              : (widget.bellows ==
+                                                        BellowsMode.push
+                                                    ? const Color(0xFFDC2626)
+                                                    : const Color(0xFFEAB308)))
+                                          .withValues(alpha: 0.45),
+                                  blurRadius: 6,
+                                  spreadRadius: 1.2,
                                 ),
                               ]
-                            : null)))),
+                            : (isCellSelected
+                                  ? [
+                                      BoxShadow(
+                                        color:
+                                            (hasChord &&
+                                                widget.bellows ==
+                                                    BellowsMode.pull)
+                                            ? const Color(
+                                                0xFF1D4ED8,
+                                              ).withValues(alpha: 0.35)
+                                            : ((hasChord &&
+                                                      widget.bellows ==
+                                                          BellowsMode.push)
+                                                  ? const Color(
+                                                      0xFFB91C1C,
+                                                    ).withValues(alpha: 0.35)
+                                                  : const Color(
+                                                      0xFF2563EB,
+                                                    ).withValues(alpha: 0.28)),
+                                        blurRadius: 4,
+                                        spreadRadius: 0.8,
+                                      ),
+                                    ]
+                                  : (hasChord &&
+                                            (widget.isYellowDecision ||
+                                                widget.bellows ==
+                                                    BellowsMode.both)
+                                        ? [
+                                            BoxShadow(
+                                              color: const Color(
+                                                0xFFEAB308,
+                                              ).withValues(alpha: 0.25),
+                                              blurRadius: 3,
+                                              spreadRadius: 0.5,
+                                            ),
+                                          ]
+                                        : null)))),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -2720,14 +2940,15 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                               ? Colors.white
                               : (hasChord
                                     ? (widget.bellows == BellowsMode.pull ||
-                                            widget.bellows == BellowsMode.push
-                                        ? Colors.white
-                                        : context.palette.tintAmberText)
+                                              widget.bellows == BellowsMode.push
+                                          ? Colors.white
+                                          : context.palette.tintAmberText)
                                     : (isFocusedOrSelected
                                           ? context.palette.tintBlueText
                                           : context.palette.textFaint))),
                   ),
-                  cursorColor: (isPlaying && hasChord) ||
+                  cursorColor:
+                      (isPlaying && hasChord) ||
                           (hasChord &&
                               (widget.bellows == BellowsMode.pull ||
                                   widget.bellows == BellowsMode.push))
@@ -2739,7 +2960,8 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                     hintStyle: TextStyle(
                       fontSize: 11.0,
                       fontWeight: FontWeight.w500,
-                      color: hasChord &&
+                      color:
+                          hasChord &&
                               (widget.bellows == BellowsMode.pull ||
                                   widget.bellows == BellowsMode.push)
                           ? Colors.white70
@@ -2761,7 +2983,8 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                 ),
               );
 
-              final isDarkCell = (isPlaying && hasChord) ||
+              final isDarkCell =
+                  (isPlaying && hasChord) ||
                   (hasChord &&
                       (widget.bellows == BellowsMode.pull ||
                           widget.bellows == BellowsMode.push));
@@ -2791,11 +3014,11 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                           size: 9.0,
                           color: hasChord
                               ? (isDarkCell
-                                  ? Colors.white70
-                                  : const Color(0xFFDC2626))
+                                    ? Colors.white70
+                                    : const Color(0xFFDC2626))
                               : (isDarkCell
-                                  ? Colors.white30
-                                  : context.palette.border),
+                                    ? Colors.white30
+                                    : context.palette.border),
                         ),
                       ),
                     ),
@@ -2824,13 +3047,13 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                   color: isDarkCell
                                       ? Colors.white70
                                       : (hasChord &&
-                                              (widget.isYellowDecision ||
-                                                  widget.bellows ==
-                                                      BellowsMode.both)
-                                          ? context.palette.tintAmberText
-                                          : (isCellSelected
-                                              ? context.palette.tintBlueText
-                                              : context.palette.textMuted)),
+                                                (widget.isYellowDecision ||
+                                                    widget.bellows ==
+                                                        BellowsMode.both)
+                                            ? context.palette.tintAmberText
+                                            : (isCellSelected
+                                                  ? context.palette.tintBlueText
+                                                  : context.palette.textMuted)),
                                   fontFamily: 'monospace',
                                   decoration: TextDecoration.underline,
                                   decorationStyle: TextDecorationStyle.dotted,
@@ -2861,11 +3084,11 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                           size: 9.0,
                           color: canUndoAnnul
                               ? (isDarkCell
-                                  ? Colors.white
-                                  : const Color(0xFF0284C7))
+                                    ? Colors.white
+                                    : const Color(0xFF0284C7))
                               : (isDarkCell
-                                  ? Colors.white30
-                                  : context.palette.border),
+                                    ? Colors.white30
+                                    : context.palette.border),
                         ),
                       ),
                     ),
@@ -2901,13 +3124,13 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                 color: isDarkCell
                                     ? Colors.white70
                                     : (hasChord &&
-                                            (widget.isYellowDecision ||
-                                                widget.bellows ==
-                                                    BellowsMode.both)
-                                        ? context.palette.tintAmberText
-                                        : (isCellSelected
-                                            ? context.palette.tintBlueText
-                                            : context.palette.textMuted)),
+                                              (widget.isYellowDecision ||
+                                                  widget.bellows ==
+                                                      BellowsMode.both)
+                                          ? context.palette.tintAmberText
+                                          : (isCellSelected
+                                                ? context.palette.tintBlueText
+                                                : context.palette.textMuted)),
                                 fontFamily: 'monospace',
                                 decoration: TextDecoration.underline,
                                 decorationStyle: TextDecorationStyle.dotted,
@@ -2945,8 +3168,8 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                 size: 8.5,
                                 color: hasChord
                                     ? (isDarkCell
-                                        ? Colors.white.withValues(alpha: 0.9)
-                                        : const Color(0xFFDC2626))
+                                          ? Colors.white.withValues(alpha: 0.9)
+                                          : const Color(0xFFDC2626))
                                     : context.palette.border,
                               ),
                             ),
@@ -2973,11 +3196,11 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
                                 size: 8.5,
                                 color: canUndoAnnul
                                     ? (isDarkCell
-                                        ? Colors.white
-                                        : const Color(0xFF0284C7))
+                                          ? Colors.white
+                                          : const Color(0xFF0284C7))
                                     : (isDarkCell
-                                        ? Colors.white30
-                                        : context.palette.border),
+                                          ? Colors.white30
+                                          : context.palette.border),
                               ),
                             ),
                           ),
@@ -2995,10 +3218,14 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
   }
 
   void _showBeatTimingDialog(BuildContext context) {
-    final defaultStart = widget.startTime ?? ((widget.measureIndex * 4 + widget.beatIndex) * 0.5);
+    final defaultStart =
+        widget.startTime ??
+        ((widget.measureIndex * 4 + widget.beatIndex) * 0.5);
     final defaultEnd = widget.endTime ?? (defaultStart + 0.5);
 
-    final startCtrl = TextEditingController(text: defaultStart.toStringAsFixed(2));
+    final startCtrl = TextEditingController(
+      text: defaultStart.toStringAsFixed(2),
+    );
     final endCtrl = TextEditingController(text: defaultEnd.toStringAsFixed(2));
 
     showDialog<void>(
@@ -3019,7 +3246,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
             const SizedBox(height: 12),
             TextField(
               controller: startCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Tiempo Inicio (segundos)',
                 isDense: true,
@@ -3030,7 +3259,9 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
             const SizedBox(height: 10),
             TextField(
               controller: endCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Tiempo Fin (segundos)',
                 isDense: true,
@@ -3051,13 +3282,16 @@ class _InlineBeatChordEditorState extends State<_InlineBeatChordEditor> {
               final e = double.tryParse(endCtrl.text.trim());
               if (s != null && e != null && s >= 0 && s <= e) {
                 // Notifier actualización formal mediante Hoare Triples
-                final notifier = ProviderScope.containerOf(context, listen: false)
-                    .read(accordionSimulatorProvider.notifier);
+                final notifier = ProviderScope.containerOf(
+                  context,
+                  listen: false,
+                ).read(accordionSimulatorProvider.notifier);
                 notifier.updateMeasureBeatTiming(
                   barIndex: widget.measureIndex,
                   beatIndex: widget.beatIndex,
                   startTime: s,
                   endTime: e,
+                  accordionNumber: widget.accordionId,
                 );
                 Navigator.pop(dialogCtx);
               }
@@ -3144,10 +3378,14 @@ class _DeleteAllChordsButton extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: isEnabled ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
+            color: isEnabled
+                ? const Color(0xFFDC2626)
+                : const Color(0xFFFCA5A5),
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: isEnabled ? const Color(0xFFDC2626) : const Color(0xFFFCA5A5),
+              color: isEnabled
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFFFCA5A5),
               width: 0.8,
             ),
           ),
@@ -3218,7 +3456,10 @@ class _CompleteChordsButton extends ConsumerWidget {
         );
         break;
       case 'apply_pull':
-        final count = notifier.applyYellowDecision(BellowsMode.pull);
+        final count = notifier.applyYellowDecisionFor(
+          BellowsMode.pull,
+          accordionNumber: accordionNumber,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('$count acordes amarillos aplicados a Abre (←).'),
@@ -3227,7 +3468,10 @@ class _CompleteChordsButton extends ConsumerWidget {
         );
         break;
       case 'apply_push':
-        final count = notifier.applyYellowDecision(BellowsMode.push);
+        final count = notifier.applyYellowDecisionFor(
+          BellowsMode.push,
+          accordionNumber: accordionNumber,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('$count acordes amarillos aplicados a Cierra (→).'),
@@ -3236,7 +3480,7 @@ class _CompleteChordsButton extends ConsumerWidget {
         );
         break;
       case 'clear_yellow':
-        notifier.clearYellowDecisionBeats();
+        notifier.clearYellowDecisionBeats(accordionNumber: accordionNumber);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Marcas amarillas de decisión eliminadas.'),
@@ -3322,7 +3566,10 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Auto-asigna unívocos y marca amarillos para decidir',
-                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: context.palette.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -3354,7 +3601,10 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Marca checkboxes de tiempos con notas completas',
-                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: context.palette.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -3386,7 +3636,10 @@ class _CompleteChordsButton extends ConsumerWidget {
                     ),
                     Text(
                       'Resalta acordes que abren o cierran para elegir',
-                      style: TextStyle(fontSize: 9, color: context.palette.textMuted),
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: context.palette.textMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -3417,7 +3670,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                 ),
               ],
             ),
-            ),
+          ),
           PopupMenuItem<String>(
             key: ValueKey('apply_yellow_push_opt'),
             value: 'apply_push',
@@ -3439,7 +3692,7 @@ class _CompleteChordsButton extends ConsumerWidget {
                 ),
               ],
             ),
-            ),
+          ),
           PopupMenuItem<String>(
             key: ValueKey('clear_yellow_opt'),
             value: 'clear_yellow',
@@ -3453,7 +3706,10 @@ class _CompleteChordsButton extends ConsumerWidget {
                 SizedBox(width: 8),
                 Text(
                   'Limpiar marcas amarillas',
-                  style: TextStyle(fontSize: 11, color: context.palette.textMuted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.palette.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -3516,7 +3772,9 @@ class _MetronomeButton extends StatelessWidget {
           height: 40.0,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
-            color: isActive ? const Color(0xFF10B981) : context.palette.surfaceSunken,
+            color: isActive
+                ? const Color(0xFF10B981)
+                : context.palette.surfaceSunken,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isActive
@@ -3542,7 +3800,9 @@ class _MetronomeButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 7.5,
                     fontWeight: FontWeight.w800,
-                    color: isActive ? Colors.white : context.palette.textSecondary,
+                    color: isActive
+                        ? Colors.white
+                        : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -3634,7 +3894,9 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
           height: 40.0,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
           decoration: BoxDecoration(
-            color: isOpen ? const Color(0xFF0284C7) : context.palette.surfaceMuted,
+            color: isOpen
+                ? const Color(0xFF0284C7)
+                : context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: isOpen ? const Color(0xFF38BDF8) : context.palette.border,
@@ -3658,7 +3920,9 @@ class _FloatingTimelineToggleBtn extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 7.5,
                     fontWeight: FontWeight.w800,
-                    color: isOpen ? Colors.white : context.palette.textSecondary,
+                    color: isOpen
+                        ? Colors.white
+                        : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -3676,7 +3940,9 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentBpm = ref
-        .watch(accordionSimulatorProvider.select((s) => s.audioReport?.bpm ?? 120))
+        .watch(
+          accordionSimulatorProvider.select((s) => s.audioReport?.bpm ?? 120),
+        )
         .round()
         .clamp(40, 240);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
@@ -3745,7 +4011,8 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
           ),
           InkWell(
             key: const ValueKey('compas_bpm_dec_btn'),
-            onTap: () => notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
+            onTap: () =>
+                notifier.updateAudioBpm((currentBpm - 1).clamp(40, 240)),
             borderRadius: BorderRadius.circular(5),
             child: SizedBox(
               width: 26,
@@ -3761,7 +4028,8 @@ class _CompasBpmCompactWidget extends ConsumerWidget {
           ),
           InkWell(
             key: const ValueKey('compas_bpm_inc_btn'),
-            onTap: () => notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
+            onTap: () =>
+                notifier.updateAudioBpm((currentBpm + 1).clamp(40, 240)),
             borderRadius: BorderRadius.circular(5),
             child: SizedBox(
               width: 26,
@@ -3814,11 +4082,13 @@ class _CompasAudioTransportBar extends ConsumerWidget {
     final duration = rawDuration > 0 ? rawDuration : 180.0;
     final pos = (isAcc2 ? state.currentAudioTime2 : state.currentAudioTime)
         .clamp(0.0, duration);
-    final fileName =
-        isAcc2 ? state.loadedAudioFileName2 : state.loadedAudioFileName;
+    final fileName = isAcc2
+        ? state.loadedAudioFileName2
+        : state.loadedAudioFileName;
     final isPlaying = isAcc2 ? state.isPlayingAudio2 : state.isPlayingAudio;
-    final pitchSt =
-        isAcc2 ? state.audioPitchSemitones2 : state.audioPitchSemitones;
+    final pitchSt = isAcc2
+        ? state.audioPitchSemitones2
+        : state.audioPitchSemitones;
 
     const matrixGap = 4.0;
     const btnSize = AudioTransportConstants.matrixButtonSize;
@@ -3872,7 +4142,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: state.audioReport != null
-                                ? context.palette.tintGreenText.withValues(alpha: 0.14)
+                                ? context.palette.tintGreenText.withValues(
+                                    alpha: 0.14,
+                                  )
                                 : context.palette.surfaceSunken,
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(
@@ -3883,7 +4155,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                             ),
                           ),
                           child: Text(
-                            state.audioReport != null ? 'Analizado' : 'Sin analizar',
+                            state.audioReport != null
+                                ? 'Analizado'
+                                : 'Sin analizar',
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
@@ -3893,35 +4167,38 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                             ),
                           ),
                         ),
-                      
-                      if (state.audioReport != null)
-                        Container(
-                          key: ValueKey('compas_audio_air_badge_$accordionNumber'),
-                          margin: const EdgeInsets.only(right: 6),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: context.palette.tintBlue,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: const Color(0xFF0284C7),
-                              width: 0.7,
+
+                        if (state.audioReport != null)
+                          Container(
+                            key: ValueKey(
+                              'compas_audio_air_badge_$accordionNumber',
+                            ),
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: context.palette.tintBlue,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: const Color(0xFF0284C7),
+                                width: 0.7,
+                              ),
+                            ),
+                            child: Text(
+                              BassRhythmCatalog.classifyAir(
+                                bpm: state.audioReport!.effectiveBpm,
+                                timeSignature: state.compasTimeSignature,
+                              ),
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: context.palette.tintBlueText,
+                              ),
                             ),
                           ),
-                          child: Text(
-                            BassRhythmCatalog.classifyAir(
-                              bpm: state.audioReport!.effectiveBpm,
-                              timeSignature: state.compasTimeSignature,
-                            ),
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: context.palette.tintBlueText,
-                            ),
-                          ),
-                        ),],
+                      ],
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -3945,18 +4222,25 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                     child: SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 3,
-                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.5),
-                        overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 5.5,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 9,
+                        ),
                       ),
                       child: Slider(
-                        key: ValueKey('compas_audio_progress_slider_$accordionNumber'),
+                        key: ValueKey(
+                          'compas_audio_progress_slider_$accordionNumber',
+                        ),
                         value: pos,
                         min: 0.0,
                         max: duration,
                         activeColor: const Color(0xFF0284C7),
                         inactiveColor: context.palette.border,
-                        onChanged: (v) =>
-                            isAcc2 ? notifier.seekAudio2(v) : notifier.seekAudio(v),
+                        onChanged: (v) => isAcc2
+                            ? notifier.seekAudio2(v)
+                            : notifier.seekAudio(v),
                       ),
                     ),
                   ),
@@ -3969,7 +4253,10 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                            constraints: const BoxConstraints(
+                              minWidth: 31,
+                              minHeight: 31,
+                            ),
                             onPressed: () {
                               final target = (pos - 5).clamp(0.0, duration);
                               isAcc2
@@ -4009,7 +4296,10 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
+                            constraints: const BoxConstraints(
+                              minWidth: 31,
+                              minHeight: 31,
+                            ),
                             onPressed: () {
                               final target = (pos + 5).clamp(0.0, duration);
                               isAcc2
@@ -4026,9 +4316,13 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 31, minHeight: 31),
-                            onPressed:
-                                isAcc2 ? notifier.stopAudio2 : notifier.stopAudio,
+                            constraints: const BoxConstraints(
+                              minWidth: 31,
+                              minHeight: 31,
+                            ),
+                            onPressed: isAcc2
+                                ? notifier.stopAudio2
+                                : notifier.stopAudio,
                             icon: FaIcon(
                               FontAwesomeIcons.stop,
                               size: 12,
@@ -4250,12 +4544,15 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
     final isAcc2 = accordionNumber == 2;
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final pitchSt =
-        isAcc2 ? state.audioPitchSemitones2 : state.audioPitchSemitones;
+    final pitchSt = isAcc2
+        ? state.audioPitchSemitones2
+        : state.audioPitchSemitones;
     final rate = state.audioPlaybackRate;
     final hasKeyReport = !isAcc2 && state.audioReport != null;
     final keyLabel = hasKeyReport
-        ? ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod + pitchSt) % 12]
+        ? ChordCatalog.latinRootNames[(state.audioReport!.mainKey.rootMod +
+                  pitchSt) %
+              12]
         : null;
 
     void setPitch(int next) {
@@ -4375,7 +4672,9 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                           ],
                           Text(
                             '${pitchSt >= 0 ? '+' : ''}${pitchSt}st',
-                            key: ValueKey('compas_modal_pitch_label_$accordionNumber'),
+                            key: ValueKey(
+                              'compas_modal_pitch_label_$accordionNumber',
+                            ),
                             style: TextStyle(
                               fontSize: 15,
                               fontFamily: 'monospace',
@@ -4391,7 +4690,9 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                   Row(
                     children: [
                       _ModalStepButton(
-                        buttonKey: ValueKey('compas_modal_pitch_dec_btn_$accordionNumber'),
+                        buttonKey: ValueKey(
+                          'compas_modal_pitch_dec_btn_$accordionNumber',
+                        ),
                         tooltip: 'Bajar tono (-1 semitono)',
                         icon: FontAwesomeIcons.minus,
                         onTap: () => setPitch(pitchSt - 1),
@@ -4399,23 +4700,30 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                       Expanded(
                         child: Slider(
                           value: pitchSt.toDouble(),
-                          min: AudioTransportConstants.minPitchSemitones.toDouble(),
-                          max: AudioTransportConstants.maxPitchSemitones.toDouble(),
-                          divisions: AudioTransportConstants.maxPitchSemitones -
+                          min: AudioTransportConstants.minPitchSemitones
+                              .toDouble(),
+                          max: AudioTransportConstants.maxPitchSemitones
+                              .toDouble(),
+                          divisions:
+                              AudioTransportConstants.maxPitchSemitones -
                               AudioTransportConstants.minPitchSemitones,
                           activeColor: const Color(0xFF0284C7),
                           onChanged: (v) => setPitch(v.round()),
                         ),
                       ),
                       _ModalStepButton(
-                        buttonKey: ValueKey('compas_modal_pitch_inc_btn_$accordionNumber'),
+                        buttonKey: ValueKey(
+                          'compas_modal_pitch_inc_btn_$accordionNumber',
+                        ),
                         tooltip: 'Subir tono (+1 semitono)',
                         icon: FontAwesomeIcons.plus,
                         onTap: () => setPitch(pitchSt + 1),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton(
-                        key: ValueKey('compas_modal_pitch_reset_btn_$accordionNumber'),
+                        key: ValueKey(
+                          'compas_modal_pitch_reset_btn_$accordionNumber',
+                        ),
                         onPressed: pitchSt == 0 ? null : () => setPitch(0),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(48, 38),
@@ -4456,7 +4764,9 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                       ),
                       Text(
                         '${rate.toStringAsFixed(2)}x',
-                        key: ValueKey('compas_modal_speed_label_$accordionNumber'),
+                        key: ValueKey(
+                          'compas_modal_speed_label_$accordionNumber',
+                        ),
                         style: TextStyle(
                           fontSize: 15,
                           fontFamily: 'monospace',
@@ -4470,7 +4780,9 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                   Row(
                     children: [
                       _ModalStepButton(
-                        buttonKey: ValueKey('compas_modal_speed_dec_btn_$accordionNumber'),
+                        buttonKey: ValueKey(
+                          'compas_modal_speed_dec_btn_$accordionNumber',
+                        ),
                         tooltip: 'Disminuir velocidad',
                         icon: FontAwesomeIcons.minus,
                         onTap: () => notifier.stepAudioPlaybackRate(-1),
@@ -4485,14 +4797,18 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                         ),
                       ),
                       _ModalStepButton(
-                        buttonKey: ValueKey('compas_modal_speed_inc_btn_$accordionNumber'),
+                        buttonKey: ValueKey(
+                          'compas_modal_speed_inc_btn_$accordionNumber',
+                        ),
                         tooltip: 'Aumentar velocidad',
                         icon: FontAwesomeIcons.plus,
                         onTap: () => notifier.stepAudioPlaybackRate(1),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton(
-                        key: ValueKey('compas_modal_speed_reset_btn_$accordionNumber'),
+                        key: ValueKey(
+                          'compas_modal_speed_reset_btn_$accordionNumber',
+                        ),
                         onPressed: (rate - 1.0).abs() < 0.001
                             ? null
                             : () => notifier.setAudioPlaybackRate(1.0),
@@ -4509,14 +4825,22 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      for (final preset in const [0.5, 0.75, 1.0, 1.2, 1.5, 2.0])
+                      for (final preset in const [
+                        0.5,
+                        0.75,
+                        1.0,
+                        1.2,
+                        1.5,
+                        2.0,
+                      ])
                         ChoiceChip(
                           label: Text(
                             '${preset.toStringAsFixed(2)}x',
                             style: const TextStyle(fontSize: 11),
                           ),
                           selected: (rate - preset).abs() < 0.01,
-                          onSelected: (_) => notifier.setAudioPlaybackRate(preset),
+                          onSelected: (_) =>
+                              notifier.setAudioPlaybackRate(preset),
                         ),
                     ],
                   ),
@@ -4537,6 +4861,7 @@ class _CompasAudioPitchSpeedPanel extends ConsumerWidget {
     );
   }
 }
+
 class _ModalStepButton extends StatelessWidget {
   final Key buttonKey;
   final String tooltip;
@@ -4573,6 +4898,7 @@ class _ModalStepButton extends StatelessWidget {
     );
   }
 }
+
 class _MatrixSquareIconButton extends StatelessWidget {
   final Key buttonKey;
   final String tooltip;
@@ -4606,14 +4932,13 @@ class _MatrixSquareIconButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: context.palette.border, width: 0.8),
           ),
-          child: Center(
-            child: FaIcon(icon, size: 14, color: iconColor),
-          ),
+          child: Center(child: FaIcon(icon, size: 14, color: iconColor)),
         ),
       ),
     );
   }
 }
+
 /// Combo de octavas disponibles para la escala de la nota/acorde seleccionado.
 ///
 /// {P}: `getMaxScaleOctaves()` >= 1 para la tónica actual.
@@ -4886,19 +5211,14 @@ class _FreeChordPlayButton extends ConsumerWidget {
     return Tooltip(
       message: isNoteOnly
           ? 'Reproducir Solo Nota (N)'
-          : (isArpeggio
-              ? 'Reproducir Arpegio (Ar)'
-              : 'Reproducir Acorde (A)'),
+          : (isArpeggio ? 'Reproducir Arpegio (Ar)' : 'Reproducir Acorde (A)'),
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           color: accent,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: borderColor,
-            width: isFixed ? 2.0 : 0.8,
-          ),
+          border: Border.all(color: borderColor, width: isFixed ? 2.0 : 0.8),
         ),
         child: Stack(
           children: [
@@ -4908,7 +5228,9 @@ class _FreeChordPlayButton extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(8),
                 onTap: () {
                   if (isArpeggio) {
-                    notifier.arpeggioFreeChord(accordionNumber: accordionNumber);
+                    notifier.arpeggioFreeChord(
+                      accordionNumber: accordionNumber,
+                    );
                   } else {
                     notifier.playFreeChord(accordionNumber: accordionNumber);
                   }
@@ -4932,8 +5254,9 @@ class _FreeChordPlayButton extends ConsumerWidget {
                       : 'free_chord_fixed_checkbox_2',
                 ),
                 isActive: isFixed,
-                onTap: () =>
-                    notifier.toggleFreeChordFixed(accordionNumber: accordionNumber),
+                onTap: () => notifier.toggleFreeChordFixed(
+                  accordionNumber: accordionNumber,
+                ),
               ),
             ),
           ],
