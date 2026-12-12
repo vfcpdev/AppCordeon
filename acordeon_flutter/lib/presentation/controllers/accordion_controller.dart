@@ -9436,20 +9436,18 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Muestra el acorde detectado en el diapasón principal fijando sus notas y sincronizando el constructor.
   void showDetectedChordOnDiapason({int accordionNumber = 1}) {
-    final detected = state.detectedChord;
-    if (detected == null) { transferDetectedChordToConstructor(); return; }
+    final detected = accordionNumber == 2 ? state.detectedChord2 : state.detectedChord;
+    if (detected == null) { transferDetectedChordToConstructor(accordionNumber: accordionNumber); return; }
     final parsed = ChordCatalog.constructorSelectionForSymbol(detected.name);
-    if (parsed == null) { transferDetectedChordToConstructor(); return; }
+    if (parsed == null) { transferDetectedChordToConstructor(accordionNumber: accordionNumber); return; }
     if (accordionNumber == 2) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(
           root: parsed.root, type: parsed.type, fourth: parsed.extension, bass: parsed.bass, scaleHarmonicMode: parsed.structure, isFixed: true, isBeingEdited: false,
         ),
         bellows2: BellowsMode.both,
-        activeButtons: state.isIndependentA2Active
-            ? state.activeButtons.where((k) => k.startsWith('a1_')).toSet()
-            : state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
-        detectorMode: false,
+        activeButtons: state.activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+        detectorMode2: false,
         detectorSelectedButtons: const [],
       );
       return;
