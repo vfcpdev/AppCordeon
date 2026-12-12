@@ -291,6 +291,8 @@ class AccordionSimulatorState {
 
   /// Slice de estado por acordeón (split de estado). Fuente derivada de los
   /// campos existentes para mantener compatibilidad con tests/constructores.
+  /// NOTA: selección/detector/botones activos siguen globales por ahora;
+  /// se exponen en el slice para migración progresiva.
   AccordionPanelState panelFor(int accordionNumber) {
     if (accordionNumber == 2) {
       return AccordionPanelState(
@@ -309,6 +311,14 @@ class AccordionSimulatorState {
         scaleOctaveCount: scaleOctaveCount2,
         arpeggioActiveButtonId: arpeggioActiveButtonId2,
         selectedHilera: selectedHilera2,
+        selectedBarIndex: selectedBarIndex,
+        selectedBeatIndex: selectedBeatIndex,
+        isManualBeatSelection: isManualBeatSelection,
+        activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
+        playingChordNotes: playingChordNotes,
+        sustainedVisualChord: sustainedVisualChord,
+        detectorMode: detectorMode,
+        detectorSelectedButtons: detectorSelectedButtons,
       );
     }
     return AccordionPanelState(
@@ -327,6 +337,14 @@ class AccordionSimulatorState {
       scaleOctaveCount: scaleOctaveCount,
       arpeggioActiveButtonId: arpeggioActiveButtonId,
       selectedHilera: selectedHilera,
+      selectedBarIndex: selectedBarIndex,
+      selectedBeatIndex: selectedBeatIndex,
+      isManualBeatSelection: isManualBeatSelection,
+      activeButtons: activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+      playingChordNotes: playingChordNotes,
+      sustainedVisualChord: sustainedVisualChord,
+      detectorMode: detectorMode,
+      detectorSelectedButtons: detectorSelectedButtons,
     );
   }
 
@@ -336,6 +354,10 @@ class AccordionSimulatorState {
   /// Aplica un slice por acordeón sobre los campos legacy (compatibilidad).
   AccordionSimulatorState copyWithPanel(AccordionPanelState panel) {
     if (panel.accordionNumber == 2) {
+      final mergedActive = <String>{
+        ...activeButtons.where((k) => !k.startsWith('a2_')),
+        ...panel.activeButtons.where((k) => k.startsWith('a2_') || !k.startsWith('a1_')),
+      };
       return copyWith(
         showDiapason2: panel.isVisible,
         tuning2: panel.tuning,
@@ -352,8 +374,13 @@ class AccordionSimulatorState {
         arpeggioActiveButtonId2: panel.arpeggioActiveButtonId,
         clearArpeggioActiveButton2: panel.arpeggioActiveButtonId == null,
         selectedHilera2: panel.selectedHilera,
+        activeButtons: mergedActive,
       );
     }
+    final mergedActive = <String>{
+      ...activeButtons.where((k) => k.startsWith('a2_')),
+      ...panel.activeButtons.where((k) => !k.startsWith('a2_')),
+    };
     return copyWith(
       showDiapason1: panel.isVisible,
       tuning1: panel.tuning,
@@ -370,6 +397,7 @@ class AccordionSimulatorState {
       arpeggioActiveButtonId: panel.arpeggioActiveButtonId,
       clearArpeggioActiveButton: panel.arpeggioActiveButtonId == null,
       selectedHilera: panel.selectedHilera,
+      activeButtons: mergedActive,
     );
   }
 
