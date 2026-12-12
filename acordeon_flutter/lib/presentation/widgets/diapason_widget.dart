@@ -31,28 +31,18 @@ class DiapasonWidget extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPrimary = accordionNumber == 1;
+    final panel = ref.watch(accordionPanelStateProvider(accordionNumber));
+    final panelCtrl = ref.read(accordionPanelControllerProvider(accordionNumber));
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final trebleData = ref.watch(
       accordionSimulatorProvider.select(
         (s) => isPrimary ? s.trebleData1 : s.trebleData2,
       ),
     );
-    final isMirror = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => isPrimary ? s.mirror1 : s.mirror2,
-      ),
-    );
-    final bellowsMode = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => isPrimary ? s.bellows1 : s.bellows2,
-      ),
-    );
-    final onBellowsChanged = isPrimary
-        ? notifier.setBellows1
-        : notifier.setBellows2;
-    final onToggleMirror = isPrimary
-        ? notifier.toggleMirror1
-        : notifier.toggleMirror2;
+    final isMirror = panel.mirror;
+    final bellowsMode = panel.bellows;
+    void onBellowsChanged(BellowsMode m) => panelCtrl.setBellows(m);
+    void onToggleMirror() => panelCtrl.toggleMirror();
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
 
     // Selector memoizado para no recalcular acordes en cada frame ni provocar rebuilds innecesarios
@@ -60,11 +50,7 @@ class DiapasonWidget extends ConsumerWidget {
       activeChordPitchClassesProvider(accordionNumber),
     );
 
-    final isFreeChordBeingEdited = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => s.freeChordFor(accordionNumber).isBeingEdited,
-      ),
-    );
+    final isFreeChordBeingEdited = panel.freeChord.isBeingEdited;
     final isClearSynced = ref.watch(
       accordionSimulatorProvider.select((s) => s.isClearSynced),
     );
@@ -247,7 +233,7 @@ class DiapasonWidget extends ConsumerWidget {
                               icon: FontAwesomeIcons.broom,
                               isActive: false,
                               activeColor: const Color(0xFFDC2626),
-                              onTap: () => notifier.clearDiapason(accordionNumber: accordionNumber),
+                              onTap: () => panelCtrl.clearDiapason(),
                               tooltip: isClearSynced
                                   ? 'Limpiar diapasón y compás (sincronizado)'
                                   : 'Limpiar diapasón (independiente)',
@@ -311,8 +297,8 @@ class DiapasonWidget extends ConsumerWidget {
                                   ? notifier.setVolume1
                                   : notifier.setVolume2,
                               onToggleMute: isPrimary
-                                  ? notifier.toggleMute1
-                                  : notifier.toggleMute2,
+                                  ? () => panelCtrl.toggleMute()
+                                  : () => panelCtrl.toggleMute(),
                             ),
                             const SizedBox(height: 8),
                             _VerticalVoicingControl(
