@@ -187,7 +187,7 @@ Los modos de instrumento conviven con banderas independientes para volumen, diap
 - Durante la implementación, `flutter analyze lib test\accordion_independent_behavior_test.dart`: **correcto**, sin issues.
 - Pruebas focalizadas de independencia, compás y proyección: **36 pasaron**.
 - Tras integrar los cambios, `flutter analyze lib test\accordion_independent_behavior_test.dart`: **correcto**, sin issues.
-- Tras integrar los cambios, `flutter test` completo: **389 pasaron, 42 fallaron**. Se mantiene el mismo número de fallos que en la línea base; los 4 tests nuevos pasan. La suite completa sigue sin estar verde y esos 42 fallos preexistentes requieren triage.
+- Tras integrar los cambios, `flutter test` completo: **390 pasaron, 42 fallaron**. Se mantiene el mismo número de fallos que en la línea base; los tests nuevos de independencia pasan. La suite completa sigue sin estar verde y esos 42 fallos preexistentes requieren triage.
 - Fase de mezcla por panel: `cargo test` **32 pasaron**; `cargo build --release --lib` **correcto** y se verificaron los cuatro exports FFI de notas/apagados/volumen por panel.
 - DLL Windows versionada: reconstruida desde `target\release`; el camino de pruebas ya no debe depender de la DLL antigua sin exports.
 - Prueba `accordion_independent_behavior_test.dart`: **5 pasaron** tras hacer explícito que `syncVolume` esté desactivado en el caso de independencia.
