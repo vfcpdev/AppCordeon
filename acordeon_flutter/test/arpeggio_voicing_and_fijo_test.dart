@@ -90,6 +90,31 @@ void main() {
     },
   );
 
+  test('Auto elige digitación sin depender del fuelle inicial', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0);
+    notifier.setArpeggioBellowsMode(1, ArpeggioBellowsMode.anyDirection);
+    notifier.setBellows(1, BellowsMode.push);
+    await notifier.arpeggioFreeChord();
+    final fromPush = List<int>.from(spy.notesOn);
+
+    spy.notesOn.clear();
+    notifier.setBellows(1, BellowsMode.pull);
+    await notifier.arpeggioFreeChord();
+    expect(spy.notesOn, fromPush);
+    expect(
+      container.read(accordionSimulatorProvider).bellows1,
+      BellowsMode.pull,
+    );
+  });
+
   test('no reproduce si no hay acorde para arpegiar', () async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
@@ -125,6 +150,7 @@ void main() {
       containsAll([7, 11, 2]),
     );
     expect(container.read(allChordVoicingsProvider(2)), isNotEmpty);
+    expect(container.read(compasVoicingsProvider(2)), isNotEmpty);
 
     expect(
       await notifier.arpeggioFreeChord(accordionNumber: 2),
