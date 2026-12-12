@@ -6179,7 +6179,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _syncStandaloneMetronome();
   }
 
-  void toggleSequenceMode() {
+  void toggleSequenceMode({int accordionNumber = 1}) {
     state = state.copyWith(sequenceMode: !state.sequenceMode);
   }
 
