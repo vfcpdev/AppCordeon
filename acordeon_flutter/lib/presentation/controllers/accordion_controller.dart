@@ -292,6 +292,20 @@ class AccordionSimulatorState {
   /// A2 recibe espejo de A1 (por botón físico en Réplica, por nota musical en Traslación).
   bool get isA2LinkedToA1 => isReplicaA2Active || isTransposeA2Active;
 
+  int? selectedBarIndexFor(int accordionNumber) =>
+      accordionNumber == 2 ? selectedBarIndex2 : selectedBarIndex;
+  int? selectedBeatIndexFor(int accordionNumber) =>
+      accordionNumber == 2 ? selectedBeatIndex2 : selectedBeatIndex;
+  bool isManualBeatSelectionFor(int accordionNumber) =>
+      accordionNumber == 2 ? isManualBeatSelection2 : isManualBeatSelection;
+  bool detectorModeFor(int accordionNumber) =>
+      accordionNumber == 2 ? detectorMode2 : detectorMode;
+  List<String> detectorSelectedButtonsFor(int accordionNumber) =>
+      accordionNumber == 2 ? detectorSelectedButtons2 : detectorSelectedButtons;
+  ChordInversion? detectedChordFor(int accordionNumber) =>
+      accordionNumber == 2 ? detectedChord2 : detectedChord;
+
+
   /// Slice de estado por acordeón (split de estado). Fuente derivada de los
   /// campos existentes para mantener compatibilidad con tests/constructores.
   /// NOTA: selección/detector/botones activos siguen globales por ahora;
