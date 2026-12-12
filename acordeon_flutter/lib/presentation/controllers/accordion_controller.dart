@@ -2063,7 +2063,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// activo no muta el estado ni duplica audio.
   void setAccordionSyncMode(AccordionSyncMode mode) {
     // NO tocar syncDiapason: A1 conserva su vínculo con el Compás.
-    if (state.accordionSyncMode == mode) return;
+    final modeIsActive = switch (mode) {
+      AccordionSyncMode.traslacion => state.isTransposeA2Active,
+      AccordionSyncMode.replica => state.isReplicaA2Active,
+      AccordionSyncMode.independencia => state.isIndependentA2Active,
+    };
+    if (modeIsActive) return;
     if (mode == AccordionSyncMode.independencia) {
       toggleIndependentA2();
       return;
@@ -9836,19 +9841,21 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           ? state.trebleData1
           : state.trebleData2;
       final midis = <int>[];
+      final matchedButtonIds = <String>{};
       for (final row in trebleData.values) {
         for (final btn in row) {
           if (activeVoicing.buttonIds.contains(btn.id)) {
+            matchedButtonIds.add(btn.id);
             midis.add(
               activeVoicing.bellows == BellowsMode.push ? btn.push : btn.pull,
             );
           }
-          if (accordionNumber == 2 &&
-              state.isReplicaA2Active &&
-              midis.length != activeVoicing.buttonIds.toSet().length) {
-            return const [];
-          }
         }
+      }
+      if (accordionNumber == 2 &&
+          state.isReplicaA2Active &&
+          !matchedButtonIds.containsAll(activeVoicing.buttonIds)) {
+        return const [];
       }
       if (midis.isNotEmpty) {
         midis.sort();

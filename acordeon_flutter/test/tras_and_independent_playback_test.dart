@@ -4,6 +4,7 @@ import 'package:acordeon_flutter/core/audio/audio_file_player.dart';
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/domain/models/diapason_state.dart';
+import 'package:acordeon_flutter/domain/services/accordion_note_mapper.dart';
 import 'package:acordeon_flutter/domain/theory/hilera_scale_quantizer.dart';
 import 'package:acordeon_flutter/domain/theory/second_voice_engine.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
@@ -122,6 +123,9 @@ void main() {
       final pcs2 = container.read(activeChordPitchClassesProvider(2));
       expect(pcs2, containsAll(pcs1));
       expect(pcs2, containsAll(<int>{0, 4, 7})); // Do Mayor
+
+      notifier.playFreeChord(accordionNumber: 2);
+      expect(spy.notesOn.map((midi) => midi % 12).toSet(), {0, 4, 7});
     },
   );
 
@@ -149,6 +153,9 @@ void main() {
       expect(targetVoicing.buttonIds, sourceVoicing.buttonIds);
       expect(targetVoicing.bellows, sourceVoicing.bellows);
       expect(state.compasVoicingIndexFor(2), state.compasVoicingIndexFor(1));
+      expect(state.isReplicaA2Active, isTrue);
+      expect(state.isMuted2, isFalse);
+      expect(state.freeChord.root, 0);
 
       final expectedA2Notes = <int>[];
       for (final row in state.trebleData2.values) {
@@ -380,9 +387,18 @@ void main() {
       // Con Traslación activa, presionar en D1 sincroniza fuelle (A2 mantiene digitación de acorde).
       final btn = state.trebleData1.values.first.first;
       notifier.setBellows(1, BellowsMode.push);
+      final mapped = AccordionNoteMapper.translateNote(
+        sourceMidi: btn.push,
+        sourceButtonId: btn.id,
+        sourceTreble: state.trebleData1,
+        targetTreble: state.trebleData2,
+        preferredBellows: BellowsMode.push,
+      );
+      expect(mapped, isNotNull);
       notifier.pressButton(btn.id, btn.push);
       state = container.read(accordionSimulatorProvider);
-      expect(state.bellows2, BellowsMode.push);
+      expect(state.bellows2, mapped!.bellows);
+      expect(state.activeButtons, contains('a2_${mapped.buttonId}'));
 
       notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
       state = container.read(accordionSimulatorProvider);

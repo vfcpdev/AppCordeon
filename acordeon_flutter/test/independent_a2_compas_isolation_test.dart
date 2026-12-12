@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/domain/models/diapason_state.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:acordeon_flutter/presentation/widgets/diapason_button_widget.dart';
@@ -193,9 +194,20 @@ void main() {
       final state = container.read(accordionSimulatorProvider);
       expect(state.isIndependentA2Active, isFalse);
       expect(state.compasChordFor(2), 'Do');
+      final replicaVoicing = container.read(activeCompasVoicingProvider(1))!;
+      final replicaPitchClasses = <int>{};
+      for (final row in state.trebleData2.values) {
+        for (final button in row) {
+          if (!replicaVoicing.buttonIds.contains(button.id)) continue;
+          final midi = replicaVoicing.bellows == BellowsMode.push
+              ? button.push
+              : button.pull;
+          replicaPitchClasses.add(midi % 12);
+        }
+      }
       expect(
         container.read(activeChordPitchClassesProvider(2)),
-        containsAll([0, 4, 7]),
+        replicaPitchClasses,
       );
     });
 
