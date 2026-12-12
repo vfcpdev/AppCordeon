@@ -2081,7 +2081,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         activeButtons: state.isIndependentA2Active
             ? state.activeButtons.where((k) => k.startsWith('a2_')).toSet()
             : const {},
-        playingChordNotes: const {},
+        playingChordNotes2: const {},
+        sustainedVisualChord2: '',
         compasVoicingIndex2: 0,
         detectorMode: false,
         detectorSelectedButtons: const [],
