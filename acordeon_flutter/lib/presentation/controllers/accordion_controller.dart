@@ -10615,11 +10615,6 @@ final activeChordPitchClassesProvider = Provider.family<Set<int>, int>((
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
   );
-  final isIndependentA2 = ref.watch(
-    accordionSimulatorProvider.select(
-      (s) => sourceAcc == 2 && s.isIndependentA2Active,
-    ),
-  );
   final isPlaying = ref.watch(
     accordionSimulatorProvider.select((s) => s.isPlayingAudio),
   );
@@ -10751,6 +10746,11 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
   final syncDiapason = ref.watch(
     accordionSimulatorProvider.select((s) => s.syncDiapason),
+  );
+  final isIndependentA2 = ref.watch(
+    accordionSimulatorProvider.select(
+      (s) => sourceAcc == 2 && s.isIndependentA2Active,
+    ),
   );
   final isFreeChordFixed = ref.watch(
     accordionSimulatorProvider.select((s) => s.isFreeChordFixedFor(sourceAcc)),

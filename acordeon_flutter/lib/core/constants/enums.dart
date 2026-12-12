@@ -34,12 +34,7 @@ enum ArpeggioBellowsMode {
   };
 }
 
-enum ArpeggioPlaybackResult {
-  played,
-  noChord,
-  noVoicing,
-  directionUnavailable,
-}
+enum ArpeggioPlaybackResult { played, noChord, noVoicing, directionUnavailable }
 
 enum NotationMode {
   latina,
@@ -48,11 +43,7 @@ enum NotationMode {
   String get label => this == NotationMode.latina ? 'Latina' : 'Alemana';
 }
 
-enum ButtonType {
-  treble,
-  fundamental,
-  chord,
-}
+enum ButtonType { treble, fundamental, chord }
 
 enum BassMatchType {
   none,

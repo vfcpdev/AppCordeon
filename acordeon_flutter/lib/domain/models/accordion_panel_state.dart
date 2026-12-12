@@ -105,22 +105,27 @@ class AccordionPanelState {
       freeChord: freeChord ?? this.freeChord,
       compasGrid: compasGrid ?? this.compasGrid,
       freeChordMode: freeChordMode ?? this.freeChordMode,
-      arpeggioBellowsMode:
-          arpeggioBellowsMode ?? this.arpeggioBellowsMode,
+      arpeggioBellowsMode: arpeggioBellowsMode ?? this.arpeggioBellowsMode,
       isFreeChordFixed: isFreeChordFixed ?? this.isFreeChordFixed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
       arpeggioActiveButtonId: clearArpeggioActiveButtonId
           ? null
           : (arpeggioActiveButtonId ?? this.arpeggioActiveButtonId),
       selectedHilera: selectedHilera ?? this.selectedHilera,
-      selectedBarIndex: clearSelectedBarIndex ? null : (selectedBarIndex ?? this.selectedBarIndex),
-      selectedBeatIndex: clearSelectedBeatIndex ? null : (selectedBeatIndex ?? this.selectedBeatIndex),
-      isManualBeatSelection: isManualBeatSelection ?? this.isManualBeatSelection,
+      selectedBarIndex: clearSelectedBarIndex
+          ? null
+          : (selectedBarIndex ?? this.selectedBarIndex),
+      selectedBeatIndex: clearSelectedBeatIndex
+          ? null
+          : (selectedBeatIndex ?? this.selectedBeatIndex),
+      isManualBeatSelection:
+          isManualBeatSelection ?? this.isManualBeatSelection,
       activeButtons: activeButtons ?? this.activeButtons,
       playingChordNotes: playingChordNotes ?? this.playingChordNotes,
       sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
       detectorMode: detectorMode ?? this.detectorMode,
-      detectorSelectedButtons: detectorSelectedButtons ?? this.detectorSelectedButtons,
+      detectorSelectedButtons:
+          detectorSelectedButtons ?? this.detectorSelectedButtons,
     );
   }
 }
