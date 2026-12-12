@@ -52,8 +52,8 @@ fn wsola_time_stretch(input: &[f32], stretch_factor: f64) -> Vec<f32> {
             // Referencia: continuación natural del grano anterior en el audio original
             let ref_pos = (prev_in_pos + syn_hop).min(in_len.saturating_sub(corr_len));
             let min_cand = (nom_in - max_seek).max(0) as usize;
-            let max_cand = ((nom_in + max_seek).max(0) as usize)
-                .min(in_len.saturating_sub(win_size));
+            let max_cand =
+                ((nom_in + max_seek).max(0) as usize).min(in_len.saturating_sub(win_size));
 
             if min_cand >= max_cand {
                 min_cand.min(in_len.saturating_sub(win_size))

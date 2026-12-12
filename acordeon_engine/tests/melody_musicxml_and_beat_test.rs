@@ -13,7 +13,13 @@ fn midi_to_hz(midi: i32) -> f32 {
 fn add_reed_segment(buf: &mut [f32], sr: f32, midi: i32, amp: f32) {
     let f0 = midi_to_hz(midi);
     let nyquist = sr * 0.48;
-    let harms = [(1.0, 1.0), (2.0, 0.62), (3.0, 0.40), (4.0, 0.25), (5.0, 0.18)];
+    let harms = [
+        (1.0, 1.0),
+        (2.0, 0.62),
+        (3.0, 0.40),
+        (4.0, 0.25),
+        (5.0, 0.18),
+    ];
 
     let n = buf.len();
     let fade = ((0.008 * sr) as usize).min(n / 4).max(1);
@@ -76,7 +82,9 @@ fn assert_valid_musicxml_measure_durations(xml: &str, expected_ticks_per_bar: us
     assert!(xml.contains("<score-partwise version=\"4.0\">"));
 
     for measure_chunk in xml.split("<measure number=\"").skip(1) {
-        let end_idx = measure_chunk.find("</measure>").expect("Debe cerrar </measure>");
+        let end_idx = measure_chunk
+            .find("</measure>")
+            .expect("Debe cerrar </measure>");
         let body = &measure_chunk[..end_idx];
 
         let mut measure_ticks = 0usize;
@@ -86,7 +94,10 @@ fn assert_valid_musicxml_measure_durations(xml: &str, expected_ticks_per_bar: us
             if nbody.contains("<grace") || nbody.contains("<chord/>") {
                 continue;
             }
-            let d_start = nbody.find("<duration>").expect("Nota no-grace debe tener <duration>") + 10;
+            let d_start = nbody
+                .find("<duration>")
+                .expect("Nota no-grace debe tener <duration>")
+                + 10;
             let d_end = nbody[d_start..].find("</duration>").unwrap() + d_start;
             let dur: usize = nbody[d_start..d_end].parse().unwrap();
             measure_ticks += dur;
@@ -137,8 +148,16 @@ fn test_sparse_beat_only_chord_emission_leaves_sustained_beats_blank() {
     // Beats 1..=7: prolongación en blanco estricto
     for b in 1..8 {
         assert!(!beat_rep.beat_chords[b].is_chord_change);
-        assert_eq!(beat_rep.beat_chords[b].chord_symbol, "", "Beat {} debe quedar vacío", b);
-        assert_eq!(beat_rep.beat_chords[b].chord_name, "", "Beat {} debe quedar vacío", b);
+        assert_eq!(
+            beat_rep.beat_chords[b].chord_symbol, "",
+            "Beat {} debe quedar vacío",
+            b
+        );
+        assert_eq!(
+            beat_rep.beat_chords[b].chord_name, "",
+            "Beat {} debe quedar vacío",
+            b
+        );
     }
 
     // Beat 8: G7 (cambio)
@@ -148,7 +167,11 @@ fn test_sparse_beat_only_chord_emission_leaves_sustained_beats_blank() {
     // Beats 9..=15: prolongación en blanco estricto
     for b in 9..16 {
         assert!(!beat_rep.beat_chords[b].is_chord_change);
-        assert_eq!(beat_rep.beat_chords[b].chord_symbol, "", "Beat {} debe quedar vacío", b);
+        assert_eq!(
+            beat_rep.beat_chords[b].chord_symbol, "",
+            "Beat {} debe quedar vacío",
+            b
+        );
     }
 }
 
@@ -169,7 +192,7 @@ fn test_instrumental_accordion_melody_and_thirds_to_valid_musicxml() {
     add_reed_segment(&mut track[idx(0.0)..idx(0.48)], sr, 75, 1.1); // Eb5 (H2-6 cerrando)
     add_reed_segment(&mut track[idx(0.5)..idx(0.98)], sr, 79, 1.1); // G5  (H2-7 cerrando)
     add_reed_segment(&mut track[idx(1.0)..idx(1.48)], sr, 82, 1.1); // Bb5 (H2-8 cerrando)
-    // Doble cuerda (tercera mayor Eb5 + G5)
+                                                                    // Doble cuerda (tercera mayor Eb5 + G5)
     add_reed_segment(&mut track[idx(1.5)..idx(1.98)], sr, 75, 1.05);
     add_reed_segment(&mut track[idx(1.5)..idx(1.98)], sr, 79, 0.95);
 
@@ -187,9 +210,18 @@ fn test_instrumental_accordion_melody_and_thirds_to_valid_musicxml() {
     assert!(xml.contains("<step>G</step>"), "Debe transcribir Sol5");
     assert!(xml.contains("<step>F</step>"), "Debe transcribir Fa5");
     assert!(xml.contains("<step>D</step>"), "Debe transcribir Re5");
-    assert!(xml.contains("<chord/>"), "Debe detectar la tercera paralela Eb5+G5 como <chord/>");
-    assert!(xml.contains("<harmony>"), "Debe incluir cifrado armónico en el beat de cambio");
-    assert!(xml.contains("▼ H") || xml.contains("▲ H"), "Debe anotar botón e indicador de fuelle");
+    assert!(
+        xml.contains("<chord/>"),
+        "Debe detectar la tercera paralela Eb5+G5 como <chord/>"
+    );
+    assert!(
+        xml.contains("<harmony>"),
+        "Debe incluir cifrado armónico en el beat de cambio"
+    );
+    assert!(
+        xml.contains("▼ H") || xml.contains("▲ H"),
+        "Debe anotar botón e indicador de fuelle"
+    );
 }
 
 #[test]
@@ -235,6 +267,12 @@ fn test_full_mix_vocal_suppression_recovers_accordion_over_center_vibrato_voice(
     .unwrap();
 
     assert_valid_musicxml_measure_durations(&xml, 16);
-    assert!(xml.contains("<step>C</step>") && xml.contains("<octave>5</octave>"), "Debe recuperar Do5 del acordeón sobre la voz");
-    assert!(xml.contains("<step>E</step>") && xml.contains("<octave>5</octave>"), "Debe recuperar Mi5 del acordeón sobre la voz");
+    assert!(
+        xml.contains("<step>C</step>") && xml.contains("<octave>5</octave>"),
+        "Debe recuperar Do5 del acordeón sobre la voz"
+    );
+    assert!(
+        xml.contains("<step>E</step>") && xml.contains("<octave>5</octave>"),
+        "Debe recuperar Mi5 del acordeón sobre la voz"
+    );
 }

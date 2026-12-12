@@ -2248,11 +2248,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         nextButtons.add('a2_${newRes.targetButton.id}');
         lastBtn = newRes.targetButton;
         if (!state.isMuted2) {
-          _noteOnForPanel(
-            2,
-            newRes.targetMidi,
-            velocity: 0.8,
-          );
+          _noteOnForPanel(2, newRes.targetMidi, velocity: 0.8);
         }
       }
     }
@@ -3663,43 +3659,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final clamped = vol.clamp(0.0, 1.0);
     final d = state.diapason(accordionNumber).copyWith(volume: clamped);
     state = state.copyWithDiapason(accordionNumber, d);
-    _setPanelVolume(
-      accordionNumber,
-      d.isMuted ? 0.0 : clamped,
-    );
+    _setPanelVolume(accordionNumber, d.isMuted ? 0.0 : clamped);
     if (state.syncVolume) {
       final other = accordionNumber == 1 ? 2 : 1;
       final otherState = state.diapason(other).copyWith(volume: clamped);
-      state = state.copyWithDiapason(
-        other,
-        otherState,
-      );
-      _setPanelVolume(
-        other,
-        otherState.isMuted ? 0.0 : clamped,
-      );
+      state = state.copyWithDiapason(other, otherState);
+      _setPanelVolume(other, otherState.isMuted ? 0.0 : clamped);
     }
   }
 
   void toggleMute(int accordionNumber) {
     final d = state.diapason(accordionNumber);
     final next = d.copyWith(isMuted: !d.isMuted);
-    state = state.copyWithDiapason(
-      accordionNumber,
-      next,
-    );
-    _setPanelVolume(
-      accordionNumber,
-      next.isMuted ? 0.0 : next.volume,
-    );
+    state = state.copyWithDiapason(accordionNumber, next);
+    _setPanelVolume(accordionNumber, next.isMuted ? 0.0 : next.volume);
   }
 
   void _setPanelVolume(int accordionNumber, double volume) {
     final engine = _audioBridge;
-    if (engine is PanelAudioEngine) {
-      engine.setPanelVolume(accordionNumber, volume);
-    } else {
-      engine.setVolume(volume);
+    switch (engine) {
+      case final PanelAudioEngine panelEngine:
+        panelEngine.setPanelVolume(accordionNumber, volume);
+      default:
+        engine.setVolume(volume);
     }
   }
 
@@ -3709,32 +3691,35 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     double velocity = 0.8,
   }) {
     final engine = _audioBridge;
-    if (engine is PanelAudioEngine) {
-      engine.noteOnForPanel(
-        accordionNumber,
-        midiNote,
-        velocity: velocity,
-      );
-    } else {
-      engine.noteOn(midiNote, velocity: velocity);
+    switch (engine) {
+      case final PanelAudioEngine panelEngine:
+        panelEngine.noteOnForPanel(
+          accordionNumber,
+          midiNote,
+          velocity: velocity,
+        );
+      default:
+        engine.noteOn(midiNote, velocity: velocity);
     }
   }
 
   void _noteOffForPanel(int accordionNumber, int midiNote) {
     final engine = _audioBridge;
-    if (engine is PanelAudioEngine) {
-      engine.noteOffForPanel(accordionNumber, midiNote);
-    } else {
-      engine.noteOff(midiNote);
+    switch (engine) {
+      case final PanelAudioEngine panelEngine:
+        panelEngine.noteOffForPanel(accordionNumber, midiNote);
+      default:
+        engine.noteOff(midiNote);
     }
   }
 
   void _allNotesOffForPanel(int accordionNumber) {
     final engine = _audioBridge;
-    if (engine is PanelAudioEngine) {
-      engine.allNotesOffForPanel(accordionNumber);
-    } else {
-      engine.allNotesOff();
+    switch (engine) {
+      case final PanelAudioEngine panelEngine:
+        panelEngine.allNotesOffForPanel(accordionNumber);
+      default:
+        engine.allNotesOff();
     }
   }
 
@@ -3892,18 +3877,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (!isMuted) {
-      _noteOnForPanel(
-        accordionNumber == 2 ? 2 : 1,
-        midiNote,
-        velocity: 0.8,
-      );
+      _noteOnForPanel(accordionNumber == 2 ? 2 : 1, midiNote, velocity: 0.8);
     }
     if (resolvedSecondVoice != null && !state.isMuted2) {
-      _noteOnForPanel(
-        2,
-        resolvedSecondVoice.targetMidi,
-        velocity: 0.8,
-      );
+      _noteOnForPanel(2, resolvedSecondVoice.targetMidi, velocity: 0.8);
     }
   }
 

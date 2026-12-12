@@ -41,14 +41,7 @@ const NOTE_NAMES_ALE: [&str; 12] = [
     "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B",
 ];
 const QUALITY_SYMBOLS: [&str; 6] = ["", "m", "7", "m7", "sus2", "sus4"];
-const QUALITY_NAMES: [&str; 6] = [
-    "Mayor",
-    "Menor",
-    "7ma",
-    "Menor 7ma",
-    "Sus2",
-    "Sus4",
-];
+const QUALITY_NAMES: [&str; 6] = ["Mayor", "Menor", "7ma", "Menor 7ma", "Sus2", "Sus4"];
 
 pub fn start_mic_capture() -> Result<(), String> {
     let engine = MIC_ENGINE.get_or_init(|| MicCaptureEngine {
@@ -143,11 +136,7 @@ pub fn poll_mic_detection() -> MicDetectionState {
         return MicDetectionState::default();
     }
 
-    let sr = engine
-        .sample_rate
-        .lock()
-        .map(|g| *g)
-        .unwrap_or(44100.0);
+    let sr = engine.sample_rate.lock().map(|g| *g).unwrap_or(44100.0);
 
     let samples: Vec<f32> = {
         let Ok(buf) = engine.ring.lock() else {
@@ -227,7 +216,7 @@ pub fn poll_mic_detection() -> MicDetectionState {
         harm[p] /= norm_h;
     }
 
-static LAST_CHORD_CLS: Mutex<Option<usize>> = Mutex::new(None);
+    static LAST_CHORD_CLS: Mutex<Option<usize>> = Mutex::new(None);
 
     let probs = ChordMlpModel::predict_probs(&harm, &bass);
     let mut best_cls = 0usize;
@@ -255,7 +244,10 @@ static LAST_CHORD_CLS: Mutex<Option<usize>> = Mutex::new(None);
         level: rms.min(1.0),
         midi: Some(midi_u8),
         note_name: Some(note_name),
-        chord_symbol: Some(format!("{}{}", NOTE_NAMES_ALE[root], QUALITY_SYMBOLS[q_idx])),
+        chord_symbol: Some(format!(
+            "{}{}",
+            NOTE_NAMES_ALE[root], QUALITY_SYMBOLS[q_idx]
+        )),
         chord_name: Some(format!("{} {}", NOTE_NAMES_LAT[root], QUALITY_NAMES[q_idx])),
     }
 }

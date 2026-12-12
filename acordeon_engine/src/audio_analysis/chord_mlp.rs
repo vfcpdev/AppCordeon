@@ -11,17 +11,20 @@ impl ChordMlpModel {
     pub const NUM_CLASSES: usize = 12 * Self::NUM_QUALITIES;
 
     const QUALITIES: [&'static [usize]; 6] = [
-        &[0, 4, 7],       // maj
-        &[0, 3, 7],       // min
-        &[0, 4, 7, 10],   // dom7
-        &[0, 3, 7, 10],   // min7
-        &[0, 2, 7],       // sus2
-        &[0, 5, 7],       // sus4
+        &[0, 4, 7],     // maj
+        &[0, 3, 7],     // min
+        &[0, 4, 7, 10], // dom7
+        &[0, 3, 7, 10], // min7
+        &[0, 2, 7],     // sus2
+        &[0, 5, 7],     // sus4
     ];
 
     /// Evalúa el mini-modelo MLP y devuelve probabilidades normalizadas `[0.0, 1.0]`
     /// para las 72 clases `(root * 6 + quality_idx)`.
-    pub fn predict_probs(harm_chroma: &[f32; 12], bass_chroma: &[f32; 12]) -> [f32; Self::NUM_CLASSES] {
+    pub fn predict_probs(
+        harm_chroma: &[f32; 12],
+        bass_chroma: &[f32; 12],
+    ) -> [f32; Self::NUM_CLASSES] {
         // Capa oculta (32 neuronas con activación ReLU):
         // 24 neuronas de proyección armónica + 8 neuronas de refuerzo de bajos/quintas.
         let mut hidden = [0.0_f32; 32];

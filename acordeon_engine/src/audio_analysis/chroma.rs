@@ -21,7 +21,12 @@ pub struct ExtractedChromagrams {
 
 /// Diseña un filtro FIR pasa-bajos simétrico (ventana Hamming) y diezma la señal por `factor`.
 /// Elimina el aliasing antes de ejecutar la FFT de alta resolución para bajos (45–260 Hz).
-pub fn decimate_lowpass(samples: &[f32], sample_rate: f32, factor: usize, cutoff_hz: f32) -> Vec<f32> {
+pub fn decimate_lowpass(
+    samples: &[f32],
+    sample_rate: f32,
+    factor: usize,
+    cutoff_hz: f32,
+) -> Vec<f32> {
     if factor <= 1 || samples.is_empty() {
         return samples.to_vec();
     }
@@ -187,7 +192,11 @@ fn suppress_harmonic_overtones(peaks: &mut [SpectralPeak]) {
 
 /// Proyecta picos espectrales en un vector HPCP de 12 clases de altura con compresión logarítmica
 /// y asignación suave gaussiana en cents (evita saltos de cuantización en bordes de semitono).
-fn accumulate_hpcp(peaks: &[SpectralPeak], log_gamma: f32, freq_decay_ref: Option<f32>) -> [f32; 12] {
+fn accumulate_hpcp(
+    peaks: &[SpectralPeak],
+    log_gamma: f32,
+    freq_decay_ref: Option<f32>,
+) -> [f32; 12] {
     let mut chroma = [0.0f32; 12];
 
     for peak in peaks {
@@ -267,7 +276,11 @@ fn normalize_l2(v: &mut [f32; 12]) -> f32 {
 
 /// Filtro temporal de mediana (ventana de `radius * 2 + 1` frames) por cada clase de altura.
 /// Suprime adornos rápidos y golpes percusivos residuales preservando bordes exactos de cambio de acorde.
-fn median_smooth_chromagram(frames: &[[f32; 12]], active_mask: &[bool], radius: usize) -> Vec<[f32; 12]> {
+fn median_smooth_chromagram(
+    frames: &[[f32; 12]],
+    active_mask: &[bool],
+    radius: usize,
+) -> Vec<[f32; 12]> {
     let len = frames.len();
     if len == 0 || radius == 0 {
         return frames.to_vec();
@@ -420,24 +433,10 @@ pub fn extract_multires_chromagrams(
         fft_radix2(&mut bass_real, &mut bass_imag);
 
         // Extracción de picos con rechazo de percusión (blanqueo local)
-        let mut bass_peaks = extract_prominent_peaks(
-            &bass_real,
-            &bass_imag,
-            bass_sr,
-            45.0,
-            260.0,
-            6,
-            1.35,
-        );
-        let mut harm_peaks = extract_prominent_peaks(
-            &harm_real,
-            &harm_imag,
-            sample_rate,
-            220.0,
-            2600.0,
-            8,
-            1.40,
-        );
+        let mut bass_peaks =
+            extract_prominent_peaks(&bass_real, &bass_imag, bass_sr, 45.0, 260.0, 6, 1.35);
+        let mut harm_peaks =
+            extract_prominent_peaks(&harm_real, &harm_imag, sample_rate, 220.0, 2600.0, 8, 1.40);
 
         // Refuerzo de fundamental de bajo por octava y supresión de armónicos de lengüeta (HPCP)
         reinforce_bass_fundamentals(&mut bass_peaks, &harm_peaks);
@@ -507,7 +506,10 @@ pub struct ChromaFilterbank {
 
 impl ChromaFilterbank {
     pub fn new(fft_size: usize, sample_rate: f32) -> Self {
-        Self { fft_size, sample_rate }
+        Self {
+            fft_size,
+            sample_rate,
+        }
     }
 
     pub fn process_frame(
@@ -519,8 +521,10 @@ impl ChromaFilterbank {
         out_combined: &mut [f32; 12],
     ) {
         debug_assert_eq!(real.len(), self.fft_size);
-        let mut bass_peaks = extract_prominent_peaks(real, imag, self.sample_rate, 45.0, 260.0, 4, 1.25);
-        let mut harm_peaks = extract_prominent_peaks(real, imag, self.sample_rate, 220.0, 2600.0, 8, 1.35);
+        let mut bass_peaks =
+            extract_prominent_peaks(real, imag, self.sample_rate, 45.0, 260.0, 4, 1.25);
+        let mut harm_peaks =
+            extract_prominent_peaks(real, imag, self.sample_rate, 220.0, 2600.0, 8, 1.35);
         reinforce_bass_fundamentals(&mut bass_peaks, &harm_peaks);
         suppress_harmonic_overtones(&mut bass_peaks);
         suppress_harmonic_overtones(&mut harm_peaks);

@@ -5,9 +5,11 @@ import 'package:acordeon_flutter/presentation/controllers/accordion_controller.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _RecordingAudioEngine implements AudioEngine {
+class _RecordingAudioEngine implements AudioEngine, PanelAudioEngine {
   final List<int> notesOn = [];
   final List<int> notesOff = [];
+  final List<(int, int)> panelNotesOn = [];
+  final Map<int, double> panelVolumes = {1: 0.8, 2: 0.8};
 
   @override
   Future<void> init({double sampleRate = 44100.0}) async {}
@@ -17,6 +19,29 @@ class _RecordingAudioEngine implements AudioEngine {
 
   @override
   void noteOff(int midiNote) => notesOff.add(midiNote);
+
+  @override
+  void noteOnForPanel(
+    int accordionNumber,
+    int midiNote, {
+    double velocity = 0.8,
+  }) {
+    panelNotesOn.add((accordionNumber, midiNote));
+    noteOn(midiNote, velocity: velocity);
+  }
+
+  @override
+  void noteOffForPanel(int accordionNumber, int midiNote) {
+    notesOff.add(midiNote);
+  }
+
+  @override
+  void allNotesOffForPanel(int accordionNumber) {}
+
+  @override
+  void setPanelVolume(int accordionNumber, double volume) {
+    panelVolumes[accordionNumber] = volume;
+  }
 
   @override
   void allNotesOff() {}
@@ -57,6 +82,7 @@ void main() {
         2,
       });
       expect(engine.notesOn.map((midi) => midi % 12).toSet(), {7, 11, 2});
+      expect(engine.panelNotesOn.map((entry) => entry.$1).toSet(), {2});
       expect(state.mutedMeasuresFor(1), contains(0));
       expect(state.mutedMeasuresFor(2), isEmpty);
     },
@@ -134,5 +160,31 @@ void main() {
       container.read(accordionSimulatorProvider).isPlayingScaleFor(2),
       isFalse,
     );
+  });
+
+  test('el volumen y mute de A2 no cambian la ganancia de A1', () {
+    final engine = _RecordingAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(engine)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+    notifier.setVolume(2, 0.35);
+
+    var state = container.read(accordionSimulatorProvider);
+    expect(state.volume1, 0.8);
+    expect(state.volume2, 0.35);
+    expect(engine.panelVolumes[1], 0.8);
+    expect(engine.panelVolumes[2], 0.35);
+
+    notifier.toggleMute(2);
+    expect(engine.panelVolumes[1], 0.8);
+    expect(engine.panelVolumes[2], 0.0);
+    notifier.toggleMute(2);
+    state = container.read(accordionSimulatorProvider);
+    expect(state.isMuted2, isFalse);
+    expect(engine.panelVolumes[2], 0.35);
   });
 }

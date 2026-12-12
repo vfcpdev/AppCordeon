@@ -13,10 +13,13 @@ typedef AcordeonTrackPitchNative = Void Function(Int32);
 typedef AcordeonTrackPitchDart = void Function(int);
 typedef AcordeonTrackDoubleNative = Double Function();
 typedef AcordeonTrackDoubleDart = double Function();
-typedef AcordeonTrackLoadEncodedNative = Double Function(Pointer<Uint8>, IntPtr);
+typedef AcordeonTrackLoadEncodedNative =
+    Double Function(Pointer<Uint8>, IntPtr);
 typedef AcordeonTrackLoadEncodedDart = double Function(Pointer<Uint8>, int);
-typedef AcordeonTrackSlotLoadEncodedNative = Double Function(Int32, Pointer<Uint8>, IntPtr);
-typedef AcordeonTrackSlotLoadEncodedDart = double Function(int, Pointer<Uint8>, int);
+typedef AcordeonTrackSlotLoadEncodedNative =
+    Double Function(Int32, Pointer<Uint8>, IntPtr);
+typedef AcordeonTrackSlotLoadEncodedDart =
+    double Function(int, Pointer<Uint8>, int);
 typedef AcordeonTrackSlotVoidNative = Void Function(Int32);
 typedef AcordeonTrackSlotVoidDart = void Function(int);
 typedef AcordeonTrackSlotSeekNative = Void Function(Int32, Double);
@@ -46,38 +49,55 @@ typedef AcordeonPanelVolumeNative = Void Function(Uint8, Float);
 typedef AcordeonPanelVolumeDart = void Function(int, double);
 
 /// Render de buffer PCM mono (render en hilo WASAPI).
-typedef AcordeonProcessNative = Void Function(Pointer<Float> buffer, UintPtr length);
+typedef AcordeonProcessNative =
+    Void Function(Pointer<Float> buffer, UintPtr length);
 typedef AcordeonProcessDart = void Function(Pointer<Float> buffer, int length);
 
 /// Detección de acorde desde notas MIDI → CString JSON.
-typedef AcordeonDetectChordNative = Pointer<Utf8> Function(
-    Pointer<Uint8> notes, UintPtr count);
-typedef AcordeonDetectChordDart = Pointer<Utf8> Function(
-    Pointer<Uint8> notes, int count);
+typedef AcordeonDetectChordNative =
+    Pointer<Utf8> Function(Pointer<Uint8> notes, UintPtr count);
+typedef AcordeonDetectChordDart =
+    Pointer<Utf8> Function(Pointer<Uint8> notes, int count);
 
 /// Decodificación nativa (`symphonia`) + análisis completo desde bytes de archivo → CString JSON.
-typedef AcordeonAnalyzeEncodedNative = Pointer<Utf8> Function(
-    Pointer<Uint8> bytes, UintPtr length);
-typedef AcordeonAnalyzeEncodedDart = Pointer<Utf8> Function(
-    Pointer<Uint8> bytes, int length);
+typedef AcordeonAnalyzeEncodedNative =
+    Pointer<Utf8> Function(Pointer<Uint8> bytes, UintPtr length);
+typedef AcordeonAnalyzeEncodedDart =
+    Pointer<Utf8> Function(Pointer<Uint8> bytes, int length);
 
 /// Análisis completo de audio Float32 → CString JSON.
-typedef AcordeonAnalyzeNative = Pointer<Utf8> Function(
-    Pointer<Float> data, UintPtr length, Float sampleRate);
-typedef AcordeonAnalyzeDart = Pointer<Utf8> Function(
-    Pointer<Float> data, int length, double sampleRate);
+typedef AcordeonAnalyzeNative =
+    Pointer<Utf8> Function(
+      Pointer<Float> data,
+      UintPtr length,
+      Float sampleRate,
+    );
+typedef AcordeonAnalyzeDart =
+    Pointer<Utf8> Function(Pointer<Float> data, int length, double sampleRate);
 
 /// Acordes sincronizados por compás desde caché nativo → CString JSON.
-typedef AcordeonBeatChordsCachedNative = Pointer<Utf8> Function(
-    Float bpm, Float startOffset, UintPtr beatsPerBar);
-typedef AcordeonBeatChordsCachedDart = Pointer<Utf8> Function(
-    double bpm, double startOffset, int beatsPerBar);
+typedef AcordeonBeatChordsCachedNative =
+    Pointer<Utf8> Function(Float bpm, Float startOffset, UintPtr beatsPerBar);
+typedef AcordeonBeatChordsCachedDart =
+    Pointer<Utf8> Function(double bpm, double startOffset, int beatsPerBar);
 
 /// Acordes sincronizados por compás → CString JSON.
-typedef AcordeonBeatChordsNative = Pointer<Utf8> Function(
-    Pointer<Float> data, UintPtr length, Float sampleRate, Float bpm, Float startOffset);
-typedef AcordeonBeatChordsDart = Pointer<Utf8> Function(
-    Pointer<Float> data, int length, double sampleRate, double bpm, double startOffset);
+typedef AcordeonBeatChordsNative =
+    Pointer<Utf8> Function(
+      Pointer<Float> data,
+      UintPtr length,
+      Float sampleRate,
+      Float bpm,
+      Float startOffset,
+    );
+typedef AcordeonBeatChordsDart =
+    Pointer<Utf8> Function(
+      Pointer<Float> data,
+      int length,
+      double sampleRate,
+      double bpm,
+      double startOffset,
+    );
 
 /// Liberación de cadenas asignadas por Rust.
 typedef AcordeonFreeStringNative = Void Function(Pointer<Utf8> ptr);
@@ -88,7 +108,8 @@ typedef AcordeonAllocBufferNative = Pointer<Float> Function(UintPtr len);
 typedef AcordeonAllocBufferDart = Pointer<Float> Function(int len);
 
 /// Liberación de buffer Float32 de Rust.
-typedef AcordeonFreeBufferNative = Void Function(Pointer<Float> ptr, UintPtr len);
+typedef AcordeonFreeBufferNative =
+    Void Function(Pointer<Float> ptr, UintPtr len);
 typedef AcordeonFreeBufferDart = void Function(Pointer<Float> ptr, int len);
 
 /// Reserva de buffer Uint8 DE RUST para archivos codificados (MP3, WAV, FLAC, OGG, M4A).
@@ -96,44 +117,49 @@ typedef AcordeonAllocByteBufferNative = Pointer<Uint8> Function(UintPtr len);
 typedef AcordeonAllocByteBufferDart = Pointer<Uint8> Function(int len);
 
 /// Liberación de buffer Uint8 de Rust.
-typedef AcordeonFreeByteBufferNative = Void Function(Pointer<Uint8> ptr, UintPtr len);
+typedef AcordeonFreeByteBufferNative =
+    Void Function(Pointer<Uint8> ptr, UintPtr len);
 typedef AcordeonFreeByteBufferDart = void Function(Pointer<Uint8> ptr, int len);
 
 /// Exporta MusicXML 4.0 desde el caché nativo de Rust.
-typedef AcordeonExportCachedMusicXmlNative = Pointer<Utf8> Function(
-  Float bpm,
-  Float startOffset,
-  Int32 tuningOffset,
-  Uint8 vocalSuppression,
-  Pointer<Utf8> title,
-);
-typedef AcordeonExportCachedMusicXmlDart = Pointer<Utf8> Function(
-  double bpm,
-  double startOffset,
-  int tuningOffset,
-  int vocalSuppression,
-  Pointer<Utf8> title,
-);
+typedef AcordeonExportCachedMusicXmlNative =
+    Pointer<Utf8> Function(
+      Float bpm,
+      Float startOffset,
+      Int32 tuningOffset,
+      Uint8 vocalSuppression,
+      Pointer<Utf8> title,
+    );
+typedef AcordeonExportCachedMusicXmlDart =
+    Pointer<Utf8> Function(
+      double bpm,
+      double startOffset,
+      int tuningOffset,
+      int vocalSuppression,
+      Pointer<Utf8> title,
+    );
 
 /// Transcribe bytes codificados directamente a MusicXML 4.0 en Rust.
-typedef AcordeonTranscribeEncodedMusicXmlNative = Pointer<Utf8> Function(
-  Pointer<Uint8> bytes,
-  UintPtr length,
-  Float bpm,
-  Float startOffset,
-  Int32 tuningOffset,
-  Uint8 vocalSuppression,
-  Pointer<Utf8> title,
-);
-typedef AcordeonTranscribeEncodedMusicXmlDart = Pointer<Utf8> Function(
-  Pointer<Uint8> bytes,
-  int length,
-  double bpm,
-  double startOffset,
-  int tuningOffset,
-  int vocalSuppression,
-  Pointer<Utf8> title,
-);
+typedef AcordeonTranscribeEncodedMusicXmlNative =
+    Pointer<Utf8> Function(
+      Pointer<Uint8> bytes,
+      UintPtr length,
+      Float bpm,
+      Float startOffset,
+      Int32 tuningOffset,
+      Uint8 vocalSuppression,
+      Pointer<Utf8> title,
+    );
+typedef AcordeonTranscribeEncodedMusicXmlDart =
+    Pointer<Utf8> Function(
+      Pointer<Uint8> bytes,
+      int length,
+      double bpm,
+      double startOffset,
+      int tuningOffset,
+      int vocalSuppression,
+      Pointer<Utf8> title,
+    );
 
 /// Puente FFI con la librería dinámica en Rust `acordeon_engine.dll`.
 class AcordeonEngineFFI {
@@ -211,7 +237,9 @@ class AcordeonEngineFFI {
     for (final path in candidates) {
       try {
         _lib = DynamicLibrary.open(path);
-        debugPrint('[AcordeonEngineFFI] DLL de Rust cargada exitosamente desde: $path');
+        debugPrint(
+          '[AcordeonEngineFFI] DLL de Rust cargada exitosamente desde: $path',
+        );
         break;
       } catch (_) {
         // Intenta la siguiente ruta candidata
@@ -220,26 +248,35 @@ class AcordeonEngineFFI {
 
     if (_lib != null) {
       try {
-        _initFn = _lib!.lookupFunction<AcordeonInitNative, AcordeonInitDart>('acordeon_engine_init');
-        _noteOnFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>('acordeon_engine_note_on');
-        _noteOffFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>('acordeon_engine_note_off');
+        _initFn = _lib!.lookupFunction<AcordeonInitNative, AcordeonInitDart>(
+          'acordeon_engine_init',
+        );
+        _noteOnFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>(
+          'acordeon_engine_note_on',
+        );
+        _noteOffFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>(
+          'acordeon_engine_note_off',
+        );
         try {
-          _noteOnChannelFn = _lib!.lookupFunction<
-            AcordeonNoteChannelNative,
-            AcordeonNoteChannelDart
-          >('acordeon_engine_note_on_channel');
-          _noteOffChannelFn = _lib!.lookupFunction<
-            AcordeonNoteChannelNative,
-            AcordeonNoteChannelDart
-          >('acordeon_engine_note_off_channel');
-          _allNotesOffChannelFn = _lib!.lookupFunction<
-            AcordeonPanelNative,
-            AcordeonPanelDart
-          >('acordeon_engine_all_notes_off_channel');
-          _setPanelVolumeFn = _lib!.lookupFunction<
-            AcordeonPanelVolumeNative,
-            AcordeonPanelVolumeDart
-          >('acordeon_engine_set_panel_volume');
+          _noteOnChannelFn = _lib!
+              .lookupFunction<
+                AcordeonNoteChannelNative,
+                AcordeonNoteChannelDart
+              >('acordeon_engine_note_on_channel');
+          _noteOffChannelFn = _lib!
+              .lookupFunction<
+                AcordeonNoteChannelNative,
+                AcordeonNoteChannelDart
+              >('acordeon_engine_note_off_channel');
+          _allNotesOffChannelFn = _lib!
+              .lookupFunction<AcordeonPanelNative, AcordeonPanelDart>(
+                'acordeon_engine_all_notes_off_channel',
+              );
+          _setPanelVolumeFn = _lib!
+              .lookupFunction<
+                AcordeonPanelVolumeNative,
+                AcordeonPanelVolumeDart
+              >('acordeon_engine_set_panel_volume');
         } catch (e) {
           _noteOnChannelFn = null;
           _noteOffChannelFn = null;
@@ -250,72 +287,191 @@ class AcordeonEngineFFI {
             'reconstrúyala para habilitar A2 independiente: $e',
           );
         }
-        _allNotesOffFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_engine_all_notes_off');
-        _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
-        _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
-        _setMetronomeFn = _lib!.lookupFunction<AcordeonSetMetronomeNative, AcordeonSetMetronomeDart>('acordeon_engine_set_metronome');
+        _allNotesOffFn = _lib!
+            .lookupFunction<AcordeonVoidNative, AcordeonVoidDart>(
+              'acordeon_engine_all_notes_off',
+            );
+        _setVolumeFn = _lib!
+            .lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>(
+              'acordeon_engine_set_volume',
+            );
+        _playClickFn = _lib!
+            .lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>(
+              'acordeon_engine_play_click',
+            );
+        _setMetronomeFn = _lib!
+            .lookupFunction<
+              AcordeonSetMetronomeNative,
+              AcordeonSetMetronomeDart
+            >('acordeon_engine_set_metronome');
         try {
-          _setMetronomeOffsetFn = _lib!.lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>('acordeon_engine_set_metronome_offset');
+          _setMetronomeOffsetFn = _lib!
+              .lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>(
+                'acordeon_engine_set_metronome_offset',
+              );
         } catch (_) {
           _setMetronomeOffsetFn = null;
         }
         try {
-          _trackLoadEncodedFn = _lib!.lookupFunction<AcordeonTrackLoadEncodedNative, AcordeonTrackLoadEncodedDart>('acordeon_track_load_encoded');
+          _trackLoadEncodedFn = _lib!
+              .lookupFunction<
+                AcordeonTrackLoadEncodedNative,
+                AcordeonTrackLoadEncodedDart
+              >('acordeon_track_load_encoded');
         } catch (_) {
           _trackLoadEncodedFn = null;
         }
-        _trackPlayFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_play');
-        _trackPauseFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_pause');
-        _trackStopFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_track_stop');
-        _trackSeekFn = _lib!.lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>('acordeon_track_seek');
-        _trackSetVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_track_set_volume');
-        _trackSetRateFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_track_set_rate');
-        _trackSetPitchFn = _lib!.lookupFunction<AcordeonTrackPitchNative, AcordeonTrackPitchDart>('acordeon_track_set_pitch');
-        _trackPositionFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_position');
-        _trackDurationFn = _lib!.lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>('acordeon_track_duration');
+        _trackPlayFn = _lib!
+            .lookupFunction<AcordeonVoidNative, AcordeonVoidDart>(
+              'acordeon_track_play',
+            );
+        _trackPauseFn = _lib!
+            .lookupFunction<AcordeonVoidNative, AcordeonVoidDart>(
+              'acordeon_track_pause',
+            );
+        _trackStopFn = _lib!
+            .lookupFunction<AcordeonVoidNative, AcordeonVoidDart>(
+              'acordeon_track_stop',
+            );
+        _trackSeekFn = _lib!
+            .lookupFunction<AcordeonTrackSeekNative, AcordeonTrackSeekDart>(
+              'acordeon_track_seek',
+            );
+        _trackSetVolumeFn = _lib!
+            .lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>(
+              'acordeon_track_set_volume',
+            );
+        _trackSetRateFn = _lib!
+            .lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>(
+              'acordeon_track_set_rate',
+            );
+        _trackSetPitchFn = _lib!
+            .lookupFunction<AcordeonTrackPitchNative, AcordeonTrackPitchDart>(
+              'acordeon_track_set_pitch',
+            );
+        _trackPositionFn = _lib!
+            .lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>(
+              'acordeon_track_position',
+            );
+        _trackDurationFn = _lib!
+            .lookupFunction<AcordeonTrackDoubleNative, AcordeonTrackDoubleDart>(
+              'acordeon_track_duration',
+            );
         try {
-          _trackSlotLoadEncodedFn = _lib!.lookupFunction<AcordeonTrackSlotLoadEncodedNative, AcordeonTrackSlotLoadEncodedDart>('acordeon_track_slot_load_encoded');
-          _trackSlotPlayFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_play');
-          _trackSlotPauseFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_pause');
-          _trackSlotStopFn = _lib!.lookupFunction<AcordeonTrackSlotVoidNative, AcordeonTrackSlotVoidDart>('acordeon_track_slot_stop');
-          _trackSlotSeekFn = _lib!.lookupFunction<AcordeonTrackSlotSeekNative, AcordeonTrackSlotSeekDart>('acordeon_track_slot_seek');
-          _trackSlotSetVolumeFn = _lib!.lookupFunction<AcordeonTrackSlotFloatNative, AcordeonTrackSlotFloatDart>('acordeon_track_slot_set_volume');
-          _trackSlotSetRateFn = _lib!.lookupFunction<AcordeonTrackSlotFloatNative, AcordeonTrackSlotFloatDart>('acordeon_track_slot_set_rate');
-          _trackSlotSetPitchFn = _lib!.lookupFunction<AcordeonTrackSlotPitchNative, AcordeonTrackSlotPitchDart>('acordeon_track_slot_set_pitch');
-          _trackSlotPositionFn = _lib!.lookupFunction<AcordeonTrackSlotDoubleNative, AcordeonTrackSlotDoubleDart>('acordeon_track_slot_position');
-          _trackSlotDurationFn = _lib!.lookupFunction<AcordeonTrackSlotDoubleNative, AcordeonTrackSlotDoubleDart>('acordeon_track_slot_duration');
+          _trackSlotLoadEncodedFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotLoadEncodedNative,
+                AcordeonTrackSlotLoadEncodedDart
+              >('acordeon_track_slot_load_encoded');
+          _trackSlotPlayFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotVoidNative,
+                AcordeonTrackSlotVoidDart
+              >('acordeon_track_slot_play');
+          _trackSlotPauseFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotVoidNative,
+                AcordeonTrackSlotVoidDart
+              >('acordeon_track_slot_pause');
+          _trackSlotStopFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotVoidNative,
+                AcordeonTrackSlotVoidDart
+              >('acordeon_track_slot_stop');
+          _trackSlotSeekFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotSeekNative,
+                AcordeonTrackSlotSeekDart
+              >('acordeon_track_slot_seek');
+          _trackSlotSetVolumeFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotFloatNative,
+                AcordeonTrackSlotFloatDart
+              >('acordeon_track_slot_set_volume');
+          _trackSlotSetRateFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotFloatNative,
+                AcordeonTrackSlotFloatDart
+              >('acordeon_track_slot_set_rate');
+          _trackSlotSetPitchFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotPitchNative,
+                AcordeonTrackSlotPitchDart
+              >('acordeon_track_slot_set_pitch');
+          _trackSlotPositionFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotDoubleNative,
+                AcordeonTrackSlotDoubleDart
+              >('acordeon_track_slot_position');
+          _trackSlotDurationFn = _lib!
+              .lookupFunction<
+                AcordeonTrackSlotDoubleNative,
+                AcordeonTrackSlotDoubleDart
+              >('acordeon_track_slot_duration');
         } catch (_) {
           _trackSlotLoadEncodedFn = null;
         }
-        _detectChordFn = _lib!.lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>('acordeon_detect_chord_ffi');
-        _analyzeFn = _lib!.lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>('acordeon_analyze_audio_ffi');
-        _beatChordsFn = _lib!.lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>('acordeon_detect_beat_chords_ffi');
-        _freeStringFn = _lib!.lookupFunction<AcordeonFreeStringNative, AcordeonFreeStringDart>('acordeon_free_string');
-        _allocBufferFn = _lib!.lookupFunction<AcordeonAllocBufferNative, AcordeonAllocBufferDart>('acordeon_alloc_buffer');
-        _freeBufferFn = _lib!.lookupFunction<AcordeonFreeBufferNative, AcordeonFreeBufferDart>('acordeon_free_buffer');
+        _detectChordFn = _lib!
+            .lookupFunction<AcordeonDetectChordNative, AcordeonDetectChordDart>(
+              'acordeon_detect_chord_ffi',
+            );
+        _analyzeFn = _lib!
+            .lookupFunction<AcordeonAnalyzeNative, AcordeonAnalyzeDart>(
+              'acordeon_analyze_audio_ffi',
+            );
+        _beatChordsFn = _lib!
+            .lookupFunction<AcordeonBeatChordsNative, AcordeonBeatChordsDart>(
+              'acordeon_detect_beat_chords_ffi',
+            );
+        _freeStringFn = _lib!
+            .lookupFunction<AcordeonFreeStringNative, AcordeonFreeStringDart>(
+              'acordeon_free_string',
+            );
+        _allocBufferFn = _lib!
+            .lookupFunction<AcordeonAllocBufferNative, AcordeonAllocBufferDart>(
+              'acordeon_alloc_buffer',
+            );
+        _freeBufferFn = _lib!
+            .lookupFunction<AcordeonFreeBufferNative, AcordeonFreeBufferDart>(
+              'acordeon_free_buffer',
+            );
 
         // Símbolos extendidos para decodificación nativa Symphonia y caché de compases
         try {
-          _analyzeEncodedFn = _lib!.lookupFunction<AcordeonAnalyzeEncodedNative, AcordeonAnalyzeEncodedDart>(
-            'acordeon_analyze_encoded_bytes_ffi',
-          );
-          _beatChordsCachedFn = _lib!.lookupFunction<AcordeonBeatChordsCachedNative, AcordeonBeatChordsCachedDart>(
-            'acordeon_detect_beat_chords_cached_ffi',
-          );
-          _allocByteBufferFn = _lib!.lookupFunction<AcordeonAllocByteBufferNative, AcordeonAllocByteBufferDart>(
-            'acordeon_alloc_byte_buffer',
-          );
-          _freeByteBufferFn = _lib!.lookupFunction<AcordeonFreeByteBufferNative, AcordeonFreeByteBufferDart>(
-            'acordeon_free_byte_buffer',
-          );
-          _exportCachedMusicXmlFn = _lib!.lookupFunction<AcordeonExportCachedMusicXmlNative, AcordeonExportCachedMusicXmlDart>(
-            'acordeon_export_cached_musicxml_ffi',
-          );
-          _transcribeEncodedMusicXmlFn = _lib!.lookupFunction<AcordeonTranscribeEncodedMusicXmlNative, AcordeonTranscribeEncodedMusicXmlDart>(
-            'acordeon_transcribe_encoded_musicxml_ffi',
-          );
+          _analyzeEncodedFn = _lib!
+              .lookupFunction<
+                AcordeonAnalyzeEncodedNative,
+                AcordeonAnalyzeEncodedDart
+              >('acordeon_analyze_encoded_bytes_ffi');
+          _beatChordsCachedFn = _lib!
+              .lookupFunction<
+                AcordeonBeatChordsCachedNative,
+                AcordeonBeatChordsCachedDart
+              >('acordeon_detect_beat_chords_cached_ffi');
+          _allocByteBufferFn = _lib!
+              .lookupFunction<
+                AcordeonAllocByteBufferNative,
+                AcordeonAllocByteBufferDart
+              >('acordeon_alloc_byte_buffer');
+          _freeByteBufferFn = _lib!
+              .lookupFunction<
+                AcordeonFreeByteBufferNative,
+                AcordeonFreeByteBufferDart
+              >('acordeon_free_byte_buffer');
+          _exportCachedMusicXmlFn = _lib!
+              .lookupFunction<
+                AcordeonExportCachedMusicXmlNative,
+                AcordeonExportCachedMusicXmlDart
+              >('acordeon_export_cached_musicxml_ffi');
+          _transcribeEncodedMusicXmlFn = _lib!
+              .lookupFunction<
+                AcordeonTranscribeEncodedMusicXmlNative,
+                AcordeonTranscribeEncodedMusicXmlDart
+              >('acordeon_transcribe_encoded_musicxml_ffi');
         } catch (extErr) {
-          debugPrint('[AcordeonEngineFFI] Símbolos Symphonia opcionales no presentes en esta DLL: $extErr');
+          debugPrint(
+            '[AcordeonEngineFFI] Símbolos Symphonia opcionales no presentes en esta DLL: $extErr',
+          );
         }
 
         _isAvailable = true;
@@ -323,7 +479,9 @@ class AcordeonEngineFFI {
         debugPrint('[AcordeonEngineFFI] Error al vincular símbolos C ABI: $e');
       }
     } else {
-      debugPrint('[AcordeonEngineFFI] Advertencia: No se encontró acordeon_engine.dll');
+      debugPrint(
+        '[AcordeonEngineFFI] Advertencia: No se encontró acordeon_engine.dll',
+      );
     }
   }
 
@@ -429,15 +587,15 @@ class AcordeonEngineFFI {
       : (slot == 0 ? trackSeek(seconds) : null);
   void trackSlotSetVolume(int slot, double volume) =>
       _trackSlotSetVolumeFn != null
-          ? _trackSlotSetVolumeFn!(slot, volume)
-          : (slot == 0 ? trackSetVolume(volume) : null);
+      ? _trackSlotSetVolumeFn!(slot, volume)
+      : (slot == 0 ? trackSetVolume(volume) : null);
   void trackSlotSetRate(int slot, double rate) => _trackSlotSetRateFn != null
       ? _trackSlotSetRateFn!(slot, rate)
       : (slot == 0 ? trackSetRate(rate) : null);
   void trackSlotSetPitch(int slot, int semitones) =>
       _trackSlotSetPitchFn != null
-          ? _trackSlotSetPitchFn!(slot, semitones)
-          : (slot == 0 ? trackSetPitch(semitones) : null);
+      ? _trackSlotSetPitchFn!(slot, semitones)
+      : (slot == 0 ? trackSetPitch(semitones) : null);
   double trackSlotPosition(int slot) => _trackSlotPositionFn != null
       ? _trackSlotPositionFn!(slot)
       : (slot == 0 ? trackPosition : 0.0);
@@ -489,7 +647,8 @@ class AcordeonEngineFFI {
   bool get analysisAvailable => _isAvailable && _analyzeFn != null;
 
   /// Indica si el decodificador nativo de contenedores (`symphonia`) está activo en la DLL.
-  bool get encodedAnalysisAvailable => _isAvailable && _analyzeEncodedFn != null;
+  bool get encodedAnalysisAvailable =>
+      _isAvailable && _analyzeEncodedFn != null;
 
   Pointer<Float>? _sharedAnalysisBuffer;
   int _sharedAnalysisCapacity = 0;
@@ -500,7 +659,9 @@ class AcordeonEngineFFI {
 
   Pointer<Float> _ensureBuffer(int required) {
     final current = _sharedAnalysisBuffer;
-    if (current != null && current != nullptr && _sharedAnalysisCapacity >= required) {
+    if (current != null &&
+        current != nullptr &&
+        _sharedAnalysisCapacity >= required) {
       return current;
     }
     if (current != null && current != nullptr) {
@@ -514,7 +675,9 @@ class AcordeonEngineFFI {
 
   Pointer<Uint8> _ensureUint8Buffer(int required) {
     final current = _sharedByteBuffer;
-    if (current != null && current != nullptr && _sharedByteCapacity >= required) {
+    if (current != null &&
+        current != nullptr &&
+        _sharedByteCapacity >= required) {
       return current;
     }
     if (current != null && current != nullptr) {
@@ -592,7 +755,10 @@ class AcordeonEngineFFI {
 
   /// Análisis completo de audio (tonalidad, BPM, acordes) desde PCM Float32 vía Rust.
   String? analyzeAudioJson(Float32List samples, double sampleRate) {
-    if (!analysisAvailable || samples.length < 4096 || sampleRate <= 0 || !sampleRate.isFinite) {
+    if (!analysisAvailable ||
+        samples.length < 4096 ||
+        sampleRate <= 0 ||
+        !sampleRate.isFinite) {
       return null;
     }
     try {
@@ -613,7 +779,10 @@ class AcordeonEngineFFI {
     required double startOffset,
     int beatsPerBar = 4,
   }) {
-    if (!_isAvailable || _beatChordsCachedFn == null || bpm <= 0 || !bpm.isFinite) {
+    if (!_isAvailable ||
+        _beatChordsCachedFn == null ||
+        bpm <= 0 ||
+        !bpm.isFinite) {
       return null;
     }
     try {
@@ -632,7 +801,10 @@ class AcordeonEngineFFI {
     required double bpm,
     required double startOffset,
   }) {
-    if (!analysisAvailable || samples.length < 4096 || sampleRate <= 0 || !sampleRate.isFinite) {
+    if (!analysisAvailable ||
+        samples.length < 4096 ||
+        sampleRate <= 0 ||
+        !sampleRate.isFinite) {
       return null;
     }
     try {
@@ -656,8 +828,13 @@ class AcordeonEngineFFI {
   /// Indica si la exportación nativa a MusicXML 4.0 está disponible en la DLL.
   bool get musicXmlAvailable => _isAvailable && _exportCachedMusicXmlFn != null;
 
-  Pointer<Utf8> _allocRustCString(String text, void Function(Pointer<Uint8>, int) registerCleanup) {
-    if (_allocByteBufferFn == null || _freeByteBufferFn == null || text.isEmpty) {
+  Pointer<Utf8> _allocRustCString(
+    String text,
+    void Function(Pointer<Uint8>, int) registerCleanup,
+  ) {
+    if (_allocByteBufferFn == null ||
+        _freeByteBufferFn == null ||
+        text.isEmpty) {
       return nullptr;
     }
     final utf8Bytes = text.codeUnits; // ASCII/UTF-8 vía encode seguro
@@ -736,7 +913,9 @@ class AcordeonEngineFFI {
     required bool vocalSuppression,
     required String title,
   }) {
-    if (!_isAvailable || _transcribeEncodedMusicXmlFn == null || bytes.length < 16) {
+    if (!_isAvailable ||
+        _transcribeEncodedMusicXmlFn == null ||
+        bytes.length < 16) {
       return null;
     }
     Pointer<Uint8>? titleBuf;
@@ -800,8 +979,10 @@ class AcordeonEngineFFI {
   String? pollMicDetectionJson() {
     if (!_isAvailable || _lib == null) return null;
     try {
-      final fn = _lib!.lookupFunction<Pointer<Utf8> Function(),
-          Pointer<Utf8> Function()>('acordeon_engine_mic_poll_json');
+      final fn = _lib!
+          .lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>(
+            'acordeon_engine_mic_poll_json',
+          );
       return _takeCString(fn());
     } catch (e) {
       debugPrint('[AcordeonEngineFFI] pollMicDetectionJson falló: $e');
@@ -814,8 +995,11 @@ class AcordeonEngineFFI {
     if (!_isAvailable || _lib == null) return false;
     final ptr = path.toNativeUtf8();
     try {
-      final fn = _lib!.lookupFunction<Bool Function(Pointer<Utf8>),
-          bool Function(Pointer<Utf8>)>('acordeon_engine_mic_save_wav');
+      final fn = _lib!
+          .lookupFunction<
+            Bool Function(Pointer<Utf8>),
+            bool Function(Pointer<Utf8>)
+          >('acordeon_engine_mic_save_wav');
       return fn(ptr);
     } catch (e) {
       debugPrint('[AcordeonEngineFFI] saveMicWav falló: $e');

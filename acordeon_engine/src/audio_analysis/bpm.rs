@@ -51,8 +51,16 @@ fn score_grid_and_phase(
     }
 
     // Interpolación parabólica circular sobre `phase_energies` para precisión sub-milisegundo
-    let prev_p = if best_phase == 0 { period_steps - 1 } else { best_phase - 1 };
-    let next_p = if best_phase + 1 >= period_steps { 0 } else { best_phase + 1 };
+    let prev_p = if best_phase == 0 {
+        period_steps - 1
+    } else {
+        best_phase - 1
+    };
+    let next_p = if best_phase + 1 >= period_steps {
+        0
+    } else {
+        best_phase + 1
+    };
     let y0 = phase_energies[prev_p];
     let y1 = phase_energies[best_phase];
     let y2 = phase_energies[next_p];
@@ -427,7 +435,11 @@ pub fn detect_dynamic_beat_times(
         if t < start_idx + min_step {
             // Anclar suavemente alrededor de `first_beat_offset` al inicio
             let dist = ((t as f32) - (start_idx as f32)).abs();
-            let anchor = if dist <= 2.0 { 0.35 * (1.0 - dist * 0.4) } else { 0.0 };
+            let anchor = if dist <= 2.0 {
+                0.35 * (1.0 - dist * 0.4)
+            } else {
+                0.0
+            };
             dp[t] = local_on + anchor;
             continue;
         }

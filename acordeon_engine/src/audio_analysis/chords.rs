@@ -242,26 +242,26 @@ fn diatonic_prior(root: usize, quality: &str, main_key: &KeyDetectionResult) -> 
     let deg = (root + 12 - main_key.root_mod) % 12;
     if main_key.mode == "minor" {
         match (deg, quality) {
-            (0, "min" | "min7" | "min6") => 0.055,          // i
-            (7, "maj" | "dom7" | "min" | "min7") => 0.050,  // V / V7 (menor armónica) o v
-            (5, "min" | "min7" | "maj") => 0.042,           // iv (o IV dórico)
-            (3, "maj" | "maj7") => 0.040,                   // bIII (relativo mayor)
-            (8, "maj" | "maj7" | "maj6") => 0.035,          // bVI
-            (10, "maj" | "dom7") => 0.035,                  // bVII
-            (2, "dim" | "min7") => 0.025,                   // ii°
+            (0, "min" | "min7" | "min6") => 0.055,         // i
+            (7, "maj" | "dom7" | "min" | "min7") => 0.050, // V / V7 (menor armónica) o v
+            (5, "min" | "min7" | "maj") => 0.042,          // iv (o IV dórico)
+            (3, "maj" | "maj7") => 0.040,                  // bIII (relativo mayor)
+            (8, "maj" | "maj7" | "maj6") => 0.035,         // bVI
+            (10, "maj" | "dom7") => 0.035,                 // bVII
+            (2, "dim" | "min7") => 0.025,                  // ii°
             _ => 0.0,
         }
     } else {
         match (deg, quality) {
             (0, "maj" | "maj7" | "maj6" | "add9") => 0.055, // I
-            (0, "dom7") => 0.025,                           // I7 (preparación a IV muy común en vallenato)
-            (7, "maj" | "dom7" | "sus4") => 0.052,          // V / V7
+            (0, "dom7") => 0.025, // I7 (preparación a IV muy común en vallenato)
+            (7, "maj" | "dom7" | "sus4") => 0.052, // V / V7
             (5, "maj" | "maj7" | "maj6" | "add9") => 0.045, // IV
-            (9, "min" | "min7") => 0.038,                   // vi
-            (2, "min" | "min7") => 0.032,                   // ii
-            (2, "dom7") => 0.022,                           // V7/V (dominante secundaria frecuente)
-            (4, "min" | "min7" | "dom7") => 0.025,          // iii o V7/vi
-            (11, "dim") => 0.020,                           // vii°
+            (9, "min" | "min7") => 0.038, // vi
+            (2, "min" | "min7") => 0.032, // ii
+            (2, "dom7") => 0.022, // V7/V (dominante secundaria frecuente)
+            (4, "min" | "min7" | "dom7") => 0.025, // iii o V7/vi
+            (11, "dim") => 0.020, // vii°
             _ => 0.0,
         }
     }
@@ -341,7 +341,10 @@ fn score_tonal_states(
             .map(|q| mlp_probs[tpl.root * ChordMlpModel::NUM_QUALITIES + q] * 0.35)
             .unwrap_or(0.0);
 
-        out_scores[idx] = dot - 0.28 * out_energy - prof.complexity_cost - ext_penalty + bass_score + prior + mlp_bonus;
+        out_scores[idx] = dot - 0.28 * out_energy - prof.complexity_cost - ext_penalty
+            + bass_score
+            + prior
+            + mlp_bonus;
     }
 }
 
@@ -451,13 +454,20 @@ fn format_chord_labels(
     if let Some(b_pc) = slash_bass {
         let b_lat = note_lat(b_pc, prefer_flats);
         let b_ale = note_ale(b_pc, prefer_flats);
-        (format!("{}/{}", base_lat, b_lat), format!("{}/{}", base_ale, b_ale))
+        (
+            format!("{}/{}", base_lat, b_lat),
+            format!("{}/{}", base_ale, b_ale),
+        )
     } else {
         (base_lat, base_ale)
     }
 }
 
-fn build_note_lists(root: usize, prof: &ChordProfile, slash_bass: Option<usize>) -> (Vec<usize>, Vec<i32>) {
+fn build_note_lists(
+    root: usize,
+    prof: &ChordProfile,
+    slash_bass: Option<usize>,
+) -> (Vec<usize>, Vec<i32>) {
     let mut note_mods: Vec<usize> = prof.intervals.iter().map(|&iv| (root + iv) % 12).collect();
     let mut playback_midis: Vec<i32> = Vec::with_capacity(prof.intervals.len() + 1);
 
@@ -502,13 +512,23 @@ fn decode_viterbi_sequence(
 
     // Inicialización en t = 0
     if active_mask[0] {
-        score_tonal_states(&harmony_chromagram[0], &bass_chromagram[0], templates, main_key, &mut tonal_scores);
+        score_tonal_states(
+            &harmony_chromagram[0],
+            &bass_chromagram[0],
+            templates,
+            main_key,
+            &mut tonal_scores,
+        );
         for s in 0..NUM_TONAL_STATES {
             prev_dp[s] = tonal_scores[s];
         }
         prev_dp[NC_STATE] = -0.60;
         let best_s = (0..NUM_TONAL_STATES)
-            .max_by(|&a, &b| tonal_scores[a].partial_cmp(&tonal_scores[b]).unwrap_or(std::cmp::Ordering::Equal))
+            .max_by(|&a, &b| {
+                tonal_scores[a]
+                    .partial_cmp(&tonal_scores[b])
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
             .unwrap_or(0);
         frame_confidences[0] = calibrated_confidence(best_s, &tonal_scores);
     } else {
@@ -612,7 +632,11 @@ fn decode_viterbi_sequence(
             backpointers[t * TOTAL_STATES + NC_STATE] = nc_prev_s as u16;
 
             let best_obs_s = (0..NUM_TONAL_STATES)
-                .max_by(|&a, &b| tonal_scores[a].partial_cmp(&tonal_scores[b]).unwrap_or(std::cmp::Ordering::Equal))
+                .max_by(|&a, &b| {
+                    tonal_scores[a]
+                        .partial_cmp(&tonal_scores[b])
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
                 .unwrap_or(0);
             frame_confidences[t] = calibrated_confidence(best_obs_s, &tonal_scores);
         } else {
@@ -642,10 +666,7 @@ fn decode_viterbi_sequence(
         }
 
         // Renormalizar `curr_dp` restando el máximo para evitar overflow en pistas largas (horas de audio)
-        let max_curr = curr_dp
-            .iter()
-            .copied()
-            .fold(-f32::INFINITY, f32::max);
+        let max_curr = curr_dp.iter().copied().fold(-f32::INFINITY, f32::max);
         if max_curr.is_finite() {
             for v in &mut curr_dp {
                 *v -= max_curr;
@@ -746,7 +767,8 @@ pub fn segment_chords_with_mask(
         let end_time = ((raw_end.max(start_time + 0.05)) * 100.0).round() / 100.0;
 
         let count = (end_f - start_f).max(1) as f32;
-        let avg_conf = (frame_confidences[start_f..end_f].iter().sum::<f32>() / count * 100.0).round() / 100.0;
+        let avg_conf =
+            (frame_confidences[start_f..end_f].iter().sum::<f32>() / count * 100.0).round() / 100.0;
 
         if state == NC_STATE {
             segments.push(DetectedChordSegment {
@@ -783,7 +805,8 @@ pub fn segment_chords_with_mask(
             }
 
             let slash_bass = detect_slash_bass(&avg_bass, root, prof);
-            let (chord_name, chord_symbol) = format_chord_labels(root, prof, slash_bass, prefer_flats);
+            let (chord_name, chord_symbol) =
+                format_chord_labels(root, prof, slash_bass, prefer_flats);
             let (note_mods, playback_midis) = build_note_lists(root, prof, slash_bass);
 
             segments.push(DetectedChordSegment {
@@ -874,7 +897,8 @@ pub fn detect_beat_aligned_chords_with_mask(
         beat_times.push((t_start, t_end));
 
         let frame_start = ((t_start / frame_duration).floor() as usize).min(chromagram.len() - 1);
-        let frame_end = ((t_end / frame_duration).ceil() as usize).clamp(frame_start + 1, chromagram.len());
+        let frame_end =
+            ((t_end / frame_duration).ceil() as usize).clamp(frame_start + 1, chromagram.len());
 
         let mut pooled_harm = [0.0f32; 12];
         let mut pooled_bass = [0.0f32; 12];
@@ -993,7 +1017,13 @@ pub fn detect_beat_aligned_chords_with_mask(
                         seg_bass[p] /= nb;
                     }
                 }
-                score_tonal_states(&sharp_seg_harm, &seg_bass, &templates, main_key, &mut seg_scores);
+                score_tonal_states(
+                    &sharp_seg_harm,
+                    &seg_bass,
+                    &templates,
+                    main_key,
+                    &mut seg_scores,
+                );
                 let pooled_conf = calibrated_confidence(st, &seg_scores);
                 for b in seg_start..seg_end {
                     beat_confs[b] = beat_confs[b].max(pooled_conf);
@@ -1116,7 +1146,8 @@ pub fn segment_chords_on_beats(
     // o si el primer acorde ya estaba sonando desde 0.0s (evitando insertar un falso N.C. sobre música activa).
     let mut merge_intro_into_first_beat = false;
     if first_beat_offset >= 0.06 {
-        let intro_end_f = ((first_beat_offset / frame_duration).ceil() as usize).clamp(1, chromagram.len());
+        let intro_end_f =
+            ((first_beat_offset / frame_duration).ceil() as usize).clamp(1, chromagram.len());
         let intro_active = active_mask[0..intro_end_f].iter().filter(|&&a| a).count();
         if intro_active * 3 < intro_end_f {
             segments.push(DetectedChordSegment {
@@ -1188,8 +1219,10 @@ pub fn segment_chords_on_beats(
                     .find(|p| p.profile_type == first_b.quality)
                     .unwrap_or(&CHORD_PROFILES[0]);
 
-                let f_start = ((seg_start / frame_duration).floor() as usize).min(chromagram.len() - 1);
-                let f_end = ((seg_end / frame_duration).ceil() as usize).clamp(f_start + 1, chromagram.len());
+                let f_start =
+                    ((seg_start / frame_duration).floor() as usize).min(chromagram.len() - 1);
+                let f_end = ((seg_end / frame_duration).ceil() as usize)
+                    .clamp(f_start + 1, chromagram.len());
                 let mut avg_bass = [0.0f32; 12];
                 let mut cnt = 0.0f32;
                 for f in f_start..f_end {

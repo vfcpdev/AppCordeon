@@ -3,8 +3,7 @@ import 'dart:typed_data';
 /// Stub del motor Rust para plataformas sin `dart:ffi` (web).
 class AcordeonEngineFFI {
   static AcordeonEngineFFI? _instance;
-  static AcordeonEngineFFI get instance =>
-      _instance ??= AcordeonEngineFFI._();
+  static AcordeonEngineFFI get instance => _instance ??= AcordeonEngineFFI._();
 
   AcordeonEngineFFI._();
 
@@ -68,16 +67,14 @@ class AcordeonEngineFFI {
     required double bpm,
     required double startOffset,
     int beatsPerBar = 4,
-  }) =>
-      null;
+  }) => null;
 
   String? detectBeatChordsJson(
     Float32List samples,
     double sampleRate, {
     required double bpm,
     required double startOffset,
-  }) =>
-      null;
+  }) => null;
 
   String? exportCachedMusicXml({
     required double bpm,
@@ -85,8 +82,7 @@ class AcordeonEngineFFI {
     required int tuningOffset,
     required bool vocalSuppression,
     required String title,
-  }) =>
-      null;
+  }) => null;
 
   String? transcribeEncodedMusicXml(
     Uint8List bytes, {
@@ -95,8 +91,7 @@ class AcordeonEngineFFI {
     required int tuningOffset,
     required bool vocalSuppression,
     required String title,
-  }) =>
-      null;
+  }) => null;
 
   bool startMicCapture() => false;
   void stopMicCapture() {}

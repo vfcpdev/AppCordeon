@@ -35,9 +35,8 @@ class AcordeonEngineBridge implements AudioEngine, PanelAudioEngine {
   final Set<(int, int)> _activeMidiNotes = {};
   WebAudioSynth? _synth;
 
-  Set<int> get activeNotes => Set.unmodifiable(
-    _activeMidiNotes.map((entry) => entry.$2).toSet(),
-  );
+  Set<int> get activeNotes =>
+      Set.unmodifiable(_activeMidiNotes.map((entry) => entry.$2).toSet());
 
   void _guard(String op, void Function() action) {
     try {
@@ -65,7 +64,9 @@ class AcordeonEngineBridge implements AudioEngine, PanelAudioEngine {
     if (_initialized) return;
     _initialized = true;
     _ensureSynth();
-    debugPrint('AcordeonEngineBridge inicializado (Sample Rate: $sampleRate Hz, synth: $_synth)');
+    debugPrint(
+      'AcordeonEngineBridge inicializado (Sample Rate: $sampleRate Hz, synth: $_synth)',
+    );
   }
 
   @override
@@ -152,6 +153,9 @@ class AcordeonEngineBridge implements AudioEngine, PanelAudioEngine {
   @override
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) {
     _ensureSynth();
-    _guard('playPercussiveClick', () => _synth?.playPercussiveClick(isDownbeat: isDownbeat, volume: volume));
+    _guard(
+      'playPercussiveClick',
+      () => _synth?.playPercussiveClick(isDownbeat: isDownbeat, volume: volume),
+    );
   }
 }

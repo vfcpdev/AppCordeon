@@ -1,7 +1,11 @@
 use super::types::KeyDetectionResult;
 
-const KRUMHANSL_MAJOR: [f32; 12] = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-const KRUMHANSL_MINOR: [f32; 12] = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+const KRUMHANSL_MAJOR: [f32; 12] = [
+    6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+];
+const KRUMHANSL_MINOR: [f32; 12] = [
+    6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+];
 
 const TEMPERLEY_MAJOR: [f32; 12] = [5.0, 2.0, 3.5, 2.0, 4.5, 4.0, 2.0, 4.5, 2.0, 3.5, 1.5, 4.0];
 const TEMPERLEY_MINOR: [f32; 12] = [5.0, 2.0, 3.5, 4.5, 2.0, 4.0, 2.0, 4.5, 3.5, 2.0, 1.5, 4.0];
@@ -106,8 +110,16 @@ pub fn detect_global_key(global_chroma: &[f32; 12]) -> KeyDetectionResult {
     } else {
         NOTE_NAMES_ALE_SHARP[best_root]
     };
-    let mode_label_lat = if best_mode == "major" { "Mayor" } else { "Menor" };
-    let mode_label_ale = if best_mode == "major" { "Major" } else { "Minor" };
+    let mode_label_lat = if best_mode == "major" {
+        "Mayor"
+    } else {
+        "Menor"
+    };
+    let mode_label_ale = if best_mode == "major" {
+        "Major"
+    } else {
+        "Minor"
+    };
 
     let (tuning_name, offset, row_key) = recommend_accordion_tuning(best_root, best_mode);
 
@@ -154,7 +166,11 @@ pub fn recommend_accordion_tuning(root_mod: usize, mode: &str) -> (String, i32, 
         }
     }
 
-    ("Cinco Letras (Bb - Eb - Ab)".to_string(), 0, "row2".to_string())
+    (
+        "Cinco Letras (Bb - Eb - Ab)".to_string(),
+        0,
+        "row2".to_string(),
+    )
 }
 
 fn pearson_correlation(x: &[f32; 12], y: &[f32; 12]) -> f32 {
@@ -174,5 +190,9 @@ fn pearson_correlation(x: &[f32; 12], y: &[f32; 12]) -> f32 {
     }
 
     let den = (den_x * den_y).sqrt();
-    if den < 1e-9 { 0.0 } else { num / den }
+    if den < 1e-9 {
+        0.0
+    } else {
+        num / den
+    }
 }

@@ -307,7 +307,10 @@ fn write_harmony_xml(
     }
 
     if tick_offset_in_event != 0 {
-        xml.push_str(&format!("        <offset>{}</offset>\n", tick_offset_in_event));
+        xml.push_str(&format!(
+            "        <offset>{}</offset>\n",
+            tick_offset_in_event
+        ));
     }
     xml.push_str("      </harmony>\n");
 }
@@ -387,10 +390,15 @@ pub fn build_musicxml_score(
     let ticks_per_bar = bpb * DIVISIONS_PER_BEAT;
     let prefer_flats = key_prefers_flats(main_key);
     let fifths = key_fifths(main_key);
-    let mode_str = if main_key.mode == "minor" { "minor" } else { "major" };
+    let mode_str = if main_key.mode == "minor" {
+        "minor"
+    } else {
+        "major"
+    };
 
     let min_bars_from_chords = (beat_chords.len() + bpb - 1) / bpb;
-    let (timeline, total_bars) = quantize_notes_to_grid(notes, bpm, start_offset, bpb, min_bars_from_chords.max(1));
+    let (timeline, total_bars) =
+        quantize_notes_to_grid(notes, bpm, start_offset, bpb, min_bars_from_chords.max(1));
 
     // Indexar cambios de acorde por tick global exacto (`(bar * bpb + beat) * 4`)
     let mut chord_changes_by_tick: std::collections::BTreeMap<usize, &BeatChordAnalysis> =
@@ -414,7 +422,10 @@ pub fn build_musicxml_score(
     xml.push_str("<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 4.0 Partwise//EN\" \"http://www.musicxml.org/dtds/partwise.dtd\">\n");
     xml.push_str("<score-partwise version=\"4.0\">\n");
     xml.push_str("  <work>\n");
-    xml.push_str(&format!("    <work-title>{}</work-title>\n", xml_escape(safe_title)));
+    xml.push_str(&format!(
+        "    <work-title>{}</work-title>\n",
+        xml_escape(safe_title)
+    ));
     xml.push_str("  </work>\n");
     xml.push_str("  <identification>\n");
     xml.push_str("    <encoding>\n");
@@ -448,7 +459,10 @@ pub fn build_musicxml_score(
 
         if bar == 0 {
             xml.push_str("      <attributes>\n");
-            xml.push_str(&format!("        <divisions>{}</divisions>\n", DIVISIONS_PER_BEAT));
+            xml.push_str(&format!(
+                "        <divisions>{}</divisions>\n",
+                DIVISIONS_PER_BEAT
+            ));
             xml.push_str("        <key>\n");
             xml.push_str(&format!("          <fifths>{}</fifths>\n", fifths));
             xml.push_str(&format!("          <mode>{}</mode>\n", mode_str));
@@ -468,7 +482,10 @@ pub fn build_musicxml_score(
             xml.push_str("        <direction-type>\n");
             xml.push_str("          <metronome>\n");
             xml.push_str("            <beat-unit>quarter</beat-unit>\n");
-            xml.push_str(&format!("            <per-minute>{}</per-minute>\n", bpm_round));
+            xml.push_str(&format!(
+                "            <per-minute>{}</per-minute>\n",
+                bpm_round
+            ));
             xml.push_str("          </metronome>\n");
             xml.push_str("        </direction-type>\n");
             xml.push_str(&format!("        <sound tempo=\"{:.2}\"/>\n", bpm));

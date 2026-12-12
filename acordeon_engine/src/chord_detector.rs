@@ -33,18 +33,78 @@ pub struct ChordRule {
 }
 
 pub const CHORD_RULES: &[ChordRule] = &[
-    ChordRule { intervals: &[0, 4, 7], quality: "Mayor", formula: "1 - 3 - 5", chord_type: "Tríada Mayor" },
-    ChordRule { intervals: &[0, 3, 7], quality: "Menor", formula: "1 - b3 - 5", chord_type: "Tríada Menor" },
-    ChordRule { intervals: &[0, 4, 7, 10], quality: "7", formula: "1 - 3 - 5 - b7", chord_type: "Séptima Dominante" },
-    ChordRule { intervals: &[0, 4, 7, 11], quality: "Maj7", formula: "1 - 3 - 5 - 7", chord_type: "Mayor Séptima" },
-    ChordRule { intervals: &[0, 3, 7, 10], quality: "m7", formula: "1 - b3 - 5 - b7", chord_type: "Menor Séptima" },
-    ChordRule { intervals: &[0, 5, 7], quality: "sus4", formula: "1 - 4 - 5", chord_type: "Suspendido 4" },
-    ChordRule { intervals: &[0, 2, 7], quality: "sus2", formula: "1 - 2 - 5", chord_type: "Suspendido 2" },
-    ChordRule { intervals: &[0, 3, 6], quality: "dim", formula: "1 - b3 - b5", chord_type: "Disminuido" },
-    ChordRule { intervals: &[0, 4, 8], quality: "aug", formula: "1 - 3 - #5", chord_type: "Aumentado" },
-    ChordRule { intervals: &[0, 4, 7, 9], quality: "6", formula: "1 - 3 - 5 - 6", chord_type: "Sexta Mayor" },
-    ChordRule { intervals: &[0, 3, 7, 9], quality: "m6", formula: "1 - b3 - 5 - 6", chord_type: "Sexta Menor" },
-    ChordRule { intervals: &[0, 2, 4, 7], quality: "add9", formula: "1 - 2 - 3 - 5", chord_type: "Novena Agregada" },
+    ChordRule {
+        intervals: &[0, 4, 7],
+        quality: "Mayor",
+        formula: "1 - 3 - 5",
+        chord_type: "Tríada Mayor",
+    },
+    ChordRule {
+        intervals: &[0, 3, 7],
+        quality: "Menor",
+        formula: "1 - b3 - 5",
+        chord_type: "Tríada Menor",
+    },
+    ChordRule {
+        intervals: &[0, 4, 7, 10],
+        quality: "7",
+        formula: "1 - 3 - 5 - b7",
+        chord_type: "Séptima Dominante",
+    },
+    ChordRule {
+        intervals: &[0, 4, 7, 11],
+        quality: "Maj7",
+        formula: "1 - 3 - 5 - 7",
+        chord_type: "Mayor Séptima",
+    },
+    ChordRule {
+        intervals: &[0, 3, 7, 10],
+        quality: "m7",
+        formula: "1 - b3 - 5 - b7",
+        chord_type: "Menor Séptima",
+    },
+    ChordRule {
+        intervals: &[0, 5, 7],
+        quality: "sus4",
+        formula: "1 - 4 - 5",
+        chord_type: "Suspendido 4",
+    },
+    ChordRule {
+        intervals: &[0, 2, 7],
+        quality: "sus2",
+        formula: "1 - 2 - 5",
+        chord_type: "Suspendido 2",
+    },
+    ChordRule {
+        intervals: &[0, 3, 6],
+        quality: "dim",
+        formula: "1 - b3 - b5",
+        chord_type: "Disminuido",
+    },
+    ChordRule {
+        intervals: &[0, 4, 8],
+        quality: "aug",
+        formula: "1 - 3 - #5",
+        chord_type: "Aumentado",
+    },
+    ChordRule {
+        intervals: &[0, 4, 7, 9],
+        quality: "6",
+        formula: "1 - 3 - 5 - 6",
+        chord_type: "Sexta Mayor",
+    },
+    ChordRule {
+        intervals: &[0, 3, 7, 9],
+        quality: "m6",
+        formula: "1 - b3 - 5 - 6",
+        chord_type: "Sexta Menor",
+    },
+    ChordRule {
+        intervals: &[0, 2, 4, 7],
+        quality: "add9",
+        formula: "1 - 2 - 3 - 5",
+        chord_type: "Novena Agregada",
+    },
 ];
 
 /// Extrae las clases de altura (pitch classes 0..11) únicas y ordenadas a partir de notas MIDI.
@@ -105,7 +165,10 @@ pub fn detect_chord_from_notes(notes: &[u8]) -> Option<DetectedChord> {
         let root_name = note_name(root_pc);
 
         // Búsqueda en reglas declarativas (OCP / Strategy Pattern)
-        if let Some(rule) = CHORD_RULES.iter().find(|r| r.intervals == intervals.as_slice()) {
+        if let Some(rule) = CHORD_RULES
+            .iter()
+            .find(|r| r.intervals == intervals.as_slice())
+        {
             let chord_name = if rule.quality == "Mayor" {
                 root_name.to_string()
             } else {

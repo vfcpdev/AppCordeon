@@ -685,7 +685,11 @@ impl ReedOscillator {
         if max_h > 0 && amp > 0.0 {
             // Amplitud por armónico del perfil y pendiente precalculada: el bucle
             // no evalúa `powf` ni ninguna función transcendente por muestra.
-            let inv_cutoff = if cutoff_hz > 0.0 { 1.0 / cutoff_hz } else { 0.0 };
+            let inv_cutoff = if cutoff_hz > 0.0 {
+                1.0 / cutoff_hz
+            } else {
+                0.0
+            };
             for h in 1..=max_h {
                 let amp_h = set.amplitude(h);
                 if amp_h <= 0.0 {

@@ -1,8 +1,8 @@
+use crate::synth::{AccordionSynth, DspRenderer};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{SampleFormat, StreamConfig};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use crate::synth::{AccordionSynth, DspRenderer};
 
 /// Controlador de audio nativo en tiempo real con cpal (WASAPI en Windows).
 /// El stream se aísla en un hilo dedicado para garantizar thread-safety.
@@ -47,7 +47,8 @@ impl AudioDriver {
                 let synth_audio = Arc::clone(&synth_clone);
                 let channels = actual_channels;
 
-                let err_fn = |err| eprintln!("[acordeon_engine] Error en stream de audio cpal: {}", err);
+                let err_fn =
+                    |err| eprintln!("[acordeon_engine] Error en stream de audio cpal: {}", err);
 
                 // Tamaño de bloque fijo en stack para garantizar Invariante No-Alloc en DSP
                 const CHUNK_LEN: usize = 512;
@@ -71,7 +72,9 @@ impl AudioDriver {
                                 for chunk in data.chunks_mut(CHUNK_LEN) {
                                     let sub_slice = &mut temp_chunk[..chunk.len()];
                                     s.process_interleaved(sub_slice, channels);
-                                    for (out_sample, in_sample) in chunk.iter_mut().zip(sub_slice.iter()) {
+                                    for (out_sample, in_sample) in
+                                        chunk.iter_mut().zip(sub_slice.iter())
+                                    {
                                         *out_sample = (in_sample.clamp(-1.0, 1.0) * 32767.0) as i16;
                                     }
                                 }
@@ -88,7 +91,9 @@ impl AudioDriver {
                                 for chunk in data.chunks_mut(CHUNK_LEN) {
                                     let sub_slice = &mut temp_chunk[..chunk.len()];
                                     s.process_interleaved(sub_slice, channels);
-                                    for (out_sample, in_sample) in chunk.iter_mut().zip(sub_slice.iter()) {
+                                    for (out_sample, in_sample) in
+                                        chunk.iter_mut().zip(sub_slice.iter())
+                                    {
                                         let sample_norm = in_sample.clamp(-1.0, 1.0) * 0.5 + 0.5;
                                         *out_sample = (sample_norm * 65535.0) as u16;
                                     }
@@ -104,7 +109,10 @@ impl AudioDriver {
                 match stream {
                     Ok(st) => {
                         if let Err(e) = st.play() {
-                            eprintln!("[acordeon_engine] Error al iniciar reproducción cpal: {}", e);
+                            eprintln!(
+                                "[acordeon_engine] Error al iniciar reproducción cpal: {}",
+                                e
+                            );
                             return;
                         }
                         eprintln!(

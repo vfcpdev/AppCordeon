@@ -236,7 +236,11 @@ class WebAudioSynthImpl implements WebAudioSynth {
       // Síntesis de chasquido seco: ráfaga corta de ruido blanco filtrada (16 ms).
       final sampleRate = context.sampleRate.toInt();
       final frameCount = (sampleRate * 0.018).round().clamp(128, 4096);
-      final noiseBuffer = context.createBuffer(1, frameCount, context.sampleRate);
+      final noiseBuffer = context.createBuffer(
+        1,
+        frameCount,
+        context.sampleRate,
+      );
       final channelData = noiseBuffer.getChannelData(0).toDart;
       var seed = isDownbeat ? 1337 : 7331;
       for (var i = 0; i < frameCount; i++) {

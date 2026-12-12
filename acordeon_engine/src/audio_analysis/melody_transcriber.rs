@@ -27,39 +27,194 @@ struct PhysicalButton {
 /// sincronizado 1:1 con `AccordionData.baseCincoLetrasTreble`.
 const BASE_CINCO_LETRAS_BUTTONS: [PhysicalButton; 31] = [
     // Hilera 1 (Afuera - Bb)
-    PhysicalButton { row: 1, index: 1, push_midi: 64, pull_midi: 66 },
-    PhysicalButton { row: 1, index: 2, push_midi: 58, pull_midi: 60 },
-    PhysicalButton { row: 1, index: 3, push_midi: 62, pull_midi: 63 },
-    PhysicalButton { row: 1, index: 4, push_midi: 65, pull_midi: 67 },
-    PhysicalButton { row: 1, index: 5, push_midi: 70, pull_midi: 69 },
-    PhysicalButton { row: 1, index: 6, push_midi: 74, pull_midi: 72 },
-    PhysicalButton { row: 1, index: 7, push_midi: 77, pull_midi: 75 },
-    PhysicalButton { row: 1, index: 8, push_midi: 82, pull_midi: 79 },
-    PhysicalButton { row: 1, index: 9, push_midi: 86, pull_midi: 81 },
-    PhysicalButton { row: 1, index: 10, push_midi: 89, pull_midi: 84 },
+    PhysicalButton {
+        row: 1,
+        index: 1,
+        push_midi: 64,
+        pull_midi: 66,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 2,
+        push_midi: 58,
+        pull_midi: 60,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 3,
+        push_midi: 62,
+        pull_midi: 63,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 4,
+        push_midi: 65,
+        pull_midi: 67,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 5,
+        push_midi: 70,
+        pull_midi: 69,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 6,
+        push_midi: 74,
+        pull_midi: 72,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 7,
+        push_midi: 77,
+        pull_midi: 75,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 8,
+        push_midi: 82,
+        pull_midi: 79,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 9,
+        push_midi: 86,
+        pull_midi: 81,
+    },
+    PhysicalButton {
+        row: 1,
+        index: 10,
+        push_midi: 89,
+        pull_midi: 84,
+    },
     // Hilera 2 (Medio - Eb)
-    PhysicalButton { row: 2, index: 1, push_midi: 57, pull_midi: 59 },
-    PhysicalButton { row: 2, index: 2, push_midi: 58, pull_midi: 62 },
-    PhysicalButton { row: 2, index: 3, push_midi: 63, pull_midi: 65 },
-    PhysicalButton { row: 2, index: 4, push_midi: 67, pull_midi: 68 },
-    PhysicalButton { row: 2, index: 5, push_midi: 70, pull_midi: 72 },
-    PhysicalButton { row: 2, index: 6, push_midi: 75, pull_midi: 74 },
-    PhysicalButton { row: 2, index: 7, push_midi: 79, pull_midi: 77 },
-    PhysicalButton { row: 2, index: 8, push_midi: 82, pull_midi: 80 },
-    PhysicalButton { row: 2, index: 9, push_midi: 87, pull_midi: 84 },
-    PhysicalButton { row: 2, index: 10, push_midi: 91, pull_midi: 86 },
-    PhysicalButton { row: 2, index: 11, push_midi: 94, pull_midi: 89 },
+    PhysicalButton {
+        row: 2,
+        index: 1,
+        push_midi: 57,
+        pull_midi: 59,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 2,
+        push_midi: 58,
+        pull_midi: 62,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 3,
+        push_midi: 63,
+        pull_midi: 65,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 4,
+        push_midi: 67,
+        pull_midi: 68,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 5,
+        push_midi: 70,
+        pull_midi: 72,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 6,
+        push_midi: 75,
+        pull_midi: 74,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 7,
+        push_midi: 79,
+        pull_midi: 77,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 8,
+        push_midi: 82,
+        pull_midi: 80,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 9,
+        push_midi: 87,
+        pull_midi: 84,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 10,
+        push_midi: 91,
+        pull_midi: 86,
+    },
+    PhysicalButton {
+        row: 2,
+        index: 11,
+        push_midi: 94,
+        pull_midi: 89,
+    },
     // Hilera 3 (Adentro - Ab)
-    PhysicalButton { row: 3, index: 1, push_midi: 66, pull_midi: 64 },
-    PhysicalButton { row: 3, index: 2, push_midi: 63, pull_midi: 67 },
-    PhysicalButton { row: 3, index: 3, push_midi: 68, pull_midi: 70 },
-    PhysicalButton { row: 3, index: 4, push_midi: 72, pull_midi: 73 },
-    PhysicalButton { row: 3, index: 5, push_midi: 75, pull_midi: 77 },
-    PhysicalButton { row: 3, index: 6, push_midi: 80, pull_midi: 79 },
-    PhysicalButton { row: 3, index: 7, push_midi: 84, pull_midi: 82 },
-    PhysicalButton { row: 3, index: 8, push_midi: 87, pull_midi: 85 },
-    PhysicalButton { row: 3, index: 9, push_midi: 92, pull_midi: 89 },
-    PhysicalButton { row: 3, index: 10, push_midi: 96, pull_midi: 91 },
+    PhysicalButton {
+        row: 3,
+        index: 1,
+        push_midi: 66,
+        pull_midi: 64,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 2,
+        push_midi: 63,
+        pull_midi: 67,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 3,
+        push_midi: 68,
+        pull_midi: 70,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 4,
+        push_midi: 72,
+        pull_midi: 73,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 5,
+        push_midi: 75,
+        pull_midi: 77,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 6,
+        push_midi: 80,
+        pull_midi: 79,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 7,
+        push_midi: 84,
+        pull_midi: 82,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 8,
+        push_midi: 87,
+        pull_midi: 85,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 9,
+        push_midi: 92,
+        pull_midi: 89,
+    },
+    PhysicalButton {
+        row: 3,
+        index: 10,
+        push_midi: 96,
+        pull_midi: 91,
+    },
 ];
 
 const MIN_MELODY_MIDI: usize = 50; // D3 (~146.8 Hz, cubre Anisada -7)
@@ -226,7 +381,8 @@ fn find_secondary_harmony_voice(
     let res_salience = compute_pitch_salience(&residual, playable);
 
     // Intervalos idiomáticos a dos voces en acordeón vallenato: ±3, ±4 (terceras), ±8, ±9 (sextas), ±12 (octava), ±15, ±16 (décimas)
-    const IDIOMATIC_INTERVALS: [isize; 14] = [-16, -15, -12, -9, -8, -4, -3, 3, 4, 8, 9, 12, 15, 16];
+    const IDIOMATIC_INTERVALS: [isize; 14] =
+        [-16, -15, -12, -9, -8, -4, -3, 3, 4, 8, 9, 12, 15, 16];
 
     let mut best_sec: Option<usize> = None;
     let mut best_val = primary_salience * 0.44; // Exigir al menos 44% de la saliencia principal
@@ -273,7 +429,10 @@ fn assign_ergonomic_fingering(notes: &mut [TranscribedAccordionNote], tuning_off
         let mut cands = Vec::new();
 
         for b in &BASE_CINCO_LETRAS_BUTTONS {
-            for &(dir, midi_b) in &[("push", b.push_midi + tuning_offset), ("pull", b.pull_midi + tuning_offset)] {
+            for &(dir, midi_b) in &[
+                ("push", b.push_midi + tuning_offset),
+                ("pull", b.pull_midi + tuning_offset),
+            ] {
                 if midi_b != target_p {
                     continue;
                 }
@@ -415,7 +574,10 @@ fn assign_ergonomic_fingering(notes: &mut [TranscribedAccordionNote], tuning_off
         let mut curr_c = best_c;
         loop {
             chosen[curr_i] = Some(candidates_per_note[curr_i][curr_c]);
-            if let Some(prev_i) = (0..curr_i).rev().find(|&p| !candidates_per_note[p].is_empty()) {
+            if let Some(prev_i) = (0..curr_i)
+                .rev()
+                .find(|&p| !candidates_per_note[p].is_empty())
+            {
                 curr_c = back[curr_i][curr_c];
                 curr_i = prev_i;
             } else {
@@ -516,7 +678,8 @@ pub fn transcribe_accordion_melody(
         if best_val > 1e-5 {
             let main_midi = MIN_MELODY_MIDI + best_idx;
             frame_primary[t] = Some(main_midi as u8);
-            frame_secondary[t] = find_secondary_harmony_voice(main_midi, &peaks, &playable, best_val);
+            frame_secondary[t] =
+                find_secondary_harmony_voice(main_midi, &peaks, &playable, best_val);
         }
     }
 

@@ -92,11 +92,16 @@ fn analyze_audio_full(
     let hop_size = 2048usize;
 
     if !sample_rate.is_finite() || sample_rate <= 0.0 {
-        return Err("La frecuencia de muestreo debe ser finita y estrictamente positiva.".to_string());
+        return Err(
+            "La frecuencia de muestreo debe ser finita y estrictamente positiva.".to_string(),
+        );
     }
 
     if channel_data.len() < window_size {
-        return Err("El audio es demasiado corto para análisis espectral (mínimo 4096 muestras).".to_string());
+        return Err(
+            "El audio es demasiado corto para análisis espectral (mínimo 4096 muestras)."
+                .to_string(),
+        );
     }
 
     let duration = (channel_data.len() as f32) / sample_rate;
@@ -217,7 +222,8 @@ pub fn analyze_beat_chords_cached(
         beat_chords,
     };
 
-    serde_json::to_string(&report).map_err(|e| format!("Error serializando reporte por compás: {}", e))
+    serde_json::to_string(&report)
+        .map_err(|e| format!("Error serializando reporte por compás: {}", e))
 }
 
 /// Analiza un flujo de audio PCM mono Float32 sincronizado a compases con BPM y Start Offset dados.
@@ -231,11 +237,16 @@ pub fn analyze_beat_chords(
     let hop_size = 2048usize;
 
     if !sample_rate.is_finite() || sample_rate <= 0.0 {
-        return Err("La frecuencia de muestreo debe ser finita y estrictamente positiva.".to_string());
+        return Err(
+            "La frecuencia de muestreo debe ser finita y estrictamente positiva.".to_string(),
+        );
     }
 
     if channel_data.len() < window_size {
-        return Err("El audio es demasiado corto para análisis espectral (mínimo 4096 muestras).".to_string());
+        return Err(
+            "El audio es demasiado corto para análisis espectral (mínimo 4096 muestras)."
+                .to_string(),
+        );
     }
 
     let extracted = extract_multires_chromagrams(channel_data, sample_rate, window_size, hop_size);
@@ -297,9 +308,9 @@ pub fn export_cached_musicxml(
         let guard = analysis_cache()
             .lock()
             .map_err(|_| "No se pudo acceder al caché de audio en Rust.".to_string())?;
-        let cached = guard
-            .as_ref()
-            .ok_or_else(|| "Primero analiza un archivo de audio antes de exportar la partitura.".to_string())?;
+        let cached = guard.as_ref().ok_or_else(|| {
+            "Primero analiza un archivo de audio antes de exportar la partitura.".to_string()
+        })?;
 
         let use_bpm = if bpm.is_finite() && bpm > 0.0 {
             if (bpm - (cached.bpm_rounded as f32)).abs() < 0.01 {
@@ -343,16 +354,7 @@ pub fn export_cached_musicxml(
     let notes = transcribe_accordion_melody(&isolated, sr, eff_tuning_offset);
 
     let beat_chords = detect_beat_aligned_chords_with_mask(
-        &comb,
-        &bass,
-        &harm,
-        &mask,
-        hop,
-        sr,
-        eff_bpm,
-        eff_offset,
-        4,
-        &main_key,
+        &comb, &bass, &harm, &mask, hop, sr, eff_bpm, eff_offset, 4, &main_key,
     );
 
     Ok(build_musicxml_score(

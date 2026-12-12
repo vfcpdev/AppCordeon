@@ -167,12 +167,23 @@ fn test_g01_symphonia_decodes_stereo_48khz_24bit_wav_with_junk_chunk() {
     add_reed_note(&mut mono, sr, 70, 0.80);
 
     let wav_bytes = encode_wav_24bit_stereo_with_junk(&mono, 48000);
-    let json = analyze_encoded_audio(&wav_bytes).expect("Symphonia debe decodificar WAV 24-bit 48kHz estéreo");
+    let json = analyze_encoded_audio(&wav_bytes)
+        .expect("Symphonia debe decodificar WAV 24-bit 48kHz estéreo");
     let report: AudioAnalysisReport = serde_json::from_str(&json).unwrap();
 
-    assert!((report.duration - 3.0).abs() < 0.05, "Duración exacta esperada 3.0s, obtenida {}", report.duration);
-    assert_eq!(report.main_key.root_mod, 3, "La tónica en 48kHz estéreo debe ser Mi♭ (3), no desplazada");
-    assert_eq!(report.main_key.recommended_offset, 0, "Mi♭ Mayor debe recomendar Cinco Letras (offset 0)");
+    assert!(
+        (report.duration - 3.0).abs() < 0.05,
+        "Duración exacta esperada 3.0s, obtenida {}",
+        report.duration
+    );
+    assert_eq!(
+        report.main_key.root_mod, 3,
+        "La tónica en 48kHz estéreo debe ser Mi♭ (3), no desplazada"
+    );
+    assert_eq!(
+        report.main_key.recommended_offset, 0,
+        "Mi♭ Mayor debe recomendar Cinco Letras (offset 0)"
+    );
     assert_eq!(report.chords[0].root_mod, 3);
     assert_eq!(report.chords[0].quality, "maj");
     assert_eq!(report.chords[0].chord_symbol, "Eb");
@@ -194,9 +205,16 @@ fn test_g02_g05_minor_chord_with_reed_overtones_and_percussion_does_not_turn_maj
     let json = analyze_audio(&audio, sr).unwrap();
     let report: AudioAnalysisReport = serde_json::from_str(&json).unwrap();
 
-    assert_eq!(report.chords.len(), 1, "No debe fragmentarse por golpes de percusión");
+    assert_eq!(
+        report.chords.len(),
+        1,
+        "No debe fragmentarse por golpes de percusión"
+    );
     assert_eq!(report.chords[0].root_mod, 0);
-    assert_eq!(report.chords[0].quality, "min", "Debe detectar Do menor pese a los sobretonos de lengüeta");
+    assert_eq!(
+        report.chords[0].quality, "min",
+        "Debe detectar Do menor pese a los sobretonos de lengüeta"
+    );
     assert_eq!(report.chords[0].chord_symbol, "Cm");
 }
 
@@ -213,9 +231,16 @@ fn test_g03_dominant_seventh_and_min7_vs_maj6_bass_disambiguation() {
     add_reed_note(&mut bb7, sr, 65, 0.80); // F4
     add_reed_note(&mut bb7, sr, 68, 0.42); // Ab4 (b7 moderada)
 
-    let rep_bb7: AudioAnalysisReport = serde_json::from_str(&analyze_audio(&bb7, sr).unwrap()).unwrap();
-    assert_eq!(rep_bb7.chords[0].root_mod, 10, "Debe resolver Bb1 (58.27 Hz) con exactitud");
-    assert_eq!(rep_bb7.chords[0].quality, "dom7", "Debe detectar Bb7 sin requerir 86.5% de energía en la 7ma");
+    let rep_bb7: AudioAnalysisReport =
+        serde_json::from_str(&analyze_audio(&bb7, sr).unwrap()).unwrap();
+    assert_eq!(
+        rep_bb7.chords[0].root_mod, 10,
+        "Debe resolver Bb1 (58.27 Hz) con exactitud"
+    );
+    assert_eq!(
+        rep_bb7.chords[0].quality, "dom7",
+        "Debe detectar Bb7 sin requerir 86.5% de energía en la 7ma"
+    );
 
     // 2. Am7 en estado fundamental (bajo en A2=45 + C4, E4, G4) vs C6 (bajo en C2=36 + E4, G4, A4)
     let mut am7 = vec![0.0f32; n];
@@ -223,7 +248,8 @@ fn test_g03_dominant_seventh_and_min7_vs_maj6_bass_disambiguation() {
     add_reed_note(&mut am7, sr, 60, 0.8); // C4
     add_reed_note(&mut am7, sr, 64, 0.8); // E4
     add_reed_note(&mut am7, sr, 67, 0.75); // G4
-    let rep_am7: AudioAnalysisReport = serde_json::from_str(&analyze_audio(&am7, sr).unwrap()).unwrap();
+    let rep_am7: AudioAnalysisReport =
+        serde_json::from_str(&analyze_audio(&am7, sr).unwrap()).unwrap();
     assert_eq!(rep_am7.chords[0].root_mod, 9);
     assert_eq!(rep_am7.chords[0].quality, "min7");
 
@@ -233,7 +259,8 @@ fn test_g03_dominant_seventh_and_min7_vs_maj6_bass_disambiguation() {
     add_reed_note(&mut c6, sr, 64, 0.8); // E4
     add_reed_note(&mut c6, sr, 67, 0.75); // G4
     add_reed_note(&mut c6, sr, 69, 0.65); // A4
-    let rep_c6: AudioAnalysisReport = serde_json::from_str(&analyze_audio(&c6, sr).unwrap()).unwrap();
+    let rep_c6: AudioAnalysisReport =
+        serde_json::from_str(&analyze_audio(&c6, sr).unwrap()).unwrap();
     assert_eq!(rep_c6.chords[0].root_mod, 0);
     assert_eq!(rep_c6.chords[0].quality, "maj6");
 }
@@ -337,10 +364,14 @@ fn test_g05_silence_and_nc_detection() {
     add_reed_note(&mut audio[s2..s4], sr, 59, 0.85); // B3
     add_reed_note(&mut audio[s2..s4], sr, 62, 0.80); // D4
 
-    let report: AudioAnalysisReport = serde_json::from_str(&analyze_audio(&audio, sr).unwrap()).unwrap();
+    let report: AudioAnalysisReport =
+        serde_json::from_str(&analyze_audio(&audio, sr).unwrap()).unwrap();
     assert_eq!(report.chords.first().unwrap().quality, "nc");
     assert_eq!(report.chords.first().unwrap().chord_symbol, "N.C.");
-    assert!(report.chords.iter().any(|c| c.root_mod == 7 && c.quality == "maj"));
+    assert!(report
+        .chords
+        .iter()
+        .any(|c| c.root_mod == 7 && c.quality == "maj"));
     assert_eq!(report.chords.last().unwrap().quality, "nc");
 }
 
@@ -354,7 +385,8 @@ fn test_g06_slash_chord_inversion_and_tuning_offsets() {
     add_reed_note(&mut audio, sr, 64, 0.80); // E4
     add_reed_note(&mut audio, sr, 67, 0.85); // G4
 
-    let report: AudioAnalysisReport = serde_json::from_str(&analyze_audio(&audio, sr).unwrap()).unwrap();
+    let report: AudioAnalysisReport =
+        serde_json::from_str(&analyze_audio(&audio, sr).unwrap()).unwrap();
     assert_eq!(report.chords[0].root_mod, 0);
     assert_eq!(report.chords[0].chord_symbol, "C/E");
     assert_eq!(report.chords[0].chord_name, "Do/Mi");
@@ -391,7 +423,8 @@ fn test_g09_ffi_nan_and_invalid_sample_rate_safety() {
         let ptr_nan = acordeon_analyze_audio_ffi(nan_buf.as_ptr(), nan_buf.len(), 44100.0);
         let s_nan = CStr::from_ptr(ptr_nan).to_str().unwrap().to_string();
         acordeon_free_string(ptr_nan);
-        let parsed: AudioAnalysisReport = serde_json::from_str(&s_nan).expect("JSON válido sin nulls ante NaNs");
+        let parsed: AudioAnalysisReport =
+            serde_json::from_str(&s_nan).expect("JSON válido sin nulls ante NaNs");
         assert_eq!(parsed.chords[0].quality, "nc");
     }
 }

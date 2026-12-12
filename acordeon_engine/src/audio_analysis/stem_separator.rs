@@ -78,10 +78,26 @@ pub fn isolate_accordion_signal(
 
     let mut buf_re = vec![0.0f32; win_size];
     let mut buf_im = vec![0.0f32; win_size];
-    let mut l_re = if has_stereo { vec![0.0f32; win_size] } else { Vec::new() };
-    let mut l_im = if has_stereo { vec![0.0f32; win_size] } else { Vec::new() };
-    let mut r_re = if has_stereo { vec![0.0f32; win_size] } else { Vec::new() };
-    let mut r_im = if has_stereo { vec![0.0f32; win_size] } else { Vec::new() };
+    let mut l_re = if has_stereo {
+        vec![0.0f32; win_size]
+    } else {
+        Vec::new()
+    };
+    let mut l_im = if has_stereo {
+        vec![0.0f32; win_size]
+    } else {
+        Vec::new()
+    };
+    let mut r_re = if has_stereo {
+        vec![0.0f32; win_size]
+    } else {
+        Vec::new()
+    };
+    let mut r_im = if has_stereo {
+        vec![0.0f32; win_size]
+    } else {
+        Vec::new()
+    };
 
     for t in 0..n_frames {
         let offset = t * hop;
@@ -223,7 +239,10 @@ pub fn isolate_accordion_signal(
 
                 // Verificar si el parcial tiene soporte de 2º armónico estable (típico de lengüeta de acordeón)
                 let k2 = k * 2;
-                let harmonic_lock = if k2 <= max_bin && inst_cents_drift[row + k2] <= 16.0 && h_spec[row + k2] > h_spec[row + k] * 0.18 {
+                let harmonic_lock = if k2 <= max_bin
+                    && inst_cents_drift[row + k2] <= 16.0
+                    && h_spec[row + k2] > h_spec[row + k] * 0.18
+                {
                     1.15f32
                 } else {
                     1.0f32

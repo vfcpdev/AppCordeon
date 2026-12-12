@@ -242,10 +242,8 @@ impl AccordionSynth {
         for panel in 0..2 {
             self.bellows[panel].set_sample_rate(safe_sr);
             self.key_click[panel].set_sample_rate(safe_sr);
-            self.bass_body[panel] =
-                Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB);
-            self.bass_presence[panel] =
-                Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6);
+            self.bass_body[panel] = Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB);
+            self.bass_presence[panel] = Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6);
         }
     }
 
@@ -420,11 +418,7 @@ impl AccordionSynth {
         }
         let frac = (pos - idx as f64) as f32;
         let s0 = samples[idx];
-        let s1 = if idx + 1 < len {
-            samples[idx + 1]
-        } else {
-            s0
-        };
+        let s1 = if idx + 1 < len { samples[idx + 1] } else { s0 };
         s0 + (s1 - s0) * frac
     }
 
@@ -440,7 +434,11 @@ impl AccordionSynth {
         } else {
             samples
         };
-        self.track2_sample_rate = if sample_rate > 0.0 { sample_rate } else { 44_100.0 };
+        self.track2_sample_rate = if sample_rate > 0.0 {
+            sample_rate
+        } else {
+            44_100.0
+        };
         self.track2_pos = 0.0;
         self.track2_playing = false;
         self.track2_grain_phase = 0.0;
@@ -506,7 +504,11 @@ impl AccordionSynth {
         }
     }
 
-    pub fn prepare_pitch_render_slot(&mut self, slot: i32, semitones: i32) -> Option<(i32, Vec<f32>)> {
+    pub fn prepare_pitch_render_slot(
+        &mut self,
+        slot: i32,
+        semitones: i32,
+    ) -> Option<(i32, Vec<f32>)> {
         if slot == 0 {
             return self.prepare_pitch_render(semitones);
         }
@@ -693,25 +695,22 @@ impl AccordionSynth {
             return;
         };
         for v in &mut self.voices {
-            if v.is_active
-                && v.accordion_number == accordion_number
-                && v.midi_note == midi_note
-            {
+            if v.is_active && v.accordion_number == accordion_number && v.midi_note == midi_note {
                 v.note_off();
                 self.key_click[panel].trigger(0.5);
             }
         }
+    }
 
-        pub fn all_notes_off_for_panel(&mut self, accordion_number: u8) {
-            let Some(panel) = Self::panel_index(accordion_number) else {
-                return;
-            };
-            let start = panel * (MAX_POLYPHONY / 2);
-            let end = start + (MAX_POLYPHONY / 2);
-            for voice in &mut self.voices[start..end] {
-                if voice.is_active {
-                    voice.note_off();
-                }
+    pub fn all_notes_off_for_panel(&mut self, accordion_number: u8) {
+        let Some(panel) = Self::panel_index(accordion_number) else {
+            return;
+        };
+        let start = panel * (MAX_POLYPHONY / 2);
+        let end = start + (MAX_POLYPHONY / 2);
+        for voice in &mut self.voices[start..end] {
+            if voice.is_active {
+                voice.note_off();
             }
         }
     }
@@ -1005,5 +1004,38 @@ mod tests {
             .map(|(a, b)| (a - b).abs())
             .fold(0.0, f32::max);
         assert!(diff > 0.05, "la pista 2 no se mezcló en la salida ({diff})");
+    }
+
+    #[test]
+    fn panel_note_off_and_volume_do_not_affect_the_other_accordion() {
+        let mut synth = AccordionSynth::new(44_100.0);
+        synth.note_on_for_panel(1, 60);
+        synth.note_on_for_panel(2, 60);
+
+        assert_eq!(
+            synth
+                .voices
+                .iter()
+                .filter(|voice| voice.is_active && voice.midi_note == 60)
+                .count(),
+            2
+        );
+
+        synth.note_off_for_panel(1, 60);
+        let a1 = synth
+            .voices
+            .iter()
+            .find(|voice| voice.accordion_number == 1 && voice.midi_note == 60)
+            .unwrap();
+        let a2 = synth
+            .voices
+            .iter()
+            .find(|voice| voice.accordion_number == 2 && voice.midi_note == 60)
+            .unwrap();
+        assert_eq!(a1.state, crate::voice::EnvelopeState::Release);
+        assert_eq!(a2.state, crate::voice::EnvelopeState::Attack);
+
+        assert!(synth.set_panel_volume(2, 0.25));
+        assert_eq!(synth.panel_volumes, [0.8, 0.25]);
     }
 }

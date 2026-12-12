@@ -142,10 +142,7 @@ pub extern "C" fn acordeon_track_load_pcm(
 /// y carga el PCM resultante directamente en el mezclador WASAPI del motor Rust.
 /// Retorna la duración exacta en segundos (`0.0` ante error).
 #[no_mangle]
-pub extern "C" fn acordeon_track_load_encoded(
-    bytes_ptr: *const u8,
-    len: usize,
-) -> f64 {
+pub extern "C" fn acordeon_track_load_encoded(bytes_ptr: *const u8, len: usize) -> f64 {
     if bytes_ptr.is_null() || len < 16 {
         return 0.0;
     }
@@ -624,7 +621,9 @@ pub extern "C" fn acordeon_detect_chord_ffi(notes_ptr: *const u8, count: usize) 
         let notes = unsafe { std::slice::from_raw_parts(notes_ptr, count) };
         if let Some(detected) = chord_detector::detect_chord_from_notes(notes) {
             match serde_json::to_string(&detected) {
-                Ok(json_str) => CString::new(json_str).unwrap_or_else(|_| CString::new("{}").unwrap()).into_raw(),
+                Ok(json_str) => CString::new(json_str)
+                    .unwrap_or_else(|_| CString::new("{}").unwrap())
+                    .into_raw(),
                 Err(_) => fallback(),
             }
         } else {
@@ -691,7 +690,8 @@ pub extern "C" fn acordeon_analyze_audio_ffi(
         || sample_rate <= 0.0
     {
         return json_c_string_or_error(Err(
-            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)".to_string(),
+            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)"
+                .to_string(),
         ));
     }
 
@@ -758,7 +758,8 @@ pub extern "C" fn acordeon_detect_beat_chords_ffi(
         || sample_rate <= 0.0
     {
         return json_c_string_or_error(Err(
-            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)".to_string(),
+            "Puntero nulo/desalineado, sample_rate inválido o datos insuficientes (<4096 muestras)"
+                .to_string(),
         ));
     }
 
@@ -933,7 +934,10 @@ pub extern "C" fn acordeon_transcribe_encoded_musicxml_ffi(
 /// Inicia la captura en tiempo real del micrófono en Windows para detectar notas o acordes de un acordeón real.
 #[no_mangle]
 pub extern "C" fn acordeon_engine_mic_start() -> bool {
-    catch_unwind(AssertUnwindSafe(|| mic_capture::start_mic_capture().is_ok())).unwrap_or(false)
+    catch_unwind(AssertUnwindSafe(|| {
+        mic_capture::start_mic_capture().is_ok()
+    }))
+    .unwrap_or(false)
 }
 
 /// Detiene la captura del micrófono.
