@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/domain/models/free_chord_state.dart';
-import 'package:acordeon_flutter/domain/models/accordion_tuning.dart';
+import 'package:acordeon_flutter/domain/models/tuning.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 
 void main() {
@@ -13,13 +13,13 @@ void main() {
         notation: NotationMode.latina,
         showDiapason1: true,
         showDiapason2: true,
-        tuning1: AccordionTuning.defaultTuning(),
+        tuning1: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
         bellows1: BellowsMode.push,
         isBass1Collapsed: false,
         mirror1: false,
         volume1: 0.8,
         isMuted1: false,
-        tuning2: AccordionTuning.defaultTuning(),
+        tuning2: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
         bellows2: BellowsMode.pull,
         isBass2Collapsed: true,
         mirror2: true,
@@ -55,13 +55,13 @@ void main() {
         notation: NotationMode.latina,
         showDiapason1: true,
         showDiapason2: true,
-        tuning1: AccordionTuning.defaultTuning(),
+        tuning1: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
         bellows1: BellowsMode.push,
         isBass1Collapsed: false,
         mirror1: false,
         volume1: 0.8,
         isMuted1: false,
-        tuning2: AccordionTuning.defaultTuning(),
+        tuning2: const TuningDefinition(id: 'test', name: 'Test', rowsDescription: '', offset: 0, preferFlats: false),
         bellows2: BellowsMode.pull,
         isBass2Collapsed: false,
         mirror2: false,
