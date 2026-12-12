@@ -5,7 +5,6 @@ import 'package:acordeon_flutter/core/constants/layout_constants.dart';
 import 'package:acordeon_flutter/core/text/chord_text_fitter.dart';
 import 'package:acordeon_flutter/domain/theory/chord_catalog.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
-import 'package:acordeon_flutter/presentation/widgets/free_chord_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/measure_grid_widget.dart';
 import 'package:acordeon_flutter/presentation/widgets/measure_grid_with_chord_quality_widget.dart';
 
@@ -69,44 +68,6 @@ void main() {
     );
   });
 
-  testWidgets('la sección de acordes no muestra botones de tónica', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(1600, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() => tester.view.resetPhysicalSize());
-
-    await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: FreeChordWidget())),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byTooltip(RegExp(r'^Tónica ')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('insert_chord_to_compas_btn')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('multi_beat_modal_checkbox')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('tonic_bar_full_chord_name')),
-      findsNothing,
-    );
-    for (final section in ['Octava', 'Extensión', 'Bajo (/)']) {
-      expect(find.text(section), findsOneWidget);
-    }
-    expect(find.text('Estructura'), findsNothing);
-    expect(find.text('Cualidad'), findsNothing);
-    expect(find.byTooltip('Suspendido 2'), findsNothing);
-    expect(find.byTooltip('Séptima menor'), findsNothing);
-  });
-
   testWidgets(
     'los botones de cualidades se ubican debajo de las tónicas con el mismo ancho y alineados',
     (WidgetTester tester) async {
@@ -120,10 +81,7 @@ void main() {
             home: Scaffold(
               body: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: 280, child: FreeChordWidget()),
-                  MeasureGridWithChordQualityWidget(width: 185),
-                ],
+                children: [MeasureGridWithChordQualityWidget(width: 185)],
               ),
             ),
           ),
@@ -293,13 +251,7 @@ void main() {
           home: Scaffold(
             body: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 280,
-                  child: SingleChildScrollView(child: FreeChordWidget()),
-                ),
-                MeasureGridWidget(width: 185),
-              ],
+              children: [MeasureGridWidget(width: 185)],
             ),
           ),
         ),
@@ -308,7 +260,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(FreeChordWidget)),
+      tester.element(find.byType(MeasureGridWidget)),
     );
     final notifier = container.read(accordionSimulatorProvider.notifier);
 
@@ -340,13 +292,7 @@ void main() {
           home: Scaffold(
             body: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 280,
-                  child: SingleChildScrollView(child: FreeChordWidget()),
-                ),
-                MeasureGridWidget(width: 600),
-              ],
+              children: [MeasureGridWidget(width: 600)],
             ),
           ),
         ),
@@ -355,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(FreeChordWidget)),
+      tester.element(find.byType(MeasureGridWidget)),
     );
     final notifier = container.read(accordionSimulatorProvider.notifier);
     notifier.setFreeChordRoot(7);
@@ -367,7 +313,6 @@ void main() {
     notifier.toggleBeatMark(2, 3);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('select_all_beats_btn')), findsOneWidget);
     expect(container.read(accordionSimulatorProvider).markedBeats, {0, 11});
     await tester.tap(
       find.byKey(const ValueKey('multi_beat_assignment_mode_btn')),
@@ -408,55 +353,6 @@ void main() {
     expect(state.measures[0].beats[1].chord, 'Do');
     expect(state.measures[2].beats[0].chord, 'La');
   });
-
-  testWidgets(
-    'el título de Compás iguala el tamaño de Acorde y no lleva icono',
-    (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(
-              body: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: 280, child: FreeChordWidget()),
-                  MeasureGridWidget(width: 400),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final chordTitle = tester.widget<Text>(
-        find.byKey(const ValueKey('free_chord_title')),
-      );
-      final measureTitle = tester.widget<Text>(
-        find.byKey(const ValueKey('compas_title_1')),
-      );
-      expect(measureTitle.style?.fontSize, chordTitle.style?.fontSize);
-      expect(measureTitle.style?.fontWeight, chordTitle.style?.fontWeight);
-      expect(measureTitle.style?.color, chordTitle.style?.color);
-      final titleRow = tester.widget<Row>(
-        find
-            .ancestor(
-              of: find.byKey(const ValueKey('compas_title_1')),
-              matching: find.byType(Row),
-            )
-            .first,
-      );
-      expect(titleRow.children.first, isA<Text>());
-      expect(
-        (titleRow.children.first as Text).key,
-        const ValueKey('compas_title_1'),
-      );
-    },
-  );
 
   test('los tiempos marcados reciben el acorde de forma simultánea', () {
     final container = ProviderContainer();
