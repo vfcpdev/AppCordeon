@@ -6770,15 +6770,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// - Si hay cuadros seleccionados/marcados: borra los acordes de dichos cuadros.
   /// - Si no hay casillas marcadas pero hay un cuadro de texto activo: lo resetea a silencio (`''`).
   /// Retorna la cantidad de acordes eliminados o reseteados.
-  int deleteOrResetGridChords() {
+  int deleteOrResetGridChords({int accordionNumber = 1}) {
     final hasMarks = state.markedBeats.isNotEmpty || state.multiBeatAssignmentTargets.isNotEmpty;
     if (hasMarks) {
       final totalBeats = state.measures.length * 4;
       final allMarked = totalBeats > 0 && state.markedBeats.length >= totalBeats;
       return deleteGridChords(deleteAll: allMarked);
     }
-    final bar = state.selectedBarIndex;
-    final beat = state.selectedBeatIndex;
+    final bar = accordionNumber == 2 ? state.selectedBarIndex2 : state.selectedBarIndex;
+    final beat = accordionNumber == 2 ? state.selectedBeatIndex2 : state.selectedBeatIndex;
     if (bar != null && beat != null) {
       final hadChord = bar >= 0 &&
           bar < state.measures.length &&
