@@ -9021,10 +9021,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
-  void setArpeggioBellowsMode(
-    int accordionNumber,
-    ArpeggioBellowsMode mode,
-  ) {
+  void setArpeggioBellowsMode(int accordionNumber, ArpeggioBellowsMode mode) {
     require(
       'setArpeggioBellowsMode',
       'accordionNumber ∈ {1, 2}',
@@ -9713,10 +9710,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final isFixed = state.isFreeChordFixedFor(sourceAcc);
     final compasChord = state.compasChordFor(sourceAcc);
     final Set<int> pcs;
-    if ((isIndA2 || state.syncDiapason) &&
+    final usesCompasChord =
+        (isIndA2 || state.syncDiapason) &&
         !isFixed &&
         !fc.isBeingEdited &&
-        compasChord.isNotEmpty) {
+        compasChord.isNotEmpty;
+    if (usesCompasChord) {
       pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
     } else if (fc.root >= 0) {
       pcs = ChordCatalog.notesFor(
@@ -9740,9 +9739,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       bellows: bellows,
       maxButtons: pcs.length == 1 ? 1 : 5,
     );
-    final customKey = (isIndA2 && fc.root >= 0)
-        ? '${ChordCatalog.latinRootNames[fc.root]}${fc.type == 'maj' || fc.type.isEmpty ? '' : ' ${fc.type}'}'
-        : compasChord;
+    final customKey = usesCompasChord || fc.root < 0
+        ? compasChord
+        : '${ChordCatalog.latinRootNames[fc.root]}${fc.type == 'maj' || fc.type.isEmpty ? '' : ' ${fc.type}'}';
     final custom = customKey.isNotEmpty
         ? getCustomVoicings(
             customKey,
@@ -9751,8 +9750,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         : const <ChordVoicing>[];
     final voicings = <ChordVoicing>[
       ...custom.where(
-        (voicing) =>
-            bellows == BellowsMode.both || voicing.bellows == bellows,
+        (voicing) => bellows == BellowsMode.both || voicing.bellows == bellows,
       ),
       ...calculated,
     ];
@@ -9977,8 +9975,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (state.detectorModeFor(accordionNumber) || state.isPlayingScale) {
       return false;
     }
-    final sourceAccordion =
-        accordionNumber == 2 && state.isA2LinkedToA1 ? 1 : accordionNumber;
+    final sourceAccordion = accordionNumber == 2 && state.isA2LinkedToA1
+        ? 1
+        : accordionNumber;
     return state.freeChordFor(sourceAccordion).root >= 0 ||
         state.compasChordFor(sourceAccordion).trim().isNotEmpty;
   }
@@ -10839,10 +10838,12 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   final freeChordFourth = freeChord.fourth;
 
   Set<int> pcs;
-  if ((sourceAcc == 1 || isIndA2 || syncDiapason) &&
+  final usesCompasChord =
+      (sourceAcc == 1 || isIndA2 || syncDiapason) &&
       !isFreeChordFixed &&
       !isFreeChordBeingEdited &&
-      compasChord.isNotEmpty) {
+      compasChord.isNotEmpty;
+  if (usesCompasChord) {
     pcs = ChordCatalog.pitchClassesForChordSymbol(compasChord);
   } else if (freeChordRoot >= 0) {
     pcs = ChordCatalog.notesFor(
@@ -10873,9 +10874,9 @@ final allChordVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
 
   ref.watch(accordionSimulatorProvider.select((s) => s.customVoicingsRevision));
-  final chordSymbol = freeChordRoot >= 0
-      ? '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}'
-      : compasChord;
+  final chordSymbol = usesCompasChord || freeChordRoot < 0
+      ? compasChord
+      : '${ChordCatalog.latinRootNames[freeChordRoot]}${freeChordType == 'maj' || freeChordType.isEmpty ? '' : ' $freeChordType'}';
   final custom = ref
       .read(accordionSimulatorProvider.notifier)
       .getCustomVoicings(chordSymbol, accordionNumber: sourceAcc)

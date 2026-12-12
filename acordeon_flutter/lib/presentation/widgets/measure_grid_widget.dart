@@ -5296,9 +5296,7 @@ class _ArpeggioBellowsSelector extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final selectedMode = state
-        .panelFor(accordionNumber)
-        .arpeggioBellowsMode;
+    final selectedMode = state.panelFor(accordionNumber).arpeggioBellowsMode;
     final notifier = ref.read(accordionSimulatorProvider.notifier);
 
     return Container(
@@ -5327,22 +5325,23 @@ class _ArpeggioBellowsSelector extends ConsumerWidget {
                   'arpeggio_bellows_mode_${accordionNumber}_${mode.name}',
                 ),
                 borderRadius: BorderRadius.circular(4),
-                onTap: () => notifier.setArpeggioBellowsMode(
-                  accordionNumber,
-                  mode,
-                ),
+                onTap: () =>
+                    notifier.setArpeggioBellowsMode(accordionNumber, mode),
                 child: Container(
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   decoration: BoxDecoration(
                     color: selectedMode == mode
                         ? switch (mode) {
-                            ArpeggioBellowsMode.anyDirection =>
-                              const Color(0xFF0D9488),
-                            ArpeggioBellowsMode.opening =>
-                              const Color(0xFF16A34A),
-                            ArpeggioBellowsMode.closing =>
-                              const Color(0xFFDC2626),
+                            ArpeggioBellowsMode.anyDirection => const Color(
+                              0xFF0D9488,
+                            ),
+                            ArpeggioBellowsMode.opening => const Color(
+                              0xFF16A34A,
+                            ),
+                            ArpeggioBellowsMode.closing => const Color(
+                              0xFFDC2626,
+                            ),
                           }
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(4),
