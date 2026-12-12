@@ -62,13 +62,14 @@ pub struct AccordionSynth {
     voices: Vec<AccordionVoice>,
 
     /// Presión objetivo del fuelle `0..1` (la fija la UI o la expresión).
-    bellows_target: f32,
-    bellows: BellowsDynamics,
-    key_click: MechanicalNoise,
+    bellows_target: [f32; 2],
+    bellows: [BellowsDynamics; 2],
+    key_click: [MechanicalNoise; 2],
+    panel_volumes: [f32; 2],
 
     /// Efecto relegado a la mano izquierda (bajos): realce 80–300 Hz.
-    bass_body: Biquad,
-    bass_presence: Biquad,
+    bass_body: [Biquad; 2],
+    bass_presence: [Biquad; 2],
     /// Notas asignadas a la mano izquierda (bajos Stradella).
     bass_notes: Vec<u8>,
 
@@ -123,11 +124,19 @@ impl AccordionSynth {
             sample_rate: safe_sr,
             master_volume: 0.85,
             voices,
-            bellows_target: 0.0,
-            bellows: BellowsDynamics::new(safe_sr),
-            key_click: MechanicalNoise::new(0xC1C1_A5A5),
-            bass_body: Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB),
-            bass_presence: Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6),
+            bellows_target: [0.0; 2],
+            bellows: std::array::from_fn(|_| BellowsDynamics::new(safe_sr)),
+            key_click: [
+                MechanicalNoise::new(0xC1C1_A5A5),
+                MechanicalNoise::new(0xC1C1_A5A6),
+            ],
+            panel_volumes: [0.8; 2],
+            bass_body: std::array::from_fn(|_| {
+                Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB)
+            }),
+            bass_presence: std::array::from_fn(|_| {
+                Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6)
+            }),
             bass_notes: Vec::with_capacity(8),
             click_samples_left: 0,
             click_total_samples: 1,

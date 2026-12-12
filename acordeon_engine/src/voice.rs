@@ -171,6 +171,7 @@ struct Layer {
 /// Voz de acordeón (una tecla).
 pub struct AccordionVoice {
     pub midi_note: u8,
+    pub accordion_number: u8,
     pub frequency: f32,
     pub is_active: bool,
     pub envelope: f32,
@@ -251,6 +252,7 @@ impl AccordionVoice {
 
         let mut voice = Self {
             midi_note: 60,
+            accordion_number: 1,
             frequency: 261.626,
             is_active: false,
             envelope: 0.0,
