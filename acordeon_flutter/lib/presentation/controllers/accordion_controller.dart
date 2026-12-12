@@ -218,6 +218,9 @@ class AudioTransportState {
 /// Estado global del simulador de Acordeón
 class AccordionSimulatorState {
   // Configuración General
+  // Slices por acordeón (split de estado). Se mantienen campos legacy para compatibilidad.
+  final AccordionPanelState panel1;
+  final AccordionPanelState panel2;
   final NotationMode notation;
   final bool showDiapason1;
   final bool showDiapason2;
@@ -792,7 +795,9 @@ class AccordionSimulatorState {
     );
   }
 
-  const AccordionSimulatorState({
+  AccordionSimulatorState({
+    AccordionPanelState? panel1,
+    AccordionPanelState? panel2,
     required this.notation,
     required this.showDiapason1,
     required this.showDiapason2,
@@ -899,7 +904,57 @@ class AccordionSimulatorState {
     this.canUndoGrid = false,
     this.canRedoGrid = false,
     this.isClearSynced = false,
-  }) : _audioStartOffset = audioStartOffset ?? 0.0,
+  }) : panel1 = panel1 ?? AccordionPanelState(
+         accordionNumber: 1,
+         isVisible: showDiapason1,
+         tuning: tuning1,
+         bellows: bellows1,
+         isBassCollapsed: isBass1Collapsed,
+         mirror: mirror1,
+         volume: volume1,
+         isMuted: isMuted1,
+         compasVoicingIndex: compasVoicingIndex,
+         freeChord: freeChord,
+         freeChordMode: freeChord.mode,
+         isFreeChordFixed: isFreeChordFixed,
+         scaleOctaveCount: scaleOctaveCount,
+         arpeggioActiveButtonId: arpeggioActiveButtonId,
+         selectedHilera: selectedHilera,
+         selectedBarIndex: selectedBarIndex,
+         selectedBeatIndex: selectedBeatIndex,
+         isManualBeatSelection: isManualBeatSelection,
+         activeButtons: activeButtons.where((k) => !k.startsWith('a2_')).toSet(),
+         playingChordNotes: playingChordNotes,
+         sustainedVisualChord: sustainedVisualChord,
+         detectorMode: detectorMode,
+         detectorSelectedButtons: detectorSelectedButtons,
+       ),
+       panel2 = panel2 ?? AccordionPanelState(
+         accordionNumber: 2,
+         isVisible: showDiapason2,
+         tuning: tuning2,
+         bellows: bellows2,
+         isBassCollapsed: isBass2Collapsed,
+         mirror: mirror2,
+         volume: volume2,
+         isMuted: isMuted2,
+         compasVoicingIndex: compasVoicingIndex2,
+         freeChord: freeChord2,
+         freeChordMode: freeChordMode2,
+         isFreeChordFixed: isFreeChordFixed2,
+         scaleOctaveCount: scaleOctaveCount2,
+         arpeggioActiveButtonId: arpeggioActiveButtonId2,
+         selectedHilera: selectedHilera2,
+         selectedBarIndex: null,
+         selectedBeatIndex: null,
+         isManualBeatSelection: false,
+         activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
+         playingChordNotes: const {},
+         sustainedVisualChord: '',
+         detectorMode: false,
+         detectorSelectedButtons: const [],
+       ),
+       _audioStartOffset = audioStartOffset ?? 0.0,
        _bpmCalibrationStart = bpmCalibrationStart ?? -1.0,
        _manualMetronomeBpm = manualMetronomeBpm ?? 120.0,
        _isPlaybackAutoChordDetectEnabled =
@@ -916,6 +971,8 @@ class AccordionSimulatorState {
        _isLiveChordMarkerActive = isLiveChordMarkerActive ?? false;
 
   AccordionSimulatorState copyWith({
+    AccordionPanelState? panel1,
+    AccordionPanelState? panel2,
     NotationMode? notation,
     bool? showDiapason1,
     bool? showDiapason2,
@@ -1092,6 +1149,8 @@ class AccordionSimulatorState {
     );
 
     return AccordionSimulatorState(
+      panel1: panel1 ?? this.panel1,
+      panel2: panel2 ?? this.panel2,
       audioStartOffset: audioStartOffset ?? this.audioStartOffset,
       bpmCalibrationStart: bpmCalibrationStart ?? this.bpmCalibrationStart,
       isPlaybackAutoChordDetectEnabled:
