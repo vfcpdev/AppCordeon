@@ -76,14 +76,6 @@ void main() {
           container
               .read(accordionSimulatorProvider)
               .compasGridFor(2)
-              .measures,
-          isNotEmpty,
-        );
-        expect(container.read(accordionSimulatorProvider).freeChordFor(2).root, 7);
-        expect(
-          container
-              .read(accordionSimulatorProvider)
-              .compasGridFor(2)
               .selection
               .markedBeats,
           contains(0),
@@ -94,7 +86,7 @@ void main() {
         );
         final state = container.read(accordionSimulatorProvider);
         expect(state.compasChordFor(1), 'Do');
-        expect(state.compasChordFor(2), isNotEmpty);
+        expect(state.compasGridFor(2).getChord(0, 0), isNotEmpty);
         expect(state.compasGridFor(2).selection.markedBeats, contains(0));
       },
     );

@@ -2008,6 +2008,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
+      bellows2: next ? state.bellows1 : state.bellows2,
       // En Traslación, A2 no usa su constructor propio: toma el acorde de A1.
       freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
       activeButtons: nextButtons,
