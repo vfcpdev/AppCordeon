@@ -6305,7 +6305,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         isManualBeatSelection2: true,
         bellows2: nextBellows,
         activeButtons: state.isIndependentA2Active ? nextA2Active : nextActiveButtons,
-        playingChordNotes: const {},
+        playingChordNotes2: const {},
+        sustainedVisualChord2: '',
+        playingChordNotes: state.isIndependentA2Active ? state.playingChordNotes : const {},
+        sustainedVisualChord: state.isIndependentA2Active ? state.sustainedVisualChord : '',
         freeChord2: isPreparing2 ? state.freeChord2 : state.freeChord2.copyWith(
           root: chordSelection?.root ?? -1,
           type: chordSelection?.type ?? '',
