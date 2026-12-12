@@ -61,6 +61,45 @@ void main() {
     );
 
     test(
+      'las acciones de selección y asignación masiva de A2 quedan aisladas',
+      () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final notifier = container.read(accordionSimulatorProvider.notifier);
+
+        notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+        notifier.updateMeasureBeat(0, 0, 'Do');
+        notifier.setFreeChordRoot(7, accordionNumber: 2);
+        notifier.toggleBeatMark(0, 0, accordionNumber: 2);
+
+        expect(
+          container
+              .read(accordionSimulatorProvider)
+              .compasGridFor(2)
+              .measures,
+          isNotEmpty,
+        );
+        expect(container.read(accordionSimulatorProvider).freeChordFor(2).root, 7);
+        expect(
+          container
+              .read(accordionSimulatorProvider)
+              .compasGridFor(2)
+              .selection
+              .markedBeats,
+          contains(0),
+        );
+        expect(
+          notifier.assignFreeChordToMarkedBeats(accordionNumber: 2),
+          isNotNull,
+        );
+        final state = container.read(accordionSimulatorProvider);
+        expect(state.compasChordFor(1), 'Do');
+        expect(state.compasChordFor(2), isNotEmpty);
+        expect(state.compasGridFor(2).selection.markedBeats, contains(0));
+      },
+    );
+
+    test(
       '{P} modo sincronizado {C} seleccionar casilla con Do {Q} A2 comparte el Compás',
       () {
         final container = ProviderContainer();

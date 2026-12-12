@@ -7689,6 +7689,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   Map<String, int> assignCompleteChordsBellows(int accordionNumber) {
     final isPrimary = accordionNumber == 1;
     final treble = isPrimary ? state.trebleData1 : state.trebleData2;
+    final grid = state.compasGridFor(accordionNumber);
 
     final pullPcs = <int>{};
     final pushPcs = <int>{};
@@ -7704,7 +7705,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int yellowCount = 0;
     int incompleteCount = 0;
 
-    final updatedMeasures = state.measures.map((measure) {
+    final updatedMeasures = grid.measures.map((measure) {
       final updatedBeats = measure.beats.map((beat) {
         final chord = beat.chord.trim();
         if (chord.isEmpty) return beat;
@@ -7735,9 +7736,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return MeasureRow(barNumber: measure.barNumber, beats: updatedBeats);
     }).toList();
 
-    state = state.copyWith(
-      measures: updatedMeasures,
-      yellowDecisionBeats: newYellow,
+    saveGridSnapshot(accordionNumber: accordionNumber);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(measures: updatedMeasures, yellowDecisionBeats: newYellow),
     );
 
     return {
@@ -7871,20 +7873,29 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   /// Asigna el acorde del constructor a todas las casillas marcadas.
   /// Devuelve el símbolo asignado, o `null` si no hay acorde o destinos válidos.
-  String? assignFreeChordToMarkedBeats() {
-    return _assignFreeChordToBeatKeys(state.markedBeats);
+  String? assignFreeChordToMarkedBeats({int accordionNumber = 1}) {
+    final grid = state.compasGridFor(accordionNumber);
+    return _assignFreeChordToBeatKeys(
+      grid.selection.markedBeats,
+      accordionNumber: accordionNumber,
+    );
   }
 
   /// Asigna el acorde del constructor a las cajas seleccionadas en modo múltiple.
   /// {P}: el modo está activo y existen destinos válidos.
   /// {Q}: los destinos reciben el acorde y la selección queda limpia.
-  String? assignFreeChordToMultiBeatTargets() {
+  String? assignFreeChordToMultiBeatTargets({int accordionNumber = 1}) {
     if (!state.isMultiBeatAssignmentMode) return null;
-    final symbol = _assignFreeChordToBeatKeys(state.multiBeatAssignmentTargets);
+    final grid = state.compasGridFor(accordionNumber);
+    final symbol = _assignFreeChordToBeatKeys(
+      grid.selection.targetBeats,
+      accordionNumber: accordionNumber,
+    );
     if (symbol == null) return null;
-    state = state.copyWith(
-      isMultiBeatAssignmentMode: false,
-      multiBeatAssignmentTargets: const {},
+    state = state.copyWith(isMultiBeatAssignmentMode: false);
+    _replaceGrid(
+      accordionNumber,
+      grid.copyWith(selection: grid.selection.copyWith(targetBeats: const {})),
     );
     return symbol;
   }
@@ -7959,12 +7970,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return sourceChord;
   }
 
-  String? _assignFreeChordToBeatKeys(Set<int> targetKeys) {
-    final symbol = _freeChordSymbol();
+  String? _assignFreeChordToBeatKeys(
+    Set<int> targetKeys, {
+    int accordionNumber = 1,
+  }) {
+    final symbol = _freeChordSymbol(accordionNumber);
     if (symbol == null || targetKeys.isEmpty) return null;
 
-    saveGridSnapshot();
-    final updatedMeasures = List<MeasureRow>.from(state.measures);
+    final grid = state.compasGridFor(accordionNumber);
+    saveGridSnapshot(accordionNumber: accordionNumber);
+    final updatedMeasures = List<MeasureRow>.from(grid.measures);
     var applied = false;
     for (final key in targetKeys) {
       final barIndex = key ~/ 4;
@@ -7984,35 +7999,40 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     if (!applied) return null;
-    state = state.copyWith(
-      measures: updatedMeasures,
-      canUndoGrid: _gridHistory.canUndo,
-      canRedoGrid: _gridHistory.canRedo,
-    );
+    _replaceGrid(accordionNumber, grid.copyWith(measures: updatedMeasures));
     return symbol;
   }
 
   /// Inserta el acorde generado en el constructor en la casilla enfocada.
   /// Devuelve el símbolo insertado, o `null` si no hay acorde o destino válido.
   String? insertFreeChordIntoSelectedCell({int accordionNumber = 1}) {
-    final symbol = _freeChordSymbol();
+    final symbol = _freeChordSymbol(accordionNumber);
     if (symbol == null) return null;
 
-    final barIndex = accordionNumber == 2
-        ? state.selectedBarIndex2
-        : state.selectedBarIndex;
-    final beatIndex = accordionNumber == 2
-        ? state.selectedBeatIndex2
-        : state.selectedBeatIndex;
+    final grid = state.compasGridFor(accordionNumber);
+    final barIndex = state.selectedBarIndexFor(accordionNumber);
+    final beatIndex = state.selectedBeatIndexFor(accordionNumber);
     if (barIndex == null || beatIndex == null) return null;
-    if (barIndex < 0 || barIndex >= state.measures.length) return null;
-    final row = state.measures[barIndex];
+    if (barIndex < 0 || barIndex >= grid.measures.length) return null;
+    final row = grid.measures[barIndex];
     if (beatIndex < 0 || beatIndex >= row.beats.length) return null;
 
     final key = beatKey(barIndex, beatIndex);
-    updateMeasureBeat(barIndex, beatIndex, symbol);
-    state = state.copyWith(
-      markedBeats: Set<int>.from(state.markedBeats)..add(key),
+    updateMeasureBeat(
+      barIndex,
+      beatIndex,
+      symbol,
+      accordionNumber: accordionNumber,
+    );
+    final updatedGrid = state.compasGridFor(accordionNumber);
+    _replaceGrid(
+      accordionNumber,
+      updatedGrid.copyWith(
+        selection: updatedGrid.selection.copyWith(
+          markedBeats: Set<int>.from(updatedGrid.selection.markedBeats)
+            ..add(key),
+        ),
+      ),
     );
     return symbol;
   }
@@ -8021,18 +8041,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// marcas, en la casilla enfocada. Conserva el comportamiento anterior para
   /// consumidores existentes; la interfaz ofrece acciones separadas.
   String? insertFreeChordIntoSelectedBeat({int accordionNumber = 1}) {
-    if (state.markedBeats.isNotEmpty) {
-      return assignFreeChordToMarkedBeats();
+    if (state.compasGridFor(accordionNumber).selection.markedBeats.isNotEmpty) {
+      return assignFreeChordToMarkedBeats(accordionNumber: accordionNumber);
     }
     return insertFreeChordIntoSelectedCell(accordionNumber: accordionNumber);
   }
 
-  String? _freeChordSymbol() {
+  String? _freeChordSymbol([int accordionNumber = 1]) {
+    final freeChord = state.freeChordFor(accordionNumber);
     final symbol = ChordCatalog.symbolFor(
-      root: state.freeChordRoot,
-      type: state.freeChordType,
-      extension: state.freeChordFourth,
-      bass: state.freeChordBass,
+      root: freeChord.root,
+      type: freeChord.type,
+      extension: freeChord.fourth,
+      bass: freeChord.bass,
       latin: state.notation != NotationMode.alemana,
     );
     return symbol.isEmpty ? null : symbol;
