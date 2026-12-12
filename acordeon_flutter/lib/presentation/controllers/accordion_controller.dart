@@ -495,6 +495,7 @@ class AccordionSimulatorState {
   }
   /// Acorde que permanece visualizado en el diapasón durante beats vacíos de prolongación hasta el siguiente cambio.
   final String sustainedVisualChord;
+  final String sustainedVisualChord2;
   final bool sequenceMode;
   final int visibleGridRows;
   final List<MeasureRow> measures;
@@ -508,7 +509,7 @@ class AccordionSimulatorState {
   // Detector por acordeón
   final bool detectorMode2;
   final List<String> detectorSelectedButtons2;
-  final ChordInversion? detectedChord2;
+  final DetectedChordModel? detectedChord2;
 
   /// Tiempos marcados con el checkbox de la cuadrícula. Si hay alguno, la
   /// inserción desde el Constructor y la reproducción se limitan a ellos.
@@ -1071,7 +1072,7 @@ class AccordionSimulatorState {
     bool? isManualBeatSelection2,
     bool? detectorMode2,
     List<String>? detectorSelectedButtons2,
-    ChordInversion? detectedChord2,
+    DetectedChordModel? detectedChord2,
     bool clearDetectedChord2 = false,
     Set<int>? markedBeats,
     bool? isMultiBeatAssignmentMode,
@@ -4945,7 +4946,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           freeChordOctave: freeChordOctave,
           freeChordScaleHarmonicMode: freeChordScaleHarmonicMode,
           freeChordBass: freeChordBass,
-          isFreeChordFixed: isFreeChordFixed,
+          isFreeChordFixed: freeChord.isFixed,
           isFreeChordBeingEdited: isFreeChordBeingEdited,
         );
       },
@@ -9440,7 +9441,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     transferDetectedChordToConstructor();
   }
 
-  void _recalculateDetectedChord() {
+  void _recalculateDetectedChord({int accordionNumber = 1}) {
     if (state.detectorSelectedButtons.length < 2) {
       state = state.copyWith(detectedChord: null, clearDetectedChord: true);
       return;
