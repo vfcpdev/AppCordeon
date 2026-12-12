@@ -9385,7 +9385,7 @@ class AccordionPanelController {
   /// Vínculo/sincronización entre acordeones (delegado al coordinador global).
   void setSyncMode(AccordionSyncMode mode) => _notifier.setAccordionSyncMode(mode);
 
-  AccordionPanelState get panel => _notifier.state.panelFor(accordionNumber);
+  AccordionPanelState panelOf(AccordionSimulatorState s) => s.panelFor(accordionNumber);
   void updatePanel(AccordionPanelState Function(AccordionPanelState) update) =>
       _notifier.updatePanel(accordionNumber, update);
   void setPanel(AccordionPanelState panel) => _notifier.setPanel(panel);
