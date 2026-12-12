@@ -1594,7 +1594,6 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   color: borderColor,
                                                   width: 0.7,
                                                 ),
-                                                ),
                                               ),
                                               child: Text(
                                                 '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
