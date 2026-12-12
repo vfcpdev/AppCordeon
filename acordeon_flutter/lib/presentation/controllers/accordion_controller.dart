@@ -314,14 +314,14 @@ class AccordionSimulatorState {
         scaleOctaveCount: scaleOctaveCount2,
         arpeggioActiveButtonId: arpeggioActiveButtonId2,
         selectedHilera: selectedHilera2,
-        selectedBarIndex: selectedBarIndex,
-        selectedBeatIndex: selectedBeatIndex,
-        isManualBeatSelection: isManualBeatSelection,
+        selectedBarIndex: selectedBarIndex2,
+        selectedBeatIndex: selectedBeatIndex2,
+        isManualBeatSelection: isManualBeatSelection2,
         activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
         playingChordNotes: playingChordNotes,
         sustainedVisualChord: sustainedVisualChord,
-        detectorMode: detectorMode,
-        detectorSelectedButtons: detectorSelectedButtons,
+        detectorMode: detectorMode2,
+        detectorSelectedButtons: detectorSelectedButtons2,
       );
     }
     return AccordionPanelState(
@@ -376,6 +376,13 @@ class AccordionSimulatorState {
         clearArpeggioActiveButton2: panel.arpeggioActiveButtonId == null,
         selectedHilera2: panel.selectedHilera,
         activeButtons: mergedActive,
+        selectedBarIndex2: panel.selectedBarIndex,
+        clearSelectedBarIndex2: panel.selectedBarIndex == null,
+        selectedBeatIndex2: panel.selectedBeatIndex,
+        clearSelectedBeatIndex2: panel.selectedBeatIndex == null,
+        isManualBeatSelection2: panel.isManualBeatSelection,
+        detectorMode2: panel.detectorMode,
+        detectorSelectedButtons2: panel.detectorSelectedButtons,
       );
     }
     final mergedActive = <String>{
@@ -399,6 +406,11 @@ class AccordionSimulatorState {
       clearArpeggioActiveButton: panel.arpeggioActiveButtonId == null,
       selectedHilera: panel.selectedHilera,
       activeButtons: mergedActive,
+      selectedBarIndex: panel.selectedBarIndex,
+      selectedBeatIndex: panel.selectedBeatIndex,
+      isManualBeatSelection: panel.isManualBeatSelection,
+      detectorMode: panel.detectorMode,
+      detectorSelectedButtons: panel.detectorSelectedButtons,
     );
   }
 
@@ -475,6 +487,14 @@ class AccordionSimulatorState {
   final int? selectedBarIndex;
   final int? selectedBeatIndex;
   final bool isManualBeatSelection;
+  // Selección por acordeón (A2 independiente)
+  final int? selectedBarIndex2;
+  final int? selectedBeatIndex2;
+  final bool isManualBeatSelection2;
+  // Detector por acordeón
+  final bool detectorMode2;
+  final List<String> detectorSelectedButtons2;
+  final ChordInversion? detectedChord2;
 
   /// Tiempos marcados con el checkbox de la cuadrícula. Si hay alguno, la
   /// inserción desde el Constructor y la reproducción se limitan a ellos.
@@ -839,6 +859,12 @@ class AccordionSimulatorState {
     this.selectedBarIndex,
     this.selectedBeatIndex,
     this.isManualBeatSelection = false,
+    this.selectedBarIndex2,
+    this.selectedBeatIndex2,
+    this.isManualBeatSelection2 = false,
+    this.detectorMode2 = false,
+    this.detectorSelectedButtons2 = const [],
+    this.detectedChord2,
     Set<int>? markedBeats,
     this.isMultiBeatAssignmentMode = false,
     Set<int>? multiBeatAssignmentTargets,
@@ -943,14 +969,14 @@ class AccordionSimulatorState {
          scaleOctaveCount: scaleOctaveCount2,
          arpeggioActiveButtonId: arpeggioActiveButtonId2,
          selectedHilera: selectedHilera2,
-         selectedBarIndex: null,
-         selectedBeatIndex: null,
-         isManualBeatSelection: false,
+         selectedBarIndex: selectedBarIndex2,
+         selectedBeatIndex: selectedBeatIndex2,
+         isManualBeatSelection: isManualBeatSelection2,
          activeButtons: activeButtons.where((k) => k.startsWith('a2_')).toSet(),
-         playingChordNotes: const {},
-         sustainedVisualChord: '',
-         detectorMode: false,
-         detectorSelectedButtons: const [],
+         playingChordNotes: playingChordNotes,
+         sustainedVisualChord: sustainedVisualChord,
+         detectorMode: detectorMode2,
+         detectorSelectedButtons: detectorSelectedButtons2,
        ),
        _audioStartOffset = audioStartOffset ?? 0.0,
        _bpmCalibrationStart = bpmCalibrationStart ?? -1.0,
@@ -1020,6 +1046,15 @@ class AccordionSimulatorState {
     int? selectedBarIndex,
     int? selectedBeatIndex,
     bool? isManualBeatSelection,
+    int? selectedBarIndex2,
+    bool clearSelectedBarIndex2 = false,
+    int? selectedBeatIndex2,
+    bool clearSelectedBeatIndex2 = false,
+    bool? isManualBeatSelection2,
+    bool? detectorMode2,
+    List<String>? detectorSelectedButtons2,
+    ChordInversion? detectedChord2,
+    bool clearDetectedChord2 = false,
     Set<int>? markedBeats,
     bool? isMultiBeatAssignmentMode,
     Set<int>? multiBeatAssignmentTargets,
@@ -1205,6 +1240,12 @@ class AccordionSimulatorState {
       selectedBeatIndex: selectedBeatIndex ?? this.selectedBeatIndex,
       isManualBeatSelection:
           isManualBeatSelection ?? this.isManualBeatSelection,
+      selectedBarIndex2: clearSelectedBarIndex2 ? null : (selectedBarIndex2 ?? this.selectedBarIndex2),
+      selectedBeatIndex2: clearSelectedBeatIndex2 ? null : (selectedBeatIndex2 ?? this.selectedBeatIndex2),
+      isManualBeatSelection2: isManualBeatSelection2 ?? this.isManualBeatSelection2,
+      detectorMode2: detectorMode2 ?? this.detectorMode2,
+      detectorSelectedButtons2: detectorSelectedButtons2 ?? this.detectorSelectedButtons2,
+      detectedChord2: clearDetectedChord2 ? null : (detectedChord2 ?? this.detectedChord2),
       markedBeats: markedBeats ?? this.markedBeats,
       isMultiBeatAssignmentMode:
           isMultiBeatAssignmentMode ?? this.isMultiBeatAssignmentMode,
