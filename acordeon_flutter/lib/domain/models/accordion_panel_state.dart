@@ -21,6 +21,16 @@ class AccordionPanelState {
   final int scaleOctaveCount;
   final String? arpeggioActiveButtonId;
   final AccordionHilera selectedHilera;
+  // Selección/ejecución por acordeón (independencia real)
+  final int? selectedBarIndex;
+  final int? selectedBeatIndex;
+  final bool isManualBeatSelection;
+  final Set<String> activeButtons;
+  final Set<int> playingChordNotes;
+  final String sustainedVisualChord;
+  // Detector por acordeón
+  final bool detectorMode;
+  final List<String> detectorSelectedButtons;
 
   const AccordionPanelState({
     required this.accordionNumber,
@@ -38,6 +48,14 @@ class AccordionPanelState {
     this.scaleOctaveCount = 1,
     this.arpeggioActiveButtonId,
     this.selectedHilera = AccordionHilera.medio,
+    this.selectedBarIndex,
+    this.selectedBeatIndex,
+    this.isManualBeatSelection = false,
+    this.activeButtons = const {},
+    this.playingChordNotes = const {},
+    this.sustainedVisualChord = '',
+    this.detectorMode = false,
+    this.detectorSelectedButtons = const [],
   });
 
   AccordionPanelState copyWith({
@@ -56,6 +74,16 @@ class AccordionPanelState {
     String? arpeggioActiveButtonId,
     bool clearArpeggioActiveButtonId = false,
     AccordionHilera? selectedHilera,
+    int? selectedBarIndex,
+    bool clearSelectedBarIndex = false,
+    int? selectedBeatIndex,
+    bool clearSelectedBeatIndex = false,
+    bool? isManualBeatSelection,
+    Set<String>? activeButtons,
+    Set<int>? playingChordNotes,
+    String? sustainedVisualChord,
+    bool? detectorMode,
+    List<String>? detectorSelectedButtons,
   }) {
     return AccordionPanelState(
       accordionNumber: accordionNumber,
@@ -75,6 +103,14 @@ class AccordionPanelState {
           ? null
           : (arpeggioActiveButtonId ?? this.arpeggioActiveButtonId),
       selectedHilera: selectedHilera ?? this.selectedHilera,
+      selectedBarIndex: clearSelectedBarIndex ? null : (selectedBarIndex ?? this.selectedBarIndex),
+      selectedBeatIndex: clearSelectedBeatIndex ? null : (selectedBeatIndex ?? this.selectedBeatIndex),
+      isManualBeatSelection: isManualBeatSelection ?? this.isManualBeatSelection,
+      activeButtons: activeButtons ?? this.activeButtons,
+      playingChordNotes: playingChordNotes ?? this.playingChordNotes,
+      sustainedVisualChord: sustainedVisualChord ?? this.sustainedVisualChord,
+      detectorMode: detectorMode ?? this.detectorMode,
+      detectorSelectedButtons: detectorSelectedButtons ?? this.detectorSelectedButtons,
     );
   }
 }
