@@ -5492,8 +5492,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           );
         }
         if (!AcordeonEngineFFI.instance.isAvailable) {
-      playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
-    }
+          playMetronomeTick(_mainMetronomeBeat, beatsPerMeasure: beatsPerMeasure);
+        }
       },
     );
   }
