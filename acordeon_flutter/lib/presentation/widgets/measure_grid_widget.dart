@@ -947,6 +947,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     accordionNumber: widget.accordionNumber,
                                   ),
                                   const SizedBox(width: 4),
+                                  _ArpeggioBellowsSelector(
+                                    accordionNumber: widget.accordionNumber,
+                                  ),
 
                                   // 0. Play Acorde Libre con pin Fijo en la esquina superior derecha.
                                   _FreeChordPlayButton(
@@ -5226,11 +5229,25 @@ class _FreeChordPlayButton extends ConsumerWidget {
               child: InkWell(
                 key: ValueKey('free_chord_play_btn_$accordionNumber'),
                 borderRadius: BorderRadius.circular(8),
-                onTap: () {
+                onTap: () async {
                   if (isArpeggio) {
-                    notifier.arpeggioFreeChord(
+                    final result = await notifier.arpeggioFreeChord(
                       accordionNumber: accordionNumber,
                     );
+                    if (!context.mounted) return;
+                    final message = switch (result) {
+                      ArpeggioPlaybackResult.played => null,
+                      ArpeggioPlaybackResult.noChord =>
+                        'Selecciona un acorde antes de arpegiarlo.',
+                      ArpeggioPlaybackResult.noVoicing =>
+                        'No hay una digitación disponible para este acorde.',
+                      ArpeggioPlaybackResult.directionUnavailable =>
+                        'El acorde no tiene digitación completa en el fuelle elegido.',
+                    };
+                    if (message == null) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(message)));
                   } else {
                     notifier.playFreeChord(accordionNumber: accordionNumber);
                   }
@@ -5261,6 +5278,89 @@ class _FreeChordPlayButton extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ArpeggioBellowsSelector extends ConsumerWidget {
+  final int accordionNumber;
+
+  const _ArpeggioBellowsSelector({required this.accordionNumber});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(accordionSimulatorProvider);
+    final isNoteOnly = ref.watch(noteOnlyModeProvider);
+    if (isNoteOnly || state.freeChordModeFor(accordionNumber) != 'melodic') {
+      return const SizedBox.shrink();
+    }
+
+    final selectedMode = state
+        .panelFor(accordionNumber)
+        .arpeggioBellowsMode;
+    final notifier = ref.read(accordionSimulatorProvider.notifier);
+
+    return Container(
+      height: AudioTransportConstants.loadAudioButtonSize,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: context.palette.surfaceSunken,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: context.palette.border, width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final mode in ArpeggioBellowsMode.values)
+            Tooltip(
+              message: switch (mode) {
+                ArpeggioBellowsMode.anyDirection =>
+                  'Sin restricción: usa la digitación disponible en cualquier fuelle',
+                ArpeggioBellowsMode.opening =>
+                  'Solo Abre; no reproduce si el acorde no cabe completo',
+                ArpeggioBellowsMode.closing =>
+                  'Solo Cierra; no reproduce si el acorde no cabe completo',
+              },
+              child: InkWell(
+                key: ValueKey(
+                  'arpeggio_bellows_mode_${accordionNumber}_${mode.name}',
+                ),
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => notifier.setArpeggioBellowsMode(
+                  accordionNumber,
+                  mode,
+                ),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: selectedMode == mode
+                        ? switch (mode) {
+                            ArpeggioBellowsMode.anyDirection =>
+                              const Color(0xFF0D9488),
+                            ArpeggioBellowsMode.opening =>
+                              const Color(0xFF16A34A),
+                            ArpeggioBellowsMode.closing =>
+                              const Color(0xFFDC2626),
+                          }
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    mode.label,
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                      color: selectedMode == mode
+                          ? Colors.white
+                          : context.palette.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

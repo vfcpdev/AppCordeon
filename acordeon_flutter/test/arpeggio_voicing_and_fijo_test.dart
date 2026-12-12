@@ -1,4 +1,5 @@
 import 'package:acordeon_flutter/core/audio/audio_engine_bridge.dart';
+import 'package:acordeon_flutter/core/constants/enums.dart';
 import 'package:acordeon_flutter/core/di/providers.dart';
 import 'package:acordeon_flutter/presentation/controllers/accordion_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +34,106 @@ class _SpyAudioEngine implements AudioEngine {
 }
 
 void main() {
+  test('el modo de fuelle se aplica por acordeón y restaura el fuelle original', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setFreeChordRoot(0);
+    notifier.setBellows(1, BellowsMode.push);
+    notifier.setBellows(2, BellowsMode.pull);
+    notifier.setArpeggioBellowsMode(1, ArpeggioBellowsMode.opening);
+    notifier.setArpeggioBellowsMode(2, ArpeggioBellowsMode.closing);
+
+    final openingNotes = container
+        .read(accordionSimulatorProvider)
+        .trebleData1
+        .values
+        .expand((row) => row)
+        .map((button) => button.pull)
+        .toSet();
+
+    expect(await notifier.arpeggioFreeChord(), ArpeggioPlaybackResult.played);
+    expect(spy.notesOn, isNotEmpty);
+    expect(spy.notesOn, everyElement(isIn(openingNotes)));
+
+    final state = container.read(accordionSimulatorProvider);
+    expect(state.bellows1, BellowsMode.push);
+    expect(state.bellows2, BellowsMode.pull);
+    expect(
+      state.panel1.arpeggioBellowsMode,
+      ArpeggioBellowsMode.opening,
+    );
+    expect(
+      state.panel2.arpeggioBellowsMode,
+      ArpeggioBellowsMode.closing,
+    );
+  });
+
+  test('no reproduce parcialmente si no hay digitación en el fuelle elegido', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    ArpeggioBellowsMode? unavailableMode;
+    for (var root = 0; root < 12 && unavailableMode == null; root++) {
+      notifier.setFreeChordRoot(root);
+      final voicings = container.read(allChordVoicingsProvider(1));
+      if (!voicings.any((voicing) => voicing.bellows == BellowsMode.pull)) {
+        unavailableMode = ArpeggioBellowsMode.opening;
+      } else if (!voicings.any(
+        (voicing) => voicing.bellows == BellowsMode.push,
+      )) {
+        unavailableMode = ArpeggioBellowsMode.closing;
+      }
+    }
+
+    expect(unavailableMode, isNotNull);
+    notifier.setArpeggioBellowsMode(1, unavailableMode!);
+    expect(
+      await notifier.arpeggioFreeChord(),
+      ArpeggioPlaybackResult.directionUnavailable,
+    );
+    expect(spy.notesOn, isEmpty);
+  });
+
+  test('arpegia el acorde propio del Compás en A2 independiente', () async {
+    SharedPreferences.setMockInitialValues({});
+    final spy = _SpyAudioEngine();
+    final container = ProviderContainer(
+      overrides: [audioEngineProvider.overrideWithValue(spy)],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(accordionSimulatorProvider.notifier);
+    notifier.setAccordionSyncMode(AccordionSyncMode.independencia);
+    notifier.updateMeasureBeat(0, 0, 'Sol', accordionNumber: 2);
+    notifier.selectBeat(0, 0, accordionNumber: 2);
+
+    final state = container.read(accordionSimulatorProvider);
+    expect(state.compasChordFor(2), 'Sol');
+    expect(state.compasChordFor(1), isEmpty);
+    expect(
+      container.read(activeChordPitchClassesProvider(2)),
+      containsAll([7, 11, 2]),
+    );
+    expect(container.read(allChordVoicingsProvider(2)), isNotEmpty);
+
+    expect(
+      await notifier.arpeggioFreeChord(accordionNumber: 2),
+      ArpeggioPlaybackResult.played,
+    );
+    expect(spy.notesOn, isNotEmpty);
+  });
+
   test('arpeggioFreeChord reproduce las notas reales según el voicing activo (distintas octavas)', () async {
     SharedPreferences.setMockInitialValues({});
     final spy = _SpyAudioEngine();
