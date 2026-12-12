@@ -180,6 +180,19 @@ class WebAudioSynthImpl implements WebAudioSynth {
   }
 
   @override
+  void allNotesOffForPanel(int accordionNumber) {
+    if (accordionNumber != 1 && accordionNumber != 2) {
+      throw ArgumentError.value(accordionNumber, 'accordionNumber');
+    }
+    final keys = _activeNotes.keys
+        .where((key) => key.$1 == accordionNumber)
+        .toList();
+    for (final key in keys) {
+      noteOff(key.$2, accordionNumber: accordionNumber);
+    }
+  }
+
+  @override
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8}) {
     _ensureContext();
     final ctx = _ctx;

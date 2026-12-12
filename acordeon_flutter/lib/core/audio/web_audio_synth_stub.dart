@@ -34,6 +34,11 @@ class WebAudioSynthStub implements WebAudioSynth {
   }
 
   @override
+  void allNotesOffForPanel(int accordionNumber) {
+    _engine.allNotesOff(accordionNumber: accordionNumber);
+  }
+
+  @override
   void setVolume(double volume) {
     _engine.setVolume(volume);
   }

@@ -8,6 +8,7 @@ abstract class WebAudioSynth {
   });
   void noteOff(int midiNote, {int accordionNumber = 1});
   void allNotesOff();
+  void allNotesOffForPanel(int accordionNumber);
   void setVolume(double volume);
   void setPanelVolume(int accordionNumber, double volume);
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8});

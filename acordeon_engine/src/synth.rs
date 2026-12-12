@@ -179,7 +179,14 @@ impl AccordionSynth {
     /// Presión del fuelle objetivo (`0.0` cerrado, `1.0` máxima).
     /// El motor la suaviza internamente, así que se puede llamar por frame.
     pub fn set_bellows_pressure(&mut self, pressure: f32) {
-        self.bellows_target = if pressure.is_finite() {
+        self.set_bellows_pressure_for_panel(1, pressure);
+    }
+
+    pub fn set_bellows_pressure_for_panel(&mut self, accordion_number: u8, pressure: f32) {
+        let Some(panel) = Self::panel_index(accordion_number) else {
+            return;
+        };
+        self.bellows_target[panel] = if pressure.is_finite() {
             pressure.clamp(0.0, 1.0)
         } else {
             0.0
@@ -188,7 +195,7 @@ impl AccordionSynth {
 
     /// Presión suavizada actual (útil para tests y UI).
     pub fn bellows_pressure(&self) -> f32 {
-        self.bellows.current()
+        self.bellows[0].current()
     }
 
     /// Cambia el registro de lengüetas de todas las voces (8', 16', musette…).
@@ -232,10 +239,14 @@ impl AccordionSynth {
         for v in &mut self.voices {
             v.set_sample_rate(safe_sr);
         }
-        self.bellows.set_sample_rate(safe_sr);
-        self.key_click.set_sample_rate(safe_sr);
-        self.bass_body = Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB);
-        self.bass_presence = Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6);
+        for panel in 0..2 {
+            self.bellows[panel].set_sample_rate(safe_sr);
+            self.key_click[panel].set_sample_rate(safe_sr);
+            self.bass_body[panel] =
+                Biquad::peaking(safe_sr, tuning::BODY_HZ, 0.8, BASS_BOOST_DB);
+            self.bass_presence[panel] =
+                Biquad::peaking(safe_sr, 160.0, 1.0, BASS_BOOST_DB * 0.6);
+        }
     }
 
     pub fn set_volume(&mut self, vol: f32) {
@@ -244,6 +255,26 @@ impl AccordionSynth {
         } else {
             0.0
         };
+    }
+
+    pub fn set_panel_volume(&mut self, accordion_number: u8, volume: f32) -> bool {
+        let Some(panel) = Self::panel_index(accordion_number) else {
+            return false;
+        };
+        self.panel_volumes[panel] = if volume.is_finite() {
+            volume.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        true
+    }
+
+    fn panel_index(accordion_number: u8) -> Option<usize> {
+        match accordion_number {
+            1 => Some(0),
+            2 => Some(1),
+            _ => None,
+        }
     }
 
     /// Número total de lengüetas abiertas (fuente del sag / compresión física).
@@ -611,60 +642,88 @@ impl AccordionSynth {
     }
 }
 
-impl MidiReceiver for AccordionSynth {
-    /// Activa una nota MIDI con robo inteligente de voz (Least Audible).
-    ///
-    /// # Tripla de Hoare:
-    /// - {P}: `midi_note <= 127`.
-    /// - {Q}: Al menos una voz de `self.voices` está activa con `midi_note`.
-    fn note_on(&mut self, midi_note: u8) {
+impl AccordionSynth {
+    pub fn note_on_for_panel(&mut self, accordion_number: u8, midi_note: u8) {
+        let Some(panel) = Self::panel_index(accordion_number) else {
+            return;
+        };
+        let start = panel * (MAX_POLYPHONY / 2);
+        let end = start + (MAX_POLYPHONY / 2);
         let is_bass = self.bass_notes.contains(&midi_note);
-        // 1. Si ya está sonando, re-dispara la fase (legato/retrigger).
-        for v in &mut self.voices {
+        for v in &mut self.voices[start..end] {
             if v.is_active && v.midi_note == midi_note {
+                v.accordion_number = accordion_number;
                 v.set_bass_side(is_bass);
                 v.note_on(midi_note);
-                self.key_click.trigger(0.8);
+                self.key_click[panel].trigger(0.8);
                 return;
             }
         }
 
-        // 2. Primera voz inactiva.
-        for v in &mut self.voices {
+        for v in &mut self.voices[start..end] {
             if !v.is_active {
+                v.accordion_number = accordion_number;
                 v.set_bass_side(is_bass);
                 if is_bass {
-                    // Los bajos usan 16'+8' aunque el registro general sea otro.
                     v.set_bank(ReedBank::BassoonClarinet);
                 }
                 v.note_on(midi_note);
-                self.key_click.trigger(0.8);
+                self.key_click[panel].trigger(0.8);
                 return;
             }
         }
 
-        // 3. Robo de la voz menos audible.
-        if let Some(quietest) = self.voices.iter_mut().min_by(|a, b| {
+        if let Some(quietest) = self.voices[start..end].iter_mut().min_by(|a, b| {
             a.envelope_level()
                 .partial_cmp(&b.envelope_level())
                 .unwrap_or(std::cmp::Ordering::Equal)
         }) {
+            quietest.accordion_number = accordion_number;
             quietest.set_bass_side(is_bass);
             if is_bass {
                 quietest.set_bank(ReedBank::BassoonClarinet);
             }
             quietest.note_on(midi_note);
-            self.key_click.trigger(0.8);
+            self.key_click[panel].trigger(0.8);
         }
     }
 
-    fn note_off(&mut self, midi_note: u8) {
+    pub fn note_off_for_panel(&mut self, accordion_number: u8, midi_note: u8) {
+        let Some(panel) = Self::panel_index(accordion_number) else {
+            return;
+        };
         for v in &mut self.voices {
-            if v.is_active && v.midi_note == midi_note {
+            if v.is_active
+                && v.accordion_number == accordion_number
+                && v.midi_note == midi_note
+            {
                 v.note_off();
-                self.key_click.trigger(0.5);
+                self.key_click[panel].trigger(0.5);
             }
         }
+
+        pub fn all_notes_off_for_panel(&mut self, accordion_number: u8) {
+            let Some(panel) = Self::panel_index(accordion_number) else {
+                return;
+            };
+            let start = panel * (MAX_POLYPHONY / 2);
+            let end = start + (MAX_POLYPHONY / 2);
+            for voice in &mut self.voices[start..end] {
+                if voice.is_active {
+                    voice.note_off();
+                }
+            }
+        }
+    }
+}
+
+impl MidiReceiver for AccordionSynth {
+    fn note_on(&mut self, midi_note: u8) {
+        self.note_on_for_panel(1, midi_note);
+    }
+
+    fn note_off(&mut self, midi_note: u8) {
+        self.note_off_for_panel(1, midi_note);
     }
 
     fn all_notes_off(&mut self) {
@@ -750,30 +809,44 @@ impl DspRenderer for AccordionSynth {
             }
 
             // ── Fuelle + clic de válvula ──────────────────────────────────
-            let bellows_state = self.bellows.process(self.bellows_target);
-            let click = self.key_click.next_sample();
+            let bellows_states = [
+                self.bellows[0].process(self.bellows_target[0]),
+                self.bellows[1].process(self.bellows_target[1]),
+            ];
+            let mechanical_clicks = [
+                self.key_click[0].next_sample(),
+                self.key_click[1].next_sample(),
+            ];
 
-            // ── Voces: sag global proporcional a las lengüetas abiertas ───
-            let open_reeds = self.open_reed_count();
-            let mut melody = 0.0f32;
-            let mut bass = 0.0f32;
+            let mut open_reeds = [0usize; 2];
+            for voice in &self.voices {
+                if voice.is_active {
+                    let panel = (voice.accordion_number.saturating_sub(1) as usize).min(1);
+                    open_reeds[panel] += voice.active_reed_count();
+                }
+            }
+            let mut melody = [0.0f32; 2];
+            let mut bass = [0.0f32; 2];
             for v in &mut self.voices {
                 if v.is_active {
-                    let s = v.next_sample(&bellows_state, open_reeds);
+                    let panel = (v.accordion_number.saturating_sub(1) as usize).min(1);
+                    let s = v.next_sample(&bellows_states[panel], open_reeds[panel]);
                     if v.is_bass_side {
-                        bass += s;
+                        bass[panel] += s;
                     } else {
-                        melody += s;
+                        melody[panel] += s;
                     }
                 }
             }
 
-            // Bajos Stradella: cuerpo en 80–300 Hz (caja izquierda del instrumento).
-            let bass_shaped = self.bass_presence.process(bass) + self.bass_body.process(bass) * 0.5;
-
-            // ── Pista, metrónomo y clic mecánico ──────────────────────────
-            let mut sum = (melody + bass_shaped) * VOICE_GAIN;
-            sum += click;
+            let mut sum = 0.0f32;
+            for panel in 0..2 {
+                let bass_shaped = self.bass_presence[panel].process(bass[panel])
+                    + self.bass_body[panel].process(bass[panel]) * 0.5;
+                let panel_volume = self.panel_volumes[panel];
+                sum += (melody[panel] + bass_shaped) * VOICE_GAIN * panel_volume;
+                sum += mechanical_clicks[panel] * panel_volume;
+            }
             sum += self.next_click_sample();
 
             if self.track_playing && !self.track_samples.is_empty() {

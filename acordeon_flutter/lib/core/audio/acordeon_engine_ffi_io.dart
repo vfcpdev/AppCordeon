@@ -32,12 +32,18 @@ typedef AcordeonInitDart = void Function(double sampleRate);
 
 typedef AcordeonNoteNative = Void Function(Uint8 midiNote);
 typedef AcordeonNoteDart = void Function(int midiNote);
+typedef AcordeonNoteChannelNative = Void Function(Uint8, Uint8);
+typedef AcordeonNoteChannelDart = void Function(int, int);
+typedef AcordeonPanelNative = Void Function(Uint8);
+typedef AcordeonPanelDart = void Function(int);
 
 typedef AcordeonVoidNative = Void Function();
 typedef AcordeonVoidDart = void Function();
 
 typedef AcordeonVolumeNative = Void Function(Float volume);
 typedef AcordeonVolumeDart = void Function(double volume);
+typedef AcordeonPanelVolumeNative = Void Function(Uint8, Float);
+typedef AcordeonPanelVolumeDart = void Function(int, double);
 
 /// Render de buffer PCM mono (render en hilo WASAPI).
 typedef AcordeonProcessNative = Void Function(Pointer<Float> buffer, UintPtr length);
@@ -138,6 +144,10 @@ class AcordeonEngineFFI {
   AcordeonInitDart? _initFn;
   AcordeonNoteDart? _noteOnFn;
   AcordeonNoteDart? _noteOffFn;
+  AcordeonNoteChannelDart? _noteOnChannelFn;
+  AcordeonNoteChannelDart? _noteOffChannelFn;
+  AcordeonPanelDart? _allNotesOffChannelFn;
+  AcordeonPanelVolumeDart? _setPanelVolumeFn;
   AcordeonVoidDart? _allNotesOffFn;
   AcordeonVolumeDart? _setVolumeFn;
   AcordeonPlayClickDart? _playClickFn;
@@ -176,6 +186,7 @@ class AcordeonEngineFFI {
   AcordeonExportCachedMusicXmlDart? _exportCachedMusicXmlFn;
   AcordeonTranscribeEncodedMusicXmlDart? _transcribeEncodedMusicXmlFn;
   bool _isAvailable = false;
+  bool _reportedPanelRoutingUnavailable = false;
 
   bool get isAvailable => _isAvailable;
 
@@ -212,6 +223,33 @@ class AcordeonEngineFFI {
         _initFn = _lib!.lookupFunction<AcordeonInitNative, AcordeonInitDart>('acordeon_engine_init');
         _noteOnFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>('acordeon_engine_note_on');
         _noteOffFn = _lib!.lookupFunction<AcordeonNoteNative, AcordeonNoteDart>('acordeon_engine_note_off');
+        try {
+          _noteOnChannelFn = _lib!.lookupFunction<
+            AcordeonNoteChannelNative,
+            AcordeonNoteChannelDart
+          >('acordeon_engine_note_on_channel');
+          _noteOffChannelFn = _lib!.lookupFunction<
+            AcordeonNoteChannelNative,
+            AcordeonNoteChannelDart
+          >('acordeon_engine_note_off_channel');
+          _allNotesOffChannelFn = _lib!.lookupFunction<
+            AcordeonPanelNative,
+            AcordeonPanelDart
+          >('acordeon_engine_all_notes_off_channel');
+          _setPanelVolumeFn = _lib!.lookupFunction<
+            AcordeonPanelVolumeNative,
+            AcordeonPanelVolumeDart
+          >('acordeon_engine_set_panel_volume');
+        } catch (e) {
+          _noteOnChannelFn = null;
+          _noteOffChannelFn = null;
+          _allNotesOffChannelFn = null;
+          _setPanelVolumeFn = null;
+          debugPrint(
+            '[AcordeonEngineFFI] La DLL no incluye mezcla por acordeón; '
+            'reconstrúyala para habilitar A2 independiente: $e',
+          );
+        }
         _allNotesOffFn = _lib!.lookupFunction<AcordeonVoidNative, AcordeonVoidDart>('acordeon_engine_all_notes_off');
         _setVolumeFn = _lib!.lookupFunction<AcordeonVolumeNative, AcordeonVolumeDart>('acordeon_engine_set_volume');
         _playClickFn = _lib!.lookupFunction<AcordeonPlayClickNative, AcordeonPlayClickDart>('acordeon_engine_play_click');
@@ -295,10 +333,24 @@ class AcordeonEngineFFI {
     }
   }
 
-  void noteOn(int midiNote) {
-    if (_isAvailable && _noteOnFn != null) {
+  void noteOn(int midiNote, {int accordionNumber = 1}) {
+    if (!_isAvailable) return;
+    if (_noteOnChannelFn != null) {
+      _noteOnChannelFn!(accordionNumber, midiNote);
+    } else if (accordionNumber == 1) {
       _noteOnFn!(midiNote);
+    } else {
+      _reportPanelRoutingUnavailable();
     }
+  }
+
+  void _reportPanelRoutingUnavailable() {
+    if (_reportedPanelRoutingUnavailable) return;
+    _reportedPanelRoutingUnavailable = true;
+    debugPrint(
+      '[AcordeonEngineFFI] La DLL cargada no admite audio independiente '
+      'por acordeón; reconstruya acordeon_engine.',
+    );
   }
 
   void playClick({required bool isDownbeat, required double volume}) {
@@ -393,15 +445,27 @@ class AcordeonEngineFFI {
       ? _trackSlotDurationFn!(slot)
       : (slot == 0 ? trackDuration : 0.0);
 
-  void noteOff(int midiNote) {
-    if (_isAvailable && _noteOffFn != null) {
+  void noteOff(int midiNote, {int accordionNumber = 1}) {
+    if (!_isAvailable) return;
+    if (_noteOffChannelFn != null) {
+      _noteOffChannelFn!(accordionNumber, midiNote);
+    } else if (accordionNumber == 1) {
       _noteOffFn!(midiNote);
+    } else {
+      _reportPanelRoutingUnavailable();
     }
   }
 
-  void allNotesOff() {
-    if (_isAvailable && _allNotesOffFn != null) {
-      _allNotesOffFn!();
+  void allNotesOff({int? accordionNumber}) {
+    if (!_isAvailable) return;
+    if (accordionNumber == null) {
+      _allNotesOffFn?.call();
+    } else if (_allNotesOffChannelFn != null) {
+      _allNotesOffChannelFn!(accordionNumber);
+    } else if (accordionNumber == 1) {
+      _allNotesOffFn?.call();
+    } else {
+      _reportPanelRoutingUnavailable();
     }
   }
 
@@ -409,6 +473,16 @@ class AcordeonEngineFFI {
     if (_isAvailable && _setVolumeFn != null) {
       _setVolumeFn!(volume);
     }
+  }
+
+  void setPanelVolume(int accordionNumber, double volume) {
+    if (!_isAvailable) return;
+    final setPanelVolume = _setPanelVolumeFn;
+    if (setPanelVolume == null) {
+      _reportPanelRoutingUnavailable();
+      return;
+    }
+    setPanelVolume(accordionNumber, volume);
   }
 
   /// Indica si las funciones de análisis Rust están vinculadas.

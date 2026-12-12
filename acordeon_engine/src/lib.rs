@@ -64,6 +64,19 @@ pub extern "C" fn acordeon_engine_note_on(midi_note: u8) {
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_engine_note_on_channel(accordion_number: u8, midi_note: u8) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.note_on_for_panel(accordion_number, midi_note);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_play_click(is_downbeat: bool, volume: f32) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {
@@ -459,6 +472,19 @@ pub extern "C" fn acordeon_engine_note_off(midi_note: u8) {
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_engine_note_off_channel(accordion_number: u8, midi_note: u8) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.note_off_for_panel(accordion_number, midi_note);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_all_notes_off() {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {
@@ -472,12 +498,38 @@ pub extern "C" fn acordeon_engine_all_notes_off() {
 }
 
 #[no_mangle]
+pub extern "C" fn acordeon_engine_all_notes_off_channel(accordion_number: u8) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.all_notes_off_for_panel(accordion_number);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
 pub extern "C" fn acordeon_engine_set_volume(vol: f32) {
     let _ = catch_unwind(AssertUnwindSafe(|| {
         if let Some(driver_lock) = DRIVER.get() {
             if let Ok(driver) = driver_lock.lock() {
                 if let Ok(mut synth) = driver.synth().lock() {
                     synth.set_volume(vol);
+                }
+            }
+        }
+    }));
+}
+
+#[no_mangle]
+pub extern "C" fn acordeon_engine_set_panel_volume(accordion_number: u8, volume: f32) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if let Some(driver_lock) = DRIVER.get() {
+            if let Ok(driver) = driver_lock.lock() {
+                if let Ok(mut synth) = driver.synth().lock() {
+                    synth.set_panel_volume(accordion_number, volume);
                 }
             }
         }

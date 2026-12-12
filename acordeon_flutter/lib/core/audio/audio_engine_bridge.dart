@@ -19,6 +19,7 @@ abstract interface class PanelAudioEngine {
     double velocity = 0.8,
   });
   void noteOffForPanel(int accordionNumber, int midiNote);
+  void allNotesOffForPanel(int accordionNumber);
   void setPanelVolume(int accordionNumber, double volume);
 }
 
@@ -112,6 +113,16 @@ class AcordeonEngineBridge implements AudioEngine, PanelAudioEngine {
   void allNotesOff() {
     _activeMidiNotes.clear();
     _guard('allNotesOff', () => _synth?.allNotesOff());
+  }
+
+  @override
+  void allNotesOffForPanel(int accordionNumber) {
+    _validatePanel(accordionNumber);
+    _activeMidiNotes.removeWhere((entry) => entry.$1 == accordionNumber);
+    _guard(
+      'allNotesOffForPanel',
+      () => _synth?.allNotesOffForPanel(accordionNumber),
+    );
   }
 
   @override

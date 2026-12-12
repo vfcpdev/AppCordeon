@@ -18,13 +18,14 @@ class AcordeonEngineFFI {
 
   void init({double sampleRate = 44100.0}) {}
 
-  void noteOn(int midiNote) {}
+  void noteOn(int midiNote, {int accordionNumber = 1}) {}
 
-  void noteOff(int midiNote) {}
+  void noteOff(int midiNote, {int accordionNumber = 1}) {}
 
-  void allNotesOff() {}
+  void allNotesOff({int? accordionNumber}) {}
 
   void setVolume(double volume) {}
+  void setPanelVolume(int accordionNumber, double volume) {}
 
   void setMetronome({
     required bool active,

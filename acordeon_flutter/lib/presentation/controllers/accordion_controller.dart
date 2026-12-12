@@ -1971,7 +1971,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final nextButtons = Set<String>.from(state.activeButtons);
       for (final res in state.activeSecondVoices.values) {
         nextButtons.remove('a2_${res.targetButton.id}');
-        _audioBridge.noteOff(res.targetMidi);
+        _noteOffForPanel(2, res.targetMidi);
       }
       _audioPlayer2.setPitchSemitones(0);
       state = state.copyWith(
@@ -1990,7 +1990,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final nextButtons = Set<String>.from(state.activeButtons);
     for (final res in state.activeSecondVoices.values) {
       nextButtons.remove('a2_${res.targetButton.id}');
-      _audioBridge.noteOff(res.targetMidi);
+      _noteOffForPanel(2, res.targetMidi);
     }
     _audioPlayer2.setPitchSemitones(0);
     state = state.copyWith(
@@ -2026,7 +2026,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _transposedA2Keys.clear();
     _transposedA2KeyBySource.clear();
     for (final midi in _transposedPressedMidis.values) {
-      _audioBridge.noteOff(midi);
+      _noteOffForPanel(2, midi);
     }
     _transposedPressedMidis.clear();
     return nextButtons;
@@ -2159,7 +2159,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (!next) {
       for (final res in state.activeSecondVoices.values) {
         nextButtons.remove('a2_${res.targetButton.id}');
-        _audioBridge.noteOff(res.targetMidi);
+        _noteOffForPanel(2, res.targetMidi);
       }
     }
     if (next &&
@@ -2213,7 +2213,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final nextButtons = Set<String>.from(state.activeButtons);
     for (final oldRes in state.activeSecondVoices.values) {
       nextButtons.remove('a2_${oldRes.targetButton.id}');
-      _audioBridge.noteOff(oldRes.targetMidi);
+      _noteOffForPanel(2, oldRes.targetMidi);
     }
 
     final updated = <String, SecondVoiceResolution>{};
@@ -2248,9 +2248,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         nextButtons.add('a2_${newRes.targetButton.id}');
         lastBtn = newRes.targetButton;
         if (!state.isMuted2) {
-          _audioBridge.noteOn(
+          _noteOnForPanel(
+            2,
             newRes.targetMidi,
-            velocity: state.volume2.clamp(0.0, 1.0),
+            velocity: 0.8,
           );
         }
       }
@@ -2490,7 +2491,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     // Detener cualquier reproducción anterior antes de cargar la nueva pista.
     _playbackTimer?.cancel();
     _audioPlayer.stop();
-    _audioBridge.allNotesOff();
+    _allNotesOffForPanel(1);
     _currentBeatNotes = [];
 
     try {
@@ -3662,22 +3663,79 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final clamped = vol.clamp(0.0, 1.0);
     final d = state.diapason(accordionNumber).copyWith(volume: clamped);
     state = state.copyWithDiapason(accordionNumber, d);
+    _setPanelVolume(
+      accordionNumber,
+      d.isMuted ? 0.0 : clamped,
+    );
     if (state.syncVolume) {
       final other = accordionNumber == 1 ? 2 : 1;
+      final otherState = state.diapason(other).copyWith(volume: clamped);
       state = state.copyWithDiapason(
         other,
-        state.diapason(other).copyWith(volume: clamped),
+        otherState,
+      );
+      _setPanelVolume(
+        other,
+        otherState.isMuted ? 0.0 : clamped,
       );
     }
-    _audioBridge.setVolume(clamped);
   }
 
   void toggleMute(int accordionNumber) {
     final d = state.diapason(accordionNumber);
+    final next = d.copyWith(isMuted: !d.isMuted);
     state = state.copyWithDiapason(
       accordionNumber,
-      d.copyWith(isMuted: !d.isMuted),
+      next,
     );
+    _setPanelVolume(
+      accordionNumber,
+      next.isMuted ? 0.0 : next.volume,
+    );
+  }
+
+  void _setPanelVolume(int accordionNumber, double volume) {
+    final engine = _audioBridge;
+    if (engine is PanelAudioEngine) {
+      engine.setPanelVolume(accordionNumber, volume);
+    } else {
+      engine.setVolume(volume);
+    }
+  }
+
+  void _noteOnForPanel(
+    int accordionNumber,
+    int midiNote, {
+    double velocity = 0.8,
+  }) {
+    final engine = _audioBridge;
+    if (engine is PanelAudioEngine) {
+      engine.noteOnForPanel(
+        accordionNumber,
+        midiNote,
+        velocity: velocity,
+      );
+    } else {
+      engine.noteOn(midiNote, velocity: velocity);
+    }
+  }
+
+  void _noteOffForPanel(int accordionNumber, int midiNote) {
+    final engine = _audioBridge;
+    if (engine is PanelAudioEngine) {
+      engine.noteOffForPanel(accordionNumber, midiNote);
+    } else {
+      engine.noteOff(midiNote);
+    }
+  }
+
+  void _allNotesOffForPanel(int accordionNumber) {
+    final engine = _audioBridge;
+    if (engine is PanelAudioEngine) {
+      engine.allNotesOffForPanel(accordionNumber);
+    } else {
+      engine.allNotesOff();
+    }
   }
 
   // Controles Diapasón 1 (compatibilidad)
@@ -3764,7 +3822,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             : dstBtn2.push;
         if (!state.isMuted2) {
           _transposedPressedMidis[buttonId] = candidateMidi2;
-          _audioBridge.noteOn(candidateMidi2, velocity: 0.72);
+          _noteOnForPanel(2, candidateMidi2, velocity: 0.72);
         }
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
@@ -3791,7 +3849,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         if (!state.isMuted2) {
           final tm = mapped.midi;
           _transposedPressedMidis[buttonId] = tm;
-          _audioBridge.noteOn(tm, velocity: 0.72);
+          _noteOnForPanel(2, tm, velocity: 0.72);
         }
       }
     } else if ((accordionNumber == null || accordionNumber == 1) &&
@@ -3801,7 +3859,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         final previous = nextSecondVoices[buttonId];
         if (previous != null) {
           next.remove('a2_${previous.targetButton.id}');
-          _audioBridge.noteOff(previous.targetMidi);
+          _noteOffForPanel(2, previous.targetMidi);
         }
         resolvedSecondVoice = SecondVoiceEngine.resolve(
           sourceButton: srcBtn,
@@ -3834,13 +3892,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (!isMuted) {
-      final vol = accordionNumber == 2 ? state.volume2 : state.volume1;
-      _audioBridge.noteOn(midiNote, velocity: vol.clamp(0.0, 1.0));
+      _noteOnForPanel(
+        accordionNumber == 2 ? 2 : 1,
+        midiNote,
+        velocity: 0.8,
+      );
     }
     if (resolvedSecondVoice != null && !state.isMuted2) {
-      _audioBridge.noteOn(
+      _noteOnForPanel(
+        2,
         resolvedSecondVoice.targetMidi,
-        velocity: state.volume2.clamp(0.0, 1.0),
+        velocity: 0.8,
       );
     }
   }
@@ -3867,7 +3929,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       _transposedA2Keys.remove('a2_$buttonId');
       final transposedMidi2 = _transposedPressedMidis.remove(buttonId);
       if (transposedMidi2 != null) {
-        _audioBridge.noteOff(transposedMidi2);
+        _noteOffForPanel(2, transposedMidi2);
       }
       if (_transposedPressedMidis.isEmpty) {
         next.removeWhere((k) => _transposedA2Keys.contains(k));
@@ -3884,7 +3946,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         if (!stillUsedByOther) {
           next.remove('a2_${active2nd.targetButton.id}');
         }
-        _audioBridge.noteOff(active2nd.targetMidi);
+        _noteOffForPanel(2, active2nd.targetMidi);
       }
     }
 
@@ -3892,7 +3954,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       activeButtons: next,
       activeSecondVoices: nextSecondVoices,
     );
-    _audioBridge.noteOff(midiNote);
+    _noteOffForPanel(accordionNumber == 2 ? 2 : 1, midiNote);
   }
 
   // Reproductor y Cuadrícula
@@ -3954,7 +4016,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     void silencePrevious() {
       for (final n in previousNotes) {
-        _audioBridge.noteOff(n);
+        _noteOffForPanel(accordionNumber, n);
       }
       if (isA2) {
         _currentBeatNotes2 = [];
@@ -4071,13 +4133,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
 
     final notes = _chordSymbolToMidi(chord);
-    final vol = isA2
-        ? (state.isMuted2 ? 0.0 : state.volume2)
-        : (state.isMuted1 ? 0.0 : state.volume1);
-    final velocity = (0.65 * state.compasVolume * (vol <= 0 ? 0.0 : vol)).clamp(
-      0.0,
-      1.0,
-    );
+    final velocity = (0.65 * state.compasVolume).clamp(0.0, 1.0);
+    final isMuted = state.diapason(accordionNumber).isMuted;
     final sustained = isA2
         ? state.sustainedVisualChord2
         : state.sustainedVisualChord;
@@ -4085,8 +4142,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     // Cambio de acorde inmediato y preciso (0 ms de retardo)
     silencePrevious();
-    for (final n in notes) {
-      _audioBridge.noteOn(n, velocity: velocity);
+    if (!isMuted) {
+      for (final n in notes) {
+        _noteOnForPanel(accordionNumber, n, velocity: velocity);
+      }
     }
     if (isA2) {
       _currentBeatNotes2 = notes;
@@ -4130,10 +4189,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         toggleAudio2PlayPause(syncPartner: false);
       }
       for (final n in _currentBeatNotes) {
-        _audioBridge.noteOff(n);
+        _noteOffForPanel(1, n);
       }
       for (final n in _currentBeatNotes2) {
-        _audioBridge.noteOff(n);
+        _noteOffForPanel(2, n);
       }
       _currentBeatNotes = [];
       _currentBeatNotes2 = [];
@@ -4222,7 +4281,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           _audioPlayer.positionSeconds >= totalDur - 0.1) {
         timer.cancel();
         _audioPlayer.stop();
-        _audioBridge.allNotesOff();
+        _allNotesOffForPanel(1);
         _currentBeatNotes = [];
         state = state.copyWith(
           isPlayingAudio: false,
@@ -4396,7 +4455,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       selectedBeatIndex: 0,
       playingChordNotes: const {},
     );
-    _audioBridge.allNotesOff();
+    _allNotesOffForPanel(1);
     _syncStandaloneMetronome();
   }
 
@@ -5393,7 +5452,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _executeRawClearDiapason({int? accordionNumber}) {
     _currentBeatNotes = [];
-    _audioBridge.allNotesOff();
+    if (accordionNumber == null) {
+      _audioBridge.allNotesOff();
+    } else {
+      _allNotesOffForPanel(accordionNumber);
+    }
     Set<String> nextButtons;
     if (accordionNumber == 1) {
       nextButtons = state.activeButtons
@@ -5686,7 +5749,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _bassNoteOffTimer?.cancel();
     _bassNoteOffTimer = null;
     for (final note in _activeBassRhythmNotes) {
-      _audioBridge.noteOff(note);
+      _noteOffForPanel(1, note);
     }
     _activeBassRhythmNotes.clear();
   }
@@ -5744,7 +5807,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     final velocity = hit.isAccented ? 0.95 : 0.8;
     for (final note in notesToPlay) {
-      _audioBridge.noteOn(note, velocity: velocity);
+      _noteOnForPanel(1, note, velocity: velocity);
       _activeBassRhythmNotes.add(note);
     }
 
@@ -5759,7 +5822,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
     _bassNoteOffTimer = Timer(Duration(milliseconds: durationMs), () {
       for (final note in notesToPlay) {
-        _audioBridge.noteOff(note);
+        _noteOffForPanel(1, note);
         _activeBassRhythmNotes.remove(note);
       }
     });
@@ -6773,7 +6836,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     BellowsMode nextBellows = beat.bellows;
 
     _currentBeatNotes = [];
-    _audioBridge.allNotesOff();
+    _allNotesOffForPanel(accordionNumber);
 
     final isPreparingConstructorChord =
         state.isFreeChordBeingEdited && state.freeChordRoot >= 0;
@@ -7182,7 +7245,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final isA2 = accordionNumber == 2;
       final playingNotes = isA2 ? _currentBeatNotes2 : _currentBeatNotes;
       for (final n in playingNotes) {
-        _audioBridge.noteOff(n);
+        _noteOffForPanel(accordionNumber, n);
       }
       playingNotes.clear();
       state = isA2
@@ -9040,10 +9103,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _releaseScaleNotes(int owner) {
     final midi = _lastScaleMidiNotes.remove(owner);
-    if (midi != null) _audioBridge.noteOff(midi);
+    if (midi != null) _noteOffForPanel(owner, midi);
     final additional = _lastScaleAdditionalMidis.remove(owner) ?? const [];
     for (final note in additional) {
-      _audioBridge.noteOff(note);
+      _noteOffForPanel(owner == 1 ? 2 : owner, note);
     }
   }
 
@@ -9107,7 +9170,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             accordionNumber: owner,
           );
           final playMidi = match?.midi ?? targetMidi;
-          _audioBridge.noteOn(playMidi, velocity: 0.72);
+          _noteOnForPanel(owner, playMidi, velocity: 0.72);
           chordMidis.add(playMidi);
           if (match != null) {
             btnIds.add(owner == 2 ? 'a2_${match.buttonId}' : match.buttonId);
@@ -9129,7 +9192,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   final projectedMidi = direction == BellowsMode.pull
                       ? button.pull
                       : button.push;
-                  _audioBridge.noteOn(projectedMidi, velocity: 0.72);
+                  _noteOnForPanel(2, projectedMidi, velocity: 0.72);
                   _lastScaleAdditionalMidis
                       .putIfAbsent(owner, () => [])
                       .add(projectedMidi);
@@ -9161,7 +9224,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   final projectedMidi = voicing.bellows == BellowsMode.pull
                       ? button.pull
                       : button.push;
-                  _audioBridge.noteOn(projectedMidi, velocity: 0.72);
+                  _noteOnForPanel(2, projectedMidi, velocity: 0.72);
                   _lastScaleAdditionalMidis
                       .putIfAbsent(owner, () => [])
                       .add(projectedMidi);
@@ -9181,7 +9244,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
           accordionNumber: owner,
         );
         final playMidi = match?.midi ?? midi;
-        _audioBridge.noteOn(playMidi, velocity: 0.78);
+        _noteOnForPanel(owner, playMidi, velocity: 0.78);
         _lastScaleMidiNotes[owner] = playMidi;
         if (match != null) {
           btnIds.add(owner == 2 ? 'a2_${match.buttonId}' : match.buttonId);
@@ -9201,7 +9264,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
                   accordionNumber: 2,
                 );
           if (translatedMatch != null) {
-            _audioBridge.noteOn(translatedMatch.midi, velocity: 0.78);
+            _noteOnForPanel(2, translatedMatch.midi, velocity: 0.78);
             _lastScaleAdditionalMidis
                 .putIfAbsent(owner, () => [])
                 .add(translatedMatch.midi);
@@ -9276,7 +9339,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       accordionNumber: owner,
     );
     final playMidi = match?.midi ?? midi;
-    _audioBridge.noteOn(playMidi, velocity: 0.8);
+    _noteOnForPanel(owner, playMidi, velocity: 0.8);
     _lastScaleMidiNotes[owner] = playMidi;
     _preScaleBellows[owner] = state.panelFor(owner).bellows;
     final buttonId = match == null
@@ -9406,7 +9469,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         : _activeFreeChordMidis2;
     if (activeSet.isEmpty) return;
     for (final midi in activeSet) {
-      _audioBridge.noteOff(midi);
+      _noteOffForPanel(accordionNumber, midi);
     }
     activeSet.clear();
   }
@@ -9483,19 +9546,17 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     if (midis.isEmpty) return;
     final isMuted = accordionNumber == 2 ? state.isMuted2 : state.isMuted1;
     if (isMuted) return;
-    final vol = ((accordionNumber == 2 ? state.volume2 : state.volume1) * 0.8)
-        .clamp(0.0, 1.0);
     final activeSet = accordionNumber == 1
         ? _activeFreeChordMidis
         : _activeFreeChordMidis2;
     activeSet.addAll(midis);
     for (final midi in midis) {
-      _audioBridge.noteOn(midi, velocity: vol);
+      _noteOnForPanel(accordionNumber, midi, velocity: 0.8);
     }
     Future.delayed(const Duration(milliseconds: 650), () {
       if (_disposed) return;
       for (final midi in midis) {
-        _audioBridge.noteOff(midi);
+        _noteOffForPanel(accordionNumber, midi);
         activeSet.remove(midi);
       }
     });
@@ -10455,12 +10516,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             step.bellows,
             step.buttonId,
           );
-          _audioBridge.noteOn(midi, velocity: 0.8);
+          _noteOnForPanel(accordionNumber, midi, velocity: 0.8);
           await Future<void>.delayed(const Duration(milliseconds: 220));
         } finally {
           if (_arpeggioEpochFor(accordionNumber) == epoch &&
               activeSet.remove(midi)) {
-            _audioBridge.noteOff(midi);
+            _noteOffForPanel(accordionNumber, midi);
           }
         }
       }
@@ -10716,11 +10777,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
     for (final note in notes) {
-      _audioBridge.noteOn(note);
+      _noteOnForPanel(accordionNumber, note);
     }
     Future.delayed(const Duration(milliseconds: 900), () {
       for (final note in notes) {
-        _audioBridge.noteOff(note);
+        _noteOffForPanel(accordionNumber, note);
       }
     });
   }
@@ -10749,9 +10810,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       }
     }
     for (final note in notes) {
-      _audioBridge.noteOn(note);
+      _noteOnForPanel(accordionNumber, note);
       await Future.delayed(const Duration(milliseconds: 220));
-      _audioBridge.noteOff(note);
+      _noteOffForPanel(accordionNumber, note);
     }
   }
 
