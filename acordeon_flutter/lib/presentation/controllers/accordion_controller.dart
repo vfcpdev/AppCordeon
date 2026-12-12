@@ -3625,6 +3625,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   List<int> _currentBeatNotes = [];
   List<int> _currentBeatNotes2 = [];
   Timer? _beatChordReleaseTimer;
+  Timer? _beatChordReleaseTimer2;
   double? _lastSyncedMetronomeBpm;
   double? _lastSyncedMetronomeOffset;
 
@@ -3648,7 +3649,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
 
   void _playBeatChord(int barIndex, int beatIndex, {int accordionNumber = 1}) {
     final isA2 = accordionNumber == 2;
-    _beatChordReleaseTimer?.cancel();
+    if (isA2) {
+      _beatChordReleaseTimer2?.cancel();
+    } else {
+      _beatChordReleaseTimer?.cancel();
+    }
     final previousNotes = List<int>.from(isA2 ? _currentBeatNotes2 : _currentBeatNotes);
 
     void silencePrevious() {
@@ -3768,10 +3773,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     _playbackTimer?.cancel();
 
     if (!nextPlaying) {
-      // Al pausar: pausar la pista y apagar notas activas
+      // Al pausar: pausar la pista y apagar notas activas (ambos acordeones)
       state = state.copyWith(
         isPlayingAudio: false,
         playingChordNotes: const {},
+        playingChordNotes2: const {},
+        sustainedVisualChord: '',
+        sustainedVisualChord2: '',
       );
       _audioPlayer.pause();
       if (syncPartner && state.isDualAudioSynced && state.isPlayingAudio2) {
@@ -3780,7 +3788,11 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       for (final n in _currentBeatNotes) {
         _audioBridge.noteOff(n);
       }
+      for (final n in _currentBeatNotes2) {
+        _audioBridge.noteOff(n);
+      }
       _currentBeatNotes = [];
+      _currentBeatNotes2 = [];
       _audioBridge.noteOff(84);
       _audioBridge.noteOff(76);
       _stopMainMetronome();
