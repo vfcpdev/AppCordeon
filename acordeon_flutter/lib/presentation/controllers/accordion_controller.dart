@@ -9564,19 +9564,6 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     }
   }
 
-  void toggleDetectorMode() => _notifier.toggleDetectorMode(accordionNumber: accordionNumber);
-  void clearDetector() => _notifier.clearDetector(accordionNumber: accordionNumber);
-
-  void selectBeat(int bar, int beat) => _notifier.selectBeat(bar, beat, accordionNumber: accordionNumber);
-
-  /// Vínculo/sincronización entre acordeones (delegado al coordinador global).
-  void setSyncMode(AccordionSyncMode mode) => _notifier.setAccordionSyncMode(mode);
-
-  AccordionPanelState panelOf(AccordionSimulatorState s) => s.panelFor(accordionNumber);
-  void updatePanel(AccordionPanelState Function(AccordionPanelState) update) =>
-      _notifier.updatePanel(accordionNumber, update);
-  void setPanel(AccordionPanelState panel) => _notifier.setPanel(panel);
-}
 final accordionSimulatorProvider =
     NotifierProvider<AccordionSimulatorNotifier, AccordionSimulatorState>(() {
       return AccordionSimulatorNotifier();
