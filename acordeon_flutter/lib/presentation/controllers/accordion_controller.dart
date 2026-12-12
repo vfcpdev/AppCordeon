@@ -298,6 +298,10 @@ class AccordionSimulatorState {
   /// A2 recibe espejo de A1 (por botón físico en Réplica, por nota musical en Traslación).
   bool get isA2LinkedToA1 => isReplicaA2Active || isTransposeA2Active;
 
+  /// La escala actual pertenece a A1; A2 independiente no debe heredar su estado.
+  bool isPlayingScaleFor(int accordionNumber) =>
+      isPlayingScale && !(accordionNumber == 2 && isIndependentA2Active);
+
   int? selectedBarIndexFor(int accordionNumber) =>
       accordionNumber == 2 && isIndependentA2Active
       ? selectedBarIndex2
@@ -2001,6 +2005,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   /// Traslación musical: A2 reproduce el mismo acorde que A1, pero con digitación adaptada a su afinación.
   void toggleTransposeA2() {
     final next = !state.isTransposeA2Active;
+    final initialVoicing = next
+        ? _initialTranslationVoicingSelection(
+            state.freeChord.root,
+            state.freeChord.type,
+            extension: state.freeChord.fourth,
+          )
+        : null;
     var nextButtons = Set<String>.from(state.activeButtons);
     nextButtons = _clearTransposedA2Buttons(nextButtons);
     _audioPlayer2.setPitchSemitones(0);
@@ -2010,7 +2021,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       isIndependentA2Active: false,
       isSecondVoiceActive: false,
       audioPitchSemitones2: 0,
-      bellows2: next ? state.bellows1 : state.bellows2,
+      bellows2: next
+          ? (initialVoicing?.bellows ?? state.bellows1)
+          : state.bellows2,
+      compasVoicingIndex2: next
+          ? (initialVoicing?.index ?? 0)
+          : state.compasVoicingIndex2,
       // En Traslación, A2 no usa su constructor propio: toma el acorde de A1.
       freeChord2: const FreeChordState(root: -1, type: '', fourth: 'none'),
       activeButtons: nextButtons,
@@ -2241,8 +2257,12 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   bool _targetsIndependentA2(int accordionNumber) =>
       accordionNumber == 2 && state.isIndependentA2Active;
 
+  void _stopScaleIfAffected(int accordionNumber) {
+    if (state.isPlayingScaleFor(accordionNumber)) stopScaleSequence();
+  }
+
   void setFreeChordBass(String bass, {int accordionNumber = 1}) {
-    if (state.isPlayingScale) stopScaleSequence();
+    _stopScaleIfAffected(accordionNumber);
     if (_targetsIndependentA2(accordionNumber)) {
       state = state.copyWith(
         freeChord2: state.freeChord2.copyWith(bass: bass, isBeingEdited: true),
@@ -7442,6 +7462,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         : state.isFreeChordBeingEdited;
     final shouldSyncConstructor =
         !isEditingConstructor && chordSelection != null;
+    final resetTranslationVoicing =
+        owner == 1 && state.isTransposeA2Active && shouldSyncConstructor;
+    final translationVoicing2 = resetTranslationVoicing
+        ? _initialTranslationVoicingSelection(
+            chordSelection.root,
+            chordSelection.type,
+            extension: chordSelection.extension,
+          )
+        : null;
 
     final nextMarked = _syncMarkedBeatOnChordEdit(
       grid.selection.markedBeats,
@@ -7500,6 +7529,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             ? chordSelection.structure
             : state.freeChordScaleHarmonicMode,
         isFreeChordBeingEdited: state.isFreeChordBeingEdited,
+        compasVoicingIndex2: resetTranslationVoicing
+            ? (translationVoicing2?.index ?? 0)
+            : state.compasVoicingIndex2,
+        bellows2: translationVoicing2?.bellows ?? state.bellows2,
       );
     }
     _persistMeasuresState();
@@ -8300,7 +8333,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     bool noteOnly = false,
     int accordionNumber = 1,
   }) {
-    if (state.isPlayingScale) stopScaleSequence();
+    _stopScaleIfAffected(accordionNumber);
     if (_targetsIndependentA2(accordionNumber)) {
       final fc2 = state.freeChord2;
       final isClearing = fc2.root == root;
@@ -8342,6 +8375,14 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         (!state.isIndependentA2Active && !isClearing && !noteOnly && root >= 0)
         ? _lookupDefaultFreeChordVoicing(2, root, nextType)
         : null;
+    final translationVoicing2 =
+        state.isTransposeA2Active && !isClearing && !noteOnly && root >= 0
+        ? _initialTranslationVoicingSelection(
+            root,
+            nextType,
+            extension: state.freeChordFourth,
+          )
+        : null;
     state = state.copyWith(
       freeChordRoot: isClearing ? -1 : root,
       freeChordType: nextType,
@@ -8354,13 +8395,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex: defVoicing1?.index ?? 0,
       compasVoicingIndex2: state.isIndependentA2Active
           ? state.compasVoicingIndex2
-          : (defVoicing2?.index ?? 0),
+          : (translationVoicing2?.index ?? defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? BellowsMode.both,
       bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? BellowsMode.both)
           : (state.isIndependentA2Active
                 ? state.bellows2
-                : (defVoicing2?.bellows ?? BellowsMode.both)),
+                : (translationVoicing2?.bellows ??
+                      defVoicing2?.bellows ??
+                      BellowsMode.both)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -8471,7 +8514,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void setFreeChordType(String type, {int accordionNumber = 1}) {
-    if (state.isPlayingScale) stopScaleSequence();
+    _stopScaleIfAffected(accordionNumber);
     if (_targetsIndependentA2(accordionNumber)) {
       final fc2 = state.freeChord2;
       final nextType = fc2.type == type ? '' : type;
@@ -8501,6 +8544,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
             nextType.isNotEmpty)
         ? _lookupDefaultFreeChordVoicing(2, state.freeChordRoot, nextType)
         : null;
+    final translationVoicing2 =
+        state.isTransposeA2Active &&
+            state.freeChordRoot >= 0 &&
+            nextType.isNotEmpty
+        ? _initialTranslationVoicingSelection(
+            state.freeChordRoot,
+            nextType,
+            extension: state.freeChordFourth,
+          )
+        : null;
     state = state.copyWith(
       freeChordType: nextType,
       isFreeChordBeingEdited: true,
@@ -8510,13 +8563,15 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex: defVoicing1?.index ?? 0,
       compasVoicingIndex2: state.isIndependentA2Active
           ? state.compasVoicingIndex2
-          : (defVoicing2?.index ?? 0),
+          : (translationVoicing2?.index ?? defVoicing2?.index ?? 0),
       bellows1: defVoicing1?.bellows ?? state.bellows1,
       bellows2: state.isReplicaA2Active
           ? (defVoicing1?.bellows ?? state.bellows1)
           : (state.isIndependentA2Active
                 ? state.bellows2
-                : (defVoicing2?.bellows ?? state.bellows2)),
+                : (translationVoicing2?.bellows ??
+                      defVoicing2?.bellows ??
+                      state.bellows2)),
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -8524,7 +8579,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void setFreeChordFourth(String fourth, {int accordionNumber = 1}) {
-    if (state.isPlayingScale) stopScaleSequence();
+    _stopScaleIfAffected(accordionNumber);
     if (_targetsIndependentA2(accordionNumber)) {
       final fc2 = state.freeChord2;
       state = state.copyWith(
@@ -8551,7 +8606,24 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       compasVoicingIndex: 0,
       compasVoicingIndex2: state.isIndependentA2Active
           ? state.compasVoicingIndex2
+          : state.isTransposeA2Active
+          ? (_initialTranslationVoicingSelection(
+                  state.freeChordRoot,
+                  state.freeChordType,
+                  extension: state.freeChordFourth == fourth ? '' : fourth,
+                )
+                ?.index ??
+              0)
           : 0,
+      bellows2: state.isTransposeA2Active
+          ? (_initialTranslationVoicingSelection(
+                  state.freeChordRoot,
+                  state.freeChordType,
+                  extension: state.freeChordFourth == fourth ? '' : fourth,
+                )
+                ?.bellows ??
+              state.bellows2)
+          : state.bellows2,
       detectorMode: false,
       detectorSelectedButtons: const [],
       clearDetectedChord: true,
@@ -9310,6 +9382,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int accordionNumber,
     int root,
     String type,
+    {String? extension}
   ) {
     if (root < 0 || type.isEmpty) return null;
     _loadPersistedVoicings();
@@ -9321,7 +9394,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       final symbol = ChordCatalog.symbolFor(
         root: root,
         type: type,
-        extension: state.freeChordFourth,
+        extension: extension ?? state.freeChordFourth,
         latin: latin,
       );
       if (symbol.isNotEmpty) {
@@ -9341,6 +9414,42 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       return _defaultChordVoicings[legacy];
     }
     return null;
+  }
+
+  ({int index, BellowsMode bellows})? _initialTranslationVoicingSelection(
+    int root,
+    String type, {
+    String extension = '',
+  }) {
+    if (root < 0 || type.isEmpty) return null;
+    final predefined = _lookupDefaultFreeChordVoicing(
+      2,
+      root,
+      type,
+      extension: extension,
+    );
+    if (predefined != null) return predefined;
+
+    final pitchClasses = ChordCatalog.notesFor(
+      root: root,
+      type: type,
+      extension: extension,
+    ).map((midi) => midi % 12).toSet();
+    if (pitchClasses.isEmpty) return null;
+    final voicings = ChordVoicingFinder.findVoicings(
+      pitchClasses: pitchClasses,
+      trebleData: state.trebleData2,
+      bellows: BellowsMode.both,
+      maxButtons: pitchClasses.length == 1 ? 1 : 5,
+    );
+    final firstComplete = voicings.indexWhere(
+      (voicing) => voicing.coveredPitchClasses == pitchClasses.length,
+    );
+    if (firstComplete < 0) return null;
+    return (
+      index: firstComplete,
+      bellows: voicings[firstComplete].bellows,
+    );
   }
 
   Future<void> _loadPersistedVoicings() async {
@@ -9706,7 +9815,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     int accordionNumber, {
     BellowsMode bellows = BellowsMode.both,
   }) {
-    if (state.detectorModeFor(accordionNumber) || state.isPlayingScale) {
+    if (state.detectorModeFor(accordionNumber) ||
+        state.isPlayingScaleFor(accordionNumber)) {
       return null;
     }
     if (accordionNumber == 2 && state.isReplicaA2Active) {
@@ -9800,12 +9910,19 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         state.compasChordFor(sourceAcc).isNotEmpty;
     if (requiredBellows == null &&
         !state.detectorModeFor(accordionNumber) &&
-        !state.isPlayingScale &&
+        !state.isPlayingScaleFor(accordionNumber) &&
         !compasOverrides &&
         sourceFc.root >= 0 &&
         sourceFc.type.isEmpty &&
         sourceFc.fourth.isEmpty &&
         sourceFc.bass.isEmpty) {
+      if (accordionNumber == 2 && state.isTransposeA2Active) {
+        final translatedRoot = lowestScaleRootMidi(
+          rootPc: sourceFc.root,
+          trebleData: state.trebleData2,
+        );
+        if (translatedRoot != null) return [translatedRoot];
+      }
       if (useTransposeFromA1) {
         final btnStr = lowestRootButtonFor(
           rootPc: sourceFc.root,
@@ -10005,7 +10122,8 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   bool _hasArpeggiableChord(int accordionNumber) {
-    if (state.detectorModeFor(accordionNumber) || state.isPlayingScale) {
+    if (state.detectorModeFor(accordionNumber) ||
+        state.isPlayingScaleFor(accordionNumber)) {
       return false;
     }
     final sourceAccordion = accordionNumber == 2 && state.isA2LinkedToA1
@@ -10784,7 +10902,9 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
       accordionNumber == 1 &&
       ref.watch(accordionSimulatorProvider.select((s) => s.detectorMode));
   final isPlayingScale = ref.watch(
-    accordionSimulatorProvider.select((s) => s.isPlayingScale),
+    accordionSimulatorProvider.select(
+      (s) => s.isPlayingScaleFor(accordionNumber),
+    ),
   );
   if (detectorMode || isPlayingScale) return const [];
 
@@ -10848,7 +10968,11 @@ final compasVoicingsProvider = Provider.family<List<ChordVoicing>, int>((
   );
   final bellows = ref.watch(
     accordionSimulatorProvider.select(
-      (s) => fingeringAccordion == 1 ? s.bellows1 : s.bellows2,
+      (s) => isTransposeA2
+          ? BellowsMode.both
+          : fingeringAccordion == 1
+          ? s.bellows1
+          : s.bellows2,
     ),
   );
 

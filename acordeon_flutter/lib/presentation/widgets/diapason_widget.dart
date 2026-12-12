@@ -437,7 +437,9 @@ class DiapasonWidget extends ConsumerWidget {
     );
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final isPlayingScale = ref.watch(
-      accordionSimulatorProvider.select((s) => s.isPlayingScale),
+      accordionSimulatorProvider.select(
+        (s) => s.isPlayingScaleFor(accordionNumber),
+      ),
     );
     final arpeggioActiveButtonId = ref.watch(
       accordionPanelStateProvider(

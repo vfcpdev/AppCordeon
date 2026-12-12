@@ -146,6 +146,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final isPrimary = widget.accordionNumber == 1;
+    final isScalePanelDisabled =
+        widget.accordionNumber == 2 && state.isIndependentA2Active;
+    final isPlayingScale = state.isPlayingScaleFor(widget.accordionNumber);
     final gridState = state.compasGridFor(widget.accordionNumber);
     final measures = gridState.measures;
     final markedBeats = gridState.selection.markedBeats;
@@ -1320,7 +1323,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                           ),
                         ),
                       ),
-                      child: Column(
+                      child: IgnorePointer(
+                        ignoring: isScalePanelDisabled,
+                        child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1329,8 +1334,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             children: [
                               Tooltip(
                                 message:
-                                    state.isPlayingScale &&
-                                        !state.isScaleFullRange
+                                    isScalePanelDisabled
+                                    ? 'Escala desactivada para A2 independiente'
+                                    : isPlayingScale && !state.isScaleFullRange
                                     ? 'Detener escala en el diapasón'
                                     : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
                                 child: GestureDetector(
@@ -1339,7 +1345,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                   ),
                                   behavior: HitTestBehavior.opaque,
                                   onTap: () {
-                                    if (state.isPlayingScale &&
+                                    if (isPlayingScale &&
                                         !state.isScaleFullRange) {
                                       notifier.stopScaleSequence();
                                     } else {
@@ -1359,7 +1365,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                     decoration: BoxDecoration(
                                       color:
-                                          state.isPlayingScale &&
+                                          isPlayingScale &&
                                               !state.isScaleFullRange
                                           ? const Color(0xFF0284C7)
                                           : context.palette.tintBlue,
@@ -1373,13 +1379,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         FaIcon(
-                                          state.isPlayingScale &&
+                                          isPlayingScale &&
                                                   !state.isScaleFullRange
                                               ? FontAwesomeIcons.stop
                                               : FontAwesomeIcons.play,
                                           size: 8.5,
                                           color:
-                                              state.isPlayingScale &&
+                                              isPlayingScale &&
                                                   !state.isScaleFullRange
                                               ? context.palette.onSolidAccent
                                               : context.palette.tintBlueText,
@@ -1391,7 +1397,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             fontSize: 9.0,
                                             fontWeight: FontWeight.w800,
                                             color:
-                                                state.isPlayingScale &&
+                                                isPlayingScale &&
                                                     !state.isScaleFullRange
                                                 ? context.palette.onSolidAccent
                                                 : context.palette.tintBlueText,
@@ -1541,6 +1547,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       Builder(
                                         builder: (_) {
                                           final isActive =
+                                              isPlayingScale &&
                                               state.activeScaleStepIndex == i;
                                           final isAvailable = notifier
                                               .isMidiAvailableOnTreble(seq[i]);
@@ -1587,6 +1594,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                   color: borderColor,
                                                   width: 0.7,
                                                 ),
+                                                ),
                                               ),
                                               child: Text(
                                                 '${isLatin ? latNames[seq[i] % 12] : amNames[seq[i] % 12]}${(seq[i] ~/ 12) - 1}',
@@ -1606,6 +1614,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             },
                           ),
                         ],
+                      ),
                       ),
                     ),
 
@@ -4955,13 +4964,20 @@ class _ScaleOctaveCombo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
+    final isDisabled = ref.watch(
+      accordionSimulatorProvider.select(
+        (s) => accordionNumber == 2 && s.isIndependentA2Active,
+      ),
+    );
     final scaleOctaveCount = ref.watch(
       accordionSimulatorProvider.select((s) => s.scaleOctaveCount),
     );
     final maxOct = notifier.getMaxScaleOctaves();
     final currentOct = scaleOctaveCount.clamp(1, maxOct);
     return Tooltip(
-      message: 'Octavas de la escala según el tono (hasta $maxOct oct.)',
+      message: isDisabled
+          ? 'Escala desactivada para A2 independiente'
+          : 'Octavas de la escala según el tono (hasta $maxOct oct.)',
       child: SizedBox(
         width: 62,
         height: 22,
@@ -4999,9 +5015,11 @@ class _ScaleOctaveCombo extends ConsumerWidget {
                   ),
                 ),
               ),
-              onChanged: (val) {
-                if (val != null) notifier.setScaleOctaveCount(val);
-              },
+              onChanged: isDisabled
+                  ? null
+                  : (val) {
+                      if (val != null) notifier.setScaleOctaveCount(val);
+                    },
             ),
           ),
         ),
