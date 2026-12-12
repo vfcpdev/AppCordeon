@@ -22,6 +22,10 @@ class AccordionPanelState {
   final ArpeggioBellowsMode arpeggioBellowsMode;
   final bool isFreeChordFixed;
   final int scaleOctaveCount;
+  final bool isScaleFullRange;
+  final bool isPlayingScale;
+  final int? activeScaleStepIndex;
+  final double scaleSpeed;
   final String? arpeggioActiveButtonId;
   final AccordionHilera selectedHilera;
   // Selección/ejecución por acordeón (independencia real)
@@ -51,6 +55,10 @@ class AccordionPanelState {
     this.arpeggioBellowsMode = ArpeggioBellowsMode.anyDirection,
     this.isFreeChordFixed = false,
     this.scaleOctaveCount = 1,
+    this.isScaleFullRange = false,
+    this.isPlayingScale = false,
+    this.activeScaleStepIndex,
+    this.scaleSpeed = 1.0,
     this.arpeggioActiveButtonId,
     this.selectedHilera = AccordionHilera.medio,
     this.selectedBarIndex,
@@ -78,6 +86,11 @@ class AccordionPanelState {
     ArpeggioBellowsMode? arpeggioBellowsMode,
     bool? isFreeChordFixed,
     int? scaleOctaveCount,
+    bool? isScaleFullRange,
+    bool? isPlayingScale,
+    int? activeScaleStepIndex,
+    bool clearActiveScaleStep = false,
+    double? scaleSpeed,
     String? arpeggioActiveButtonId,
     bool clearArpeggioActiveButtonId = false,
     AccordionHilera? selectedHilera,
@@ -108,6 +121,12 @@ class AccordionPanelState {
       arpeggioBellowsMode: arpeggioBellowsMode ?? this.arpeggioBellowsMode,
       isFreeChordFixed: isFreeChordFixed ?? this.isFreeChordFixed,
       scaleOctaveCount: scaleOctaveCount ?? this.scaleOctaveCount,
+      isScaleFullRange: isScaleFullRange ?? this.isScaleFullRange,
+      isPlayingScale: isPlayingScale ?? this.isPlayingScale,
+      activeScaleStepIndex: clearActiveScaleStep
+          ? null
+          : (activeScaleStepIndex ?? this.activeScaleStepIndex),
+      scaleSpeed: scaleSpeed ?? this.scaleSpeed,
       arpeggioActiveButtonId: clearArpeggioActiveButtonId
           ? null
           : (arpeggioActiveButtonId ?? this.arpeggioActiveButtonId),

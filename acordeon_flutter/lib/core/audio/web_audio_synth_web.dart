@@ -18,7 +18,9 @@ class _ActiveNote {
 class WebAudioSynthImpl implements WebAudioSynth {
   web.AudioContext? _ctx;
   web.GainNode? _masterGain;
-  final Map<int, _ActiveNote> _activeNotes = {};
+  final Map<int, web.GainNode> _panelGainNodes = {};
+  final Map<(int, int), _ActiveNote> _activeNotes = {};
+  final Map<int, double> _panelVolumes = {1: 1.0, 2: 1.0};
   double _volume = 0.8;
 
   @override
@@ -33,6 +35,12 @@ class WebAudioSynthImpl implements WebAudioSynth {
       final master = ctx.createGain();
       master.gain.value = _volume;
       master.connect(ctx.destination);
+      for (final panel in [1, 2]) {
+        final panelGain = ctx.createGain();
+        panelGain.gain.value = _panelVolumes[panel]!;
+        panelGain.connect(master);
+        _panelGainNodes[panel] = panelGain;
+      }
       _ctx = ctx;
       _masterGain = master;
     } catch (error, stackTrace) {
@@ -52,18 +60,44 @@ class WebAudioSynthImpl implements WebAudioSynth {
   }
 
   @override
-  void noteOn(int midiNote, double frequency, {double velocity = 0.8}) {
+  void setPanelVolume(int accordionNumber, double volume) {
+    if (accordionNumber != 1 && accordionNumber != 2) {
+      throw ArgumentError.value(accordionNumber, 'accordionNumber');
+    }
+    _panelVolumes[accordionNumber] = volume.clamp(0.0, 1.0);
     _ensureContext();
     final ctx = _ctx;
-    final master = _masterGain;
-    if (ctx == null || master == null) return;
+    final panelGain = _panelGainNodes[accordionNumber];
+    if (ctx != null && panelGain != null) {
+      panelGain.gain.setValueAtTime(
+        _panelVolumes[accordionNumber]!,
+        ctx.currentTime,
+      );
+    }
+  }
+
+  @override
+  void noteOn(
+    int midiNote,
+    double frequency, {
+    double velocity = 0.8,
+    int accordionNumber = 1,
+  }) {
+    if (accordionNumber != 1 && accordionNumber != 2) {
+      throw ArgumentError.value(accordionNumber, 'accordionNumber');
+    }
+    _ensureContext();
+    final ctx = _ctx;
+    final panelGain = _panelGainNodes[accordionNumber];
+    if (ctx == null || panelGain == null) return;
 
     if (ctx.state == 'suspended') {
       ctx.resume();
     }
 
-    if (_activeNotes.containsKey(midiNote)) {
-      noteOff(midiNote);
+    final key = (accordionNumber, midiNote);
+    if (_activeNotes.containsKey(key)) {
+      noteOff(midiNote, accordionNumber: accordionNumber);
     }
 
     try {
@@ -96,12 +130,12 @@ class WebAudioSynthImpl implements WebAudioSynth {
       osc1.connect(noteGain);
       osc2.connect(noteGain);
       noteGain.connect(filter);
-      filter.connect(master);
+      filter.connect(panelGain);
 
       osc1.start(now);
       osc2.start(now);
 
-      _activeNotes[midiNote] = _ActiveNote(
+      _activeNotes[key] = _ActiveNote(
         osc1: osc1,
         osc2: osc2,
         gainNode: noteGain,
@@ -113,8 +147,11 @@ class WebAudioSynthImpl implements WebAudioSynth {
   }
 
   @override
-  void noteOff(int midiNote) {
-    final note = _activeNotes.remove(midiNote);
+  void noteOff(int midiNote, {int accordionNumber = 1}) {
+    if (accordionNumber != 1 && accordionNumber != 2) {
+      throw ArgumentError.value(accordionNumber, 'accordionNumber');
+    }
+    final note = _activeNotes.remove((accordionNumber, midiNote));
     final ctx = _ctx;
     if (note == null || ctx == null) return;
 
@@ -136,8 +173,8 @@ class WebAudioSynthImpl implements WebAudioSynth {
   @override
   void allNotesOff() {
     final keys = _activeNotes.keys.toList();
-    for (final k in keys) {
-      noteOff(k);
+    for (final key in keys) {
+      noteOff(key.$2, accordionNumber: key.$1);
     }
     _activeNotes.clear();
   }

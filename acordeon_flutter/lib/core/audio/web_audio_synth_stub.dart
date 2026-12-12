@@ -14,13 +14,18 @@ class WebAudioSynthStub implements WebAudioSynth {
   }
 
   @override
-  void noteOn(int midiNote, double frequency, {double velocity = 0.8}) {
-    _engine.noteOn(midiNote);
+  void noteOn(
+    int midiNote,
+    double frequency, {
+    double velocity = 0.8,
+    int accordionNumber = 1,
+  }) {
+    _engine.noteOn(midiNote, accordionNumber: accordionNumber);
   }
 
   @override
-  void noteOff(int midiNote) {
-    _engine.noteOff(midiNote);
+  void noteOff(int midiNote, {int accordionNumber = 1}) {
+    _engine.noteOff(midiNote, accordionNumber: accordionNumber);
   }
 
   @override
@@ -31,6 +36,11 @@ class WebAudioSynthStub implements WebAudioSynth {
   @override
   void setVolume(double volume) {
     _engine.setVolume(volume);
+  }
+
+  @override
+  void setPanelVolume(int accordionNumber, double volume) {
+    _engine.setPanelVolume(accordionNumber, volume);
   }
 
   @override

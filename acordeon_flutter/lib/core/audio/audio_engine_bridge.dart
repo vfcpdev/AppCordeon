@@ -12,18 +12,31 @@ abstract class AudioEngine {
   void playPercussiveClick({bool isDownbeat = true, double volume = 0.8});
 }
 
+abstract interface class PanelAudioEngine {
+  void noteOnForPanel(
+    int accordionNumber,
+    int midiNote, {
+    double velocity = 0.8,
+  });
+  void noteOffForPanel(int accordionNumber, int midiNote);
+  void setPanelVolume(int accordionNumber, double volume);
+}
+
 /// Implementación del motor de síntesis de acordeón con Web Audio / Multi-plataforma
 /// Preparado para enlazar con el crate de Rust `acordeon_engine` vía FFI o WASM.
 /// Su ciclo de vida lo gestiona `audioEngineProvider` (ya no es singleton).
-class AcordeonEngineBridge implements AudioEngine {
+class AcordeonEngineBridge implements AudioEngine, PanelAudioEngine {
   AcordeonEngineBridge();
 
   bool _initialized = false;
   double _volume = 0.8;
-  final Set<int> _activeMidiNotes = {};
+  final Map<int, double> _panelVolumes = {1: 0.8, 2: 0.8};
+  final Set<(int, int)> _activeMidiNotes = {};
   WebAudioSynth? _synth;
 
-  Set<int> get activeNotes => Set.unmodifiable(_activeMidiNotes);
+  Set<int> get activeNotes => Set.unmodifiable(
+    _activeMidiNotes.map((entry) => entry.$2).toSet(),
+  );
 
   void _guard(String op, void Function() action) {
     try {
@@ -39,6 +52,9 @@ class AcordeonEngineBridge implements AudioEngine {
         _synth = createWebAudioSynth();
         _synth?.init();
         _synth?.setVolume(_volume);
+        for (final entry in _panelVolumes.entries) {
+          _synth?.setPanelVolume(entry.key, entry.value);
+        }
       });
     }
   }
@@ -53,16 +69,43 @@ class AcordeonEngineBridge implements AudioEngine {
 
   @override
   void noteOn(int midiNote, {double velocity = 0.8}) {
-    _activeMidiNotes.add(midiNote);
+    noteOnForPanel(1, midiNote, velocity: velocity);
+  }
+
+  @override
+  void noteOnForPanel(
+    int accordionNumber,
+    int midiNote, {
+    double velocity = 0.8,
+  }) {
+    _validatePanel(accordionNumber);
+    _activeMidiNotes.add((accordionNumber, midiNote));
     final freq = MusicTheory.midiToFrequency(midiNote);
     _ensureSynth();
-    _guard('noteOn', () => _synth?.noteOn(midiNote, freq, velocity: velocity));
+    _guard(
+      'noteOn',
+      () => _synth?.noteOn(
+        midiNote,
+        freq,
+        velocity: velocity,
+        accordionNumber: accordionNumber,
+      ),
+    );
   }
 
   @override
   void noteOff(int midiNote) {
-    _activeMidiNotes.remove(midiNote);
-    _guard('noteOff', () => _synth?.noteOff(midiNote));
+    noteOffForPanel(1, midiNote);
+  }
+
+  @override
+  void noteOffForPanel(int accordionNumber, int midiNote) {
+    _validatePanel(accordionNumber);
+    _activeMidiNotes.remove((accordionNumber, midiNote));
+    _guard(
+      'noteOff',
+      () => _synth?.noteOff(midiNote, accordionNumber: accordionNumber),
+    );
   }
 
   @override
@@ -75,6 +118,24 @@ class AcordeonEngineBridge implements AudioEngine {
   void setVolume(double volume) {
     _volume = volume.clamp(0.0, 1.0);
     _guard('setVolume', () => _synth?.setVolume(_volume));
+  }
+
+  @override
+  void setPanelVolume(int accordionNumber, double volume) {
+    _validatePanel(accordionNumber);
+    final clamped = volume.clamp(0.0, 1.0);
+    _panelVolumes[accordionNumber] = clamped;
+    _ensureSynth();
+    _guard(
+      'setPanelVolume',
+      () => _synth?.setPanelVolume(accordionNumber, clamped),
+    );
+  }
+
+  void _validatePanel(int accordionNumber) {
+    if (accordionNumber != 1 && accordionNumber != 2) {
+      throw ArgumentError.value(accordionNumber, 'accordionNumber');
+    }
   }
 
   @override

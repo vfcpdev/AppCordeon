@@ -11,11 +11,17 @@ class CompasGridState {
   final List<MeasureRow> measures;
   final GridSelectionModel selection;
   final Set<int> yellowDecisionBeats;
+  final Set<int> mutedMeasures;
+  final String timeSignature;
+  final bool isMultiBeatAssignmentMode;
 
   const CompasGridState({
     this.measures = const [],
     this.selection = const GridSelectionModel(),
     this.yellowDecisionBeats = const {},
+    this.mutedMeasures = const {},
+    this.timeSignature = '4/4',
+    this.isMultiBeatAssignmentMode = false,
   });
 
   /// Total de tiempos en la cuadrícula (4 por cada compás registrado).
@@ -47,12 +53,18 @@ class CompasGridState {
     List<MeasureRow>? measures,
     GridSelectionModel? selection,
     Set<int>? yellowDecisionBeats,
+    Set<int>? mutedMeasures,
+    String? timeSignature,
+    bool? isMultiBeatAssignmentMode,
   }) {
     return CompasGridState(
       measures: measures ?? this.measures,
       selection: selection ?? this.selection,
       yellowDecisionBeats: yellowDecisionBeats ?? this.yellowDecisionBeats,
+      mutedMeasures: mutedMeasures ?? this.mutedMeasures,
+      timeSignature: timeSignature ?? this.timeSignature,
+      isMultiBeatAssignmentMode:
+          isMultiBeatAssignmentMode ?? this.isMultiBeatAssignmentMode,
     );
   }
 }
-

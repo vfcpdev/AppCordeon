@@ -146,11 +146,17 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final state = ref.watch(accordionSimulatorProvider);
     final notifier = ref.read(accordionSimulatorProvider.notifier);
     final isPrimary = widget.accordionNumber == 1;
-    final isScalePanelDisabled =
-        widget.accordionNumber == 2 && state.isIndependentA2Active;
     final isPlayingScale = state.isPlayingScaleFor(widget.accordionNumber);
+    final isScaleFullRange = state.isScaleFullRangeFor(widget.accordionNumber);
+    final scaleSpeed = state.scaleSpeedFor(widget.accordionNumber);
+    final activeScaleStepIndex = state.activeScaleStepIndexFor(
+      widget.accordionNumber,
+    );
     final gridState = state.compasGridFor(widget.accordionNumber);
     final measures = gridState.measures;
+    final timeSignature = state.compasTimeSignatureFor(widget.accordionNumber);
+    final mutedMeasures = gridState.mutedMeasures;
+    final isMultiBeatAssignmentMode = gridState.isMultiBeatAssignmentMode;
     final markedBeats = gridState.selection.markedBeats;
     final multiBeatAssignmentTargets = gridState.selection.targetBeats;
     final yellowDecisionBeats = gridState.yellowDecisionBeats;
@@ -207,10 +213,10 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
     final totalBeats = measures.length * 4;
     final allMarked =
         totalBeats > 0 &&
-        (state.isMultiBeatAssignmentMode
+        (isMultiBeatAssignmentMode
             ? multiBeatAssignmentTargets.length >= totalBeats
             : markedBeats.length >= totalBeats);
-    final hasMarks = state.isMultiBeatAssignmentMode
+    final hasMarks = isMultiBeatAssignmentMode
         ? multiBeatAssignmentTargets.isNotEmpty
         : (markedBeats.isNotEmpty || multiBeatAssignmentTargets.isNotEmpty);
 
@@ -273,7 +279,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
         selectedBeat < measures[selectedBar].beats.length;
     final assignmentTargetCount = multiBeatAssignmentTargets.length;
     final canToggleMultiBeatAssignment =
-        constructorChord.isNotEmpty || state.isMultiBeatAssignmentMode;
+        constructorChord.isNotEmpty || isMultiBeatAssignmentMode;
 
     return SizedBox(
       width: effectiveWidth,
@@ -428,8 +434,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           key: ValueKey(
                                             'compas_time_signature_btn_',
                                           ),
-                                          onTap: notifier
-                                              .toggleCompasTimeSignature,
+                                          onTap: () => notifier
+                                              .toggleCompasTimeSignature(
+                                                accordionNumber:
+                                                    widget.accordionNumber,
+                                              ),
                                           borderRadius: BorderRadius.circular(
                                             5,
                                           ),
@@ -440,9 +449,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             ),
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color:
-                                                  state.compasTimeSignature ==
-                                                      '6/8'
+                                              color: timeSignature == '6/8'
                                                   ? context.palette.tintBlue
                                                   : context
                                                         .palette
@@ -450,22 +457,18 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               borderRadius:
                                                   BorderRadius.circular(5),
                                               border: Border.all(
-                                                color:
-                                                    state.compasTimeSignature ==
-                                                        '6/8'
+                                                color: timeSignature == '6/8'
                                                     ? const Color(0xFF0284C7)
                                                     : context.palette.border,
                                                 width: 0.8,
                                               ),
                                             ),
                                             child: Text(
-                                              state.compasTimeSignature,
+                                              timeSignature,
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w900,
-                                                color:
-                                                    state.compasTimeSignature ==
-                                                        '6/8'
+                                                color: timeSignature == '6/8'
                                                     ? context
                                                           .palette
                                                           .tintBlueText
@@ -692,8 +695,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                     .beatCellHeight,
                                                 decoration: BoxDecoration(
                                                   color:
-                                                      state.mutedMeasures
-                                                          .contains(mIdx)
+                                                      mutedMeasures.contains(
+                                                        mIdx,
+                                                      )
                                                       ? context.palette.tintRed
                                                       : context
                                                             .palette
@@ -714,7 +718,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                       fontWeight:
                                                           FontWeight.w900,
                                                       color:
-                                                          state.mutedMeasures
+                                                          mutedMeasures
                                                               .contains(mIdx)
                                                           ? const Color(
                                                               0xFFDC2626,
@@ -723,7 +727,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                                 .palette
                                                                 .textPrimary,
                                                       decoration:
-                                                          state.mutedMeasures
+                                                          mutedMeasures
                                                               .contains(mIdx)
                                                           ? TextDecoration
                                                                 .lineThrough
@@ -739,8 +743,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                               Expanded(
                                                 child: Opacity(
                                                   opacity:
-                                                      state.mutedMeasures
-                                                          .contains(mIdx)
+                                                      mutedMeasures.contains(
+                                                        mIdx,
+                                                      )
                                                       ? 0.38
                                                       : 1.0,
                                                   child: Row(
@@ -803,8 +808,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                                           .accordionNumber,
                                                                 ),
                                                             isMultiBeatAssignmentMode:
-                                                                state
-                                                                    .isMultiBeatAssignmentMode,
+                                                                isMultiBeatAssignmentMode,
                                                             isMultiBeatAssignmentTarget:
                                                                 multiBeatAssignmentTargets
                                                                     .contains(
@@ -1006,7 +1010,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
 
                                   // 7. Selección múltiple de casillas de acorde
                                   Tooltip(
-                                    message: state.isMultiBeatAssignmentMode
+                                    message: isMultiBeatAssignmentMode
                                         ? 'Cancelar selección de cajas ($assignmentTargetCount seleccionada${assignmentTargetCount == 1 ? '' : 's'})'
                                         : 'Activar asignación múltiple de $constructorChord tocando sus cajas',
                                     child: InkWell(
@@ -1027,15 +1031,14 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         height: AudioTransportConstants
                                             .loadAudioButtonSize,
                                         decoration: BoxDecoration(
-                                          color: state.isMultiBeatAssignmentMode
+                                          color: isMultiBeatAssignmentMode
                                               ? const Color(0xFF7C3AED)
                                               : context.palette.surfaceSunken,
                                           borderRadius: BorderRadius.circular(
                                             8,
                                           ),
                                           border: Border.all(
-                                            color:
-                                                state.isMultiBeatAssignmentMode
+                                            color: isMultiBeatAssignmentMode
                                                 ? const Color(0xFF6D28D9)
                                                 : context.palette.border,
                                             width: 0.8,
@@ -1046,7 +1049,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                             FontAwesomeIcons.squareCheck,
                                             size: 20.0,
                                             color: canToggleMultiBeatAssignment
-                                                ? (state.isMultiBeatAssignmentMode
+                                                ? (isMultiBeatAssignmentMode
                                                       ? Colors.white
                                                       : const Color(0xFF7C3AED))
                                                 : context.palette.textFaint,
@@ -1062,7 +1065,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (state.isMultiBeatAssignmentMode &&
+                                  if (isMultiBeatAssignmentMode &&
                                       assignmentTargetCount >= 2) ...[
                                     Tooltip(
                                       message:
@@ -1120,7 +1123,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                     ),
                                     const SizedBox(width: 4),
                                   ],
-                                  if (state.isMultiBeatAssignmentMode &&
+                                  if (isMultiBeatAssignmentMode &&
                                       assignmentTargetCount > 2) ...[
                                     Tooltip(
                                       message: allMarked
@@ -1324,7 +1327,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                         ),
                       ),
                       child: IgnorePointer(
-                        ignoring: isScalePanelDisabled,
+                        ignoring: false,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1336,10 +1339,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Tooltip(
-                                    message: isScalePanelDisabled
-                                        ? 'Escala desactivada para A2 independiente'
-                                        : isPlayingScale &&
-                                              !state.isScaleFullRange
+                                    message: isPlayingScale && !isScaleFullRange
                                         ? 'Detener escala en el diapasón'
                                         : 'Ejecutar escala en el diapasón (nota base hasta su octava)',
                                     child: GestureDetector(
@@ -1349,8 +1349,11 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                       behavior: HitTestBehavior.opaque,
                                       onTap: () {
                                         if (isPlayingScale &&
-                                            !state.isScaleFullRange) {
-                                          notifier.stopScaleSequence();
+                                            !isScaleFullRange) {
+                                          notifier.stopScaleSequence(
+                                            accordionNumber:
+                                                widget.accordionNumber,
+                                          );
                                         } else {
                                           final isNoteOnly = ref.read(
                                             noteOnlyModeProvider,
@@ -1358,6 +1361,8 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           notifier.playScaleSequence(
                                             fullRange: false,
                                             asChords: !isNoteOnly,
+                                            accordionNumber:
+                                                widget.accordionNumber,
                                           );
                                         }
                                       },
@@ -1369,7 +1374,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         decoration: BoxDecoration(
                                           color:
                                               isPlayingScale &&
-                                                  !state.isScaleFullRange
+                                                  !isScaleFullRange
                                               ? const Color(0xFF0284C7)
                                               : context.palette.tintBlue,
                                           borderRadius: BorderRadius.circular(
@@ -1385,13 +1390,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           children: [
                                             FaIcon(
                                               isPlayingScale &&
-                                                      !state.isScaleFullRange
+                                                      !isScaleFullRange
                                                   ? FontAwesomeIcons.stop
                                                   : FontAwesomeIcons.play,
                                               size: 8.5,
                                               color:
                                                   isPlayingScale &&
-                                                      !state.isScaleFullRange
+                                                      !isScaleFullRange
                                                   ? context
                                                         .palette
                                                         .onSolidAccent
@@ -1407,7 +1412,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                 fontWeight: FontWeight.w800,
                                                 color:
                                                     isPlayingScale &&
-                                                        !state.isScaleFullRange
+                                                        !isScaleFullRange
                                                     ? context
                                                           .palette
                                                           .onSolidAccent
@@ -1451,17 +1456,22 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                         key: ValueKey(
                                           'scale_speed_slider_${widget.accordionNumber}',
                                         ),
-                                        value: state.scaleSpeed.clamp(0.3, 2.5),
+                                        value: scaleSpeed.clamp(0.3, 2.5),
                                         min: 0.3,
                                         max: 2.5,
-                                        onChanged: notifier.setScaleSpeed,
+                                        onChanged: (value) =>
+                                            notifier.setScaleSpeed(
+                                              value,
+                                              accordionNumber:
+                                                  widget.accordionNumber,
+                                            ),
                                       ),
                                     ),
                                   ),
                                   SizedBox(
                                     width: 28,
                                     child: Text(
-                                      '${state.scaleSpeed.toStringAsFixed(1)}x',
+                                      '${scaleSpeed.toStringAsFixed(1)}x',
                                       textAlign: TextAlign.right,
                                       style: TextStyle(
                                         fontSize: 8.5,
@@ -1530,7 +1540,9 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                             ),
                             Builder(
                               builder: (_) {
-                                final seq = notifier.getScaleMidiSequence();
+                                final seq = notifier.getScaleMidiSequence(
+                                  accordionNumber: widget.accordionNumber,
+                                );
                                 if (seq.isEmpty) return const SizedBox.shrink();
                                 const latNames = [
                                   'Do',
@@ -1573,10 +1585,12 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                           builder: (_) {
                                             final isActive =
                                                 isPlayingScale &&
-                                                state.activeScaleStepIndex == i;
+                                                activeScaleStepIndex == i;
                                             final isAvailable = notifier
                                                 .isMidiAvailableOnTreble(
                                                   seq[i],
+                                                  accordionNumber:
+                                                      widget.accordionNumber,
                                                 );
                                             final bgColor = isActive
                                                 ? (isAvailable
@@ -1607,8 +1621,13 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                                                             .tintRedText);
                                             return GestureDetector(
                                               behavior: HitTestBehavior.opaque,
-                                              onTap: () => notifier
-                                                  .previewScaleNote(seq[i], i),
+                                              onTap: () =>
+                                                  notifier.previewScaleNote(
+                                                    seq[i],
+                                                    i,
+                                                    accordionNumber:
+                                                        widget.accordionNumber,
+                                                  ),
                                               child: Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -3916,7 +3935,9 @@ class _CompasAudioTransportBar extends ConsumerWidget {
                             child: Text(
                               BassRhythmCatalog.classifyAir(
                                 bpm: state.audioReport!.effectiveBpm,
-                                timeSignature: state.compasTimeSignature,
+                                timeSignature: state.compasTimeSignatureFor(
+                                  accordionNumber,
+                                ),
                               ),
                               style: TextStyle(
                                 fontSize: 9,
@@ -4680,20 +4701,17 @@ class _ScaleOctaveCombo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(accordionSimulatorProvider.notifier);
-    final isDisabled = ref.watch(
+    final scaleOctaveCount = ref.watch(
       accordionSimulatorProvider.select(
-        (s) => accordionNumber == 2 && s.isIndependentA2Active,
+        (s) => s.scaleOctaveCountFor(accordionNumber),
       ),
     );
-    final scaleOctaveCount = ref.watch(
-      accordionSimulatorProvider.select((s) => s.scaleOctaveCount),
+    final maxOct = notifier.getMaxScaleOctaves(
+      accordionNumber: accordionNumber,
     );
-    final maxOct = notifier.getMaxScaleOctaves();
     final currentOct = scaleOctaveCount.clamp(1, maxOct);
     return Tooltip(
-      message: isDisabled
-          ? 'Escala desactivada para A2 independiente'
-          : 'Octavas de la escala según el tono (hasta $maxOct oct.)',
+      message: 'Octavas de la escala según el tono (hasta $maxOct oct.)',
       child: SizedBox(
         width: 62,
         height: 22,
@@ -4731,11 +4749,14 @@ class _ScaleOctaveCombo extends ConsumerWidget {
                   ),
                 ),
               ),
-              onChanged: isDisabled
-                  ? null
-                  : (val) {
-                      if (val != null) notifier.setScaleOctaveCount(val);
-                    },
+              onChanged: (val) {
+                if (val != null) {
+                  notifier.setScaleOctaveCount(
+                    val,
+                    accordionNumber: accordionNumber,
+                  );
+                }
+              },
             ),
           ),
         ),
