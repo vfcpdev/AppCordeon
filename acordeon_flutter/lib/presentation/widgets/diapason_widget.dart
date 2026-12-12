@@ -431,15 +431,16 @@ class DiapasonWidget extends ConsumerWidget {
       accordionSimulatorProvider.select((s) => s.activeButtons),
     );
     final detectorSelectedButtons = ref.watch(
-      accordionSimulatorProvider.select((s) => s.detectorSelectedButtons),
+      accordionSimulatorProvider.select((s) =>
+          accordionNumber == 2 ? s.detectorSelectedButtons2 : s.detectorSelectedButtons),
     );
     final notation = ref.watch(
       accordionSimulatorProvider.select((s) => s.notation),
     );
-    final detectorMode = accordionNumber == 1 &&
-        ref.watch(
-          accordionSimulatorProvider.select((s) => s.detectorMode),
-        );
+    final detectorMode = ref.watch(
+      accordionSimulatorProvider.select((s) =>
+          accordionNumber == 2 ? s.detectorMode2 : s.detectorMode),
+    );
     final freeChordOctave = ref.watch(
       accordionSimulatorProvider.select(
         (s) => s.freeChordFor(accordionNumber).octave,

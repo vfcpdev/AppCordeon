@@ -498,7 +498,7 @@ class _MeasureGridWidgetState extends ConsumerState<MeasureGridWidget> {
                       } else if (hasSelectedCell) {
                         final hadChord =
                             selectedChord != null && selectedChord.isNotEmpty;
-                        notifier.resetSelectedBeatChord();
+                        notifier.resetSelectedBeatChord(accordionNumber: widget.accordionNumber);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
