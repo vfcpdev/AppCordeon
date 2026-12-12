@@ -34,7 +34,12 @@ enum ArpeggioBellowsMode {
   };
 }
 
-enum ArpeggioPlaybackResult { played, noChord, directionUnavailable }
+enum ArpeggioPlaybackResult {
+  played,
+  noChord,
+  noVoicing,
+  directionUnavailable,
+}
 
 enum NotationMode {
   latina,

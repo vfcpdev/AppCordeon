@@ -9021,12 +9021,52 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     );
   }
 
+  void setArpeggioBellowsMode(
+    int accordionNumber,
+    ArpeggioBellowsMode mode,
+  ) {
+    require(
+      'setArpeggioBellowsMode',
+      'accordionNumber ∈ {1, 2}',
+      accordionNumber == 1 || accordionNumber == 2,
+    );
+    updatePanel(
+      accordionNumber,
+      (panel) => panel.copyWith(arpeggioBellowsMode: mode),
+    );
+  }
+
   Timer? _fixedChordTimer;
   Timer? _fixedChordTimer2;
   int _arpeggioPlaybackEpoch = 0;
   int _arpeggioPlaybackEpoch2 = 0;
   final Set<int> _activeFreeChordMidis = {};
   final Set<int> _activeFreeChordMidis2 = {};
+  final Map<int, BellowsMode> _arpeggioInitialBellows = {};
+
+  int _arpeggioEpochFor(int accordionNumber) =>
+      accordionNumber == 1 ? _arpeggioPlaybackEpoch : _arpeggioPlaybackEpoch2;
+
+  void _cancelArpeggio({required int accordionNumber}) {
+    if (accordionNumber == 1) {
+      _arpeggioPlaybackEpoch++;
+    } else {
+      _arpeggioPlaybackEpoch2++;
+    }
+    _silenceFreeChordMidis(accordionNumber: accordionNumber);
+
+    final initialBellows = _arpeggioInitialBellows.remove(accordionNumber);
+    if (initialBellows == null) return;
+    state = accordionNumber == 1
+        ? state.copyWith(
+            bellows1: initialBellows,
+            clearArpeggioActiveButton: true,
+          )
+        : state.copyWith(
+            bellows2: initialBellows,
+            clearArpeggioActiveButton2: true,
+          );
+  }
 
   void _silenceFreeChordMidis({int accordionNumber = 1}) {
     final activeSet = accordionNumber == 1
@@ -9101,7 +9141,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
       } else {
         _arpeggioPlaybackEpoch2++;
       }
-      _silenceFreeChordMidis(accordionNumber: accordionNumber);
+      _cancelArpeggio(accordionNumber: accordionNumber);
       if (accordionNumber == 1 && !state.isFreeChordFixed2) {
         state = state.copyWith(
           playingChordNotes: const {},
@@ -9662,8 +9702,13 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     playFreeChord(accordionNumber: accordionNumber);
   }
 
-  ChordVoicing? _resolveActiveVoicingFromState(int accordionNumber) {
-    if (state.detectorMode || state.isPlayingScale) return null;
+  ChordVoicing? _resolveActiveVoicingFromState(
+    int accordionNumber, {
+    BellowsMode bellows = BellowsMode.both,
+  }) {
+    if (state.detectorModeFor(accordionNumber) || state.isPlayingScale) {
+      return null;
+    }
     final bool useTransposeFromA1 =
         accordionNumber == 2 &&
         (state.isTransposeA2Active || state.isReplicaA2Active);
@@ -9671,7 +9716,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     final fc = state.freeChordFor(sourceAcc);
     final isIndA2 = sourceAcc == 2 && state.isIndependentA2Active;
     final isFixed = state.isFreeChordFixedFor(sourceAcc);
-    final compasChord = state.activeCompasChord;
+    final compasChord = state.compasChordFor(sourceAcc);
     final Set<int> pcs;
     if (!isIndA2 &&
         state.syncDiapason &&
@@ -9705,10 +9750,16 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         ? '${ChordCatalog.latinRootNames[fc.root]}${fc.type == 'maj' || fc.type.isEmpty ? '' : ' ${fc.type}'}'
         : compasChord;
     final custom = customKey.isNotEmpty
-        ? getCustomVoicings(customKey, accordionNumber: accordionNumber)
+        ? getCustomVoicings(
+            customKey,
+            accordionNumber: accordionNumber,
+          ).whereType<ChordVoicing>()
         : const <ChordVoicing>[];
     final voicings = <ChordVoicing>[
-      ...custom.whereType<ChordVoicing>(),
+      ...custom.where(
+        (voicing) =>
+            bellows == BellowsMode.both || voicing.bellows == bellows,
+      ),
       ...calculated,
     ];
     if (voicings.isEmpty) return null;
@@ -9716,7 +9767,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
     return voicings[idx % voicings.length];
   }
 
-  List<int> _resolveActiveChordMidiNotes({int accordionNumber = 1}) {
+  List<int> _resolveActiveChordMidiNotes({
+    int accordionNumber = 1,
+    BellowsMode? requiredBellows,
+  }) {
     final bool useTransposeFromA1 =
         accordionNumber == 2 &&
         (state.isTransposeA2Active || state.isReplicaA2Active);
@@ -9729,8 +9783,9 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         state.syncDiapason &&
         !isFixed &&
         !sourceFc.isBeingEdited &&
-        state.activeCompasChord.isNotEmpty;
-    if (!state.detectorMode &&
+        state.compasChordFor(sourceAcc).isNotEmpty;
+    if (requiredBellows == null &&
+        !state.detectorModeFor(accordionNumber) &&
         !state.isPlayingScale &&
         !compasOverrides &&
         sourceFc.root >= 0 &&
@@ -9776,7 +9831,10 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         if (lowest != null) return [lowest];
       }
     }
-    final activeVoicing = _resolveActiveVoicingFromState(accordionNumber);
+    final activeVoicing = _resolveActiveVoicingFromState(
+      accordionNumber,
+      bellows: requiredBellows ?? BellowsMode.both,
+    );
     if (activeVoicing != null && activeVoicing.buttonIds.isNotEmpty) {
       final trebleData = accordionNumber == 1
           ? state.trebleData1
@@ -9796,6 +9854,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
         return midis;
       }
     }
+    if (requiredBellows != null) return const [];
     final fc = state.freeChordFor(accordionNumber);
     if (fc.root >= 0) {
       final notes = _freeChordCoordinator.calculateNotes(fc);
@@ -9808,12 +9867,7 @@ class AccordionSimulatorNotifier extends Notifier<AccordionSimulatorState>
   }
 
   void playFreeChord({int accordionNumber = 1}) {
-    if (accordionNumber == 1) {
-      _arpeggioPlaybackEpoch++;
-    } else {
-      _arpeggioPlaybackEpoch2++;
-    }
-    _silenceFreeChordMidis(accordionNumber: accordionNumber);
+    _cancelArpeggio(accordionNumber: accordionNumber);
     // Play fuerza modo bloque (armónico) — mutuamente excluyente con arpegio.
     if (accordionNumber == 2) {
       state = state.copyWith(freeChordMode2: 'harmonic');
