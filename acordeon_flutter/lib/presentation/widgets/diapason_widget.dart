@@ -414,38 +414,24 @@ class DiapasonWidget extends ConsumerWidget {
       ),
     );
     final activeButtons = ref.watch(
-      accordionSimulatorProvider.select((s) => s.activeButtons),
+      accordionPanelStateProvider(accordionNumber).select((s) => s.activeButtons),
     );
     final detectorSelectedButtons = ref.watch(
-      accordionSimulatorProvider.select((s) =>
-          accordionNumber == 2 ? s.detectorSelectedButtons2 : s.detectorSelectedButtons),
+      accordionPanelStateProvider(accordionNumber).select((s) => s.detectorSelectedButtons),
     );
     final notation = ref.watch(
       accordionSimulatorProvider.select((s) => s.notation),
     );
     final detectorMode = ref.watch(
-      accordionSimulatorProvider.select((s) =>
-          accordionNumber == 2 ? s.detectorMode2 : s.detectorMode),
+      accordionPanelStateProvider(accordionNumber).select((s) => s.detectorMode),
     );
-    final freeChordOctave = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => s.freeChordFor(accordionNumber).octave,
-      ),
-    );
-    final isFreeChordFixed = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => s.isFreeChordFixedFor(accordionNumber),
-      ),
-    );
+    final freeChordOctave = panel.freeChord.octave;
+    final isFreeChordFixed = panel.isFreeChordFixed;
     final isNoteOnly = ref.watch(noteOnlyModeProvider);
     final isPlayingScale = ref.watch(
       accordionSimulatorProvider.select((s) => s.isPlayingScale),
     );
-    final arpeggioActiveButtonId = ref.watch(
-      accordionSimulatorProvider.select(
-        (s) => s.arpeggioActiveButtonIdFor(accordionNumber),
-      ),
-    );
+    final arpeggioActiveButtonId = panel.arpeggioActiveButtonId;
     final activeCompasVoicing = ref.watch(
       activeCompasVoicingProvider(accordionNumber),
     );
